@@ -32,8 +32,20 @@ def synthesize(jobs, seed, *, long_form=False):
     speaker = jobs[0][2].removeprefix("v3:")
     torch.manual_seed(seed)
     temperature = 0.74 if seed < 700 else 0.62 if seed == 782 else 0.82
+    # V3 consumes text, not the phoneme overrides used by the standard voice.
+    # On retries vary the sentence boundaries without changing any words.
+    texts = []
+    for job in jobs:
+        text = job[0]
+        if len(job) >= 5 and job[4] in (1, 2, 5, 6):
+            text = text.replace(". ", ", ")
+        elif seed == 837:
+            text = text.replace(". ", "; ")
+        texts.append(text)
+    if seed in (790, 812, 837):
+        temperature = {790: 0.68, 812: 0.59, 837: 0.71}[seed]
     waves = model.infer_batch(
-        [j[0] for j in jobs],
+        texts,
         voice=speaker,
         temperature=temperature,
         max_chars=340 if long_form else 220,

@@ -2,7 +2,7 @@
 
 import csv, json, os, socket, subprocess, time, urllib.request, re
 import numpy as np
-from . import review, writer, logic
+from . import review, writer, logic, footage
 import urllib.error
 from .paths import HISTORY, ASSETS
 from .studio import CACHE, SRC, key, _atomic_json, _digest
@@ -161,6 +161,8 @@ def topic_pool(topic, texts, relevance):
     groups = {}
     for i, text in enumerate(texts):
         groups.setdefault(words(text.split(" • ")[0]), []).append(i)
+    if footage.marine(topic) and "đại dương" in groups:
+        return groups["đại dương"]
     title = " " + words(topic) + " "
     explicit = [g for g in groups if g and f" {g} " in title]
     if explicit:
@@ -196,19 +198,37 @@ def search(story):
     if not story.get("review") and use_history(story["title"], len(story["scenes"])):
         story["credit"] = "NOAA Ocean Exploration  •  Windows to the Deep 2018"
         return history_shots()
-    paths, texts = catalog()
+    rows = footage.marine_rows(story["title"])
+    if rows:
+        paths, texts, credits = zip(*rows)
+        story["credit"] = "NOAA Ocean Exploration"
+    else:
+        paths, texts = catalog()
     q = [s["visual"] + " " + s["narration"] for s in story["scenes"]]
     vectors, queries, title = embed_groups(texts, q, [story["title"]])
     relevance = title[0] @ vectors.T
     pool = topic_pool(story["title"], texts, relevance)
     scores = 0.65 * (queries @ vectors.T) + 0.35 * relevance
-    chosen = match_shots(scores, pool)
+    if rows:
+        scores += np.asarray(
+            [footage.bonuses(s["narration"], rows) for s in story["scenes"]]
+        )
+        assignment = scores.copy()
+        footage.cover_subjects(assignment, rows, story)
+    else:
+        assignment = scores
+    chosen = match_shots(assignment, pool)
     print(
         f"SHOTS pool={len(pool)} scenes={len(chosen)} unique={len(set(chosen))}",
         flush=True,
     )
     return [paths[i] for i in chosen], [
-        dict(clip=texts[i], score=round(float(scores[j, i]), 3), file=str(paths[i]))
+        dict(
+            clip=texts[i],
+            score=round(float(scores[j, i]), 3),
+            file=str(paths[i]),
+            **({"credit": credits[i]} if rows else {}),
+        )
         for j, i in enumerate(chosen)
     ]
 
@@ -217,7 +237,7 @@ def draft_path(topic, count):
     notes = os.environ.get("MPT_VN_BRIEF", "").strip()
     return CACHE / (
         key(
-            "review-B7" if review.active() else "continuous4",
+            "review-B11" if review.active() else "continuous4",
             writer.identity(),
             MODEL,
             topic,
@@ -436,9 +456,11 @@ def review_draft(topic, count, path):
         "required": ["loi_giai", "tu_khoa", "manh_moi", "groups"],
     }
     basis = None
+    rows = []
     if not writer.external():
         started = time.perf_counter()
-        basis = premise(topic)
+        rows = footage.marine_rows(topic)
+        basis = footage.light_context(topic, rows) or premise(topic)
         print(f"TIME premise {time.perf_counter()-started:.3f}s", flush=True)
     prompt = f"""Bạn viết lời kể cho một video ngắn tiếng Việt. Chủ đề {topic!r}.
 loi_giai trả lời trực tiếp câu hỏi bằng nguyên nhân cụ thể. tu_khoa là cụm từ ngắn chỉ nguyên nhân, trích nguyên văn từ lời giải, không có trong đề. manh_moi là một chi tiết gợi tò mò.
@@ -465,6 +487,28 @@ Chỉ kể chuyện về {topic!r}. Câu đầu phải hỏi vì sao, không ch�
 3. Chỉ từ nhóm {max(2,count-1)} mới đưa ra nguyên nhân. Không nói tên kỹ thuật hay cơ chế nào trước nhóm này.
 4. Chốt bằng hệ quả cụ thể người xem nhận ra.
 Mỗi câu chỉ một ý, dài khoảng bảy tiếng. Đừng đánh số lời đọc."""
+    if basis and rows:
+        subjects = sorted({footage.GROUPS[path.name[0]][0] for path, _, _ in rows})
+        prompt += "\nVật thể có thể minh họa: " + ", ".join(subjects)
+        sequence = footage.light_sequence(topic, count, rows)
+        if sequence:
+            # Use a compact shot brief instead of competing instructions about the reveal.
+            pair = schema["properties"]["groups"]["items"]
+            pair["minItems"] = pair["maxItems"] = 2
+            outline = "\n".join(
+                f"Nhóm {i}: {subject}." for i, subject in enumerate(sequence, 1)
+            )
+            prompt = f"""Viết lời bình tiếng Việt cho phim ngắn giả định: {topic}
+Kể từ góc nhìn của máy quay. Chỉ miêu tả điều mắt thấy, dùng câu đủ chủ vị và nhịp nói tự nhiên.
+Viết đúng {count} nhóm trong groups, mỗi nhóm có đúng hai câu trọn nghĩa, mỗi câu chín đến mười một tiếng cách nhau bằng khoảng trắng. Không đánh số.
+Mỗi nhóm chỉ nói về một hình. Chủ thể chính bắt buộc theo từng nhóm như sau:\n{outline}\nChỉ nhắc mỗi chủ thể ở nhóm tương ứng. Dùng từ dễ đọc, tránh nhắc lại cụm từ dài hoặc mô tả thiết bị bằng hình khối.
+Khi tả san hô, dùng cụm “nhánh san hô” một lần rồi gọi là “từng nhánh”. Tránh lặp danh từ.
+Nhóm đầu mở bằng câu hỏi vì sao vệt sáng di chuyển. Giữ bí mật nguồn sáng ở nửa đầu.
+Manh mối quan trọng: khi robot xoay, quầng sáng cũng dịch theo. Khi robot dừng, vùng sáng đứng yên.
+Nhóm áp chót hé lộ đèn pha gắn trên robot. Nhóm cuối tả ánh đèn chiếu lần lượt lên các nhánh khi robot xoay.
+Vệt sáng là có thật, không phải ảo giác. Không bịa mục đích, lối đi hay sinh vật dẫn đường. Tránh gán màu sắc, cảm xúc hay ý định. Chỉ đặt một câu hỏi mở đầu.
+tu_khoa là đèn pha. loi_giai giải thích ánh sáng dịch theo góc chiếu. Câu cuối phải trả lời vì sao vệt sáng chuyển động."""
+    prompt += "\nCâu cuối phải nối trực tiếp nguyên nhân với hiện tượng mở đầu. Không tự thêm đích đến, động cơ hay quan hệ nhân quả thiếu căn cứ."
     for attempt in range(1 if writer.external() else 3):
         reply = ollama(
             "generate",
@@ -490,6 +534,8 @@ Mỗi câu chỉ một ý, dài khoảng bảy tiếng. Đừng đánh số lờ
                 flush=True,
             )
             lines = review.assemble(groups, count)
+            if any(re.search(r"\b(nhấp nhọ|săn hô)\b", line, re.I) for line in lines):
+                raise ValueError("Kiểm tra chính tả, dùng nhấp nháy và san hô")
             if re.match(r"^(?:xin )?chào\b", lines[0], re.I):
                 raise ValueError("Bỏ lời chào, mở ngay bằng câu hỏi")
             check_arc(lines, payload["tu_khoa"])
@@ -504,6 +550,7 @@ Mỗi câu chỉ một ý, dài khoảng bảy tiếng. Đừng đánh số lờ
                     basis=basis,
                 )
                 check_arc(lines, payload["tu_khoa"])
+                footage.constrain_conclusion(lines, basis)
             finally:
                 print(f"TIME logic {time.perf_counter()-started:.3f}s", flush=True)
             if basis:
@@ -511,7 +558,7 @@ Mỗi câu chỉ một ý, dài khoảng bảy tiếng. Đừng đánh số lờ
             print("LOGIC corrected", len(audit["edits"]), flush=True)
         except (ValueError, TypeError, KeyError, AttributeError) as err:
             print("PLAN retry", str(err), flush=True)
-            prompt += f"\nSửa lỗi vừa gặp ({err}). Mỗi câu khoảng bảy tiếng, mỗi nhóm hai mươi mốt tiếng. Từ khóa phải có trong lời kết."
+            prompt += f"\nSửa lỗi vừa gặp ({err}). Mỗi nhóm khoảng hai mươi tiếng. Từ khóa phải có trong lời kết."
             continue
         story = dict(
             title=topic,

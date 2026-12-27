@@ -503,7 +503,7 @@ def voices(
                 for i in unresolved
                 if reports[i]["errors"]
                 or reports[i]["acoustic"]
-                or len(reports[i].get("phones", {}).get("flags", [])) > 1
+                or reports[i].get("phones", {}).get("flags")
             ]
         if not unresolved:
             break
@@ -512,7 +512,7 @@ def voices(
         counts = retry_counts(unresolved, targets is not None)
         if review.active():
             counts = [
-                min(n, 2 if reports[i]["errors"] else 1)
+                min(n, 2 if reports[i]["errors"] or speaker.startswith("v3:") else 1)
                 for i, n in zip(unresolved, counts)
             ]
         if targets is not None:
@@ -600,13 +600,13 @@ def check_export(candidate, stats, paths, reports):
                 )
 
 
-def replacement_takes(options, speaker, frames):
+def replacement_takes(options, speaker, frames, seed=204):
     """Check fresh recordings against their own scripts and the actual time slots."""
     items = [(i, t) for i, choices in options.items() for t in choices]
     if not items:
         return {}
     texts = [t for i, t in items]
-    files = generate(texts, speaker, range(len(texts)), 204)
+    files = generate(texts, speaker, range(len(texts)), seed)
     raw = inspect(files, texts)
     timed = {}
     for j, ((i, _), path, q) in enumerate(zip(items, files, raw, strict=True)):
@@ -648,6 +648,21 @@ def repair_export(
         pending = {i for i, r in enumerate(reports) if r["review"]}
         if not pending:
             return story, paths, reports, stats
+    if story.get("review") and opt.voice.startswith("v3:"):
+        # A consonant can be lost only after tempo adjustment or AAC mixing.
+        # Re-read the same words with independent seeds before changing the script.
+        for seed in (812, 837):
+            options = {i: [reports[i]["expected"]] for i in sorted(pending)}
+            choices = replacement_takes(options, opt.voice, frames, seed=seed)
+            for i in sorted(choices):
+                if reports[i]["review"]:
+                    story, paths, reports, stats = try_mix(
+                        story, paths, reports, stats, candidate, clips, project, opt,
+                        {i: choices[i]},
+                    )
+            pending = {i for i, r in enumerate(reports) if r["review"]}
+            if not pending:
+                return story, paths, reports, stats
     print("REWRITE lines", sorted(i + 1 for i in pending), flush=True)
     try:
         options = (
@@ -687,6 +702,8 @@ def try_mix(story, paths, reports, stats, candidate, clips, project, opt, choice
             try:
                 logic.validate(lines)
                 check_arc(lines, updated["logic"]["answer"])
+                from .footage import constrain_conclusion
+                constrain_conclusion(lines, updated["logic"].get("basis"))
             except ValueError as err:
                 print("SKIP rewrite", str(err), flush=True)
                 continue

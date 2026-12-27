@@ -347,6 +347,12 @@ def render_studio():
     st.caption(
         "Video dọc 9:16  ·  720 × 1280  ·  Phụ đề tự động  ·  Nhạc nền và hiệu ứng"
     )
+    if os.environ.get("MPT_VN_LOCAL") == "1" and st.get_option("server.address") in (
+        "127.0.0.1", "localhost", "::1"
+    ):
+        from webui.features.reference import render_reference
+
+        render_reference(OUTPUT, JOBS)
     voices_file = WORK / "model/voices.json"
     if not voices_file.is_file():
         st.warning("Chưa tìm thấy bộ giọng VieNeu. Xem vn/HUONG-DAN.md để cấu hình thư mục mô hình.")

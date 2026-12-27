@@ -9,6 +9,31 @@ from vn.reference_report import label, offline_html, pdf_report, summary
 
 
 def render_reference(output, jobs):
+    with st.expander("Hoạt hình nhân vật · Kiếm ảnh trên mặt hồ"):
+        from vn.duel import frame, render
+
+        st.caption(
+            "Mẫu võ hiệp 2D cố định · 18 giây · Full HD 30 fps · Âm thanh và hình ảnh dựng trên máy. Tải MP4 để lưu."
+        )
+        palette = st.radio(
+            "Ánh sáng", ["Hoàng hôn", "Đêm trăng"], horizontal=True, key="duel_light"
+        )
+        moon = palette == "Đêm trăng"
+        if st.button("Dựng hoạt hình", key="duel_start"):
+            bar = st.progress(0, text="Đang dựng 540 khung hình…")
+            try:
+                st.session_state["duel_result"] = (moon, render(moon, bar.progress))
+            except (OSError, ValueError, RuntimeError):
+                st.error("Dựng phim thất bại. Kiểm tra FFmpeg và dung lượng trống.")
+            finally:
+                bar.empty()
+        key, video = st.session_state.get("duel_result", (None, None))
+        if key == moon and video:
+            st.video(video)
+            st.download_button("Tải hoạt hình MP4", video, "Kiem-anh.mp4", "video/mp4")
+        else:
+            st.image(frame(5.3, moon).resize((800, 450)), use_column_width=True)
+
     with st.expander("Phân tích video mẫu · Tách cảnh và kiểm tra âm thanh"):
         st.caption(
             "Xử lý trên máy với FFmpeg. Chỉ nhận MP4 tối đa 150 MB, 120 giây và 4K. Không gọi API."

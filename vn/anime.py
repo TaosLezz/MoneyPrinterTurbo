@@ -1,0 +1,195 @@
+"""Local text -> storyboard -> stills -> temporal diffusion -> short film."""
+
+from pathlib import Path
+from datetime import datetime
+from http.client import HTTPConnection
+import json, os, subprocess, time, tempfile, shutil, uuid, threading
+from vn.paths import WORK, HOME
+
+ROOT = WORK / "anime"
+PY = ROOT / "env" / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
+EXAMPLE = "Trên biển mây lúc bình minh, ba người trưởng thành thức tỉnh sức mạnh. Nữ pháp sư tóc lam áo choàng trắng triệu hồi sóng nước. Nam chiến binh tóc đỏ giáp đen bùng lên trong lửa. Nữ kiếm sĩ tóc xanh lục áo choàng ngọc tung gió cuốn lá. Cả ba hợp lực."
+KEYS = ("water", "fire", "wind")
+SCHEMA = {
+    "type": "object",
+    "required": list(KEYS),
+    "properties": {k: {"type": "string"} for k in KEYS},
+    "additionalProperties": False,
+}
+DIRECTIONS = """Write exactly three independent anime shot prompts in English for this brief in chronological order. Use fields water, fire, wind as shot 1, 2, 3 even if the elements differ. Each is a concise list of visual tags, at most 32 words. One fully clothed adult per shot. Start with gender and role, hair style and color, eyes, clothes, then visible action, element and environment. For a recurring person repeat the exact attributes. No text on screen, no franchise names or real people, no tools or code. Output JSON only. Brief: """
+LOCK = threading.Lock()
+
+
+def validate(data):
+    if not isinstance(data, dict) or data.keys() != SCHEMA["properties"].keys():
+        raise ValueError("Cần đúng ba cảnh.")
+    shots = []
+    for k in KEYS:
+        s = data[k]
+        if (
+            not isinstance(s, str)
+            or not 8 <= len(s.strip()) <= 420
+            or not s.isprintable()
+        ):
+            raise ValueError("Mỗi cảnh cần từ 8 đến 420 ký tự trên một dòng.")
+        shots.append(s.strip())
+    return shots
+
+
+def plan(text, mode):
+    if not isinstance(text, str) or not text.strip() or len(text) > 1200:
+        raise ValueError("Kiểm tra độ dài mô tả.")
+    if mode == "codex":
+        from vn.direction import codex_json
+
+        return validate(codex_json(DIRECTIONS + text, SCHEMA))
+    if mode != "local":
+        raise ValueError("Nguồn kịch bản không hợp lệ.")
+    conn = HTTPConnection("127.0.0.1", 11434, timeout=140)
+    try:
+        data = dict(
+            model="qwen3.5:4b",
+            prompt=DIRECTIONS + text,
+            format=SCHEMA,
+            think=False,
+            stream=False,
+            keep_alive=0,
+            options=dict(num_gpu=0, num_ctx=2048, num_predict=500, temperature=0.35),
+        )
+        conn.request(
+            "POST",
+            "/api/generate",
+            json.dumps(data).encode(),
+            {"Content-Type": "application/json"},
+        )
+        result = conn.getresponse()
+        if result.status != 200:
+            raise ValueError("Ollama chưa sẵn sàng.")
+        return validate(json.loads(json.loads(result.read(65536))["response"]))
+    finally:
+        conn.close()
+
+
+def available():
+    return (
+        PY.is_file()
+        and all(
+            (ROOT / f).is_file()
+            for f in (
+                "motion/diffusion_pytorch_model.fp16.safetensors",
+                "sd/unet/diffusion_pytorch_model.fp16.safetensors",
+                "sd/vae/diffusion_pytorch_model.fp16.safetensors",
+                "sd/text_encoder/model.fp16.safetensors",
+            )
+        )
+        and bool(shutil.which("ffmpeg"))
+    )
+
+
+def movie(shots, seed, small, progress):
+    from vn.anime_edit import compose
+
+    if type(seed) != int or not 0 <= seed <= 99999999 or type(small) != bool:
+        raise ValueError("Thiết lập không hợp lệ.")
+    shots = validate(dict(zip(KEYS, shots, strict=True)))
+    if not available():
+        raise ValueError("Thiếu bộ mô hình anime hoặc FFmpeg.")
+    out = HOME / "outputs"
+    out.mkdir(exist_ok=True, parents=True)
+    if shutil.disk_usage(out).free < 1500 * 1024**2:
+        raise ValueError("Cần 1,5 GB trống.")
+    if not LOCK.acquire(False):
+        raise ValueError("GPU đang dựng một phim anime khác.")
+    try:
+        with tempfile.TemporaryDirectory(dir=WORK, prefix="anime-job-") as tmp:
+            folder = Path(tmp)
+            (folder / "scene.json").write_text(
+                json.dumps(dict(shots=shots, seed=seed, small=small)), "utf8"
+            )
+            env = {
+                k: v
+                for k, v in os.environ.items()
+                if k.upper()
+                in {
+                    "PATH",
+                    "SYSTEMROOT",
+                    "WINDIR",
+                    "TEMP",
+                    "TMP",
+                    "APPDATA",
+                    "LOCALAPPDATA",
+                    "USERPROFILE",
+                    "PROGRAMDATA",
+                    "PROGRAMFILES",
+                    "SYSTEMDRIVE",
+                    "CUDA_PATH",
+                }
+            }
+            cmd = [
+                str(PY),
+                "-I",
+                "-X",
+                "utf8",
+                "-u",
+                str(Path(__file__).with_name("anime_worker.py").resolve()),
+                str(ROOT),
+            ]
+            progress("Khởi động mô hình trên máy")
+            log = folder / "job.log"
+            with (
+                log.open("wb") as stream,
+                subprocess.Popen(
+                    cmd,
+                    cwd=tmp,
+                    env=env,
+                    stdin=subprocess.DEVNULL,
+                    stdout=stream,
+                    stderr=subprocess.STDOUT,
+                    creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+                ) as proc,
+            ):
+                try:
+                    start = time.monotonic()
+                    last = ""
+                    while proc.poll() is None:
+                        if time.monotonic() - start > 1800:
+                            raise TimeoutError("GPU")
+                        lines = log.read_text("utf8", errors="replace").splitlines()
+                        hints = [
+                            line[6:] for line in lines if line.startswith("STAGE ")
+                        ]
+                        if hints and hints[-1] != last:
+                            last = hints[-1]
+                            progress(last)
+                        time.sleep(1)
+                finally:
+                    if proc.poll() is None:
+                        proc.kill()
+            lines = log.read_text("utf8", errors="replace").splitlines()
+            if proc.returncode:
+                gpu = any(
+                    "out of memory" in s.lower() or "GPU_BUSY" in s for s in lines
+                )
+                raise ValueError(
+                    "Thiếu VRAM. Thử bản nhẹ khi GPU rảnh."
+                    if gpu
+                    else "Không thể sinh ảnh. Kiểm tra CUDA và mô hình đã cài."
+                )
+            progress("Dựng ba cảnh, nội suy chuyển động và phối âm")
+            compose(folder, seed)
+            target = out / (
+                datetime.now().strftime("Video-%Y%m%d-%H%M%S-")
+                + uuid.uuid4().hex[:6]
+                + ".mp4"
+            )
+            (folder / "movie.mp4").rename(target)
+            return (
+                target,
+                [(folder / f"key{j}.png").read_bytes() for j in range(3)],
+                max(
+                    [int(line.split()[1]) for line in lines if line.startswith("PEAK ")]
+                    or [0]
+                ),
+            )
+    finally:
+        LOCK.release()

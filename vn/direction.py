@@ -93,15 +93,19 @@ def instruction(prompt):
 def chatgpt(prompt):
     if not prompt.strip() or len(prompt) > 1200:
         raise ValueError("prompt")
-    exe = shutil.which("codex.exe" if os.name == "nt" else "codex")
-    if not exe:
-        raise ValueError("Codex")
     schema = {
         "type": "object",
         "additionalProperties": False,
         "required": list(OPTIONS),
         "properties": {k: {"type": "string", "enum": v} for k, v in OPTIONS.items()},
     }
+    return validate(codex_json(instruction(prompt), schema, 4096))
+
+
+def codex_json(prompt, schema, limit=65536):
+    exe = shutil.which("codex.exe" if os.name == "nt" else "codex")
+    if not exe:
+        raise ValueError("Codex")
     with tempfile.TemporaryDirectory() as tmp:
         d = Path(tmp)
         (d / "plan.json").write_text(json.dumps(schema), "utf8")
@@ -149,7 +153,7 @@ def chatgpt(prompt):
             cmd,
             cwd=d,
             env=env,
-            input=instruction(prompt).encode(),
+            input=prompt.encode(),
             stdout=subprocess.DEVNULL,
             stderr=subprocess.DEVNULL,
             check=True,
@@ -157,6 +161,6 @@ def chatgpt(prompt):
             creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
         )
         file = d / "scene.json"
-        if file.stat().st_size > 4096:
+        if file.stat().st_size > limit:
             raise ValueError("scene")
-        return validate(json.loads(file.read_text("utf-8-sig")))
+        return json.loads(file.read_text("utf-8-sig"))

@@ -9,6 +9,9 @@ from vn.reference_report import label, offline_html, pdf_report, summary
 
 
 def render_reference(output, jobs):
+    from webui.features.anime import render_anime
+
+    render_anime()
     with st.expander("Blender 3D · Kiếm ảnh trên cầu"):
         import subprocess
         from vn.cinema import blender, movie

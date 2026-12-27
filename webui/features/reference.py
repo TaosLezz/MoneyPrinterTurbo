@@ -9,6 +9,49 @@ from vn.reference_report import label, offline_html, pdf_report, summary
 
 
 def render_reference(output, jobs):
+    with st.expander("Blender 3D · Kiếm ảnh trên cầu"):
+        import subprocess
+        from vn.cinema import blender, movie
+
+        st.caption(
+            "Hoạt hình anime 3D · 18 giây · 24 fps · Dựng trên máy và lưu vào thư mục video."
+        )
+        full = st.radio(
+            "Độ phân giải",
+            ["Full HD 1080p", "Xem thử 540p"],
+            horizontal=True,
+            key="blade_res",
+        )
+        if not blender():
+            st.info("Cần Blender 4.5 LTS trong PATH hoặc work/blender.")
+        elif st.button("Dựng phim 3D", key="blade_render"):
+            bar = st.progress(0, text="Đang chuẩn bị cảnh Blender…")
+            try:
+
+                def step(value):
+                    bar.progress(
+                        value,
+                        text=(
+                            f"Đang dựng {round(value*450)}/432 khung hình"
+                            if value <= 0.96
+                            else "Đang ghép âm thanh và lưu MP4…"
+                        ),
+                    )
+
+                st.session_state.blade_file = movie(step, full == "Full HD 1080p")
+            except (ValueError, OSError, subprocess.SubprocessError):
+                st.error(
+                    "Không xuất được phim. Kiểm tra Blender 4.5, FFmpeg và dung lượng trống tối thiểu 2,5 GB."
+                )
+            finally:
+                bar.empty()
+        saved = st.session_state.get("blade_file")
+        if saved and saved.is_file():
+            st.video(str(saved))
+            st.download_button(
+                "Tải phim 3D", saved.read_bytes(), saved.name, "video/mp4"
+            )
+
     with st.expander("Hoạt hình nhân vật · Kiếm ảnh trên mặt hồ"):
         from vn.duel import frame, render
 

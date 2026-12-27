@@ -167,9 +167,13 @@ def movie(shots, seed, small, progress):
                         proc.kill()
             lines = log.read_text("utf8", errors="replace").splitlines()
             if proc.returncode:
-                gpu = any(
-                    "out of memory" in s.lower() or "GPU_BUSY" in s for s in lines
-                )
+                if any("LOST_DETAIL" in line for line in lines):
+                    raise ValueError(
+                        "Cảnh bị mất chi tiết sau khi tạo chuyển động. Hãy thử đổi seed hoặc mô tả cảnh."
+                    )
+                if any("GPU_BUSY" in line for line in lines):
+                    raise ValueError("GPU đang bận. Chờ tác vụ hiện tại kết thúc.")
+                gpu = any("out of memory" in s.lower() for s in lines)
                 raise ValueError(
                     "Thiếu VRAM. Thử bản nhẹ khi GPU rảnh."
                     if gpu

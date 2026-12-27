@@ -133,3 +133,49 @@ def test_worker_lock_released_on_failure(tmp_path, monkeypatch):
         worker.run_exclusive(tmp_path)
     monkeypatch.setattr(worker, "main", lambda: None)
     worker.run_exclusive(tmp_path)
+
+
+def test_detail_guard():
+    from vn.anime_worker import check_motion
+
+    im = Image.new("RGB", (128, 72), "black")
+    dr = ImageDraw.Draw(im)
+    for x in range(0, 128, 12):
+        dr.rectangle((x, 0, x + 4, 72), fill="white")
+    check_motion(im, [im] * 16)
+    with pytest.raises(ValueError, match="LOST_DETAIL"):
+        check_motion(im, [Image.new("RGB", im.size, "navy")] * 16)
+    with pytest.raises(ValueError, match="Frame count"):
+        check_motion(im, [im] * 15)
+
+
+def test_resume_only_matching_scene(tmp_path):
+    from vn.anime_worker import recover_stills
+
+    old = tmp_path / "anime-job-interrupted"
+    new = tmp_path / "anime-job-new"
+    old.mkdir()
+    new.mkdir()
+    (old / "scene.json").write_bytes(b"one")
+    (new / "scene.json").write_bytes(b"two")
+    Image.new("RGB", (64, 32), "red").save(old / "key0.png")
+    (old / "key1.png").write_bytes(b"interrupted")
+    Image.new("RGB", (8, 8)).save(old / "key2.png")
+    recover_stills(new, (64, 32))
+    assert not list(new.glob("*.png"))
+    (new / "scene.json").write_bytes(b"one")
+    recover_stills(new, (64, 32))
+    assert list(new.glob("*.png")) == [new / "key0.png"]
+
+
+def test_wait_requires_consecutive_idle_samples(monkeypatch):
+    from vn import anime_worker as worker
+
+    states = iter([True, True, False, True, True, True])
+    monkeypatch.setattr(worker, "gpu_idle", lambda: next(states))
+    monkeypatch.setattr(worker.time, "sleep", lambda seconds: None)
+    worker.wait_gpu()
+    assert list(states) == []
+    monkeypatch.setattr(worker, "gpu_idle", lambda: False)
+    with pytest.raises(RuntimeError, match="GPU_BUSY"):
+        worker.wait_gpu()

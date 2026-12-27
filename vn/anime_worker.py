@@ -44,6 +44,64 @@ def wait_gpu():
     raise RuntimeError("GPU_BUSY")
 
 
+def detail(im):
+    # Gradient energy: catch a collapsed shot before encoding a blank video.
+    import numpy as np
+
+    x = np.asarray(im.convert("L"), dtype=np.float32)
+    return float(abs(np.diff(x, axis=1)).mean() + abs(np.diff(x, axis=0)).mean())
+
+
+def check_motion(reference, frames):
+    if len(frames) != 16:
+        raise ValueError("Frame count")
+    threshold = max(0.6, detail(reference) * 0.22)
+    if min(detail(frames[i]) for i in (0, 7, 15)) < threshold:
+        raise ValueError("LOST_DETAIL")
+
+
+def cached_image(path, size):
+    from PIL import Image
+
+    if path.is_symlink() or not path.is_file():
+        return None
+    try:
+        with Image.open(path, formats=["PNG"]) as image:
+            if image.size == size:
+                return image.convert("RGB")
+    except (OSError, ValueError):
+        pass
+    return None
+
+
+def recover_stills(folder, size):
+    """Reuse only matching local jobs left behind by an interrupted server."""
+    scene = (folder / "scene.json").read_bytes()
+    for old in folder.parent.glob("anime-job-*"):
+        if (
+            old == folder
+            or old.is_symlink()
+            or old.resolve().parent != folder.parent.resolve()
+        ):
+            continue
+        spec = old / "scene.json"
+        try:
+            if (
+                spec.is_symlink()
+                or spec.stat().st_size != len(scene)
+                or spec.read_bytes() != scene
+            ):
+                continue
+            for j in range(3):
+                dest = folder / f"key{j}.png"
+                if not dest.exists() and not dest.is_symlink():
+                    saved = cached_image(old / dest.name, size)
+                    if saved is not None:
+                        saved.save(dest)
+        except OSError:
+            continue
+
+
 def main():
     wait_gpu()
     status("Khởi động PyTorch")
@@ -71,6 +129,8 @@ def main():
     small = spec["small"]
     width, height = (448, 256) if small else (576, 320)
 
+    recover_stills(Path.cwd(), (width, height))
+
     def gen(n):
         return torch.Generator(device="cuda").manual_seed(n)
 
@@ -90,9 +150,17 @@ def main():
     base.scheduler = DPMSolverMultistepScheduler.from_config(
         base.scheduler.config, algorithm_type="dpmsolver++", use_karras_sigmas=True
     )
-    base.to("cuda")
     stills = []
     for j, shot in enumerate(spec["shots"]):
+        saved = cached_image(Path(f"key{j}.png"), (width, height))
+        if saved is not None:
+            status(f"Khôi phục nhân vật {j+1}/3")
+            stills.append(saved)
+            continue
+        if base.device.type != "cuda":
+            if not gpu_idle():
+                wait_gpu()
+            base.to("cuda")
         status(f"Vẽ nhân vật {j+1}/3")
         im = base(
             STYLE + shot,
@@ -120,21 +188,31 @@ def main():
         scheduler=DDIMScheduler(
             beta_start=0.00085,
             beta_end=0.012,
-            beta_schedule="linear",
+            beta_schedule="scaled_linear",
             clip_sample=False,
             timestep_spacing="linspace",
             steps_offset=1,
             set_alpha_to_one=False,
         ),
     )
+    # UNetMotionModel already owns the motion layers. Do not offload a duplicate.
+    pipe.motion_adapter = None
     del base, adapter
     gc.collect()
     pipe.set_progress_bar_config(disable=True)
-    pipe.unet.enable_forward_chunking(chunk_size=1, dim=1)
     pipe.vae.enable_slicing()
     pipe.to(dtype=torch.float16)
     pipe.enable_model_cpu_offload()
     for j, shot in enumerate(spec["shots"]):
+        saved_frames = [
+            cached_image(Path(f"s{j}-{i:02}.png"), (width, height)) for i in range(16)
+        ]
+        if all(saved_frames):
+            check_motion(stills[j], saved_frames)
+            status(f"Khôi phục chuyển động {j+1}/3")
+            continue
+        if not gpu_idle():
+            wait_gpu()
         status(f"Tạo chuyển động {j+1}/3")
 
         def step(p, i, t, kw):
@@ -150,15 +228,14 @@ def main():
             negative_prompt=NEG,
             width=width,
             height=height,
-            num_inference_steps=20 if small else 28,
-            strength=0.74,
-            guidance_scale=7.0,
-            decode_chunk_size=1,
+            num_inference_steps=19 if small else 22,
+            strength=0.53,
+            guidance_scale=5.8,
+            decode_chunk_size=2,
             generator=gen(seed + 200 + j),
             callback_on_step_end=step,
         ).frames[0]
-        if len(frames) != 16:
-            raise ValueError("Frame count")
+        check_motion(stills[j], frames)
         for i, im in enumerate(frames):
             im.save(f"s{j}-{i:02}.png")
         print("PEAK", round(torch.cuda.max_memory_allocated() / 1024**2), flush=True)

@@ -5,7 +5,9 @@ Mở **Hoạt hình → Anime AI** tại http://127.0.0.1:8517/?view=animation.
 1. Viết ba cảnh theo thứ tự mong muốn. Mỗi cảnh nên có một nhân vật trưởng thành, màu tóc, trang phục, hành động và bối cảnh rõ ràng.
 2. Chọn **Ollama local** rồi bấm **Viết 3 cảnh**. Qwen chạy qua 127.0.0.1 cổng 11434. Tùy chọn ChatGPT qua Codex gửi nội dung mô tả đến dịch vụ khi bấm nút. Chọn **Tự nhập 3 cảnh** để bỏ qua bước gọi mô hình ngôn ngữ.
 3. Đọc và sửa ba mô tả tiếng Anh. Khi cùng một nhân vật xuất hiện nhiều lần, lặp lại các chi tiết ngoại hình. Seed có thể lặp lại bố cục, không bảo đảm khuôn mặt giống nhau giữa các cảnh.
-4. Bấm **Dựng anime trên GPU** một lần. Chờ video và ba nút tải ảnh. Chọn 448 × 256 nếu cần giảm tải. MP4 nằm trong thư mục outputs của Studio. Ảnh gốc chỉ giữ trong phiên trình duyệt.
+4. Bấm **Dựng anime trên GPU** một lần. Chờ video và ba nút tải ảnh. Chọn 448 × 256 nếu cần giảm tải. MP4 nằm trong thư mục outputs của Studio. Tải ảnh gốc trước khi đóng phiên trình duyệt.
+
+Nếu máy chủ dừng đột ngột và thư mục tạm vẫn còn, chọn **Tự nhập 3 cảnh**, dùng lại đúng ba mô tả tiếng Anh, seed và độ phân giải. Khi dựng lại, ứng dụng kiểm tra các ảnh còn đọc được trong thư mục tác vụ khớp và bỏ qua bước vẽ những ảnh này. Nếu GPU bận, bộ dựng đợi tối đa khoảng 10 phút mỗi lần kiểm tra. Chỉ một tiến trình dựng anime dùng được khóa trong cùng thư mục mô hình.
 
 ## Cách dựng
 

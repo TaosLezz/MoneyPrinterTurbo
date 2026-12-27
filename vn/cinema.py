@@ -12,7 +12,11 @@ def blender():
     return str(local) if local.is_file() else shutil.which("blender")
 
 
-def movie(progress, full=True):
+def movie(progress, full=True, plan=None):
+    import json
+    from vn.direction import validate, local
+
+    plan = validate(local("") if plan is None else plan)
     exe = blender()
     ff = shutil.which("ffmpeg")
     if not exe or not ff:
@@ -44,6 +48,7 @@ def movie(progress, full=True):
     }
     with tempfile.TemporaryDirectory(dir=out, prefix=".animation-") as d:
         folder = Path(d)
+        (folder / "direction.json").write_text(json.dumps(plan), "utf8")
         flags = getattr(subprocess, "CREATE_NO_WINDOW", 0)
         script = Path(__file__).with_name("blender_scene.py").resolve()
         cmd = [
@@ -75,12 +80,12 @@ def movie(progress, full=True):
                 while proc.poll() is None:
                     if time.monotonic() - start > 900:
                         raise TimeoutError()
-                    progress(len(list(folder.glob("shot*.png"))) / 450)
+                    progress(len(list(folder.glob("shot*.png"))) / 675)
                     time.sleep(1)
             finally:
                 if proc.poll() is None:
                     proc.kill()
-        if proc.returncode or len(list(folder.glob("shot*.png"))) != 432:
+        if proc.returncode or len(list(folder.glob("shot*.png"))) != 648:
             raise ValueError("Blender")
         progress(0.965)
         sound(folder / "sound.wav")
@@ -92,7 +97,7 @@ def movie(progress, full=True):
                 "-nostdin",
                 "-n",
                 "-framerate",
-                "24",
+                "36",
                 "-start_number",
                 "1",
                 "-i",
@@ -100,7 +105,7 @@ def movie(progress, full=True):
                 "-i",
                 "sound.wav",
                 "-vf",
-                "fade=in:0:8,fade=out:416:16,vignette=PI/5",
+                "fade=in:0:12,fade=out:624:24,vignette=PI/5",
                 "-c:v",
                 "libx264",
                 "-crf",

@@ -8,14 +8,46 @@ from pathlib import Path
 
 args = sys.argv[sys.argv.index("--") + 1 :]
 dest = Path(args[0])
+import json
+
+cfg = dest / "direction.json"
+plan = json.loads(cfg.read_text("utf-8-sig")) if cfg.exists() else {}
+night = plan.get("time") == "moon"
+dawn = plan.get("time") == "dawn"
+weather = plan.get("weather", "petals")
+moves = [
+    plan.get("first", "leap"),
+    plan.get("second", "parry"),
+    "lunge",
+    "parry",
+    plan.get("finish", "dash"),
+]
+hits = [5.3, 6.65, 10.1, 11.15, 13.45]
+
+
+def beat(t):
+    i = min(range(len(hits)), key=lambda i: abs(t - hits[i]))
+    return i, t - hits[i]
+
+
+def clock(t):
+    i, u = beat(t)
+    a = {"fast": 0.44, "slow": -0.78}.get(plan.get("pace"), -0.32)
+    return t + a * u * math.exp(-((u / 0.213) ** 2))
+
+
+def height(t):
+    return max(0, 1 - ((t - 5.3) / 0.77) ** 2) if moves[0] == "leap" else 0
+
+
 b.ops.wm.read_factory_settings(use_empty=True)
 sc = b.context.scene
 sc.render.engine = "BLENDER_WORKBENCH"
 sc.render.resolution_x = 1920
 sc.render.resolution_y = 1080
 sc.render.resolution_percentage = int(args[1])
-sc.render.fps = 24
-sc.frame_end = 432
+sc.render.fps = 36
+sc.frame_end = 648
 sc.render.image_settings.file_format = "PNG"
 sc.render.image_settings.compression = 10
 sc.view_settings.view_transform = "Standard"
@@ -145,7 +177,7 @@ def lock(par, path, widths, c):
     return mesh(par, v, faces, c, "blade fringe")
 
 
-skin = ["b66262", "f2a17b", "ffdab0"]
+skin = ["c3747b", "ffb394", "ffdbb9"]
 
 
 def head(torso, red, accent, shade):
@@ -162,7 +194,7 @@ def head(torso, red, accent, shade):
             (0.134, 0.035, 0.036),
         ],
         skin,
-        24,
+        48,
         "Jaw",
     )
     loft(
@@ -199,10 +231,13 @@ def head(torso, red, accent, shade):
 
         face(
             [
-                (0.012, 0.005),
-                (0.034, 0.006),
-                (0.085, 0.029),
-                (0.073, 0.003),
+                (0.012, 0.004),
+                (0.032, 0.009),
+                (0.073, 0.022),
+                (0.087, 0.033),
+                (0.078, 0.015),
+                (0.085, 0.015),
+                (0.066, 0.001),
                 (0.042, -0.009),
                 (0.021, -0.005),
             ],
@@ -210,7 +245,13 @@ def head(torso, red, accent, shade):
             0.002,
         )
         face(
-            [(0.021, 0.003), (0.07, 0.016), (0.062, 0.001), (0.042, -0.006)],
+            [
+                (0.021, 0.003),
+                (0.039, 0.006),
+                (0.07, 0.016),
+                (0.062, 0.001),
+                (0.042, -0.006),
+            ],
             "fff4da",
             0.004,
         )
@@ -237,7 +278,15 @@ def head(torso, red, accent, shade):
             0.009,
         )
         face(
-            [(0.012, 0.016), (0.074, 0.048), (0.088, 0.046), (0.033, 0.017)], ink, 0.003
+            [
+                (0.011, 0.016),
+                (0.054, 0.037),
+                (0.084, 0.041),
+                (0.064, 0.034),
+                (0.031, 0.017),
+            ],
+            ink,
+            0.003,
         )
         face([(0.056, -0.016), (0.079, -0.01), (0.061, -0.018)], "c2776a", 0.003)
         if red and f == 1:
@@ -252,6 +301,28 @@ def head(torso, red, accent, shade):
             accent,
             0.001,
         )
+        # Lacquered hairpin, gold comb, drop jewel
+        rod(
+            h, (f * 0.105, -0.043, 0.046), (f * 0.139, 0.074, 0.104), 0.004, gold, 0.002
+        )
+        for m in range(3):
+            rod(
+                h,
+                (f * 0.111, -0.038 + m * 0.012, 0.05 + m * 0.006),
+                (f * 0.122, 0.005 + m * 0.011, 0.096 + m * 0.007),
+                0.008,
+                gold,
+                0.0004,
+            )
+        for m in range(3):
+            rod(
+                h,
+                (f * 0.115, -0.012, -0.068 - m * 0.013),
+                (f * 0.115, -0.012, -0.078 - m * 0.013),
+                0.006,
+                gold,
+                0.004,
+            )
         for j in range(5):
             y = -0.054 + 0.037 * j
             lock(
@@ -266,9 +337,11 @@ def head(torso, red, accent, shade):
                 hair,
             )
     for j in range(-4, 5):
-        x = j * 0.022
-        end = x - 0.033 if red else x + 0.027
-        y = -0.129 + 3 * x * x
+        x = j * 0.023
+        end = x + (
+            0.012 * sin(j * 1.9) - 0.024 if red else 0.009 * cos(j * 1.8) + 0.029
+        )
+        y = -0.126 + 3 * x * x - 0.004 * cos(j * 3)
         z = (
             0.047
             - 0.068 * (j == 0)
@@ -276,17 +349,64 @@ def head(torso, red, accent, shade):
             - 0.024 * (j % 2)
             + 0.009 * sin(5 * j)
         )
+        tip = (end, y + 0.004, z)
         lock(
             h,
             [
-                (x * 0.5, 0.004, 0.15),
-                (x * 0.85, y * 0.63, 0.125),
-                (x, y, 0.085),
-                (end, y + 0.004, z),
+                (x * 0.45, 0.004, 0.151),
+                (x * 0.66, y * 0.42, 0.146),
+                (x * 0.91, y * 0.85, 0.118),
+                (x, y, 0.084),
+                ((x + end) * 0.5, y - 0.002, 0.047 + z * 0.4),
+                tip,
             ],
-            [0.011, 0.032, 0.025, 0.0003],
+            [0.014, 0.028, 0.031, 0.022, 0.012, 0.0003],
             hair,
         )
+        if j % 3 != 1:
+            poly(
+                h,
+                [
+                    (x * 0.93 - 0.004, y * 0.85 - 0.015, 0.116),
+                    (x + 0.002, y - 0.013, 0.084),
+                    (x + 0.003, y - 0.013, 0.093),
+                ],
+                "735173" if red else "f4ffff",
+            )
+        if j in [-4, -2, 1, 3]:
+            lock(
+                h,
+                [
+                    (x, y, 0.096),
+                    (x + 0.013, y - 0.013, 0.067),
+                    (end + 0.011, y - 0.006, z - 0.024),
+                ],
+                [0.006, 0.009, 0],
+                hair,
+            )
+    # soft cheek markings, catchlights and a forehead jewel
+    for f in [-1, 1]:
+        for i in range(3):
+            x = 0.041 + 0.006 * i
+            face(
+                [(x, -0.014), (x + 0.004, -0.012), (x - 0.002, -0.019)], "f69586", 0.003
+            )
+        face(
+            [(0.038, 0.008), (0.042, 0.008), (0.042, 0.004), (0.038, 0.004)],
+            white,
+            0.011,
+        )
+        face([(0.044, -0.001), (0.049, 0.001), (0.048, -0.003)], "ffe599", 0.011)
+    poly(
+        h,
+        [
+            (-0.005, -0.111, 0.035),
+            (0, -0.115, 0.048),
+            (0.005, -0.111, 0.035),
+            (0, -0.113, 0.023),
+        ],
+        accent,
+    )
     poly(
         h,
         [
@@ -312,18 +432,25 @@ def head(torso, red, accent, shade):
     )
     pony = obj(h, "Flow", p=(0, 0.09, 0.115))
     rod(pony, O, (0, 0.054, 0.039), 0.047, gold, 0.039)
-    for j in range(-3, 4):
-        k = j * 0.022
+    for j in range(-4, 5):
+        k = j * 0.015
         lock(
             pony,
             [
                 (0, 0.043, 0.032),
-                (k, 0.147, 0.083),
-                (k * 1.4, 0.286, 0.025),
-                (k * 0.5, 0.44, -0.11),
-                (k + 0.06, 0.61 - abs(k), -0.09 + k),
+                (k, 0.111, 0.079),
+                (k * 1.21, 0.179, 0.086),
+                (k * 1.4, 0.26, 0.044),
+                (k * 0.8, 0.36, -0.056),
+                (k * 0.5, 0.44, -0.097),
+                (k + 0.02, 0.528, -0.116 + k * 0.52),
+                (
+                    k + 0.06,
+                    0.64 - abs(k) + 0.041 * cos(j * 2),
+                    -0.09 + k + 0.043 * sin(2 * j),
+                ),
             ],
-            [0.019, 0.028, 0.024, 0.017, 0],
+            [0.019, 0.026, 0.03, 0.026, 0.022, 0.017, 0.009, 0],
             hair,
         )
     return h, pony
@@ -333,6 +460,10 @@ def hero(f):
     red = f == 1
     cloth = ["490f33", "ac1637", "f63936"] if red else ["103357", "03768b", "00cdbd"]
     suit = [ink, "251729", "553147"] if red else ["12162f", "203456", "365073"]
+    if red and plan.get("costume") == "violet":
+        cloth = ["381858", "8037b4", "da77ff"]
+    if red and plan.get("costume") == "jade":
+        cloth = ["043a41", "098866", "5df3a1"]
     accent = cloth[2]
     shade = cloth[0]
     root = obj(None, "Crane" if red else "Tide")
@@ -376,6 +507,37 @@ def hero(f):
                 0.005,
                 gold,
             )
+        # Edged shoulder lamellae, set stones and braided collar
+        for m in range(4):
+            a = (sign * (0.096 + m * 0.022), -0.108, 0.344 + 0.008 * m)
+            rod(torso, a, (a[0], -0.121, a[2]), 0.008, gold)
+        line(
+            torso,
+            [
+                (sign * 0.04, -0.124, 0.304),
+                (sign * 0.123, -0.105, 0.294),
+                (sign * 0.18, -0.054, 0.329),
+            ],
+            0.003,
+            gold,
+        )
+        for m in range(6):
+            a = m * pi / 3
+            rod(
+                torso,
+                (sign * 0.102, -0.118, 0.294),
+                (sign * 0.102 + 0.027 * cos(a), -0.12, 0.294 + 0.027 * sin(a)),
+                0.008,
+                gold,
+                0.001,
+            )
+        rod(
+            torso,
+            (sign * 0.102, -0.119, 0.294),
+            (sign * 0.102, -0.127, 0.294),
+            0.012,
+            accent,
+        )
     for z, r, c in [
         (0.067, 0.154, cloth),
         (0.088, 0.155, gold),
@@ -498,6 +660,16 @@ def hero(f):
                 [(-0.05, 0.036, 0.033), (0, 0.045, 0.049), (0.05, 0.037, 0.031)],
                 ink,
             )
+        if not leg:
+            for g in range(4):
+                rod(
+                    foot,
+                    (0.023, -0.026, -0.031 + 0.019 * g),
+                    (0.011, -0.048, -0.029 + 0.019 * g),
+                    0.011,
+                    ["391d2f", "723849", "af6252"],
+                )
+            rod(foot, (-0.015, -0.031, 0.028), (0.024, -0.047, 0.015), 0.012, gold)
         limbs.append((upper, lower, foot))
     sword = obj(root, "Jade" if red else "Ice")
     rod(sword, (0, 0, -0.236), (0, 0, 0.087), 0.018, ink)
@@ -551,15 +723,33 @@ def smooth(u):
 
 def pose(ch, f, t):
     root, torso, h, pony, tails, limbs, sword = ch
-    u = min((t - hit for hit in [5.3, 6.65, 10.1, 11.15, 13.65]), key=abs)
+    i, u = beat(t)
+    move = moves[i]
+    wind = sum(math.exp(-(((t - k + 0.31) / 0.166) ** 2)) for k in hits)
+    follow = sum(math.exp(-(((t - k - 0.21) / 0.18) ** 2)) for k in hits)
+    sweep = move == "sweep"
+    guard = move in ("counter", "parry") and f < 0
     strike = math.exp(-6 * u * u)
     leap = clamp((t - 4.53) / 1.54)
-    jump = 4 * leap * (1 - leap)
+    jump = height(t)
+    if moves[-1] == "leap":
+        jump += max(0, 1 - ((t - 13.45) / 0.62) ** 2)
+    crouch = (
+        0.122
+        * (math.exp(-(((t - 4.5) / 0.16) ** 2)) + math.exp(-(((t - 6.12) / 0.18) ** 2)))
+        if moves[0] == "leap"
+        else 0
+    )
     run = smooth((t - 3.25) / 0.55) * (1 - smooth((t - 4.65) / 0.4)) + smooth(
         (t - 7.6) / 0.55
     ) * (1 - smooth((t - 9.78) / 0.4))
-    phase = 13 * t + f
-    final = smooth((t - 13.18) / 0.94)
+    phase = 10.2 * t + f * 0.42
+    final = (
+        smooth((t - 13.18) / 1.04)
+        if moves[-1] != "counter"
+        else 0.16 * smooth((t - 12.75) / 0.69)
+        + 0.065 * math.exp(-(((t - 13.45) / 0.29) ** 2))
+    )
     dist = (
         2.48
         - 1.43 * smooth((t - 3.35) / 1.9)
@@ -569,16 +759,24 @@ def pose(ch, f, t):
         - 3.92 * final
     )
     dist += 0.34 * sin((t - 5.3) * pi / 1.35) ** 2 if 5.3 < t < 6.65 else 0
+    dist += 0.12 * wind - 0.053 * follow
     rise = jump * (1.03 + f * 0.17)
     lean = (
         0.17
+        - 0.134 * wind
+        + 0.094 * follow
+        + 0.082 * strike * (not guard)
         + 0.33 * run
         + 0.25 * strike
         + 0.21 * jump
         + 0.38 * math.exp(-3 * (t - 14.25) ** 2)
     )
     hip = (
-        0.811
+        0.806
+        - crouch
+        + 0.016 * sin(t * 3.62)
+        - 0.064 * wind
+        - 0.053 * follow
         - 0.132 * strike
         - 0.094 * jump
         - 0.07 * run * abs(sin(phase))
@@ -586,18 +784,35 @@ def pose(ch, f, t):
     )
     root.location = (
         -f * dist,
-        -f * (0.13 + 0.32 * math.exp(-3 * (t - 13.65) ** 2)),
+        -f * (0.13 + 0.32 * math.exp(-3 * (t - 13.45) ** 2)),
         hip + rise,
     )
     root.rotation_euler.z = f * pi / 2
-    torso.rotation_euler = (lean, 0.06 * sin(3 * t), -0.43 + 0.49 * strike)
+    torso.rotation_euler = (
+        lean,
+        0.06 * sin(3 * t),
+        -0.42
+        + 0.48 * strike
+        - 0.45 * wind
+        + 0.52 * follow
+        + 0.11 * sin(t * 2.1)
+        + (0.52 * follow if sweep else 0),
+    )
     h.location = (0, -0.025, 0.578)
     h.rotation_euler = (
         -lean + 0.075 + 0.05 * sin(2 * t),
         -0.09,
-        0.47 - 0.45 * strike + 0.54 * smooth((t - 14.6) / 1.55),
+        0.45
+        - 0.44 * strike
+        + 0.43 * wind
+        - 0.35 * follow
+        + (0.03 if moves[-1] == "counter" else 0.54) * smooth((t - 14.6) / 1.55),
     )
-    pony.rotation_euler = (0.23 * sin(5 * t) + 0.31 * run, 0, 0.31 * sin(3 * t))
+    pony.rotation_euler = (
+        0.16 * sin(5 * t) + 0.31 * run + 0.32 * wind - 0.28 * follow,
+        0,
+        0.22 * sin(3 * t) + 0.39 * follow,
+    )
     for j, o in enumerate(tails):
         o.rotation_euler = (
             (
@@ -620,6 +835,11 @@ def pose(ch, f, t):
     )
     hand.z -= 0.19 * jump + 0.11 * attack
     hand.x -= 0.49 * (1 - draw)
+    hand.x += 0.146 * wind - (0.46 if sweep else 0.23) * follow
+    hand.z += 0.16 * wind - 0.155 * follow + (0.07 if guard else -0.044) * strike
+    if sweep:
+        hand.z -= 0.171 * strike
+    hand.y += 0.106 * wind - 0.06 * follow
     angle = (
         -0.88
         + draw * (1.51 + 0.16 * sin(3 * t))
@@ -628,7 +848,16 @@ def pose(ch, f, t):
         + 0.49 * f * attack
         - 0.99 * smooth((t - 14) / 0.74)
     )
-    vec = V((0.32 * (1 - attack), -cos(angle), sin(angle)))
+    angle -= 0.82 * follow
+    if sweep:
+        angle -= 0.74 * wind
+    vec = V(
+        (
+            0.32 * (1 - attack) + 0.55 * wind - (0.89 if sweep else 0.37) * follow,
+            -cos(angle),
+            sin(angle),
+        )
+    )
     if draw < 1:
         vec = V((-0.4, 0.84, -0.41)).lerp(vec, draw)
     shoulder = torso.rotation_euler.to_matrix() @ V((0.182, 0, 0.35))
@@ -637,7 +866,7 @@ def pose(ch, f, t):
     hit = V((0, 0, 1.24 + jump * 1.03))
     target = root.rotation_euler.to_matrix().transposed() @ (hit - root.location)
     vec = vec.normalized().lerp(
-        (target - hand).normalized(), smooth((0.23 - abs(u)) / 0.19)
+        (target - hand).normalized(), smooth((0.32 - abs(u)) / 0.27)
     )
     aim(sword, hand, hand + vec.normalized())
     for j, (top, low, end) in enumerate(limbs):
@@ -645,18 +874,21 @@ def pose(ch, f, t):
         leg = j < 2
         if leg:
             a = V((s * 0.085, 0, 0))
+            stride = phase + (pi if s < 0 else 0)
+            lift = max(0, sin(stride)) ** 2
             d = V(
                 (
-                    s * (0.164 + 0.1 * strike),
-                    -s * (0.277 + 0.19 * strike) * (1 - run)
-                    - s * 0.48 * run * cos(phase)
+                    s * (0.165 + 0.047 * strike),
+                    -s * (0.285 + 0.132 * strike) * (1 - run)
+                    + 0.319 * run * cos(stride)
                     + jump * (0.29 - 0.15 * s),
-                    0.058
-                    - hip
-                    + jump * (0.21 - 0.15 * s)
-                    + run * 0.29 * max(0, s * sin(phase)),
+                    0.058 - hip + jump * (0.24 - 0.148 * s) + run * 0.214 * lift,
                 )
             )
+            if (d - a).length > 0.878:
+                d.y = math.copysign(
+                    math.sqrt(max(0.001, 0.878**2 - (d.x - a.x) ** 2 - d.z**2)), d.y
+                )
             bend = V((s * 0.41, -1, 0))
             length = 0.439
         else:
@@ -666,9 +898,9 @@ def pose(ch, f, t):
                 if s == 1
                 else V(
                     (
-                        -0.436 - 0.11 * run,
-                        0.12 + 0.24 * strike,
-                        -0.012 + 0.23 * strike + 0.16 * sin(t * 3),
+                        -0.38 - 0.065 * run,
+                        0.035 + 0.29 * strike - 0.42 * wind + 0.064 * follow,
+                        0.14 + 0.19 * strike + 0.096 * sin(t * 3) + 0.29 * wind,
                     )
                 )
             )
@@ -699,10 +931,15 @@ def camera(p, q, lens=44, roll=0):
 
 
 def update(t):
+    t = clock(t)
     pose(A, 1, t)
     pose(B, -1, t)
     atmos(t)
-    if t < 2.6 or t >= 15.5:
+    if t < 2.6 and plan.get("opening") == "wide":
+        camera((1.18 - t * 0.72, -7.9 + t * 0.77, 1.28), (0, 0, 0.92), 37, 0.025)
+    elif t < 2.6 and plan.get("opening") == "overhead":
+        camera((1.48, -1.6, 9 - t * 0.64), (0, 0, 0.4), 38, t * 0.16)
+    elif t < 2.6 or t >= 15.5:
         f = 1 if t < 2.6 else -1
         ch = A if f == 1 else B
         h = (
@@ -724,20 +961,44 @@ def update(t):
     elif t < 6.1:
         camera(
             (2.4 * sin((t - 5.3) * 2), -4.62, 0.65),
-            (0, 0, 1.04 + sin((t - 4.53) * pi / 1.57)),
+            (0, 0, 1.04 + height(t)),
             38,
             0.18 * cos(3 * t),
         )
     elif t < 7.6:
         camera((0.82, -2.65, 1.83), (0, 0, 1.14), 39, -0.17)
+    elif t < 9.45 and plan.get("camera") == "low":
+        camera((1.4 * sin(t * 2), -4.84, 0.23), (0, 0, 0.84), 37, 0.14 * cos(t * 2))
     elif t < 9.45:
         camera((1.42 + 1.8 * (t - 8.3), -2.2, 7.65), (0, 0, 0.38), 40, 0.15)
+    elif t < 11.85 and plan.get("camera") == "overhead":
+        camera((1.1, -2.3, 5.4), (0, 0, 0.61), 41, 0.3 * (t - 10))
+    elif t < 11.85 and plan.get("camera") == "orbit":
+        camera(
+            (
+                3.96 * sin((t - 10.63) * 0.87),
+                -3.96 * cos((t - 10.63) * 0.87),
+                1.38 + 0.88 * cos(2 * t),
+            ),
+            (0, 0, 1.02),
+            42,
+            0.096 * sin(t * 3),
+        )
     elif t < 11.85:
         camera((-1.4 + 1.2 * (t - 9.45), -3.42, 0.93), (0, 0, 1), 41, -0.07)
     elif t < 13.18:
         camera((-3.11, -1.07, 1.61), (0.21, 0, 1.1), 34, 0.13)
     else:
-        camera((0.52, -4.35 - (t - 13.2) * 0.95, 0.42), (0, 0, 0.81), 39)
+        camera(
+            (0.52, -4.49 - (t - 13.2) * 0.95, 0.42),
+            (
+                0,
+                0,
+                0.81
+                + (max(0, 1 - ((t - 13.45) / 0.62) ** 2) if moves[-1] == "leap" else 0),
+            ),
+            39,
+        )
 
 
 # Distant painted sky, mountain ridges and lacquered bridge.
@@ -759,6 +1020,10 @@ for j in range(90):
         if z < 17
         else mix("472653", "141736", clamp((z - 17) / 28))
     )
+    if night:
+        c = mix("4574a6", "101335", clamp((z + 4) / 21))
+    elif dawn:
+        c = mix("ffcc99", "5366ac", clamp((z + 3) / 23))
     v = []
     faces = []
     for k in range(41):
@@ -767,7 +1032,7 @@ for j in range(90):
         if k:
             faces.append((2 * k - 2, 2 * k, 2 * k + 1, 2 * k - 1))
     mesh(None, v, faces, c)
-rod(None, (3, 49, 7), (3, 49.03, 7), 6.55, "fff3b3", n=96)
+rod(None, (3, 49, 7), (3, 49.03, 7), 6.55, "d7faff" if night else "fff3b3", n=96)
 for j in range(95):
     a = random.uniform(-pi, pi)
     z = random.uniform(1, 17)
@@ -779,9 +1044,13 @@ for j in range(95):
             ring(a + 0.24, 43, z),
             ring(a, 43, z - 0.07),
         ],
-        "ffb37f" if z < 7 else "c76b76",
+        "5079a2" if night else "ffb37f" if z < 7 else "c76b76",
     )
-for j, c in enumerate(["ad5869", "803956", "512745", "2d213e"]):
+for j, c in enumerate(
+    ["416498", "274470", "222e54", "171635"]
+    if night
+    else ["ad5869", "803956", "512745", "2d213e"]
+):
     v = []
     faces = []
     for k in range(901):
@@ -863,12 +1132,15 @@ for x, y in [(-6, 6), (5.5, 8), (-9, -5)]:
     box(None, (x, y - 0.19, 3.63), (0.35, 0.13, 0.669), gold)
     box(None, (x, y - 0.27, 3.63), (0.3, 0.1, 0.61), ink)
 leaves = []
-for j in range(123):
+for j in range(224):
     leaf = poly(
         None,
         [(-0.053, 0, 0), (0, -0.019, 0.016), (0.042, 0, 0), (0, 0.017, -0.023)],
         random.choice(["ff3742", "fe7352", "ffd284"]),
     )
+    if weather != "petals":
+        leaf.data.materials[0] = mat("b6d5ff" if j % 3 else "ffffff")
+        leaf.scale = (0.23, 0.35, 0.31) if weather == "snow" else (0.09, 0.062, 4)
     leaves.append(
         (leaf, random.uniform(-8, 8), random.uniform(-3, 6), random.uniform(0, 5))
     )
@@ -904,15 +1176,39 @@ def atmos(t):
             (z - 0.72 * t) % 5,
         )
         o.rotation_euler = (t * 3 + j, j + 2 * t, j + t * 1.87)
+        if weather == "rain":
+            o.location = ((x + 0.9 * t) % 16 - 8, y, (z - 7 * t) % 5)
+            o.rotation_euler = (0, -0.16, 0)
+        elif weather == "snow":
+            o.location = (
+                (x + 0.35 * t) % 16 - 8 + 0.12 * sin(2 * t + j),
+                y,
+                (z - 0.57 * t) % 5,
+            )
     for ch, o in zip((A, B), shadows):
         o.location = (*ch[0].location.xy, 0.003)
         o.scale = (0.67, 0.23, 0.002)
-    dt = min((t - i for i in [5.3, 6.65, 10.1, 11.15, 13.65]), key=abs)
+    dt = beat(t)[1]
     for p, v in sparks:
         p.hide_render = not -0.012 <= dt < 0.32
         if p.hide_render:
             continue
-        a = V((0, 0, 2.27 if t < 6 else 1.24))
+        a = V(
+            (
+                0,
+                0,
+                1.24
+                + 1.03
+                * (
+                    height(t)
+                    + (
+                        max(0, 1 - ((t - 13.45) / 0.62) ** 2)
+                        if moves[-1] == "leap"
+                        else 0
+                    )
+                ),
+            )
+        )
         aim(
             p,
             a + v * dt + Z * (-4 * dt * dt),
@@ -938,8 +1234,8 @@ else:
         + [o for o, *rest in leaves + sparks]
         + shadows
     )
-    for frame in range(1, 433):
-        update((frame - 1) / 24)
+    for frame in range(1, 649):
+        update((frame - 1) / 36)
         for o in dynamic:
             prop = (
                 "rotation_quaternion"
@@ -965,7 +1261,7 @@ else:
                 space.shading.light = "FLAT"
                 space.shading.color_type = "MATERIAL"
         b.ops.wm.save_as_mainfile(
-            filepath=str(dest / "Kiem-anh-3D.blend"), compress=True
+            filepath=str(dest / "Tuyet-kiem.blend"), compress=True
         )
     else:
         b.ops.render.render(animation=True)

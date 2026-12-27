@@ -13,9 +13,54 @@ def render_reference(output, jobs):
         import subprocess
         from vn.cinema import blender, movie
 
+        from vn.direction import EXAMPLE, chatgpt, local, instruction
+
         st.caption(
-            "Hoạt hình anime 3D · 18 giây · 24 fps · Dựng trên máy và lưu vào thư mục video."
+            "Anime kiếm hiệp · 18 giây · 36 fps · Hai nhân vật trên cầu. Blender dựng phim trên máy."
         )
+        brief = st.text_area(
+            "Mô tả cảnh hoặc dán JSON từ ChatGPT",
+            value=EXAMPLE,
+            max_chars=1200,
+            key="blade_text",
+        )
+        st.caption(
+            "Local nhận từ khóa về ánh sáng, mưa, tuyết, áo tím hoặc xanh ngọc, góc máy, cú nhảy, quét ngang, phản đòn và tốc độ. Các phần khác dùng mặc định."
+        )
+        try:
+            plan = local(brief)
+        except (ValueError, RecursionError):
+            st.error(
+                "Thông số JSON không hợp lệ. Hãy dùng đúng các lựa chọn trong mẫu."
+            )
+            plan = None
+        if st.checkbox("Viết cảnh bằng ChatGPT", key="blade_chat"):
+            st.caption(
+                "Sao chép yêu cầu dưới đây vào cuộc trò chuyện ChatGPT rồi dán JSON vào ô trên. Hoặc dùng Codex đã đăng nhập trên máy. Nút bên dưới gửi mô tả và mẫu thông số đến ChatGPT trong phiên riêng, có thể dùng hạn mức tài khoản."
+            )
+            st.code(instruction(brief), language=None)
+            if st.button("Gửi mô tả đến ChatGPT qua Codex", key="blade_ai"):
+                with st.spinner("Đang lên cảnh…"):
+                    try:
+                        st.session_state.blade_ai_result = (brief, chatgpt(brief))
+                    except (
+                        ValueError,
+                        OSError,
+                        subprocess.SubprocessError,
+                        RecursionError,
+                    ):
+                        st.error(
+                            "Không nhận được cảnh từ Codex. Kiểm tra đăng nhập hoặc dùng cách dán JSON."
+                        )
+        cached = st.session_state.get("blade_ai_result")
+        if (
+            cached
+            and cached[0] == brief
+            and st.checkbox("Dùng thông số ChatGPT", value=True, key="blade_use")
+        ):
+            plan = cached[1]
+        if plan:
+            st.code(json.dumps(plan, ensure_ascii=False), language="json")
         full = st.radio(
             "Độ phân giải",
             ["Full HD 1080p", "Xem thử 540p"],
@@ -24,7 +69,7 @@ def render_reference(output, jobs):
         )
         if not blender():
             st.info("Cần Blender 4.5 LTS trong PATH hoặc work/blender.")
-        elif st.button("Dựng phim 3D", key="blade_render"):
+        elif st.button("Dựng phim 3D", key="blade_render", disabled=plan is None):
             bar = st.progress(0, text="Đang chuẩn bị cảnh Blender…")
             try:
 
@@ -32,13 +77,13 @@ def render_reference(output, jobs):
                     bar.progress(
                         value,
                         text=(
-                            f"Đang dựng {round(value*450)}/432 khung hình"
+                            f"Đang dựng {round(value*675)}/648 khung hình"
                             if value <= 0.96
                             else "Đang ghép âm thanh và lưu MP4…"
                         ),
                     )
 
-                st.session_state.blade_file = movie(step, full == "Full HD 1080p")
+                st.session_state.blade_file = movie(step, full == "Full HD 1080p", plan)
             except (ValueError, OSError, subprocess.SubprocessError):
                 st.error(
                     "Không xuất được phim. Kiểm tra Blender 4.5, FFmpeg và dung lượng trống tối thiểu 2,5 GB."

@@ -4,8 +4,6 @@ import sys
 from pathlib import Path
 
 import streamlit as st
-from loguru import logger
-from streamlit_tour import Step, Tour
 
 # WebUI 作为独立入口运行时，需要让项目根目录优先于第三方依赖，
 # 避免依赖中的同名 app 包遮蔽 MoneyPrinterTurbo 自己的 app 包。
@@ -13,6 +11,16 @@ root_dir = os.path.dirname(os.path.dirname(os.path.realpath(__file__)))
 if root_dir in sys.path:
     sys.path.remove(root_dir)
 sys.path.insert(0, root_dir)
+
+# The offline studio can run without the optional online provider packages.
+if os.environ.get("MPT_VN_LOCAL") == "1" or st.query_params.get("studio") == "vn":
+    from webui.features.vietnamese import render_studio
+
+    render_studio()
+    st.stop()
+
+from loguru import logger
+from streamlit_tour import Step, Tour
 
 from app.config import config
 from app.models.llm_provider import (
@@ -257,6 +265,9 @@ def _render_top_bar():
             width="stretch",
         ):
             render_task_manager_entry(tr=tr, is_desktop=is_desktop)
+            if st.button("Video tiếng Việt", key="open_vn_studio"):
+                st.query_params["studio"] = "vn"
+                st.rerun()
 
             st.button(
                 tr("Settings"),

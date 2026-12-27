@@ -120,6 +120,8 @@ class RenderSettings:
     fps: int = 30
     narration_volume: float = 1.0
     bgm_volume: float = 0.15
+    # Only for callers supplying frame-aligned H.264 clips at the target dimensions.
+    prepared_h264: bool = False
 
     @classmethod
     def parse(cls, value: dict) -> RenderSettings:
@@ -128,6 +130,8 @@ class RenderSettings:
                 "unknown render settings; credentials/provider configuration are unsupported"
             )
         result = cls(**value)
+        if not isinstance(result.prepared_h264, bool):
+            raise ProjectError("prepared_h264 must be a boolean")
         for name, limit in (("width", 4096), ("height", 4096), ("fps", 120)):
             number = getattr(result, name)
             if type(number) is not int or not 1 <= number <= limit:
@@ -204,6 +208,7 @@ def stage_graph(spec: dict) -> list[Stage]:
                 settings.width,
                 settings.height,
                 settings.fps,
+                *(['prepared-h264'] if settings.prepared_h264 else []),
             ]
         )
         stages.extend(
@@ -777,21 +782,17 @@ class VideoProject:
                         "0:v:0",
                         "-map",
                         "1:a:0",
-                        "-vf",
-                        vf,
+                        *([] if settings.prepared_h264 else ["-vf", vf]),
                         "-af",
                         "apad",
                         "-t",
                         str(scene_duration),
                         "-c:v",
-                        "libx264",
-                        "-preset",
-                        "veryfast",
-                        "-pix_fmt",
-                        "yuv420p",
-                        # Avoid video DTS overlap when stream-copying short scenes together.
-                        "-bf",
-                        "0",
+                        *(["copy"] if settings.prepared_h264 else [
+                            "libx264", "-preset", "veryfast", "-pix_fmt", "yuv420p",
+                            # Avoid video DTS overlap when stream-copying short scenes together.
+                            "-bf", "0",
+                        ]),
                         "-c:a",
                         "aac",
                         "-ar",

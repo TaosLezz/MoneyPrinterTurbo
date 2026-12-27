@@ -12,6 +12,13 @@ import sys
 from typing import TYPE_CHECKING, Any, Sequence
 from uuid import UUID, uuid4
 
+# This local profile only needs VideoProject and the Vietnamese media stack.
+# Dispatch before importing the online provider registry or its dependencies.
+if __name__ == "__main__" and sys.argv[1:2] == ["vn"]:
+    from vn.run import main as run_vietnamese
+
+    raise SystemExit(run_vietnamese(sys.argv[2:]))
+
 from loguru import logger
 
 from app.providers.material.registry import CLI_VIDEO_SOURCES

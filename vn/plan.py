@@ -237,7 +237,7 @@ def draft_path(topic, count):
     notes = os.environ.get("MPT_VN_BRIEF", "").strip()
     return CACHE / (
         key(
-            "review-B11" if review.active() else "continuous4",
+            "review-B13" if review.active() else "continuous4",
             writer.identity(),
             MODEL,
             topic,
@@ -494,13 +494,13 @@ Mỗi câu chỉ một ý, dài khoảng bảy tiếng. Đừng đánh số lờ
         if sequence:
             # Use a compact shot brief instead of competing instructions about the reveal.
             pair = schema["properties"]["groups"]["items"]
-            pair["minItems"] = pair["maxItems"] = 2
+            pair["minItems"], pair["maxItems"] = 2, 3
             outline = "\n".join(
                 f"Nhóm {i}: {subject}." for i, subject in enumerate(sequence, 1)
             )
             prompt = f"""Viết lời bình tiếng Việt cho phim ngắn giả định: {topic}
 Kể từ góc nhìn của máy quay. Chỉ miêu tả điều mắt thấy, dùng câu đủ chủ vị và nhịp nói tự nhiên.
-Viết đúng {count} nhóm trong groups, mỗi nhóm có đúng hai câu trọn nghĩa, mỗi câu chín đến mười một tiếng cách nhau bằng khoảng trắng. Không đánh số.
+Viết đúng {count} nhóm trong groups, mỗi nhóm có hai câu trọn nghĩa và một câu phụ có thể bỏ. Mỗi câu chỉ bảy đến chín tiếng cách nhau bằng khoảng trắng. Không đánh số.
 Mỗi nhóm chỉ nói về một hình. Chủ thể chính bắt buộc theo từng nhóm như sau:\n{outline}\nChỉ nhắc mỗi chủ thể ở nhóm tương ứng. Dùng từ dễ đọc, tránh nhắc lại cụm từ dài hoặc mô tả thiết bị bằng hình khối.
 Khi tả san hô, dùng cụm “nhánh san hô” một lần rồi gọi là “từng nhánh”. Tránh lặp danh từ.
 Nhóm đầu mở bằng câu hỏi vì sao vệt sáng di chuyển. Giữ bí mật nguồn sáng ở nửa đầu.
@@ -550,6 +550,10 @@ tu_khoa là đèn pha. loi_giai giải thích ánh sáng dịch theo góc chiế
                     basis=basis,
                 )
                 check_arc(lines, payload["tu_khoa"])
+                if rows and sequence:
+                    lines, corrections = footage.ground_observations(lines, basis, rows)
+                    audit["edits"].extend(corrections)
+                    check_arc(lines, payload["tu_khoa"])
                 footage.constrain_conclusion(lines, basis)
             finally:
                 print(f"TIME logic {time.perf_counter()-started:.3f}s", flush=True)
@@ -558,6 +562,10 @@ tu_khoa là đèn pha. loi_giai giải thích ánh sáng dịch theo góc chiế
             print("LOGIC corrected", len(audit["edits"]), flush=True)
         except (ValueError, TypeError, KeyError, AttributeError) as err:
             print("PLAN retry", str(err), flush=True)
+            if attempt == 0 and basis and rows and sequence:
+                # Restore optional third sentences when the model overshoots in pairs.
+                pair["minItems"] = 3
+                prompt += "\nViết lại thành ba câu ngắn mỗi nhóm. Mỗi câu sáu hoặc bảy tiếng."
             prompt += f"\nSửa lỗi vừa gặp ({err}). Mỗi nhóm khoảng hai mươi tiếng. Từ khóa phải có trong lời kết."
             continue
         story = dict(

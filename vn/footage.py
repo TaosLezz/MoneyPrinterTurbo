@@ -127,7 +127,7 @@ def light_context(topic, rows):
         term="headlamp",
         source="A moving beam from a submersible can light up successive patches of coral.",
         cause="Đèn pha trên tàu lặn chiếu sáng từng vùng khi tàu đổi hướng.",
-        effect="Khi tàu xoay, ánh đèn rọi lần lượt lên những nhánh san hô khác nhau.",
+        effect="Khi robot xoay, chùm sáng cũng đổi hướng.",
     )
 
 
@@ -186,3 +186,89 @@ def cover_subjects(scores, rows, story):
             # Keep the original scores for diagnostics. Each reserved group
             # has disjoint clips, so all anchors fit in a single assignment.
             scores[scene, groups[group]] += 10.0 * len(lines)
+
+
+def ground_observations(lines, basis, rows):
+    """Remove unsupported details from a moving-light story before voice synthesis."""
+    from . import review, logic
+
+    if not basis or basis.get("term") != "headlamp" or not rows:
+        return lines, []
+    result, edits = [], []
+    caption_text = " ".join(r[1] for r in rows)
+    seen_coral = False
+    sentence_id = 0
+    for i, line in enumerate(lines):
+        parts = review.sentences(line)
+        for j, old in enumerate(parts):
+            sentence_id += 1
+            # Prefer unambiguous spoken forms in generated narration only.
+            new = re.sub(r"^Sao ", "Vì sao ", old) if old.endswith("?") else old
+            new = re.sub(
+                r"\b[Qq]uầng sáng\b",
+                lambda m: "Vùng sáng" if m[0][0].isupper() else "vùng sáng",
+                new,
+            )
+            if contains(new, ["cá"]):
+                new = new.replace("chập chờn", "lướt qua")
+            if contains(new, ["san hô"]):
+                # Remove invented colours, retaining a grammatical predicate.
+                color = re.search(
+                    r"\bmàu (?:xanh lục|xanh lam|đỏ|tím|hồng|vàng|xanh|trắng)\b",
+                    new,
+                    re.I,
+                )
+                if color and not contains(caption_text, [color[0].lower()]):
+                    new = new.replace(
+                        color[0],
+                        (
+                            "hiện dần trong bóng tối"
+                            if new[: color.start()].strip().casefold()
+                            in {"rạn san hô", "san hô", "nhánh san hô"}
+                            else "dưới ánh đèn"
+                        ),
+                    )
+                if seen_coral and not color:
+                    new = re.sub(
+                        r"(?i)\b(từng nhánh|nhánh|rạn) san hô\b",
+                        lambda m: m[1]
+                        + (" ấy" if m[1].lower() != "từng nhánh" else ""),
+                        new,
+                    )
+                else:
+                    new = re.sub(
+                        r"(?i)\brạn san hô\b",
+                        lambda m: "Cụm san hô" if m[0][0].isupper() else "cụm san hô",
+                        new,
+                    )
+                seen_coral = True
+            if (
+                0 < i < len(lines) - 2
+                and new.endswith("?")
+                and contains(line, GROUPS["W"])
+            ):
+                new = "Vùng sáng cũng đổi hướng theo."
+            if (
+                i == len(lines) - 2
+                and contains(new, ["đèn pha"])
+                and not contains(line, ["gắn", "trên thân", "của robot"])
+            ):
+                new = "Đèn pha gắn ngay trên thân robot."
+            if i == len(lines) - 1 and j == len(parts) - 1:
+                if not contains(
+                    new, ("góc chiếu", "xoay", "đổi hướng", "hướng mới")
+                ) or contains(new, ("chân trời", "ảo giác", "dẫn đường")):
+                    new = basis["effect"]
+            if new != old:
+                edits.append(
+                    dict(
+                        id=sentence_id,
+                        reason="Bám sát hình và nguyên nhân",
+                        before=old,
+                        after=new,
+                    )
+                )
+                parts[j] = new
+        result.append(" ".join(parts))
+    logic.validate(result)
+    return result, edits

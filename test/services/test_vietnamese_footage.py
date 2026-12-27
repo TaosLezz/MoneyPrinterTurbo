@@ -144,3 +144,17 @@ def test_repeated_mentions_do_not_lose_the_secondary_subject():
     chosen = plan.match_shots(scores, list(range(len(clips))))
     assert 4 in (chosen[0], chosen[2])
     assert {clips[i][0].name[0] for i in chosen} == {"T", "W", "S"}
+
+
+def test_grounded_edits_keep_duration_and_explain_the_moving_light():
+    rows = [(Path("S06.mp4"), "Đèn tàu lặn chiếu lên san hô", "NOAA")]
+    basis = footage.light_context("Robot lặn bên san hô và vệt sáng", rows)
+    lines = [
+        "Tại sao vệt sáng di chuyển dưới biển? Rạn san hô màu xanh lục. Cá bơi qua.",
+        "Ánh đèn pha chiếu vào những nhánh nhỏ bên dưới. Chân trời tối dần khi robot dừng lại.",
+    ]
+    result, edits = footage.ground_observations(lines, basis, rows)
+    assert "xanh lục" not in result[0]
+    assert result[1].endswith(basis["effect"])
+    assert [e["id"] for e in edits] == [2, 5]
+    assert footage.ground_observations(lines, None, rows) == (lines, [])

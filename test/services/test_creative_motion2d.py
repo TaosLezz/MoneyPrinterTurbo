@@ -57,10 +57,23 @@ def test_captions_cover_every_word_once_in_short_groups():
     )
     ranges = group(items)
     assert [i for a, b in ranges for i in range(a, b)] == list(range(len(items)))
-    assert all(2 <= b - a <= 5 for a, b in ranges)
-    assert "10.935 mét," in texts(items)
+    assert all(2 <= b - a <= 6 for a, b in ranges)
+    assert any("10.935 mét," in t for t in texts(items))
     # A sentence never runs on into the next one.
     assert not any("." in t[:-1].replace("10.935", "") for t in texts(items))
+
+
+@pytest.mark.parametrize("sentence, whole", [
+    ("Cạnh nó, người thợ lặn chỉ nhỏ như một con cá con.", "như một con cá con."),
+    ("Nếu Trái Đất chỉ bằng quả bóng đá, cả đại dương ấy còn mỏng hơn một tờ giấy.",
+     "hơn một tờ giấy."),
+    ("Đến sáu nghìn mét, biển chỉ còn là vài khe nứt.", "vài khe nứt."),
+    ("Không phải mực khổng lồ: mười hai mét.", "Không phải mực khổng lồ:"),
+])
+def test_captions_keep_a_noun_with_its_counter(sentence, whole):
+    shown = texts(words(sentence))
+    assert any(t.endswith(whole) for t in shown), shown
+    assert not any(t.startswith(("ấy ", "này ", "con.")) for t in shown), shown
 
 
 def test_captions_handle_no_words_and_one_word():

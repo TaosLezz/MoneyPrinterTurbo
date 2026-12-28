@@ -30,9 +30,13 @@ LEADING = set(
     "và của là một những các mọi mỗi với trong ngoài trên dưới từ đến tới ở tại cho "
     "bằng về như thì mà nhưng nếu khi vì để không chưa đã đang sẽ sắp rất quá hơn "
     "bị được do hai ba bốn năm sáu bảy tám chín mười "
+    "con cái chiếc tờ quả loài người còn vẫn chỉ cũng lại vừa cả ngay tận sang nhiều "
+    "hãy đừng tự cùng theo vài mấy trăm nghìn triệu tỷ "
     "the a an of to in on at by for and or but if is are was were be with from "
     "this that these those its his her their our your my not no very more".split()
 )
+# Words that complete what stands before them, so a caption should not begin with them.
+TRAILING = set("ấy này đó kia nhất hết nữa rồi lạ thôi đâu nhau mình".split())
 # Common two-syllable words that read badly when a caption splits them.
 PAIRS = {
     tuple(pair.split())
@@ -48,10 +52,13 @@ PAIRS = {
         "vũ trụ,hành tinh,thiên hà,khoa học,nghiên cứu,công nghệ,lịch sử,thời gian,"
         "không gian,cuộc sống,sự sống,câu chuyện,bí mật,gia đình,bạn bè,nhân vật,"
         "chiến tranh,vua chúa,ngôi nhà,thành phố,đáy biển,mặt nước,cá voi,cá mập,"
-        "nghiền nát,sụp đổ,di chuyển,tốc độ,ki lô,lô mét,mét vuông,phần trăm"
+        "nghiền nát,sụp đổ,di chuyển,tốc độ,ki lô,lô mét,mét vuông,phần trăm,"
+        "đi bộ,san hô,thợ lặn,cá con,đốm sáng,nín thở,xe buýt,bóng đá,tờ giấy,áp lực,"
+        "lòng đất,mặt đất,hơn nửa,rút cạn,mở mắt,nhắm mắt"
     ).split(",")
 }
 FADE = 0.12
+LONGEST = 6  # Words in one caption.
 
 
 def _bare(word: str) -> str:
@@ -61,11 +68,13 @@ def _bare(word: str) -> str:
 def _break_cost(words, i, j) -> float:
     """How bad it is to show words[i:j] as one caption. Lower is better."""
     count = j - i
-    # Two or three words normally, more only when they are short.
+    # Three to five words normally; a short clause stays whole on two lines.
     letters = sum(len(w["text"]) for w in words[i:j]) + count - 1
-    cost = {1: 9.0, 2: 1.2, 3: 0.0, 4: 0.1, 5: 0.9}[count]
-    cost += max(0, letters - 19) * 0.35
+    cost = {1: 9.0, 2: 1.4, 3: 0.3, 4: 0.0, 5: 0.2, 6: 0.9}[count]
+    cost += max(0, letters - 23) * 0.35
     if j < len(words):
+        if _bare(words[j]["text"]) in TRAILING:
+            cost += 2.0
         if _bare(words[j - 1]["text"]) in LEADING:
             cost += 2.0
         if re.search(r"\d", words[j - 1]["text"]):
@@ -94,7 +103,7 @@ def group(words: list[dict]) -> list[tuple[int, int]]:
         if merged:
             p, q, before = merged[-1]
             hard = SENTENCE.search(words[q - 1]["text"]) and before > 0.15
-            if before <= 0.45 and not hard and (q - p == 1 or b - a == 1) and b - p <= 5:
+            if before <= 0.45 and not hard and (q - p == 1 or b - a == 1) and b - p <= LONGEST:
                 merged[-1] = (p, b, gap)
                 continue
         merged.append((a, b, gap))
@@ -105,7 +114,7 @@ def group(words: list[dict]) -> list[tuple[int, int]]:
         for j in range(1, len(part) + 1):
             best[j] = min(
                 (best[i][0] + _break_cost(part, i, j), i)
-                for i in range(max(0, j - 5), j)
+                for i in range(max(0, j - LONGEST), j)
             )
         cuts, j = [], len(part)
         while j:

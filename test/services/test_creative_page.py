@@ -1,0 +1,37 @@
+"""The Creative Engine page: storyboards listed, jobs tracked, no render started."""
+
+import json
+import os
+
+from app.creative.contracts import Storyboard, load
+from webui.features import creative
+
+
+def test_example_storyboards_are_listed_and_broken_files_skipped(tmp_path, monkeypatch):
+    good = next(p for p in creative.EXAMPLES.rglob("*.json"))
+    (tmp_path / "good.json").write_text(good.read_text("utf-8"), "utf-8")
+    (tmp_path / "broken.json").write_text("{", "utf-8")
+    monkeypatch.setattr(creative, "EXAMPLES", tmp_path)
+    monkeypatch.setattr(creative, "videos", lambda: tmp_path / "none")
+    found = creative.boards()
+    assert [p.name for p in found] == ["good.json"]
+    assert isinstance(found[tmp_path / "good.json"], Storyboard)
+
+
+def test_every_example_storyboard_loads():
+    for path in creative.EXAMPLES.rglob("*.json"):
+        assert load(Storyboard, path).shots, path
+
+
+def test_running_follows_the_process(tmp_path):
+    assert not creative.running(tmp_path)
+    (tmp_path / "job.json").write_text(json.dumps({"pid": os.getpid()}), "utf-8")
+    assert creative.running(tmp_path)
+    (tmp_path / "job.json").write_text(json.dumps({"pid": 2**22 + 12345}), "utf-8")
+    assert not creative.running(tmp_path)
+
+
+def test_last_line_shows_progress(tmp_path):
+    assert creative.last_line(tmp_path) == ""
+    (tmp_path / "job.log").write_text("one\nshot 3/9\n\n", "utf-8")
+    assert creative.last_line(tmp_path) == "shot 3/9"

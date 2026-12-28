@@ -203,7 +203,7 @@ def half_turn(v):
 
 def skin(name, image=None, color=(0.5, 0.5, 0.5), *, rough=0.42, coat=0.3, bump=0.02,
          detail=0.0, detail_scale=60.0, sss=0.0, sss_color=(1, 0.3, 0.2), glow=0.0,
-         spots=None):
+         glow_from=0.0, spots=None):
     """Wet skin. The painted height and a fine noise both drive the bump."""
     m = Surface(name)
     n = m.n
@@ -228,7 +228,8 @@ def skin(name, image=None, color=(0.5, 0.5, 0.5), *, rough=0.42, coat=0.3, bump=
     inputs = {"Base Color": color, "Roughness": rough, "Coat Weight": coat, "Coat Roughness": 0.18,
               "Subsurface Weight": sss, "Subsurface Radius": sss_color, "Subsurface Scale": 0.04}
     if glow:
-        inputs |= {"Emission Color": color, "Emission Strength": n.math("MULTIPLY", m.glow, glow)}
+        level = n.math("MAXIMUM", n.math("SUBTRACT", m.glow, glow_from), 0.0)
+        inputs |= {"Emission Color": color, "Emission Strength": n.math("MULTIPLY", level, glow)}
     if height is not None:
         inputs["Normal"] = n.add("ShaderNodeBump", {"Strength": 0.7, "Distance": bump,
                                                     "Height": height})
@@ -352,10 +353,11 @@ class Animal:
     def state(self, **given):
         """cycles: tail beats so far; amp: effort; bend: left turn over one body length;
         climb: the same in pitch; t: seconds; look: gaze (left eye forward, right eye
-        forward, up) from rest; the rest is
-        acting: blink, lid, smile and mouth, each 0-1."""
+        forward, up) from rest; head: turn to the left and up; the rest is acting: blink,
+        lid, smile, slant of the lids, and mouth from -1, shut, to 1."""
         base = {"cycles": 0.0, "amp": 1.0, "bend": 0.0, "climb": 0.0, "t": 0.0, "look": (0.0, 0.0, 0.0),
-                "blink": 0.0, "lid": 0.0, "smile": 0.0, "mouth": 0.0, "wave": self.WAVE}
+                "blink": 0.0, "lid": 0.0, "smile": 0.0, "mouth": 0.0, "slant": 0.0,
+                "head": (0.0, 0.0), "wave": self.WAVE}
         base.update(given)
         return base
 
@@ -402,22 +404,24 @@ class Animal:
         turn = turn @ Matrix.Rotation(roll, 4, "X")
         self.object.matrix_world = Matrix.Translation([float(c) for c in position]) @ turn
         self.object.color = (glow, 0, 0, shown)
-        for lamp, power, where in self.lights:
-            lamp.data.energy = power * glow * shown * self.length**2
+        for lamp, power, where, start in self.lights:
+            lamp.data.energy = power * max(0.0, glow - start) * shown * self.length**2
             point = where(self.state(**state)) * self.length
             lamp.location = self.object.matrix_world @ Vector([float(c) for c in point])
 
-    def light(self, color, power, where, size=0.05):
-        """A lamp the animal carries. ``where(state)`` is in body lengths, body axes."""
+    def light(self, color, power, where, size=0.05, start=0.0):
+        """A lamp the animal carries, lit from the glow ``start`` up. ``where(state)`` is in
+        body lengths, body axes."""
         data = bpy.data.lights.new("glow", "POINT")
         data.color, data.shadow_soft_size = [float(c) for c in color], size * self.length
         lamp = bpy.data.objects.new("glow", data)
         bpy.context.scene.collection.objects.link(lamp)
-        self.lights.append((lamp, power, where))
+        self.lights.append((lamp, power, where, start))
 
     def eye(self, s, z, radius, mats, *, bulge=0.45, tilt=0.12, forward=0.15, iris=0.74, pupil=0.44,
-            lids=None):
-        """Both eyes: ball, iris and pupil that turn with ``look``, glints and lids."""
+            lids=None, lash=None, drowse=0.0):
+        """Both eyes: ball, iris and pupil that turn with ``look``, glints and lids.
+        ``drowse`` is how far the upper lid hangs at rest."""
         ball, iris_mat, pupil_mat, shine = mats
         y = self.loft.surface_y(s, z)[1]
         pieces = [
@@ -430,6 +434,11 @@ class Animal:
         if lids is not None:
             pieces.append((dome(radius * 1.075, math.pi / 2), lids, "upper"))
             pieces.append((dome(radius * 1.07, math.pi / 2), lids, "lower"))
+        if lash is not None:  # a dark line along the edge of the upper lid
+            a = np.linspace(math.pi, TAU, 26)
+            edge = radius * 1.085 * np.stack([np.cos(a), 0 * a, np.sin(a)], 1)
+            thick = radius * 0.052 * np.sqrt(np.clip(1 - np.linspace(-1, 1, 26) ** 4, 0.02, 1))
+            pieces.append(((tube(edge, thick, 7).reshape(-1, 3), grid_faces(26, 7, wrap=True)), lash, "upper"))
         for side in (1, -1):
             root = np.array([0, side * (y - radius * (1 - bulge)), z])
             flip = np.array([1, side, 1])
@@ -444,9 +453,12 @@ class Animal:
                         across, up = state["look"][0 if side == 1 else 1], state["look"][2]
                         m = rest @ _turn(np.clip(across, -0.45, 0.45), np.clip(up, -0.4, 0.4))
                     elif role == "upper":  # 0 rests above the iris, 1 covers the eye
-                        m = rest @ _turn(0, 2.45 - 1.75 * max(state["blink"], state["lid"]))
+                        c, d = math.cos(state["slant"]), math.sin(state["slant"])
+                        lean = np.array([[c, 0, -d], [0, 1, 0], [d, 0, c]])
+                        m = rest @ lean @ _turn(0, 2.45 - 1.36 * max(state["blink"], state["lid"], drowse))
                     elif role == "lower":
-                        m = rest @ _turn(0, -2.55 + 0.85 * state["blink"] + 0.40 * state["smile"])
+                        shut = max(state["blink"], float(smooth(0.7, 1.0, state["lid"])))
+                        m = rest @ _turn(0, -2.55 + 0.85 * shut + 0.40 * state["smile"] * (1 - shut))
                     elif role:
                         m = rest @ _turn(*role)
                     return root + (p @ m.T) * flip
@@ -463,8 +475,9 @@ class Animal:
         bb = np.repeat(b[None], 40, 0)[..., None]
 
         def ring(state):
-            tall = gap + opens * state["mouth"]
-            y = np.cos(a) * width * (1 - 0.3 * state["mouth"] * (opens > 0.01))
+            wide = max(0.0, state["mouth"])
+            tall = gap + opens * wide
+            y = np.cos(a) * width * (1 - 0.3 * wide * (opens > 0.01))
             up = np.sin(a) * tall + z + 0.4 * width * state["smile"] * (np.cos(a) ** 2 - 0.4)
             return np.stack([-back - curve * y**2 + 0.10 * np.sin(a) * tall, y, up], 1)
 
@@ -513,7 +526,8 @@ class HeroFish(Animal):
     def model(self):
         self.loft = Loft(self.PROFILE, 90, 64)
         body = self.mat(skin("lumo_skin", paint("lumo", self.loft, self.brush), rough=0.36,
-                             coat=0.55, bump=0.0009, sss=0.12, sss_color=(1.0, 0.4, 0.15)))
+                             coat=0.55, bump=0.0009, sss=0.12, sss_color=(1.0, 0.4, 0.15),
+                             glow=0.55, glow_from=1.5))
         fins = self.mat(fin_skin("lumo_fin", linear("#ff9a2e"), linear("#ff4f7a"), glow=0.10))
         lids = self.mat(plain("lumo_lid", linear("#f08a24"), rough=0.38, coat=0.4))
         self.parts.append(loft_part(self.loft, body))
@@ -524,9 +538,11 @@ class HeroFish(Animal):
             plain("pupil", (0.002, 0.003, 0.006), rough=0.05, coat=1.0),
             glint(),
         ))
+        lash = self.mat(plain("lumo_lash", linear("#5a2412"), rough=0.5))
         self.eye(0.165, 0.040, 0.066, eyes, bulge=0.64, tilt=0.12, forward=0.62, iris=0.86,
-                 pupil=0.56, lids=lids)
+                 pupil=0.56, lids=lids, lash=lash)
         self.fins(fins)
+        self.light(linear("#ffb45a"), 7.0, lambda state: np.array([0.05, 0, -0.30]), 0.25, start=1.5)
 
     def mouth(self):
         self.lips(plain("lumo_lip", linear("#f2743a"), rough=0.35, coat=0.5),
@@ -656,9 +672,12 @@ class BlueWhale(Animal):
                              bump=0.0004 * self.length, detail=0.6, detail_scale=40))
         self.parts.append(loft_part(self.loft, body))
         self.limbs(limb)
-        black = self.mat(plain("whale_eye", (0.004, 0.005, 0.007), rough=0.08, coat=1.0))
-        self.eye(0.218, -0.0175, 0.0040, (black, black, black, self.mat(glint())), bulge=0.38,
-                 forward=0.1)
+        eyes = tuple(self.mat(m) for m in (
+            plain("whale_eye", linear("#1b1512"), rough=0.08, coat=1.0),
+            iris_skin("whale_iris", linear("#4a3322"), linear("#2a1b12"), linear("#0b0806")),
+            plain("whale_pupil", (0.002, 0.002, 0.003), rough=0.05, coat=1.0), glint()))
+        self.eye(0.218, -0.0175, 0.0044, eyes, bulge=0.22, forward=0.1, iris=0.9, pupil=0.45,
+                 drowse=0.62, lids=self.mat(plain("whale_lid", linear("#3d5468"), rough=0.45, coat=0.2)))
 
     def gape(self, s):
         return pchip(*self.GAPE, s)
@@ -733,8 +752,15 @@ class BlueWhale(Animal):
             hole = np.where(half > 0.35, np.hypot((s - 0.186) / 0.010, across / 0.0013), 9)
             color = blend(color, srgb("#10171f"), smooth(1.2, 0.6, hole))
             height -= 0.3 * smooth(1.6, 0.6, hole)
-        socket = np.hypot((s - 0.218) / 0.0085, (z + 0.0175) / 0.0065)
-        return color * (1 - 0.45 * smooth(1.6, 0.8, socket))[..., None], height
+        # A shaded hollow, one fold above the eye and a softer one behind and below.
+        x, y = (s - 0.218) / 0.0095, (z + 0.0175) / 0.0062
+        socket = np.hypot(x, y)
+        color = color * (1 - 0.35 * smooth(1.6, 0.6, socket))[..., None]
+        fold = smooth(0.16, 0.0, np.abs(socket - 1.25)) * smooth(-0.1, 0.6, y)
+        fold = fold + 0.6 * smooth(0.20, 0.0, np.abs(socket - 1.6)) * smooth(0.1, 0.9, x) * smooth(0.5, -0.2, y)
+        color = color * (1 - 0.35 * fold)[..., None]
+        height -= 0.20 * fold
+        return color, height
 
 
 class WhaleShark(Animal):
@@ -894,7 +920,7 @@ class SpermWhale(BlueWhale):
 
     def jaw(self):
         """The narrow rod-like lower jaw, hinged below the eye, with its teeth."""
-        pale = self.mat(skin("sperm_jaw", None, linear("#a9a8a0"), rough=0.4, coat=0.4,
+        pale = self.mat(skin("sperm_jaw", None, linear("#77756f"), rough=0.4, coat=0.4,
                              bump=0.002, detail=0.6, detail_scale=60))
         ivory = self.mat(plain("sperm_tooth", linear("#efe6cd"), rough=0.3, coat=0.4))
         x = np.linspace(0, 1, 40)
@@ -906,7 +932,7 @@ class SpermWhale(BlueWhale):
         hinge = 0.275
 
         def drop(x_s, y, z, state):
-            turn = 0.015 + 0.40 * state["mouth"]
+            turn = 0.40 * max(0.0, state["mouth"])
             arm = hinge - x_s
             top = pchip([0.05, 0.16, 0.275], [-0.053, -0.057, -0.052], x_s)
             return np.stack([-arm * (1 - math.cos(turn)), y, top + z - arm * math.sin(turn)], 1)
@@ -918,7 +944,7 @@ class SpermWhale(BlueWhale):
         for side in (1, -1):
             ts = np.repeat(spots, len(p))
             ty = np.tile(p[:, 0], 14) * 0.0014 + side * 0.0055
-            tz = np.tile(p[:, 1], 14) * 0.0075 + 0.0055
+            tz = np.tile(p[:, 1], 14) * 0.0062 + 0.0045
             ts = ts + np.tile(p[:, 2], 14) * 0.0014
             faces = (f[None] + np.arange(14)[:, None, None] * len(p)).reshape(-1, 4)
             self.parts.append(Part(ts, lambda state, a=(ts, ty, tz): drop(*a, state), [faces], ivory))
@@ -1041,7 +1067,8 @@ class Anglerfish(Animal):
     def gape(s, p, state):
         """Swing the lower jaw about its corner."""
         out = np.array(p, float)
-        turn = 0.42 * state["mouth"] * smooth(0.20, 0.02, s) * smooth(0.02, -0.08, out[:, 2])
+        turn = state["mouth"] * (0.42 if state["mouth"] > 0 else 0.86)
+        turn = turn * smooth(0.20, 0.02, s) * smooth(0.02, -0.08, out[:, 2])
         x, z = out[:, 0] + (0.16 - s), out[:, 2] + 0.0
         c, d = np.cos(turn), np.sin(turn)
         out[:, 0] += x * c + z * d - x
@@ -1167,7 +1194,7 @@ class GiantSquid(Animal):
     """Architeuthis dux, about 12 m with tentacles, 2 m of it mantle. Swims mantle first."""
 
     LENGTH = 12.0
-    WAVE, HEAD, TAIL, POWER = 0.9, 0.002, 0.020, 1.5
+    WAVE, HEAD, TAIL, POWER = 0.9, 0.003, 0.045, 1.4
     TEMPO, CRUISE = 0.4, 0.12
     CENTRE = 0.2
     BOX = (0.14, 0.14)
@@ -1251,8 +1278,8 @@ class GiantSquid(Animal):
             def local(state, s=s, x=x, out=out, turn=turn, radius=radius, k=k, long=long):
                 p = TAU * state["cycles"]
                 squeeze = 0.5 - 0.5 * np.cos(p - 1.6 * x)
-                spread = 0.0085 + (0.020 if k < 8 else 0.010) * np.sin(np.pi * x**0.8) * (1 - 0.55 * squeeze)
-                curl = (0.012 if k < 8 else 0.020) * x**1.2 * np.sin(p + lead[k] - 5.5 * x * (long / 0.3) ** 0.4)
+                spread = 0.0085 + (0.034 if k < 8 else 0.014) * np.sin(np.pi * x**0.8) * (1 - 0.70 * squeeze)
+                curl = (0.022 if k < 8 else 0.030) * x**1.2 * np.sin(p + lead[k] - 5.5 * x * (long / 0.3) ** 0.4)
                 yz = np.outer(spread, out) + np.outer(curl, turn)
                 line = np.stack([-s, yz[:, 0], yz[:, 1]], 1)
                 ring = tube(line, radius, sides)
@@ -1427,7 +1454,7 @@ class Jellyfish(Animal):
 
 
 class Diver(Animal):
-    """A 1.8 m scuba diver, neutral dark suit, for scale."""
+    """A 1.8 m scuba diver, neutral dark suit, for scale. Turns the head to look."""
 
     LENGTH = 1.8
     TEMPO, CRUISE = 0.7, 0.35
@@ -1468,22 +1495,47 @@ class Diver(Animal):
         wide = pchip([0, 0.08, 0.25, 0.55, 0.8, 0.95, 1], [0.0, 0.075, 0.112, 0.090, 0.095, 0.075, 0.0], x)
         solid(torso, wide, suit, 24, 0.66)
         solid(*capsule([0.235, 0, 0.0], [0.30, 0, 0.012], 0.038, 0.036), suit)
+        neck = np.array([0.285, 0, 0.012])
+
+        def nod(line, state):
+            side, up = np.clip(state["head"][0], -0.9, 0.9), np.clip(state["head"][1], -0.4, 0.85)
+            c, d, e, g = math.cos(side), math.sin(side), math.cos(up), math.sin(up)
+            turn = np.array([[c, -d, 0], [d, c, 0], [0, 0, 1]]) @ np.array([[e, 0, -g], [0, 1, 0], [g, 0, e]])
+            return neck + (line - neck) @ turn.T
+
         p, f = dome(0.062)
-        self.parts.append(Part(np.zeros(len(p)), p * [1.18, 0.92, 1.05] + [0.345, 0, 0.022], [f], suit))
-        self.parts.append(Part(np.zeros(len(p)), p * [0.75, 0.72, 0.80] + [0.374, 0, 0.012], [f], face))
-        solid(*capsule([0.402, -0.040, 0.030], [0.402, 0.040, 0.030], 0.026, 0.026), glass)
-        solid(*capsule([0.415, 0, -0.004], [0.395, 0, -0.008], 0.018, 0.018), trim)
+        for shape, mat in ((p * [1.18, 0.92, 1.05] + [0.345, 0, 0.022], suit),
+                           (p * [0.75, 0.72, 0.80] + [0.374, 0, 0.012], face)):
+            self.parts.append(Part(np.zeros(len(p)), lambda state, q=shape: nod(q, state), [f], mat))
+        solid(*capsule([0.402, -0.040, 0.030], [0.402, 0.040, 0.030], 0.026, 0.026), glass, moves=nod)
+        solid(*capsule([0.415, 0, -0.004], [0.395, 0, -0.008], 0.018, 0.018), trim, moves=nod)
         solid(*capsule([0.215, 0, 0.112], [-0.115, 0, 0.096], 0.052, 0.052, 30), steel, 20)
         solid(*capsule([0.250, 0, 0.112], [0.205, 0, 0.112], 0.020, 0.020), glass)
         h = np.linspace(0, 1, 24)
         hose = np.stack([0.235 + 0.18 * h, 0.085 * np.sin(np.pi * h), 0.112 - 0.115 * h], 1)
-        solid(hose, np.full(24, 0.0075), glass, 8)
+
+        def supply(line, state):  # one end on the tank, the other at the mouth
+            return line + (nod(line, state) - line) * smooth(0.2, 1.0, h)[:, None]
+
+        solid(hose, np.full(24, 0.0075), glass, 8, moves=supply)
         k = np.linspace(0, 1, 28)
         for side in (1, -1):
-            arm = self.bent([0.200, side * 0.080, 0.0], [0.070, side * 0.155, -0.080],
-                            [0.215, side * 0.105, -0.122], k)
-            solid(arm, pchip([0, 0.06, 0.2, 0.5, 0.9, 1], [0, 0.034, 0.037, 0.028, 0.020, 0], k), suit)
-            solid(*capsule([0.200, side * 0.108, -0.120], [0.258, side * 0.092, -0.124], 0.021, 0.014), trim)
+
+            def scull(state, side=side):
+                """Elbow and hand trace slow, uneven circles to keep the trim."""
+                p = TAU * state["cycles"] * 0.5 + (0.9 if side < 0 else 0)
+                hand = [0.022 * math.cos(p), side * 0.024 * math.sin(p), 0.030 * math.sin(p + 0.7)]
+                return 0.45 * np.array(hand), np.array(hand)
+
+            def reach(line, state, side=side):
+                elbow, hand = scull(state)
+                return self.bent([0.200, side * 0.080, 0.0], [0.070, side * 0.155, -0.080] + elbow,
+                                 [0.215, side * 0.105, -0.122] + hand, k)
+
+            solid(np.zeros((28, 3)), pchip([0, 0.06, 0.2, 0.5, 0.9, 1],
+                                           [0, 0.034, 0.037, 0.028, 0.020, 0], k), suit, moves=reach)
+            solid(*capsule([0.200, side * 0.108, -0.120], [0.258, side * 0.092, -0.124], 0.021, 0.014),
+                  trim, moves=lambda line, state: line + scull(state)[1])
             self.leg(side, suit, trim, glass)
 
     @staticmethod

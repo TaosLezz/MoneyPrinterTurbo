@@ -13,7 +13,7 @@ from pydantic import ValidationError
 
 from app.creative import kits, render
 from app.creative.contracts import Storyboard, load
-from app.creative.kits.abyss import LENGTHS, Params as Abyss
+from app.creative.kits.abyss import LENGTHS, Mood, Params as Abyss
 from app.creative.kits.creature_lineup import Params as Lineup
 
 ROOT = Path(__file__).resolve().parents[2] / "app" / "creative"
@@ -53,6 +53,10 @@ class ParamsTest(unittest.TestCase):
             {"creatures": [fish(species="sea_cucumber", crawl=True), fish(id="b")]},
             {"daylight": [{"t": 0, "value": 1.5}]},
             {"creatures": [fish(appear=1)], "loop": True},
+            {"creatures": [fish(facing=[{"t": 0, "heading": 0}])], "loop": True},
+            {"creatures": [fish(facing=[{"t": 0, "heading": 0, "pitch": 90}])]},
+            {"creatures": [fish(mouth_keys=[{"t": 0, "value": 0}])], "loop": True},
+            {"creatures": [fish(mouth_keys=[{"t": 1, "value": 0}, {"t": 0, "value": 1}])]},
             {"creatures": [fish(appear=2, vanish=1)]},
             {"depth": [{"t": 0, "metres": 12000}]},
             {"follow": "nobody"},
@@ -185,6 +189,20 @@ class MotionTest(unittest.TestCase):
         left = abyss.Track([{"t": t, "at": [4 * math.sin(t), -4 * math.cos(t), 0]} for t in range(5)], 1.0, Clock(4))
         self.assertGreater(float(left.at(2, left.bend)), 0.05)
         self.assertLess(float(left.at(2, left.roll)), -0.05)
+
+    def test_facing_takes_over_from_the_path_the_short_way_round(self):
+        path = [{"t": 0, "at": [0, 0, 0]}, {"t": 4, "at": [-8, 0, 0]}]
+        facing = [{"t": 2, "heading": -90, "pitch": 80}]
+        track = abyss.Track(path, 0.5, Clock(4), facing=facing)
+        self.assertAlmostEqual(abs(float(track.at(1.5, track.yaw))), math.pi, places=2)
+        end = float(track.at(3.9, track.yaw))
+        self.assertAlmostEqual(math.sin(end), -1, places=2)
+        self.assertLess(np.ptp(track.yaw), math.pi * 0.6)
+        self.assertAlmostEqual(float(track.at(3.9, track.pitch)), math.radians(80), places=2)
+
+    def test_every_mood_has_a_face(self):
+        moods = Mood.model_fields["mood"].annotation.__args__
+        self.assertEqual(set(moods), set(abyss.MOODS))
 
     def test_a_stopped_animal_keeps_its_heading(self):
         path = [{"t": 0, "at": [0, 0, 0]}, {"t": 2, "at": [0, 4, 0]}, {"t": 5, "at": [0, 4, 0]}, {"t": 6, "at": [0, 4, 0]}]

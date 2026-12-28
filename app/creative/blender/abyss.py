@@ -7,15 +7,16 @@ from creatures import SPECIES, make
 from motionlib import handheld, keyed, look_at
 from oceanlib import TAU, Clock, Ocean, Seabed, smooth
 
-# lid, smile, mouth, pupil lift
+# lid, smile, mouth, slant of the lids: positive lifts the inner corners, as in worry
 MOODS = {
-    "neutral": (0.10, 0.10, 0.00),
-    "happy": (0.12, 1.00, 0.35),
-    "curious": (0.00, 0.25, 0.15),
-    "afraid": (0.00, -0.70, 0.45),
-    "sad": (0.42, -0.80, 0.00),
-    "sleepy": (0.62, 0.05, 0.00),
-    "awe": (0.00, 0.35, 0.85),
+    "neutral": (0.10, 0.10, 0.00, 0.00),
+    "happy": (0.12, 1.00, 0.35, 0.00),
+    "curious": (0.00, 0.25, 0.15, 0.00),
+    "afraid": (0.16, -0.70, 0.45, 0.50),
+    "sad": (0.42, -0.80, 0.00, 0.55),
+    "sleepy": (0.62, 0.05, 0.00, 0.30),
+    "asleep": (1.00, 0.10, 0.00, 0.12),
+    "awe": (0.00, 0.35, 0.85, 0.00),
 }
 
 
@@ -75,7 +76,7 @@ class Track:
     """
 
     def __init__(self, waypoints, length, clock, *, tempo=1.0, cruise=1.0, usual=None, heading=0.0,
-                 rate=60, seed=0):
+                 rate=60, seed=0, facing=()):
         self.clock, self.length = clock, length
         n = max(8, int(round(clock.duration * rate)))
         self.t = np.linspace(0, clock.duration, n + 1)
@@ -101,6 +102,8 @@ class Track:
         ahead /= np.linalg.norm(ahead, axis=1, keepdims=True) + 1e-9
         self.yaw = np.unwrap(np.arctan2(ahead[:, 1], ahead[:, 0]))
         self.pitch = np.clip(np.arcsin(np.clip(ahead[:, 2], -1, 1)), -0.95, 0.95)
+        if facing:
+            self._face(facing, dt)
         self.speed = blur(speed[:, None], 0.25 / dt, clock.loop)[:, 0]
         turn, climb = np.gradient(self.yaw, dt), np.gradient(self.pitch, dt)
         if clock.loop:
@@ -119,6 +122,17 @@ class Track:
             cycles *= max(2, 2 * round(cycles[-1] / 2)) / cycles[-1]
         self.cycles = cycles + (seed * 0.37) % 1
         self.mean_speed = float(self.speed.mean())
+
+    def _face(self, facing, dt):
+        """Hand the direction over from the path to the given one, the short way round."""
+        keys = [(f["t"], (math.radians(f["heading"]), math.radians(f["pitch"]))) for f in facing]
+        aim = course(self.t, keys)
+        start = keys[0][0]
+        share = smooth(start - 0.05, start + 0.55, self.t) if start > 0 else np.ones(len(self.t))
+        offset = np.round((aim[0, 0] - np.interp(start, self.t, self.yaw)) / TAU) * TAU
+        yaw = self.yaw + (aim[:, 0] - offset - self.yaw) * share
+        pitch = self.pitch + (aim[:, 1] - self.pitch) * share
+        self.yaw, self.pitch = blur(np.stack([yaw, pitch], 1), 0.06 / dt, False).T
 
     def at(self, t, table):
         t = np.asarray(t, float)
@@ -151,7 +165,8 @@ class Actor:
         kind = SPECIES[spec["species"]]
         self.spec, self.clock, self.index = spec, clock, index
         self.track = Track(spec["path"], spec["length"], clock, tempo=kind.TEMPO * spec["tempo"],
-                           cruise=kind.CRUISE, usual=kind.LENGTH, heading=spec["heading"], seed=index)
+                           cruise=kind.CRUISE, usual=kind.LENGTH, heading=spec["heading"], seed=index,
+                           facing=spec["facing"])
         self.school = spec["species"] == "school"
         options = {}
         if self.school:
@@ -191,18 +206,19 @@ class Actor:
 
     def acting(self, t, actors):
         moods = self.spec["moods"]
-        lid, smile, mouth = MOODS["neutral"]
+        lid, smile, mouth, slant = MOODS["neutral"]
         if moods:
             keys = [(m["t"], MOODS[m["mood"]]) for m in moods]
             # A face changes quickly and then holds.
             held = [(keys[0][0], keys[0][1])]
             for (_, old), (at, new) in zip(keys, keys[1:]):
                 held += [(max(at, held[-1][0] + 1e-3), old), (at + 0.45, new)]
-            lid, smile, mouth = keyed(t, held)
+            lid, smile, mouth, slant = keyed(t, held)
         blink = max((float(1 - abs(t - b - 0.09) / 0.09) for b in self.blinks), default=0)
         across = 0.16 * self.clock.wander(t, self.index + 0.3, 0.23)
         up = 0.12 * self.clock.wander(t, self.index + 0.7, 0.19)
         look = (across, -across, up)
+        head = (1.2 * across, up)
         if self.spec["gaze"]:
             to = actors[self.spec["gaze"]].where(t) - self.where(t)
             to = to / (np.linalg.norm(to) + 1e-9)
@@ -213,7 +229,11 @@ class Actor:
             # An eye that cannot see the target glances straight ahead instead.
             look = tuple(math.atan2(x, max(s, 0.05)) - rest if s > -0.3 else 0.2 for s in (y, -y))
             look = (*look, math.asin(np.clip(z, -1, 1)))
-        return {"lid": lid, "smile": smile, "mouth": max(mouth, self.spec["mouth"]),
+            head = (math.atan2(y, max(x, 0.2)), look[2])
+        mouth = max(mouth, self.spec["mouth"])
+        if self.spec["mouth_keys"]:
+            mouth = keyed(t, [(k["t"], k["value"]) for k in self.spec["mouth_keys"]])
+        return {"lid": lid, "smile": smile, "mouth": mouth, "slant": slant, "head": head,
                 "blink": float(smooth(0, 1, blink)), "look": look}
 
     def glow(self, t):

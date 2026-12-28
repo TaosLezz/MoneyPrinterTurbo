@@ -9,10 +9,12 @@ SUMMARY = (
     "keyframes drive water colour, god rays, caustics and darkness, and make the scene "
     "sink past drifting marine snow. Up to 12 anatomically shaped animals swim along "
     "timed paths and bend, bank and trail their fins: hero_fish (Lumo, an original "
-    "amber character with moods, gaze and blinking), blue_whale, whale_shark, "
+    "amber character with moods, gaze, blinking and a light of its own when glow is "
+    "above 1.5), blue_whale, whale_shark, "
     "sperm_whale, giant_squid, anglerfish with a light, jellyfish, a school of up to "
     "400 fish that parts around others, amphipods and sea cucumbers that crawl on deep "
-    "mud, a diver and a bus for scale. Daylight can fade to night. The floor can be "
+    "mud, a diver and a bus for scale. Animals can turn to face the camera and jaws "
+    "can open and snap shut on cue. Daylight can fade to night. The floor can be "
     "sand, a coral reef, a glowing garden or black-smoker vents. The camera has its own "
     "keys and may follow an animal. loop closes every motion exactly."
 )
@@ -61,12 +63,27 @@ class Waypoint(Strict):
 
 class Mood(Strict):
     t: Time
-    mood: Literal["neutral", "happy", "curious", "afraid", "sad", "sleepy", "awe"]
+    mood: Literal["neutral", "happy", "curious", "afraid", "sad", "sleepy", "asleep", "awe"]
 
 
 class Level(Strict):
     t: Time
     value: Annotated[float, Field(ge=0, le=5)]
+
+
+class Jaw(Strict):
+    """-1 is shut, 0 the animal's usual mouth, 1 wide open."""
+
+    t: Time
+    value: Annotated[float, Field(ge=-1, le=1)]
+
+
+class Facing(Strict):
+    """Degrees: heading 0 faces right, 90 away, -90 the camera; pitch lifts the nose."""
+
+    t: Time
+    heading: Annotated[float, Field(ge=-720, le=720)]
+    pitch: Annotated[float, Field(ge=-88, le=88)] = 0
 
 
 class DepthKey(Strict):
@@ -95,10 +112,15 @@ class Creature(Strict):
     glow_keys: Annotated[list[Level], Field(max_length=12)] = []
     color: Hex | None = None
     accent: Hex | None = None
-    # Acting, for hero_fish; gaze is the id of another creature.
+    # From the first key on the animal turns to these instead of along its path, for
+    # looking at the camera or backing away.
+    facing: Annotated[list[Facing], Field(max_length=12)] = []
+    # Acting, for hero_fish; gaze is the id of another creature. A diver turns the head.
     moods: Annotated[list[Mood], Field(max_length=12)] = []
     gaze: Name | None = None
+    # How far the mouth is open. mouth_keys move it: anglerfish, sperm_whale, hero_fish.
     mouth: Unit = 0
+    mouth_keys: Annotated[list[Jaw], Field(max_length=16)] = []
     # amphipod and sea_cucumber: keep the feet on the floor; the path's z is ignored.
     crawl: bool = False
     # Number of animals: 2-400 in a school (default 120), 1-40 loose amphipods (default
@@ -121,6 +143,8 @@ class Creature(Strict):
         increasing(self.path, f"{self.id}.path")
         increasing(self.moods, f"{self.id}.moods")
         increasing(self.glow_keys, f"{self.id}.glow_keys")
+        increasing(self.facing, f"{self.id}.facing")
+        increasing(self.mouth_keys, f"{self.id}.mouth_keys")
         if self.vanish is not None and self.vanish <= self.appear:
             raise ValueError(f"{self.id}: vanish must come after appear")
         school, most = self.species == "school", {"school": 400, "amphipod": 40}.get(self.species, 1)
@@ -211,6 +235,8 @@ class Params(Strict):
                     raise ValueError(f"{c.id}: unknown creature {other}")
             if c.crawl and self.environment == "open_water":
                 raise ValueError(f"{c.id}: crawling needs an environment with a floor")
+            if self.loop and (c.facing or c.mouth_keys):
+                raise ValueError(f"{c.id}: a loop cannot use facing or mouth_keys")
             if self.loop and (c.appear or c.vanish is not None):
                 raise ValueError(f"{c.id}: a loop cannot use appear or vanish")
         if self.follow and self.follow not in known:

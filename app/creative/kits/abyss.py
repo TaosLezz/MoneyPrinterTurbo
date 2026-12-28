@@ -14,9 +14,10 @@ SUMMARY = (
     "sperm_whale, giant_squid, anglerfish with a light, jellyfish, a school of up to "
     "400 fish that parts around others, amphipods and sea cucumbers that crawl on deep "
     "mud, a diver and a bus for scale. Animals can turn to face the camera and jaws "
-    "can open and snap shut on cue. Daylight can fade to night. The floor can be "
-    "sand, a coral reef, a glowing garden or black-smoker vents. The camera has its own "
-    "keys and may follow an animal. loop closes every motion exactly."
+    "can open and snap shut on cue; silhouette hides what an animal is. Daylight can "
+    "fade to night. The floor can be sand, a coral reef, a glowing garden or "
+    "black-smoker vents. The camera has its own keys and may follow an animal. loop "
+    "closes every motion exactly."
 )
 METHOD = "blender"
 ASSETS = ()
@@ -112,6 +113,8 @@ class Creature(Strict):
     glow_keys: Annotated[list[Level], Field(max_length=12)] = []
     color: Hex | None = None
     accent: Hex | None = None
+    # A dark shape without markings, for hiding what the animal is. Not for schools.
+    silhouette: bool = False
     # From the first key on the animal turns to these instead of along its path, for
     # looking at the camera or backing away.
     facing: Annotated[list[Facing], Field(max_length=12)] = []

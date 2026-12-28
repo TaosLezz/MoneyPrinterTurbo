@@ -320,6 +320,8 @@ class Animal:
         self.seed, self.options = seed, options
         self.mats, self.parts, self.lights = [], [], []
         self.model()
+        if options.get("silhouette"):
+            self.mats = [plain("silhouette", (0.006, 0.012, 0.018), rough=1.0)] * len(self.mats)
         self.object = self._assemble(name)
 
     def clone(self, name):
@@ -466,6 +468,70 @@ class Animal:
                 self.parts.append(Part(np.full(len(p), s), local, [f if side == 1 else f[:, ::-1]],
                                        mat, np.stack([a / iris, turn], 1)))
 
+
+    def eyelids(self, s, z, radius, mat, *, bulge=0.45, wide=0.80, upper=0.50, lower=0.42, reach=4.6):
+        """Body skin draped over both eyeballs around an almond opening that ``lid`` closes.
+        It shares the body's paint, so the seam does not show. Sizes are in eye radii."""
+        seat = self.loft.surface_y(s, z)[1]
+        centre = np.array([0, seat - radius * (1 - bulge), z])
+        # The skin around the eye as a small table: distance to the side and v.
+        side_v = np.linspace(0.02, 0.5, 600)
+        k = np.linspace(-reach, reach, 33)
+        table = np.empty((33, 33, 2))
+        for i, x in enumerate(k):
+            skin_line = self.loft.at(np.full(600, s - x * radius), side_v)
+            order = np.argsort(skin_line[:, 2])
+            for j, data in enumerate((skin_line[:, 1], side_v)):
+                table[i, :, j] = np.interp(z + k * radius, skin_line[order, 2], data[order])
+        slope = np.gradient(table[..., 0], k[1] - k[0])
+        normal = np.array([-slope[0][16, 16] / radius, 1, -slope[1][16, 16] / radius])
+        normal /= np.linalg.norm(normal)
+        a = np.linspace(0, TAU, 96, endpoint=False)
+        u = np.concatenate([[0], np.linspace(0, 1, 40) ** 1.6])[:, None]  # the first row turns inward
+
+        def drape(shut):
+            shut = shut * 0.985
+            up, down = upper * (1 - shut) - lower * shut, -lower
+            arch = np.abs(np.sin(a)) ** 1.25
+            edge = np.stack([wide * np.cos(a), np.where(np.sin(a) > 0, up, down) * arch], 1)
+            # Shorter toward the corner of the mouth, whose fold the table cannot follow.
+            far = reach * (1 - 0.58 * np.exp(-(((a + 0.6) % TAU - 1.0) / 0.55) ** 2))
+            rim = far[:, None] * np.stack([np.cos(a), 0.86 * np.sin(a)], 1)
+            x, y = np.moveaxis(edge * (1 - u[..., None]) + rim * u[..., None], -1, 0)
+            i, j = ((np.clip(c, -reach, reach) + reach) / (k[1] - k[0]) for c in (x, y))
+            i0, j0 = (np.clip(c.astype(int), 0, 31) for c in (i, j))
+            fi, fj = (i - i0)[..., None], (j - j0)[..., None]
+            near = ((table[i0, j0] * (1 - fi) + table[i0 + 1, j0] * fi) * (1 - fj)
+                    + (table[i0, j0 + 1] * (1 - fi) + table[i0 + 1, j0 + 1] * fi) * fj)
+            base = np.stack([x * radius, near[..., 0], z + y * radius], -1)
+            # How far out along the normal the skin must go to lie on the ball.
+            d = base - centre
+            along = d @ normal
+            inside = along**2 - (d**2).sum(-1) + (1.10 * radius) ** 2
+            lift = np.where(inside > 0, -along + np.sqrt(np.clip(inside, 0, None)), -radius) / radius
+            lift = 0.5 * (lift + np.sqrt(lift**2 + 0.16)) + 0.16 * np.exp(-((x / 1.9) ** 2) - (y / 1.5) ** 2)
+            for (rx, ry), deep, thin in (((1.30, 1.05), 0.10, 0.10), ((1.85, 1.62), 0.05, 0.13)):
+                ring = np.hypot(x / rx, (y - 0.05) / ry)
+                lift -= deep * np.exp(-(((ring - 1) / thin) ** 2)) * smooth(-0.5, 0.5, y + 0.25 * x)
+            lift = lift * smooth(0.75, 0.22, u) + 0.010 - 0.030 * smooth(0.55, 1.0, u)
+            lift[0] -= 0.30
+            return base + lift[..., None] * radius * normal, near[..., 1]
+
+        rest, v = drape(0.0)
+        anchor = (s - rest[..., 0]).ravel()
+        faces = grid_faces(len(u), len(a), wrap=True)
+        quad = rest.reshape(-1, 3)[faces[len(faces) // 2]]
+        if np.cross(quad[1] - quad[0], quad[2] - quad[0]) @ normal < 0:
+            faces = faces[:, ::-1]
+        for side in (1, -1):
+
+            def local(state, side=side):
+                p = drape(max(state["blink"], state["lid"]))[0].reshape(-1, 3) * [1, side, 1]
+                p[:, 0] += anchor - s
+                return p
+
+            uv = np.stack([anchor / self.loft.s[-1], v.ravel() if side == 1 else 1 - v.ravel()], 1)
+            self.parts.append(Part(anchor, local, [faces if side == 1 else faces[:, ::-1]], mat, uv))
 
     def lips(self, lip, z, width, gap, thick, curve, opens, inside="#4a1220", back=0.002):
         """A lip ring around a dark opening at the snout; ``mouth`` opens it."""
@@ -676,8 +742,8 @@ class BlueWhale(Animal):
             plain("whale_eye", linear("#1b1512"), rough=0.08, coat=1.0),
             iris_skin("whale_iris", linear("#4a3322"), linear("#2a1b12"), linear("#0b0806")),
             plain("whale_pupil", (0.002, 0.002, 0.003), rough=0.05, coat=1.0), glint()))
-        self.eye(0.218, -0.0175, 0.0044, eyes, bulge=0.22, forward=0.1, iris=0.9, pupil=0.45,
-                 drowse=0.62, lids=self.mat(plain("whale_lid", linear("#3d5468"), rough=0.45, coat=0.2)))
+        self.eye(0.218, -0.0175, 0.0044, eyes, bulge=0.36, forward=0.1, iris=0.9, pupil=0.45)
+        self.eyelids(0.218, -0.0175, 0.0044, body, bulge=0.36, wide=0.74)
 
     def gape(self, s):
         return pchip(*self.GAPE, s)
@@ -726,8 +792,10 @@ class BlueWhale(Animal):
 
     def grooves(self, s, half):
         """Throat pleats from the chin to the navel, only below the mouth line."""
-        edge = np.where(s < 0.2, self.gape(np.clip(s, 0, 0.2)) - 0.03,
-                        pchip([0.2, 0.28, 0.45, 0.56], [0.24, 0.17, 0.12, 0.05], s))
+        # They dip under the eye, which sits on smooth skin.
+        edge = np.minimum(self.gape(np.clip(s, 0, 0.2)) - 0.03,
+                          pchip([0, 0.12, 0.19, 0.24, 0.30, 0.45, 0.56],
+                                [0.30, 0.29, 0.165, 0.145, 0.15, 0.12, 0.05], s))
         here = smooth(0.0, 0.015, edge - half) * smooth(0.012, 0.04, s) * smooth(0.575, 0.50, s)
         return here, 0.5 + 0.5 * np.cos(TAU * half * 132)
 
@@ -752,14 +820,9 @@ class BlueWhale(Animal):
             hole = np.where(half > 0.35, np.hypot((s - 0.186) / 0.010, across / 0.0013), 9)
             color = blend(color, srgb("#10171f"), smooth(1.2, 0.6, hole))
             height -= 0.3 * smooth(1.6, 0.6, hole)
-        # A shaded hollow, one fold above the eye and a softer one behind and below.
-        x, y = (s - 0.218) / 0.0095, (z + 0.0175) / 0.0062
-        socket = np.hypot(x, y)
-        color = color * (1 - 0.35 * smooth(1.6, 0.6, socket))[..., None]
-        fold = smooth(0.16, 0.0, np.abs(socket - 1.25)) * smooth(-0.1, 0.6, y)
-        fold = fold + 0.6 * smooth(0.20, 0.0, np.abs(socket - 1.6)) * smooth(0.1, 0.9, x) * smooth(0.5, -0.2, y)
-        color = color * (1 - 0.35 * fold)[..., None]
-        height -= 0.20 * fold
+        # A shaded hollow around the eye; the lids are geometry.
+        socket = np.hypot((s - 0.218) / 0.0095, (z + 0.0175) / 0.0070)
+        color = color * (1 - 0.40 * smooth(1.5, 0.3, socket))[..., None]
         return color, height
 
 

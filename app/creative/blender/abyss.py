@@ -173,6 +173,8 @@ class Actor:
             options = {"count": spec["count"], "spread": spec["spread"]}
         if spec["species"] in ("school", "jellyfish", "sea_cucumber"):
             options |= {"color": spec["color"], "accent": spec["accent"]}
+        if not self.school:
+            options["silhouette"] = spec["silhouette"]
         self.reach = kind.BOX
         self.ground = None  # set once there is a floor to walk on
         self.model = make(spec["species"], spec["id"], spec["length"], index, **options) if build else None

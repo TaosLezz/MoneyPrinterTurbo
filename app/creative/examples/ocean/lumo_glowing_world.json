@@ -26,7 +26,8 @@
     "happy": "Mắt cong, miệng cười",
     "afraid": "Mắt mở to, vây ép sát",
     "awe": "Mắt mở to, miệng hé",
-    "sleepy": "Mắt khép"
+    "sleepy": "Mắt lim dim",
+    "asleep": "Mắt nhắm nghiền"
    },
    "locomotion": "Quẫy đuôi, vây ngực đập khi dừng, thân uốn khi rẽ",
    "kit_params": {
@@ -43,9 +44,184 @@
  ],
  "shots": [
   {
+   "id": "warning",
+   "duration": 2.7,
+   "purpose": "Mở bằng nguy hiểm mà người xem biết còn Lumo thì không",
+   "visual": "Lumo bơi tới một đốm sáng, sau đốm sáng là hàm răng đang mở",
+   "subject": "Cá Lumo và cá cần câu",
+   "environment": "Bóng tối tuyệt đối",
+   "composition": "Nhìn từ sau lưng Lumo, đốm sáng ở giữa phía trên",
+   "character_ids": [
+    "lumo"
+   ],
+   "action": "Lumo bơi thẳng tới đốm sáng, hàm răng hé mở phía sau",
+   "camera": {
+    "size": "medium",
+    "move": "dolly_in",
+    "lens_mm": 34.0,
+    "reason": "Theo sau Lumo để người xem thấy bẫy trước nó"
+   },
+   "lighting": "Chỉ có đèn mồi",
+   "color": "Đen và lục lam",
+   "foreground": "Lumo nhìn từ phía sau",
+   "background": "Bóng cá cần câu",
+   "narration": "Lumo ơi, đừng đi theo ánh sáng đó.",
+   "music_cue": "soft",
+   "sounds": [
+    {
+     "at": 0.0,
+     "sound": "deep_rumble",
+     "gain_db": 2.0,
+     "duration": 2.7
+    },
+    {
+     "at": 0.2,
+     "sound": "shimmer",
+     "duration": 2.2
+    }
+   ],
+   "method": "blender",
+   "kit": "abyss",
+   "params": {
+    "depth": [
+     {
+      "t": 0,
+      "metres": 1200
+     }
+    ],
+    "environment": "open_water",
+    "scale": 0.22,
+    "visibility": 4.5,
+    "snow": 0.9,
+    "fill": 1.3,
+    "key": 1.6,
+    "handheld": 0.005,
+    "lens_mm": 34,
+    "creatures": [
+     {
+      "id": "angler",
+      "species": "anglerfish",
+      "length": 0.6,
+      "path": [
+       {
+        "t": 0,
+        "at": [
+         0.05,
+         1.25,
+         -0.05
+        ]
+       },
+       {
+        "t": 2.7,
+        "at": [
+         0.03,
+         0.95,
+         -0.03
+        ]
+       }
+      ],
+      "facing": [
+       {
+        "t": 0,
+        "heading": -96
+       }
+      ],
+      "mouth_keys": [
+       {
+        "t": 0,
+        "value": -0.6
+       },
+       {
+        "t": 1.3,
+        "value": -0.5
+       },
+       {
+        "t": 2.6,
+        "value": 0.7
+       }
+      ],
+      "glow_keys": [
+       {
+        "t": 0,
+        "value": 0.9
+       },
+       {
+        "t": 1.5,
+        "value": 1.1
+       },
+       {
+        "t": 2.7,
+        "value": 2.2
+       }
+      ]
+     },
+     {
+      "id": "lumo",
+      "species": "hero_fish",
+      "length": 0.14,
+      "path": [
+       {
+        "t": 0,
+        "at": [
+         -0.12,
+         -0.42,
+         -0.1
+        ]
+       },
+       {
+        "t": 2.7,
+        "at": [
+         -0.02,
+         -0.04,
+         -0.035
+        ]
+       }
+      ],
+      "moods": [
+       {
+        "t": 0,
+        "mood": "awe"
+       }
+      ],
+      "gaze": "angler",
+      "glow": 1.2
+     }
+    ],
+    "camera": [
+     {
+      "t": 0,
+      "at": [
+       -0.05,
+       -0.98,
+       0.02
+      ],
+      "look": [
+       0.02,
+       0.4,
+       0.03
+      ]
+     },
+     {
+      "t": 2.7,
+      "at": [
+       -0.02,
+       -0.8,
+       0.02
+      ],
+      "look": [
+       0.03,
+       0.4,
+       0.04
+      ]
+     }
+    ]
+   }
+  },
+  {
    "id": "reef",
-   "duration": 4.2,
-   "purpose": "Giới thiệu nhân vật và thế giới an toàn của nó",
+   "start": 2.7,
+   "duration": 3.0,
+   "purpose": "Quay về trước đó: thế giới an toàn của Lumo",
    "visual": "Rạn san hô rực rỡ, nắng xuyên nước",
    "subject": "Cá Lumo",
    "environment": "Rạn san hô nông",
@@ -69,7 +245,7 @@
     {
      "at": 0.0,
      "sound": "underwater",
-     "duration": 4.2
+     "duration": 3.0
     },
     {
      "at": 0.2,
@@ -101,33 +277,25 @@
        {
         "t": 0,
         "at": [
-         -0.62,
+         -0.5,
          0.1,
          0.06
         ]
        },
        {
-        "t": 1.4,
+        "t": 1.2,
         "at": [
-         -0.16,
+         -0.1,
          0,
          0
         ]
        },
        {
-        "t": 2.8,
+        "t": 3.0,
         "at": [
-         0.14,
-         -0.05,
+         0.24,
+         -0.02,
          0.03
-        ]
-       },
-       {
-        "t": 4.2,
-        "at": [
-         0.36,
-         0.02,
-         0.02
         ]
        }
       ],
@@ -137,7 +305,7 @@
         "mood": "happy"
        },
        {
-        "t": 2.6,
+        "t": 2.2,
         "mood": "curious"
        }
       ]
@@ -156,15 +324,15 @@
        {
         "t": 0,
         "at": [
-         1.1,
+         1.0,
          1.4,
          0.35
         ]
        },
        {
-        "t": 4.2,
+        "t": 3.0,
         "at": [
-         -0.9,
+         -0.5,
          1.6,
          0.45
         ]
@@ -180,7 +348,7 @@
       "t": 0,
       "at": [
        0.24,
-       -0.66,
+       -0.62,
        0.08
       ],
       "look": [
@@ -190,9 +358,9 @@
       ]
      },
      {
-      "t": 4.2,
+      "t": 3.0,
       "at": [
-       0.08,
+       0.1,
        -0.46,
        0.02
       ],
@@ -207,10 +375,10 @@
   },
   {
    "id": "spark",
-   "start": 4.2,
-   "duration": 4.4,
+   "start": 5.7,
+   "duration": 4.0,
    "purpose": "Tạo khao khát kéo Lumo ra khỏi vùng an toàn",
-   "visual": "Một đốm sáng nhỏ rơi qua trước mặt Lumo",
+   "visual": "Một đốm sáng xanh rơi qua trước mặt Lumo trong nước chạng vạng",
    "subject": "Cá Lumo",
    "environment": "Mép vực, nước mở",
    "composition": "Lumo trái, đốm sáng phải, khoảng tối ở dưới",
@@ -221,10 +389,10 @@
    "camera": {
     "size": "medium",
     "move": "crane",
-    "lens_mm": 34.0,
+    "lens_mm": 36.0,
     "reason": "Hạ xuống cùng ánh mắt Lumo, lộ ra vực sâu"
    },
-   "lighting": "Nắng yếu từ trên, đốm sáng xanh trắng",
+   "lighting": "Chạng vạng, đốm sáng xanh ngọc hắt lên mặt Lumo",
    "color": "Lam đậm dần",
    "foreground": "Hạt sáng li ti",
    "background": "Khoảng nước tối phía dưới",
@@ -233,13 +401,13 @@
     {
      "at": 0.0,
      "sound": "underwater",
-     "duration": 4.4
+     "duration": 4.0
     },
     {
      "at": 0.3,
      "sound": "shimmer",
      "gain_db": 4.0,
-     "duration": 4.0
+     "duration": 3.6
     }
    ],
    "method": "blender",
@@ -248,21 +416,33 @@
     "depth": [
      {
       "t": 0,
-      "metres": 22
+      "metres": 70
      },
      {
-      "t": 4.4,
-      "metres": 60
+      "t": 4.0,
+      "metres": 170
      }
     ],
     "environment": "open_water",
     "scale": 0.22,
     "visibility": 5.5,
     "snow": 0.9,
-    "rays": 1.4,
+    "rays": 1.1,
+    "daylight": [
+     {
+      "t": 0,
+      "value": 0.5
+     },
+     {
+      "t": 4.0,
+      "value": 0.28
+     }
+    ],
+    "fill": 1.5,
+    "key": 1.6,
     "handheld": 0.006,
-    "lens_mm": 34,
-    "sparks": 0.6,
+    "lens_mm": 36,
+    "sparks": 0.5,
     "creatures": [
      {
       "id": "lumo",
@@ -272,32 +452,32 @@
        {
         "t": 0,
         "at": [
-         -0.27,
-         0.05,
-         0.1
+         -0.115,
+         0.04,
+         0.02
         ]
        },
        {
-        "t": 1.4,
+        "t": 1.6,
         "at": [
-         -0.08,
-         0,
-         0.08
+         -0.07,
+         0.02,
+         0.02
         ]
        },
        {
-        "t": 3.0,
+        "t": 2.7,
         "at": [
-         -0.02,
-         0.03,
-         -0.02
+         -0.05,
+         0.04,
+         -0.03
         ]
        },
        {
-        "t": 4.4,
+        "t": 4.0,
         "at": [
-         0.08,
-         0.14,
+         0.06,
+         0.16,
          -0.34
         ]
        }
@@ -308,50 +488,80 @@
         "mood": "curious"
        },
        {
-        "t": 1.8,
+        "t": 1.5,
         "mood": "awe"
        }
       ],
-      "gaze": "light"
+      "facing": [
+       {
+        "t": 0,
+        "heading": -28
+       },
+       {
+        "t": 1.5,
+        "heading": -20
+       },
+       {
+        "t": 2.5,
+        "heading": -14,
+        "pitch": -8
+       },
+       {
+        "t": 3.5,
+        "heading": 24,
+        "pitch": -48
+       }
+      ],
+      "gaze": "light",
+      "glow": 1.2
      },
      {
       "id": "light",
       "species": "jellyfish",
-      "length": 0.05,
-      "glow": 2.6,
-      "color": "#9ffff0",
-      "accent": "#ffffff",
+      "length": 0.055,
+      "glow_keys": [
+       {
+        "t": 0,
+        "value": 4.2
+       },
+       {
+        "t": 4,
+        "value": 4.2
+       }
+      ],
+      "color": "#7ffbe8",
+      "accent": "#e8fffb",
       "path": [
        {
         "t": 0,
         "at": [
-         0.08,
-         0.08,
+         0.13,
+         0.06,
          0.3
         ]
        },
        {
         "t": 1.6,
         "at": [
-         0.09,
+         0.12,
          0.05,
-         0.09
+         0.06
         ]
        },
        {
-        "t": 3.0,
+        "t": 2.7,
         "at": [
-         0.1,
-         0.1,
-         -0.12
+         0.12,
+         0.08,
+         -0.1
         ]
        },
        {
-        "t": 4.4,
+        "t": 4.0,
         "at": [
          0.14,
          0.2,
-         -0.5
+         -0.48
         ]
        }
       ]
@@ -362,39 +572,39 @@
       "t": 0,
       "at": [
        0,
-       -0.56,
-       0.07
+       -0.52,
+       0.06
       ],
       "look": [
-       0,
+       0.01,
        0.1,
-       0.07
+       0.05
       ]
      },
      {
       "t": 2.2,
       "at": [
-       0,
-       -0.55,
+       0.01,
+       -0.5,
        0.03
       ],
       "look": [
-       0,
+       0.01,
        0.1,
-       0.02
+       0.0
       ]
      },
      {
-      "t": 4.4,
+      "t": 4.0,
       "at": [
        0,
        -0.6,
        -0.08
       ],
       "look": [
-       0.08,
+       0.07,
        0.2,
-       -0.34
+       -0.31
       ]
      }
     ]
@@ -402,22 +612,22 @@
   },
   {
    "id": "fall",
-   "start": 8.6,
-   "duration": 4.4,
+   "start": 9.7,
+   "duration": 3.7,
    "purpose": "Mất dần ánh sáng và sự tự tin",
-   "visual": "Lumo nhỏ bé giữa khoảng nước đen dần",
+   "visual": "Lumo nhỏ bé giữa khoảng nước đen dần, ngoái nhìn hai phía",
    "subject": "Cá Lumo",
    "environment": "Vùng nước tối, tuyết biển rơi",
-   "composition": "Lumo rất nhỏ, nhiều khoảng trống",
+   "composition": "Từ nhỏ giữa khoảng trống tới cận mặt",
    "character_ids": [
     "lumo"
    ],
-   "action": "Lumo lao xuống, chậm lại, co vây và nhìn quanh",
+   "action": "Lumo lao xuống, chậm lại, quay nhìn trái rồi phải",
    "camera": {
-    "size": "wide",
+    "size": "medium",
     "angle": "high",
     "move": "dolly_in",
-    "lens_mm": 30.0,
+    "lens_mm": 32.0,
     "reason": "Tiến lại khi Lumo bắt đầu sợ"
    },
    "lighting": "Ánh sáng từ trên tắt dần",
@@ -430,7 +640,7 @@
     {
      "at": 0.0,
      "sound": "deep_rumble",
-     "duration": 4.4
+     "duration": 3.7
     }
    ],
    "method": "blender",
@@ -439,21 +649,31 @@
     "depth": [
      {
       "t": 0,
-      "metres": 120
+      "metres": 170
      },
      {
-      "t": 4.4,
-      "metres": 820
+      "t": 3.7,
+      "metres": 850
      }
     ],
     "environment": "open_water",
     "scale": 0.22,
     "visibility": 4.5,
     "snow": 0.9,
-    "fill": 1.5,
-    "key": 1.8,
+    "daylight": [
+     {
+      "t": 0,
+      "value": 0.32
+     },
+     {
+      "t": 3.7,
+      "value": 0.3
+     }
+    ],
+    "fill": 1.7,
+    "key": 2.2,
     "handheld": 0.008,
-    "lens_mm": 30,
+    "lens_mm": 32,
     "creatures": [
      {
       "id": "lumo",
@@ -463,33 +683,25 @@
        {
         "t": 0,
         "at": [
-         -0.14,
-         0.3,
-         0.36
+         -0.12,
+         0.2,
+         0.3
         ]
        },
        {
-        "t": 1.5,
+        "t": 1.4,
         "at": [
-         0.1,
-         0.12,
-         0.12
+         0.07,
+         0.08,
+         0.1
         ]
        },
        {
-        "t": 3.0,
+        "t": 3.7,
         "at": [
-         -0.08,
+         0.0,
          0,
-         -0.05
-        ]
-       },
-       {
-        "t": 4.4,
-        "at": [
-         0.02,
-         0,
-         -0.13
+         -0.06
         ]
        }
       ],
@@ -499,12 +711,29 @@
         "mood": "awe"
        },
        {
-        "t": 1.6,
+        "t": 1.3,
         "mood": "neutral"
        },
        {
-        "t": 3.0,
+        "t": 2.3,
         "mood": "afraid"
+       }
+      ],
+      "facing": [
+       {
+        "t": 1.5,
+        "heading": -40,
+        "pitch": -20
+       },
+       {
+        "t": 2.3,
+        "heading": -128,
+        "pitch": -4
+       },
+       {
+        "t": 3.2,
+        "heading": -58,
+        "pitch": 4
        }
       ],
       "glow": 1.2
@@ -514,40 +743,40 @@
      {
       "t": 0,
       "at": [
-       0.08,
-       -0.85,
-       -0.06
+       0.06,
+       -0.74,
+       -0.02
       ],
       "look": [
        0,
        0.1,
-       0.2
+       0.18
       ]
      },
      {
-      "t": 3.0,
+      "t": 2.2,
       "at": [
-       0.04,
-       -0.55,
-       -0.1
+       0.03,
+       -0.5,
+       -0.03
       ],
       "look": [
        0,
        0,
-       -0.04
+       0.02
       ]
      },
      {
-      "t": 4.4,
+      "t": 3.7,
       "at": [
        0.02,
-       -0.44,
-       -0.12
+       -0.36,
+       -0.06
       ],
       "look": [
        0,
        0,
-       -0.12
+       -0.06
       ]
      }
     ]
@@ -555,22 +784,21 @@
   },
   {
    "id": "angler",
-   "start": 13.0,
+   "start": 13.4,
    "duration": 4.3,
    "purpose": "Lật ngược điều đẹp đẽ thành mối nguy",
-   "visual": "Đèn mồi tiến tới, hàm răng hiện ra sau nó",
+   "visual": "Đèn mồi bừng lên đúng chữ có răng, rồi hàm răng đớp vào chỗ Lumo vừa rời",
    "subject": "Cá cần câu và Lumo",
    "environment": "Bóng tối tuyệt đối",
    "composition": "Lumo trái, kẻ săn mồi lớn dần bên phải",
    "character_ids": [
     "lumo"
    ],
-   "action": "Cá cần câu tiến ra từ bóng tối, Lumo giật mình quay đầu bỏ chạy",
+   "action": "Ánh sáng lộ hàm răng, cá cần câu lao tới đớp hụt, Lumo quay đầu vọt đi",
    "camera": {
     "size": "medium",
-    "move": "dolly_in",
     "lens_mm": 36.0,
-    "reason": "Chậm rãi tới gần để người xem thấy răng trước Lumo"
+    "reason": "Đứng yên để cú đớp lao vào khung"
    },
    "lighting": "Chỉ có đèn mồi",
    "color": "Đen và xanh lục lạnh",
@@ -586,12 +814,19 @@
      "duration": 4.3
     },
     {
-     "at": 1.75,
-     "sound": "impact"
+     "at": 1.15,
+     "sound": "impact",
+     "gain_db": -3.0
     },
     {
-     "at": 3.1,
-     "sound": "whoosh"
+     "at": 2.95,
+     "sound": "whoosh",
+     "gain_db": 2.0
+    },
+    {
+     "at": 3.42,
+     "sound": "impact",
+     "gain_db": 2.0
     }
    ],
    "method": "blender",
@@ -608,61 +843,128 @@
     "visibility": 4.5,
     "snow": 0.9,
     "fill": 0.9,
-    "key": 0.9,
+    "key": 1.0,
     "handheld": 0.005,
     "lens_mm": 36,
     "creatures": [
      {
       "id": "angler",
       "species": "anglerfish",
-      "length": 0.55,
-      "mouth": 0.5,
+      "length": 0.6,
       "path": [
        {
         "t": 0,
         "at": [
-         0.26,
-         1.5,
-         0.1
+         0.2,
+         1.35,
+         0.02
         ]
        },
        {
-        "t": 1.8,
+        "t": 1.2,
         "at": [
-         0.16,
-         0.85,
-         0.07
+         0.17,
+         1.0,
+         0.02
         ]
        },
        {
-        "t": 3.2,
+        "t": 2.8,
         "at": [
-         0.1,
-         0.3,
-         0.05
+         0.13,
+         0.52,
+         0.02
+        ]
+       },
+       {
+        "t": 3.3,
+        "at": [
+         -0.02,
+         -0.02,
+         0.0
         ]
        },
        {
         "t": 4.3,
         "at": [
-         0.03,
-         -0.08,
-         0.03
+         -0.03,
+         -0.06,
+         0.0
         ]
+       }
+      ],
+      "facing": [
+       {
+        "t": 0,
+        "heading": -100
+       },
+       {
+        "t": 2.8,
+        "heading": -103
+       },
+       {
+        "t": 3.3,
+        "heading": -96
+       }
+      ],
+      "mouth_keys": [
+       {
+        "t": 0,
+        "value": -0.6
+       },
+       {
+        "t": 0.9,
+        "value": -0.6
+       },
+       {
+        "t": 1.35,
+        "value": 0.15
+       },
+       {
+        "t": 2.7,
+        "value": 0.3
+       },
+       {
+        "t": 3.05,
+        "value": 1
+       },
+       {
+        "t": 3.34,
+        "value": 1
+       },
+       {
+        "t": 3.48,
+        "value": -0.62
+       },
+       {
+        "t": 4.3,
+        "value": -0.62
        }
       ],
       "glow_keys": [
        {
         "t": 0,
-        "value": 1.8
+        "value": 0.55
        },
        {
-        "t": 1.4,
-        "value": 1.4
+        "t": 0.95,
+        "value": 0.6
        },
        {
-        "t": 2.2,
-        "value": 3
+        "t": 1.3,
+        "value": 2.2
+       },
+       {
+        "t": 2.6,
+        "value": 1.6
+       },
+       {
+        "t": 3.2,
+        "value": 2.8
+       },
+       {
+        "t": 4.3,
+        "value": 2.2
        }
       ]
      },
@@ -674,41 +976,49 @@
        {
         "t": 0,
         "at": [
-         -0.17,
-         -0.44,
-         -0.07
-        ]
-       },
-       {
-        "t": 1.8,
-        "at": [
-         -0.07,
-         -0.35,
-         -0.055
-        ]
-       },
-       {
-        "t": 2.9,
-        "at": [
-         -0.06,
-         -0.33,
-         -0.05
-        ]
-       },
-       {
-        "t": 3.6,
-        "at": [
-         -0.17,
+         -0.135,
          -0.36,
-         0
+         -0.06
+        ]
+       },
+       {
+        "t": 1.3,
+        "at": [
+         -0.09,
+         -0.3,
+         -0.045
+        ]
+       },
+       {
+        "t": 2.7,
+        "at": [
+         -0.09,
+         -0.28,
+         -0.03
+        ]
+       },
+       {
+        "t": 3.05,
+        "at": [
+         -0.13,
+         -0.3,
+         0.03
+        ]
+       },
+       {
+        "t": 3.45,
+        "at": [
+         -0.4,
+         -0.34,
+         0.22
         ]
        },
        {
         "t": 4.3,
         "at": [
-         -0.6,
-         -0.42,
-         0.14
+         -1.1,
+         -0.4,
+         0.55
         ]
        }
       ],
@@ -718,8 +1028,27 @@
         "mood": "awe"
        },
        {
-        "t": 1.9,
+        "t": 1.3,
         "mood": "afraid"
+       }
+      ],
+      "facing": [
+       {
+        "t": 0,
+        "heading": 40
+       },
+       {
+        "t": 1.3,
+        "heading": 48
+       },
+       {
+        "t": 2.5,
+        "heading": 56
+       },
+       {
+        "t": 2.95,
+        "heading": 165,
+        "pitch": 20
        }
       ],
       "gaze": "angler",
@@ -735,35 +1064,35 @@
        0.03
       ],
       "look": [
-       0.02,
+       0.0,
        0.4,
-       0.03
+       0.02
       ]
      },
      {
       "t": 2.6,
       "at": [
        0,
-       -0.93,
+       -0.92,
        0.03
       ],
       "look": [
-       0.02,
+       0.0,
        0.4,
-       0.03
+       0.02
       ]
      },
      {
       "t": 4.3,
       "at": [
-       0.01,
-       -0.84,
-       0.03
+       0,
+       -0.9,
+       0.02
       ],
       "look": [
-       0.02,
+       -0.01,
        0.3,
-       0.035
+       0.02
       ]
      }
     ]
@@ -771,35 +1100,34 @@
   },
   {
    "id": "alone",
-   "start": 17.3,
-   "duration": 3.6,
+   "start": 17.7,
+   "duration": 3.7,
    "purpose": "Điểm thấp nhất của câu chuyện",
-   "visual": "Gương mặt Lumo khép mắt trong bóng tối",
+   "visual": "Lumo nép trong bóng tối, nhắm nghiền mắt khi ánh đèn mồi lướt xa dần phía sau",
    "subject": "Cá Lumo",
    "environment": "Bóng tối, vài hạt tuyết biển",
-   "composition": "Cận mặt, khoảng đen bao quanh",
+   "composition": "Cận mặt, khoảng đen bao quanh, đốm sáng xa phía sau",
    "character_ids": [
     "lumo"
    ],
-   "action": "Lumo dừng lại, run nhẹ, khép mắt",
+   "action": "Lumo khép mắt, vây run; ánh đèn mồi đi qua rồi tắt",
    "camera": {
     "size": "close_up",
     "move": "dolly_in",
     "lens_mm": 46.0,
     "reason": "Ở lại với nỗi sợ của Lumo"
    },
-   "lighting": "Một nguồn sáng rất yếu",
-   "color": "Đen, cam trầm",
+   "lighting": "Ánh đèn mồi xa dần",
+   "color": "Đen, cam trầm, xanh lạnh",
    "foreground": "Tuyết biển",
-   "background": "Đen",
+   "background": "Cá cần câu bơi xa dần",
    "narration": "Lumo nhắm mắt lại, chờ mọi thứ kết thúc.",
    "music_cue": "silence",
    "sounds": [
     {
      "at": 0.0,
-     "sound": "underwater",
-     "gain_db": -3.0,
-     "duration": 3.6
+     "sound": "deep_rumble",
+     "duration": 2.6
     }
    ],
    "method": "blender",
@@ -815,9 +1143,9 @@
     "scale": 0.22,
     "visibility": 4.5,
     "snow": 0.9,
-    "fill": 1.5,
-    "key": 2.4,
-    "headlight": 0.2,
+    "fill": 1.4,
+    "key": 2.2,
+    "headlight": 0.12,
     "handheld": 0.004,
     "lens_mm": 46,
     "creatures": [
@@ -829,25 +1157,25 @@
        {
         "t": 0,
         "at": [
-         -0.12,
-         0,
-         0.04
-        ]
-       },
-       {
-        "t": 0.9,
-        "at": [
-         -0.012,
+         -0.02,
          0,
          0.008
         ]
        },
        {
-        "t": 3.6,
+        "t": 1.2,
         "at": [
-         0.015,
+         -0.012,
          0,
-         -0.02
+         0.0
+        ]
+       },
+       {
+        "t": 3.7,
+        "at": [
+         0.0,
+         0,
+         -0.012
         ]
        }
       ],
@@ -857,42 +1185,101 @@
         "mood": "afraid"
        },
        {
-        "t": 1.6,
-        "mood": "sleepy"
-       },
-       {
-        "t": 3.4,
-        "mood": "sleepy"
+        "t": 0.55,
+        "mood": "asleep"
        }
       ],
-      "glow": 1
+      "facing": [
+       {
+        "t": 0,
+        "heading": -52
+       },
+       {
+        "t": 1.0,
+        "heading": -58,
+        "pitch": -6
+       },
+       {
+        "t": 3.7,
+        "heading": -60,
+        "pitch": -9
+       }
+      ],
+      "tempo": 2.6
+     },
+     {
+      "id": "hunter",
+      "species": "anglerfish",
+      "length": 0.6,
+      "path": [
+       {
+        "t": 0,
+        "at": [
+         0.22,
+         1.5,
+         0.34
+        ]
+       },
+       {
+        "t": 3.7,
+        "at": [
+         -1.3,
+         2.3,
+         0.42
+        ]
+       }
+      ],
+      "mouth_keys": [
+       {
+        "t": 0,
+        "value": -0.4
+       }
+      ],
+      "glow_keys": [
+       {
+        "t": 0,
+        "value": 2.4
+       },
+       {
+        "t": 1.4,
+        "value": 1.5
+       },
+       {
+        "t": 3.0,
+        "value": 0.15
+       },
+       {
+        "t": 3.7,
+        "value": 0
+       }
+      ]
      }
     ],
     "camera": [
      {
       "t": 0,
       "at": [
-       0.12,
-       -0.62,
+       0.05,
+       -0.5,
        0.03
       ],
       "look": [
+       0.0,
        0,
-       0,
-       0
+       0.0
       ]
      },
      {
-      "t": 3.6,
+      "t": 3.7,
       "at": [
-       0.07,
-       -0.44,
+       0.02,
+       -0.36,
        0.02
       ],
       "look": [
        0,
        0,
-       -0.01
+       -0.012
       ]
      }
     ]
@@ -900,22 +1287,22 @@
   },
   {
    "id": "bloom",
-   "start": 20.9,
-   "duration": 6.6,
+   "start": 21.4,
+   "duration": 5.9,
    "purpose": "Phần thưởng: thế giới phát sáng hiện ra",
-   "visual": "Từng khóm hoa biển bừng sáng quanh Lumo",
+   "visual": "Cận mặt Lumo mở mắt, ánh sáng khu vườn hắt lên mặt, rồi máy lùi ra toàn cảnh",
    "subject": "Cá Lumo và khu vườn phát sáng",
    "environment": "Vườn sinh vật phát sáng dưới đáy sâu",
-   "composition": "Mở từ cận mặt ra toàn cảnh, Lumo ở giữa",
+   "composition": "Mở từ cận mặt ra toàn cảnh, Lumo ở giữa quay về máy",
    "character_ids": [
     "lumo"
    ],
-   "action": "Lumo mở mắt, ánh sáng lan ra từ dưới bụng nó, nó xoay người ngắm nhìn",
+   "action": "Lumo mở mắt, kinh ngạc nhìn quanh, khu vườn lần lượt bừng sáng",
    "camera": {
-    "size": "wide",
+    "size": "close_up",
     "move": "dolly_out",
-    "lens_mm": 30.0,
-    "reason": "Lùi ra để khu vườn lớn dần quanh Lumo"
+    "lens_mm": 34.0,
+    "reason": "Thấy nét mặt trước, rồi mới thấy điều nó thấy"
    },
    "lighting": "Chỉ có ánh sáng sinh học",
    "color": "Hồng, lục lam, tím trên nền đen",
@@ -925,13 +1312,13 @@
    "music_cue": "swell",
    "sounds": [
     {
-     "at": 0.9,
+     "at": 0.5,
      "sound": "shimmer",
      "gain_db": 6.0,
-     "duration": 5.7
+     "duration": 5.4
     },
     {
-     "at": 1.5,
+     "at": 1.3,
      "sound": "impact",
      "gain_db": -8.0
     }
@@ -946,33 +1333,37 @@
      }
     ],
     "environment": "glow_garden",
-    "floor": -0.4,
+    "floor": -0.34,
     "scale": 0.24,
     "visibility": 5.5,
     "snow": 0.5,
     "sparks": 1.2,
-    "headlight": 0.45,
-    "key": 3.2,
-    "fill": 1.6,
+    "headlight": 0.25,
+    "key": 2.6,
+    "fill": 1.5,
     "glow": 1.3,
-    "handheld": 0.006,
-    "lens_mm": 30,
+    "handheld": 0.005,
+    "lens_mm": 34,
     "glow_keys": [
      {
       "t": 0,
       "value": 0
      },
      {
-      "t": 0.9,
-      "value": 0.05
+      "t": 0.3,
+      "value": 0.1
      },
      {
-      "t": 3.0,
-      "value": 1
+      "t": 1.5,
+      "value": 0.8
      },
      {
-      "t": 6.6,
-      "value": 1.25
+      "t": 3.2,
+      "value": 1.15
+     },
+     {
+      "t": 5.9,
+      "value": 1.3
      }
     ],
     "creatures": [
@@ -984,52 +1375,84 @@
        {
         "t": 0,
         "at": [
-         -0.04,
+         0.0,
          -0.1,
          0.0
         ]
        },
        {
-        "t": 2.0,
+        "t": 2.4,
         "at": [
-         -0.02,
+         0.0,
          -0.1,
-         0.02
+         0.01
         ]
        },
        {
-        "t": 4.4,
+        "t": 4.2,
         "at": [
          0.02,
-         0.02,
-         0.09
+         -0.04,
+         0.06
         ]
        },
        {
-        "t": 6.6,
+        "t": 5.9,
         "at": [
-         0.1,
-         0.16,
-         0.15
+         0.06,
+         0.02,
+         0.12
         ]
        }
       ],
       "moods": [
        {
         "t": 0,
+        "mood": "asleep"
+       },
+       {
+        "t": 0.45,
         "mood": "sleepy"
        },
        {
-        "t": 0.9,
-        "mood": "sleepy"
-       },
-       {
-        "t": 1.7,
+        "t": 0.95,
         "mood": "awe"
        },
        {
-        "t": 4.8,
+        "t": 4.3,
         "mood": "happy"
+       }
+      ],
+      "facing": [
+       {
+        "t": 0,
+        "heading": -60,
+        "pitch": -6
+       },
+       {
+        "t": 1.0,
+        "heading": -62,
+        "pitch": 2
+       },
+       {
+        "t": 2.0,
+        "heading": -118,
+        "pitch": 6
+       },
+       {
+        "t": 3.2,
+        "heading": -122,
+        "pitch": 8
+       },
+       {
+        "t": 4.4,
+        "heading": -48,
+        "pitch": 10
+       },
+       {
+        "t": 5.9,
+        "heading": -40,
+        "pitch": 14
        }
       ]
      },
@@ -1043,29 +1466,29 @@
         "value": 0
        },
        {
-        "t": 1.8,
+        "t": 1.2,
         "value": 0.1
        },
        {
-        "t": 3.6,
-        "value": 1.7
+        "t": 3.0,
+        "value": 1.8
        }
       ],
       "path": [
        {
         "t": 0,
         "at": [
-         0.4,
+         0.42,
          0.9,
-         0.2
+         0.16
         ]
        },
        {
-        "t": 6.6,
+        "t": 5.9,
         "at": [
-         0.36,
+         0.38,
          0.8,
-         0.62
+         0.56
         ]
        }
       ]
@@ -1082,29 +1505,29 @@
         "value": 0
        },
        {
-        "t": 2.4,
+        "t": 1.6,
         "value": 0.1
        },
        {
-        "t": 4.2,
-        "value": 1.5
+        "t": 3.4,
+        "value": 1.6
        }
       ],
       "path": [
        {
         "t": 0,
         "at": [
-         -0.55,
-         1.3,
-         0.42
+         -0.5,
+         1.1,
+         0.36
         ]
        },
        {
-        "t": 6.6,
+        "t": 5.9,
         "at": [
-         -0.5,
-         1.3,
-         0.8
+         -0.45,
+         1.1,
+         0.74
         ]
        }
       ]
@@ -1115,39 +1538,52 @@
       "t": 0,
       "at": [
        0.02,
-       -0.7,
+       -0.44,
        0.02
       ],
       "look": [
-       -0.02,
        0,
-       0.01
+       -0.1,
+       0.0
       ]
      },
      {
       "t": 1.6,
       "at": [
        0.02,
-       -0.76,
-       0.04
+       -0.46,
+       0.02
       ],
       "look": [
        0,
-       0,
-       0.03
+       -0.1,
+       0.005
       ]
      },
      {
-      "t": 6.6,
+      "t": 3.4,
       "at": [
-       0.08,
-       -1.15,
-       0.2
+       0.05,
+       -0.8,
+       0.07
       ],
       "look": [
-       0.05,
-       0.4,
-       0.11
+       0.01,
+       0.0,
+       0.02
+      ]
+     },
+     {
+      "t": 5.9,
+      "at": [
+       0.08,
+       -1.06,
+       0.13
+      ],
+      "look": [
+       0.04,
+       0.2,
+       0.08
       ]
      }
     ]
@@ -1155,38 +1591,37 @@
   },
   {
    "id": "home",
-   "start": 27.5,
-   "duration": 5.4,
+   "start": 27.3,
+   "duration": 5.2,
    "purpose": "Câu chốt đổi cách nhìn bóng tối",
-   "visual": "Lumo bơi lên cùng những con sứa",
+   "visual": "Lumo quay lại nhìn máy, mỉm cười và chính nó bắt đầu phát sáng",
    "subject": "Cá Lumo",
    "environment": "Vườn sinh vật phát sáng dưới đáy sâu",
-   "composition": "Lumo giữa, sứa lớn phía trên bên phải",
+   "composition": "Lumo giữa khung, tiến gần, sứa lớn phía sau",
    "character_ids": [
     "lumo"
    ],
-   "action": "Lumo bơi vòng quanh sứa rồi cùng nó bay lên",
+   "action": "Lumo bơi vào giữa vườn, quay mặt về máy, thân sáng dần lên",
    "camera": {
     "size": "medium",
-    "angle": "low",
-    "move": "crane",
-    "lens_mm": 34.0,
-    "reason": "Ngước lên theo Lumo, kết bằng hy vọng"
+    "move": "dolly_in",
+    "lens_mm": 36.0,
+    "reason": "Tiến lại để kết bằng nét mặt"
    },
-   "lighting": "Ánh sáng sinh học ấm dần",
+   "lighting": "Ánh sáng sinh học, thêm ánh cam ấm của Lumo",
    "color": "Hồng, lục lam, tím, cam của Lumo",
    "foreground": "Hạt sáng",
-   "background": "Đàn cá phát sáng",
+   "background": "Đàn cá và sứa phát sáng",
    "narration": "Hóa ra, nơi tối nhất lại giữ nhiều ánh sáng nhất.",
    "sounds": [
     {
      "at": 0.0,
      "sound": "shimmer",
      "gain_db": 5.0,
-     "duration": 5.4
+     "duration": 5.2
     },
     {
-     "at": 1.2,
+     "at": 3.0,
      "sound": "whale_call",
      "gain_db": -8.0
     }
@@ -1201,17 +1636,17 @@
      }
     ],
     "environment": "glow_garden",
-    "floor": -0.4,
+    "floor": -0.42,
     "scale": 0.24,
     "visibility": 6,
     "snow": 0.4,
-    "sparks": 1.5,
-    "headlight": 0.5,
-    "key": 3,
-    "fill": 1.7,
-    "glow": 1.35,
+    "sparks": 1.4,
+    "headlight": 0.3,
+    "key": 2.4,
+    "fill": 1.5,
+    "glow": 1.2,
     "handheld": 0.005,
-    "lens_mm": 34,
+    "lens_mm": 36,
     "creatures": [
      {
       "id": "lumo",
@@ -1221,33 +1656,33 @@
        {
         "t": 0,
         "at": [
-         -0.26,
-         0.0,
-         0.06
+         -0.24,
+         0.02,
+         0.02
         ]
        },
        {
-        "t": 2.4,
+        "t": 1.6,
         "at": [
+         -0.09,
          -0.1,
+         0.07
+        ]
+       },
+       {
+        "t": 3.2,
+        "at": [
+         0.0,
+         -0.16,
+         0.11
+        ]
+       },
+       {
+        "t": 5.2,
+        "at": [
+         0.01,
          -0.2,
          0.13
-        ]
-       },
-       {
-        "t": 4.0,
-        "at": [
-         -0.03,
-         -0.16,
-         0.2
-        ]
-       },
-       {
-        "t": 5.4,
-        "at": [
-         0.03,
-         -0.08,
-         0.3
         ]
        }
       ],
@@ -1257,36 +1692,75 @@
         "mood": "happy"
        },
        {
-        "t": 2.6,
+        "t": 1.4,
         "mood": "awe"
        },
        {
-        "t": 4.2,
+        "t": 3.0,
         "mood": "happy"
        }
       ],
-      "gaze": "big"
+      "facing": [
+       {
+        "t": 0,
+        "heading": 12,
+        "pitch": 12
+       },
+       {
+        "t": 1.6,
+        "heading": -30,
+        "pitch": 12
+       },
+       {
+        "t": 3.0,
+        "heading": -62,
+        "pitch": 6
+       },
+       {
+        "t": 5.2,
+        "heading": -70,
+        "pitch": 4
+       }
+      ],
+      "glow_keys": [
+       {
+        "t": 0,
+        "value": 1
+       },
+       {
+        "t": 2.7,
+        "value": 1.4
+       },
+       {
+        "t": 4.2,
+        "value": 3.2
+       },
+       {
+        "t": 5.2,
+        "value": 3.5
+       }
+      ]
      },
      {
       "id": "big",
       "species": "jellyfish",
-      "length": 0.5,
-      "glow": 1.7,
+      "length": 0.46,
+      "glow": 1.6,
       "path": [
        {
         "t": 0,
         "at": [
-         0.38,
-         0.75,
-         0.3
+         0.42,
+         0.9,
+         0.26
         ]
        },
        {
-        "t": 5.4,
+        "t": 5.2,
         "at": [
-         0.34,
-         0.7,
-         0.66
+         0.38,
+         0.85,
+         0.6
         ]
        }
       ]
@@ -1304,41 +1778,15 @@
         "at": [
          -0.5,
          1.1,
-         0.5
+         0.42
         ]
        },
        {
-        "t": 5.4,
+        "t": 5.2,
         "at": [
          -0.46,
          1.1,
-         0.86
-        ]
-       }
-      ]
-     },
-     {
-      "id": "s2",
-      "species": "jellyfish",
-      "length": 0.12,
-      "glow": 1.5,
-      "color": "#ffc7f2",
-      "accent": "#7fd6ff",
-      "path": [
-       {
-        "t": 0,
-        "at": [
-         0.0,
-         1.6,
-         0.2
-        ]
-       },
-       {
-        "t": 5.4,
-        "at": [
-         -0.04,
-         1.6,
-         0.6
+         0.76
         ]
        }
       ]
@@ -1361,15 +1809,15 @@
         "t": 0,
         "at": [
          -1.2,
-         0.9,
-         0.3
+         1.1,
+         0.36
         ]
        },
        {
-        "t": 5.4,
+        "t": 5.2,
         "at": [
-         0.9,
-         0.8,
+         0.7,
+         1.0,
          0.5
         ]
        }
@@ -1380,27 +1828,40 @@
      {
       "t": 0,
       "at": [
-       -0.1,
-       -0.8,
-       0.02
+       -0.05,
+       -0.86,
+       0.06
       ],
       "look": [
        -0.02,
-       0.2,
-       0.12
+       0.1,
+       0.08
       ]
      },
      {
-      "t": 5.4,
+      "t": 2.6,
       "at": [
-       0.06,
-       -1.15,
-       0.02
+       0.0,
+       -0.74,
+       0.08
       ],
       "look": [
-       0.08,
-       0.3,
-       0.34
+       0,
+       0,
+       0.09
+      ]
+     },
+     {
+      "t": 5.2,
+      "at": [
+       0.02,
+       -0.6,
+       0.12
+      ],
+      "look": [
+       0.01,
+       0,
+       0.115
       ]
      }
     ]

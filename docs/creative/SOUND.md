@@ -82,7 +82,18 @@ Không đưa `mix.wav` vào ô `bgm` của `VideoProject`. Ô đó phát lặp f
 | VieNeu v3 Turbo, giọng có sẵn | Miễn phí, chạy trên máy | Có, Apache-2.0 [2]. Chưa nối vào module này |
 | Piper `vais1000` | Miễn phí, chạy trên máy | Model card ghi dữ liệu theo CC BY 4.0, phải ghi nguồn [3] |
 
-**Edge hay lỗi theo đợt.** Đo ngày 29/12/2026: có lúc 19/20 lượt chạy được, có lúc 24 trên 26 lượt báo `NoAudioReceived`. Lỗi không do giọng hay `rate`. Module tự chờ và thử lại, tối đa khoảng 2 phút mỗi câu; câu đã đọc xong không phải đọc lại.
+**Giọng Việt của Edge hay từ chối câu mới.** Đo ngày 29/12/2026 với câu chưa từng gửi, mỗi câu gọi một lần:
+
+| Giọng | Đọc được |
+|---|---|
+| `vi-VN-NamMinhNeural` | 1/6 |
+| `vi-VN-HoaiMyNeural` | 0/6 |
+| `en-US-AvaMultilingualNeural`, đọc tiếng Việt | 6/6 |
+| `en-US-AndrewMultilingualNeural`, đọc tiếng Việt | 3/6 |
+| `en-US-AriaNeural`, đọc tiếng Anh | 6/6 |
+
+Câu đã đọc được một lần thì các lần sau luôn được, có vẻ do máy chủ lưu lại. Vì vậy đừng đo độ ổn định bằng một câu lặp lại. Lỗi không do `rate` hay dấu câu.
+Module thử lại đều đặn, tối đa 4 phút mỗi câu. Nếu vẫn còn câu lỗi thì chạy lại lệnh: câu đã xong nằm trong cache.
 
 Giọng của nhà cung cấp có thể tính tiền bị từ chối, trừ khi gọi với `allow_paid=True` sau khi người dùng đồng ý. Khi đó mỗi câu chỉ gọi một lần, không tự thử lại.
 

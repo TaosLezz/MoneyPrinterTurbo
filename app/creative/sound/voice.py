@@ -34,7 +34,7 @@ EDGE = tts_service.DEFAULT_TTS_PROVIDER_ID
 # No bill can arise here: Edge needs no account, the others run on your machine.
 FREE = {EDGE, "chatterbox", "kokoro", "voxcpm"}
 WORKERS = 3
-EDGE_WAITS = (3, 6, 12, 20, 20)  # each round is three quick tries
+EDGE_PATIENCE = 240  # seconds to keep asking Edge for one line
 OPENERS = re.compile(r"[\s\"'“‘«(\[]+$")
 
 
@@ -118,16 +118,19 @@ def with_punctuation(text: str, marks: list[str]) -> list[str]:
 
 
 def _synthesize(text: str, voice: str, rate: float, target: Path):
-    # Edge refuses every request for tens of seconds at a time, then recovers.
-    # Waiting it out is free; for any other provider a repeat could be a second
+    # Edge often gives up after 3 s on a Vietnamese sentence it has not spoken
+    # before, and answers at once when it has. Each try is a new, free chance, so
+    # keep a steady pace. For any other provider a repeat could be a second
     # purchase, so it gets a single call.
-    waits = (0, *EDGE_WAITS) if tts_service.infer_tts_provider(voice) == EDGE else (0,)
-    for wait in waits:
-        time.sleep(wait)
+    patient = tts_service.infer_tts_provider(voice) == EDGE
+    end = time.monotonic() + EDGE_PATIENCE
+    while True:
         maker = tts_service.tts(text, voice, rate, str(target))
         if maker is not None and target.is_file() and target.stat().st_size:
             return maker
-    raise VoiceError(f"{voice} returned no audio for: {text[:60]}")
+        if not patient or time.monotonic() > end:
+            raise VoiceError(f"{voice} returned no audio for: {text[:60]}")
+        time.sleep(1)
 
 
 def speak(text: str, voice: str, rate: float = 1.0) -> Line:
@@ -170,4 +173,9 @@ def measure(lines: list[str], voice="", language="vi", *, rate=1.0, allow_paid=F
     if provider not in FREE and not allow_paid:
         raise VoiceError(f"{voice} may cost money. Pass allow_paid=True after the user agrees.")
     with ThreadPoolExecutor(WORKERS) as pool:
-        return list(pool.map(lambda text: speak(text, voice, rate), lines))
+        jobs = [pool.submit(speak, text, voice, rate) for text in lines]
+    failed = [str(e) for job in jobs if (e := job.exception())]
+    if failed:
+        raise VoiceError(f"{len(failed)} of {len(lines)} lines were not spoken. Run again: "
+                         "finished lines are kept.\n" + "\n".join(failed))
+    return [job.result() for job in jobs]

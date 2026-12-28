@@ -212,6 +212,19 @@ def test_edge_is_retried_but_a_paid_voice_is_called_once(speech, monkeypatch):
     assert len(tries) == 1
 
 
+def test_one_failed_line_does_not_lose_the_others(speech, monkeypatch):
+    working = voice.tts_service.tts
+    monkeypatch.setattr(voice, "EDGE_PATIENCE", 0)
+    monkeypatch.setattr(voice.tts_service, "tts",
+                        lambda text, *rest: None if text == "Hai." else working(text, *rest))
+    with pytest.raises(voice.VoiceError, match=r"1 of 3 lines(.|\n)*Hai\."):
+        voice.measure(["Một.", "Hai.", "Ba."])
+    monkeypatch.setattr(voice.tts_service, "tts", working)
+    speech.clear()
+    assert len(voice.measure(["Một.", "Hai.", "Ba."])) == 3
+    assert speech == ["Hai."]
+
+
 def test_punctuation_falls_back_when_marks_do_not_match_the_text():
     assert voice.with_punctuation("Sâu 11 km.", ["Sâu", "mười", "một"]) == ["Sâu", "mười", "một"]
     assert voice.with_punctuation("Sâu 11 km.", ["Sâu", "11", "km"]) == ["Sâu", "11", "km."]

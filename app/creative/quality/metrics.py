@@ -36,6 +36,8 @@ Known limits:
 * On plain backgrounds (under 30% textured blocks) a camera cannot be told from
   a subject, so no slideshow is reported there.
 * Deliberate one-frame effects such as impact flashes are reported as pops.
+* A shift counts as shaking only if undoing it removes 30% of the change. A shaken
+  picture leaves 16-53%; light shafts drifting through open water leave 79-107%.
 """
 
 from __future__ import annotations
@@ -72,6 +74,7 @@ FLICKER_REVERSALS = 6  # In one second.
 STROBE_LEVEL = 25
 JITTER_PIXELS = 1.5  # Per frame, on a 1080-pixel short side.
 JITTER_REVERSALS = 6
+JITTER_EXPLAINED = 0.7  # Share of the change left after undoing the shift.
 CAMERA_SPEED = 0.35  # Percent of the short side per second.
 SUBJECT_AREA = 0.007
 STILL_SHARE = 0.7
@@ -252,11 +255,22 @@ class Track:
     change: np.ndarray  # Frame, row, column: mean absolute change.
     signed: np.ndarray  # The same with its sign.
     shift: np.ndarray  # Pixels at a 1080 short side, from the previous frame.
+    moved: np.ndarray  # Whether that shift explains how the picture changed.
     pairs: list[Pair]
     seam: np.ndarray  # Block change from the last frame to the first.
 
     def __len__(self):
         return len(self.luma)
+
+
+def _explains(fit: Fit, a, b) -> bool:
+    """Whether undoing the shift removes much of the change between two frames."""
+    x, y, *_ = _grid(a.shape)
+    fa, fb = _blur(a), _blur(b)
+    moved, inside = _warp(fa, x + fit.shift[0], y + fit.shift[1])
+    left, whole = (np.abs(fit.gain * one + fit.offset - fb)[inside].mean()
+                   for one in (moved, fa))
+    return bool(left <= JITTER_EXPLAINED * whole)
 
 
 def _compare(a, b, first, last, fps) -> Pair:
@@ -296,7 +310,7 @@ def measure(video: str | Path) -> Track:
     gap, step = max(1, round(BASELINE * fps)), max(1, round(STEP * fps))
     past: deque[np.ndarray] = deque(maxlen=gap + 1)
     rows: list[tuple] = []
-    change, signed, shifts, pairs = [], [], [], []
+    change, signed, shifts, explained, pairs = [], [], [], [], []
     opening = small = None
     weights = np.array([0.2126, 0.7152, 0.0722], np.float32)
     for n, rgb in enumerate(media.frames(video, stream["fps"], w, h)):
@@ -316,6 +330,7 @@ def measure(video: str | Path) -> Track:
                 fit = register(small, tiny, zooming=False)
             moved = fit.shift if fit and fit.reliable else (0.0, 0.0)
             shifts.append([v * 1080 / min(tiny.shape) for v in moved])
+            explained.append(any(moved) and _explains(fit, small, tiny))
         else:
             opening = gray
         past.append(gray)
@@ -330,7 +345,8 @@ def measure(video: str | Path) -> Track:
         fps, stream["width"], stream["height"], *table,
         np.concatenate([empty, np.array(change, np.float32).reshape(-1, *empty.shape[1:])]),
         np.concatenate([empty, np.array(signed, np.float32).reshape(-1, *empty.shape[1:])]),
-        np.array([[0, 0], *shifts], float), pairs, _blocks(np.abs(past[-1] - opening)),
+        np.array([[0, 0], *shifts], float), np.array([False, *explained]), pairs,
+        _blocks(np.abs(past[-1] - opening)),
     )
 
 
@@ -578,7 +594,8 @@ def _detect_shot(track, shot, add, board) -> dict:
     away = np.zeros((len(track), 2))
     # A repeated frame does not move and the next one may move twice as far;
     # that is already reported and is not a shaking camera.
-    steps = np.setdiff1d(np.flatnonzero(live), [i + k for i in repeated for k in (0, 1)])
+    steps = np.setdiff1d(np.flatnonzero(live & track.moved),
+                         [i + k for i in repeated for k in (0, 1)])
     for k, i in enumerate(steps):
         away[i] = track.shift[i] - np.mean(track.shift[steps[max(0, k - 4) : k + 5]], axis=0)
     for axis in (0, 1):

@@ -252,6 +252,27 @@ def test_repeated_frames_in_a_pan_are_not_jitter(tmp_path):
     assert [f.check for f in findings] == ["duplicate_frames"]
 
 
+def test_light_shafts_in_open_water_are_not_a_shaking_camera(tmp_path, monkeypatch):
+    y, x = np.mgrid[:H, :W].astype(np.float32)
+    rng = np.random.default_rng(5)
+    shafts = [(rng.uniform(0, W * 1.6), rng.choice((-1, 1)) * rng.uniform(60, 160),
+               rng.uniform(8, 26), rng.uniform(5, 11), rng.uniform(0, 6)) for _ in range(9)]
+
+    def water(t):
+        light = 120 - 70 * y / H
+        for left, speed, width, pace, phase in shafts:
+            away = x + 0.35 * y - left - speed * t
+            light = light + 30 * (1 + np.sin(pace * t + phase)) * np.exp(-((away / width) ** 2))
+        return np.clip(light[..., None] * (0.35, 0.8, 1.0), 0, 255).astype(np.uint8)
+
+    pictures = [water(t) for t in times(2)]
+    _, findings = picture_findings(tmp_path, pictures)
+    assert "jitter" not in {f.check for f in findings}
+    monkeypatch.setattr(metrics, "JITTER_EXPLAINED", 99)
+    _, findings = picture_findings(tmp_path, pictures)
+    assert "jitter" in {f.check for f in findings}  # What the check was fooled by.
+
+
 def test_camera_speed_is_measured(tmp_path):
     summary, _ = picture_findings(tmp_path, [view(photo(3), x=14 * t) for t in times(2)])
     # 14 pixels a second across a 360-pixel picture.

@@ -1,0 +1,48 @@
+# Tiến độ
+
+Cập nhật ngày 29/12/2026. Nhánh `claude/creative-engine`.
+
+## Theo giai đoạn của yêu cầu
+
+| Giai đoạn | Trạng thái |
+|---|---|
+| 1. Khảo sát | Xong: [CURRENT_STATE.md](CURRENT_STATE.md), [ARCHITECTURE_PROPOSAL.md](ARCHITECTURE_PROPOSAL.md) |
+| 2. Nghiên cứu video | 176 video từ 1 triệu lượt xem, 163 link đã xác nhận. **Chưa ai xem chúng** |
+| 3. So sánh công nghệ | 40 repo |
+| 4. Creative Engine | Đủ thành phần. Phần viết kịch bản mới chạy với LLM giả |
+| 5. Thư viện mẫu | 6 kit. Mục tiêu 20–30: [ROADMAP.md](ROADMAP.md) |
+| 6. Nhiều mô hình | Có lớp trừu tượng, thử lại, cache, sổ chi phí. Chưa cắt được theo ngân sách |
+| 7. Năm video | Xem bảng dưới |
+| 8. Bàn giao | [HANDOFF_TO_CODEX.md](HANDOFF_TO_CODEX.md) |
+
+## Năm video
+
+Kết quả chấm và lỗi theo từng giây: [QUALITY_REPORT.md](QUALITY_REPORT.md).
+
+| # | Storyboard | Ý tưởng | Trạng thái |
+|---|---|---|---|
+| 1 | `drained_ocean.json` | Rút cạn đại dương, dùng địa hình đo thật | Đang render 1080×1920 |
+| 2 | `what_passed_over.json` | Câu đố: con gì vừa bơi qua đầu người thợ lặn | Đang duyệt khung hình |
+| 3 | `fall_to_the_abyss.json` | Rơi từ mặt biển xuống 10.935 m | Đang duyệt khung hình |
+| 4 | `lumo_glowing_world.json` | Cá Lumo tìm thấy khu vườn phát sáng | Đang duyệt khung hình |
+| 5 | `reef_day_loop.json` | 24 giờ dưới rạn san hô, lặp không vết nối | Đang duyệt khung hình |
+
+## Kiểm thử gần nhất
+
+Máy Mac, 29/12/2026:
+
+| Nhóm | Kết quả |
+|---|---|
+| planner, director, motion2d | 44, 247, 45 qua |
+| core, studio, page, sea | 45, 5, 5, 23 qua |
+| sound, quality | 52, 49 qua |
+| `ruff check app cli.py main.py webui test docs/skill` | 3 lỗi có từ trước, không thuộc Creative Engine |
+
+Toàn bộ test chạy không cần mạng và không gọi LLM thật.
+
+## Nhật ký quyết định
+
+- **Mực nước −40 m → −80 m (video 1).** Tính trên địa hình thật: ở −40 m, đường bộ từ Cà Mau sang Borneo phải vòng 3.308 km. Ở −80 m chỉ còn 1.161 km, gần như đi thẳng.
+- **Everest (video 1).** Bản nháp đầu làm đỉnh núi trông như chạm mặt nước. Đã nâng máy quay và thêm thước đo 2.086 m.
+- **San hô ở đáy vực (video 3).** Đáy Challenger Deep là bùn mịn, nên đã bỏ hết san hô và đá.
+- **24 mẫu thay vì 48.** Lệch trung bình 0,13/255, nhanh gần gấp đôi.

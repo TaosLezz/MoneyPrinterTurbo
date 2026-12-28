@@ -1,6 +1,7 @@
 """Sound for storyboards. Speech is faked: no test contacts a TTS service."""
 
 import json
+import threading
 import types
 import wave
 from datetime import timedelta
@@ -212,9 +213,30 @@ def test_edge_is_retried_but_a_paid_voice_is_called_once(speech, monkeypatch):
     assert len(tries) == 1
 
 
+def test_refused_lines_take_turns_when_retried(speech, monkeypatch):
+    seen, active, busiest, guard = {}, set(), [], threading.Lock()
+
+    def refuse(text, *rest):
+        with guard:
+            seen[text] = seen.get(text, 0) + 1
+            retry = seen[text] > 1
+            if retry:
+                active.add(text)
+                busiest.append(len(active))
+        threading.Event().wait(0.01)
+        with guard:
+            active.discard(text)
+
+    monkeypatch.setattr(voice, "EDGE_ROUNDS", 4)
+    monkeypatch.setattr(voice.tts_service, "tts", refuse)
+    with pytest.raises(voice.VoiceError, match="3 of 3 lines"):
+        voice.measure(["Một.", "Hai.", "Ba."])
+    assert set(seen.values()) == {4} and max(busiest) == 1
+
+
 def test_one_failed_line_does_not_lose_the_others(speech, monkeypatch):
     working = voice.tts_service.tts
-    monkeypatch.setattr(voice, "EDGE_PATIENCE", 0)
+    monkeypatch.setattr(voice, "EDGE_ROUNDS", 2)
     monkeypatch.setattr(voice.tts_service, "tts",
                         lambda text, *rest: None if text == "Hai." else working(text, *rest))
     with pytest.raises(voice.VoiceError, match=r"1 of 3 lines(.|\n)*Hai\."):

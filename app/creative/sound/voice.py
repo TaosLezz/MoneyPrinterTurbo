@@ -16,8 +16,10 @@ import time
 import unicodedata
 import wave
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import nullcontext
 from dataclasses import dataclass
 from pathlib import Path
+from threading import Lock
 from uuid import uuid4
 
 import numpy as np
@@ -34,7 +36,8 @@ EDGE = tts_service.DEFAULT_TTS_PROVIDER_ID
 # No bill can arise here: Edge needs no account, the others run on your machine.
 FREE = {EDGE, "chatterbox", "kokoro", "voxcpm"}
 WORKERS = 3
-EDGE_PATIENCE = 240  # seconds to keep asking Edge for one line
+EDGE_ROUNDS = 24  # rounds of three tries, about 10 s each, before a line fails
+EDGE_RETRY = Lock()
 OPENERS = re.compile(r"[\s\"'“‘«(\[]+$")
 
 
@@ -119,18 +122,18 @@ def with_punctuation(text: str, marks: list[str]) -> list[str]:
 
 def _synthesize(text: str, voice: str, rate: float, target: Path):
     # Edge often gives up after 3 s on a Vietnamese sentence it has not spoken
-    # before, and answers at once when it has. Each try is a new, free chance, so
-    # keep a steady pace. For any other provider a repeat could be a second
-    # purchase, so it gets a single call.
-    patient = tts_service.infer_tts_provider(voice) == EDGE
-    end = time.monotonic() + EDGE_PATIENCE
-    while True:
-        maker = tts_service.tts(text, voice, rate, str(target))
+    # before, and answers at once when it has. Each try is a new, free chance, but
+    # refused lines take turns so that a free service never gets a burst. For any
+    # other provider a repeat could be a second purchase, so it gets a single call.
+    rounds = EDGE_ROUNDS if tts_service.infer_tts_provider(voice) == EDGE else 1
+    for attempt in range(rounds):
+        with EDGE_RETRY if attempt else nullcontext():
+            if attempt:
+                time.sleep(1)
+            maker = tts_service.tts(text, voice, rate, str(target))
         if maker is not None and target.is_file() and target.stat().st_size:
             return maker
-        if not patient or time.monotonic() > end:
-            raise VoiceError(f"{voice} returned no audio for: {text[:60]}")
-        time.sleep(1)
+    raise VoiceError(f"{voice} returned no audio for: {text[:60]}")
 
 
 def speak(text: str, voice: str, rate: float = 1.0) -> Line:

@@ -93,7 +93,7 @@ Không đưa `mix.wav` vào ô `bgm` của `VideoProject`. Ô đó phát lặp f
 | `en-US-AriaNeural`, đọc tiếng Anh | 6/6 |
 
 Câu đã đọc được một lần thì các lần sau luôn được, có vẻ do máy chủ lưu lại. Vì vậy đừng đo độ ổn định bằng một câu lặp lại. Lỗi không do `rate` hay dấu câu.
-Module thử lại đều đặn, tối đa 4 phút mỗi câu. Nếu vẫn còn câu lỗi thì chạy lại lệnh: câu đã xong nằm trong cache.
+Lần gọi đầu chạy ba câu song song. Câu bị từ chối thì thử lại lần lượt, mỗi lúc một câu, tối đa 24 vòng (khoảng 4 phút gọi). Nhiều câu cùng bị từ chối thì tổng thời gian cộng dồn, nên hãy thu lời trước khi dựng hình. Nếu vẫn còn câu lỗi thì chạy lại lệnh: câu đã xong nằm trong cache.
 
 Giọng của nhà cung cấp có thể tính tiền bị từ chối, trừ khi gọi với `allow_paid=True` sau khi người dùng đồng ý. Khi đó mỗi câu chỉ gọi một lần, không tự thử lại.
 

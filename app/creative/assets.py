@@ -1,11 +1,13 @@
 """Public-domain source data, downloaded once and cached outside git.
 
 Terrain is measured, not painted: NOAA NCEI ETOPO 2022 (60 arc-seconds, ice
-surface). Earth imagery is NASA Blue Marble Next Generation.
+surface), and USGS SRTM through the Terrain Tiles open dataset where a single
+mountain needs finer detail. Earth imagery is NASA Blue Marble Next Generation.
 """
 
 from __future__ import annotations
 
+import math
 import os
 import re
 import struct
@@ -24,8 +26,10 @@ BLUE_MARBLE = (
     "https://assets.science.nasa.gov/content/dam/science/esd/eo/images/bmng/"
     "bmng-topography-bathymetry/january/world.topo.bathy.200401.3x5400x2700.jpg"
 )
+TILES = "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png"
 CREDITS = {
     "terrain": "Địa hình: NOAA NCEI ETOPO 2022",
+    "everest": "Địa hình Everest: Mapzen Terrain Tiles, SRTM (USGS)",
     "earth_color": "Ảnh Trái Đất: NASA Blue Marble",
 }
 
@@ -35,8 +39,10 @@ REGIONS = {
     "terrain_sunda": (-12, 26, 92, 128, 1),
     "terrain_atlantic": (20, 50, 310, 345, 1),
     "terrain_mariana": (6, 20, 136, 152, 1),
-    "terrain_himalaya": (25, 31, 83, 90, 1),
 }
+
+# name: (latitude, longitude, zoom, tiles on each side of the centre tile)
+PEAKS = {"everest": (27.98806, 86.92528, 11, 2)}
 
 
 def _download(url: str, target: Path, limit=600 * 1024**2):
@@ -123,6 +129,42 @@ def _terrain(name: str, target: Path):
     raw.unlink()
 
 
+def _peak(name: str, target: Path):
+    """Square metre grid centred on a summit: npz with z and spacing (metres)."""
+    from PIL import Image
+
+    lat, lon, zoom, reach = PEAKS[name]
+    size = 2**zoom
+    x = (lon + 180) / 360 * size
+    y = (1 - math.asinh(math.tan(math.radians(lat))) / math.pi) / 2 * size
+    rows = []
+    for row in range(int(y) - reach, int(y) + reach + 1):
+        line = []
+        for col in range(int(x) - reach, int(x) + reach + 1):
+            tile = target.with_name(f"{name}-{zoom}-{col}-{row}.png")
+            if not tile.exists():
+                _download(TILES.format(z=zoom, x=col, y=row), tile, 4 * 1024**2)
+            with Image.open(tile) as image:
+                line.append(np.asarray(image.convert("RGB"), np.float32))
+        rows.append(np.concatenate(line, 1))
+    mosaic = np.concatenate(rows, 0)
+    z = mosaic[..., 0] * 256 + mosaic[..., 1] + mosaic[..., 2] / 256 - 32768
+    row, col = (int((v - int(v) + reach) * 256) for v in (y, x))
+    near = z[row - 20 : row + 21, col - 20 : col + 21]
+    drow, dcol = np.unravel_index(near.argmax(), near.shape)
+    row, col = row + drow - 20, col + dcol - 20
+    half = min(row, col, z.shape[0] - 1 - row, z.shape[1] - 1 - col)
+    z = z[row - half : row + half + 1, col - half : col + half + 1][::-1]
+    if not 8000 < z.max() < 9000:
+        raise ValueError(f"{name}: implausible summit {z.max():.0f} m")
+    spacing = 40_075_017 / size / 256 * math.cos(math.radians(lat))
+    partial = target.with_suffix(".part.npz")
+    np.savez(partial, z=z.astype("<f4"), spacing=spacing)
+    partial.replace(target)
+    for tile in target.parent.glob(f"{name}-{zoom}-*.png"):
+        tile.unlink()
+
+
 def fetch(name: str) -> Path:
     """Local path of a named asset. Terrain is npz with z (metres), lat, lon."""
     folder = HOME / "assets"
@@ -134,15 +176,15 @@ def fetch(name: str) -> Path:
             target = folder / "earth_color.jpg"
             if not target.exists():
                 _download(BLUE_MARBLE, target)
-        elif name in REGIONS:
+        elif name in REGIONS or name in PEAKS:
             target = folder / f"{name}.npz"
             if not target.exists():
-                _terrain(name, target)
+                (_terrain if name in REGIONS else _peak)(name, target)
         else:
             raise ValueError(f"Unknown asset {name}")
     return target
 
 
 if __name__ == "__main__":
-    for asset in sys.argv[1:] or ("earth_color", *REGIONS):
+    for asset in sys.argv[1:] or ("earth_color", *REGIONS, *PEAKS):
         print(fetch(asset))

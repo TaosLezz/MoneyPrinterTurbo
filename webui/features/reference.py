@@ -16,6 +16,10 @@ def render_reference(output, jobs):
 def render_animation(expanded=False):
     from webui.features.anime import render_anime
 
+    from webui.features.sitcom import render_sitcom
+
+    render_sitcom()
+    st.divider()
     render_anime()
     with st.expander("Blender 3D · Kiếm ảnh trên cầu"):
         import subprocess

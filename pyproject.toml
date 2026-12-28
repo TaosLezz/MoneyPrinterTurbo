@@ -62,6 +62,11 @@ Issues = "https://github.com/harry0703/MoneyPrinterTurbo/issues"
 twelvelabs = [
     "twelvelabs>=1.2.8",
 ]
+# Creative Engine (docs/creative): captions, readouts and 2D scenes. Install
+# with `uv sync --extra creative`. 3D scenes also need Blender 4.5 LTS.
+creative = [
+    "skia-python==144.1",
+]
 
 [dependency-groups]
 dev = [

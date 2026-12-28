@@ -326,16 +326,17 @@
     },
     {
      "at": 0.05,
-     "sound": "impact"
+     "sound": "impact",
+     "gain_db": -4.0
     },
     {
      "at": 0.1,
      "sound": "deep_rumble",
-     "gain_db": 3.0,
+     "gain_db": -3.0,
      "duration": 5.0
     },
     {
-     "at": 1.1,
+     "at": 3.5,
      "sound": "whale_call",
      "gain_db": 2.0
     }
@@ -482,16 +483,18 @@
     {
      "at": 0.0,
      "sound": "underwater",
+     "gain_db": -4.0,
      "duration": 5.4
     },
     {
      "at": 1.0,
      "sound": "whoosh",
-     "gain_db": -6.0
+     "gain_db": -11.0
     },
     {
-     "at": 2.4,
-     "sound": "whale_call"
+     "at": 3.2,
+     "sound": "whale_call",
+     "gain_db": 1.0
     }
    ],
    "method": "blender",

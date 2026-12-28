@@ -63,6 +63,11 @@ def blender() -> str:
 
 
 def context(board: Storyboard, shot: Shot, scale: int, quality: str) -> dict:
+    """All a scene may use, and so all that can make a cached clip out of date.
+
+    Of the shot itself only the id and the camera are passed: changing its words,
+    sounds or labels must not render the picture again.
+    """
     module = kits.kit(shot.kit)
     index = [s.id for s in board.shots].index(shot.id)
     params = kits.validate(shot)
@@ -70,7 +75,7 @@ def context(board: Storyboard, shot: Shot, scale: int, quality: str) -> dict:
     first, last = board.frames()[index]
     return {
         "kit": shot.kit,
-        "shot": shot.model_dump(mode="json"),
+        "shot": {"id": shot.id, "camera": shot.camera.model_dump(mode="json", exclude={"reason"})},
         "params": params,
         "seed": board.seed,
         "fps": board.fps,

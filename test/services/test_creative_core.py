@@ -306,3 +306,18 @@ finally:
     assert build.wait(10) == 143
     with pytest.raises(ProcessLookupError):
         os.kill(int(marker.read_text()), 0)
+
+
+def test_words_and_sounds_do_not_render_the_picture_again(monkeypatch):
+    monkeypatch.setattr(assets, "fetch", lambda name: Path(name))
+    path = EXAMPLES / "ocean" / "drained_ocean.json"
+
+    def key(change):
+        b = load(Storyboard, path)
+        change(b.shots[0])
+        return render.fingerprint(render.context(b, b.shots[0], 100, "high"), "blender")
+
+    same = key(lambda s: None)
+    assert key(lambda s: setattr(s, "narration", "Khác")) == same
+    assert key(lambda s: (s.sounds.clear(), s.hud.clear())) == same
+    assert key(lambda s: s.params["sun"].update(elevation=10)) != same

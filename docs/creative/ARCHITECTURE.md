@@ -33,7 +33,7 @@ quality/   đo khung hình và âm thanh → người hoặc AI xem → chấm /
 - **Storyboard là dữ liệu, không phải code.** `kits/__init__.py` giữ danh sách kit được phép. Mọi tham số qua pydantic với giới hạn, cấm trường lạ.
 - **Hình là hàm của số khung.** `build(ctx)` trả về `update(frame, t)`, không giữ trạng thái. Nhờ vậy render song song, dừng giữa chừng rồi chạy tiếp, và cho kết quả giống nhau với cùng `seed`.
 - **Tiếng dẫn hình.** Giọng được đo trước, cảnh dài theo lời.
-- **Cache theo nội dung.** Tên clip chứa hash của tham số và toàn bộ code trong `blender/` hoặc `motion2d/`. Sửa một cảnh chỉ render lại cảnh đó; sửa code dùng chung thì render lại hết.
+- **Cache theo nội dung.** Tên clip chứa hash của tham số hình, máy quay và đúng những file code mà kit đó dùng. Sửa lời, tiếng động hoặc nhãn thì chỉ trộn lại, không render lại hình.
 - **Một việc nặng mỗi lúc.** `storage/creative/render.lock`.
 - **Dữ liệu tạo ra nằm ngoài git**, trong `storage/creative` (đổi bằng `MPT_CREATIVE_HOME`).
 

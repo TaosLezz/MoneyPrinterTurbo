@@ -34,7 +34,7 @@ Máy Mac, 29/12/2026:
 | Nhóm | Kết quả |
 |---|---|
 | planner, director, motion2d | 44, 247, 45 qua |
-| core, studio, page, sea | 45, 5, 5, 23 qua |
+| core, studio, page, sea | 46, 5, 5, 23 qua |
 | sound, quality | 52, 49 qua |
 | `ruff check app cli.py main.py webui test docs/skill` | 3 lỗi có từ trước, không thuộc Creative Engine |
 

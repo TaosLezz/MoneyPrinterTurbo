@@ -21,9 +21,13 @@ def test_example_storyboards_are_listed_and_broken_files_skipped(tmp_path, monke
     assert isinstance(found[tmp_path / "good.json"], Storyboard)
 
 
-def test_every_example_storyboard_loads():
+def test_every_example_storyboard_loads_and_has_its_own_folder():
+    seen = {}
     for path in creative.EXAMPLES.rglob("*.json"):
-        assert load(Storyboard, path).shots, path
+        board = load(Storyboard, path)
+        assert board.shots, path
+        assert board.id not in seen, f"{path} and {seen.get(board.id)} build into one folder"
+        seen[board.id] = path
 
 
 def test_running_follows_the_process(tmp_path):
@@ -38,6 +42,8 @@ def test_last_line_shows_progress(tmp_path):
     assert creative.last_line(tmp_path) == ""
     (tmp_path / "job.log").write_text("one\nshot 3/9\n\n", "utf-8")
     assert creative.last_line(tmp_path) == "shot 3/9"
+    (tmp_path / "job.log").write_text("sound 0%\nshots 42%\n", "utf-8")
+    assert creative.last_line(tmp_path) == "Dựng hình 42%"
 
 
 def test_stop_ends_the_build(tmp_path):

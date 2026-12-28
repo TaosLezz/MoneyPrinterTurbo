@@ -24,6 +24,7 @@ FORMATS = {
     "satisfying_loop": "Vòng lặp thỏa mãn", "stick_figure": "Người que",
     "infographic": "Đồ họa thông tin", "science_explainer": "Giải thích khoa học",
 }
+STAGES = {"sound": "Âm thanh", "shots": "Dựng hình", "join": "Ghép video", "done": "Xong"}
 
 
 def videos():
@@ -90,7 +91,9 @@ def last_line(folder: Path) -> str:
         lines = (folder / "job.log").read_text("utf-8", "replace").splitlines()
     except OSError:
         return ""
-    return next((x.strip() for x in reversed(lines) if x.strip()), "")
+    line = next((x.strip() for x in reversed(lines) if x.strip()), "")
+    stage, _, rest = line.partition(" ")
+    return f"{STAGES[stage]} {rest}" if stage in STAGES else line
 
 
 def show_review(folder: Path):

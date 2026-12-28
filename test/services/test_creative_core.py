@@ -192,7 +192,7 @@ class Flat:
 def studio(tmp_path, monkeypatch):
     monkeypatch.setattr(render, "HOME", tmp_path / "home")
     monkeypatch.setattr(render, "context", lambda b, s, scale, quality: {
-        "params": s.params, "width": b.width, "height": b.height, "scale": scale,
+        "kit": s.kit, "params": s.params, "width": b.width, "height": b.height, "scale": scale,
         "frames": dict(zip([x.id for x in b.shots], [q - p for p, q in b.frames()]))[s.id],
     })
     monkeypatch.setattr(render, "import_module", lambda name: Flat)
@@ -261,3 +261,20 @@ def test_problems_are_listed_together_before_any_work(monkeypatch, tmp_path):
         pipeline.build(b, tmp_path / "out")
     text = str(caught.value)
     assert "kazoo" in text and "b: " in text and "dissolve" in text
+
+
+def test_a_clip_depends_on_its_own_scene_code_only():
+    names = {p.name for p in render.sources("globe", "blender")}
+    assert {"globe.py", "planet.py", "motionlib.py", "runner.py"} <= names
+    assert "trench_section.py" not in names
+    flat = {p.name for p in render.sources("stick_figure", "skia")}
+    assert {"stick_figure.py", "rig.py", "canvas.py"} <= flat
+    assert "infographic.py" not in flat
+
+
+def test_the_depth_line_waits_for_the_mountain():
+    eyes = [{"t": 0, "z": 1, "distance": 60}]
+    kit = kits.kit("trench_section")
+    assert kit.Params(sink=(0.5, 2), measure=2, eyes=eyes).measure == 2
+    with pytest.raises(ValidationError):
+        kit.Params(sink=(0.5, 2), measure=1, eyes=eyes)

@@ -263,6 +263,21 @@ def bubbles(seed, count=260):
     return objects, data
 
 
+def gauge():
+    """A line with two end bars that measures the water above the summit."""
+    mat, n = planet.material("gauge")
+    glow = n.new("ShaderNodeEmission")
+    n.link(rgb("#ffd45c"), glow.inputs[0])
+    n.link(1.2, glow.inputs[1])
+    n.link(glow.outputs[0], n.new("ShaderNodeOutputMaterial").inputs[0])
+    parts = []
+    for _ in range(3):
+        bpy.ops.mesh.primitive_cube_add(size=1)
+        parts.append(bpy.context.object)
+        parts[-1].data.materials.append(mat)
+    return parts
+
+
 def build(ctx):
     params = ctx["params"]
     scene = bpy.context.scene
@@ -336,6 +351,9 @@ def build(ctx):
     scene.camera = camera
     start, stop = params["sink"]
     rest = FLOOR_M * unit
+    summit = rest + EVEREST_M * unit
+    measure = params["measure"]
+    line, low, high = gauge() if measure is not None else (None, None, None)
 
     def base(t):
         """Slow to enter the water, sinks, settles into the floor sediment."""
@@ -358,6 +376,16 @@ def build(ctx):
             obj.location = (axis + ring * math.cos(angle) + wobble,
                             max(0.02, reach + ring * math.sin(angle)), height)
             obj.scale = [size * (1 + age * 0.5) if visible else 0.0] * 3
+        if line:
+            grown = ml.keyed(t, [(measure, 0.0), (measure + 0.8, 1.0, "out")])
+            tip = summit * (1 - grown)
+            thick = 0.26 * KM
+            line.location = (axis, reach, (summit + tip) / 2)
+            line.scale = (thick, thick, max(1e-4, tip - summit))
+            low.location, high.location = (axis, reach, summit), (axis, reach, tip)
+            low.scale = high.scale = (2.4 * KM * min(1.0, 4 * grown), thick, thick)
+            for part in (line, low, high):
+                part.hide_render = grown <= 0
         eye = ml.spline(t, [(e["t"], (e["x"], e["z"], e["distance"], e["side"], e["lift"]))
                             for e in params["eyes"]]) if len(params["eyes"]) > 1 else [
                                 params["eyes"][0][k] for k in

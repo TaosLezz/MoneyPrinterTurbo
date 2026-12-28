@@ -36,10 +36,14 @@ class Params(Strict):
     eyes: Annotated[list[Eye], Field(min_length=1, max_length=12)]
     vertical_scale: Annotated[float, Field(ge=1, le=8)] = 3
     lens_mm: Annotated[float, Field(ge=15, le=120)] = 40
+    # When a line starts to grow from the summit up to the surface, after the sink.
+    measure: Time | None = None
 
     @model_validator(mode="after")
     def ordered(self):
         times = [e.t for e in self.eyes]
         if times != sorted(set(times)) or self.sink[1] <= self.sink[0]:
             raise ValueError("times must increase")
+        if self.measure is not None and self.measure < self.sink[1]:
+            raise ValueError("measure must start after the mountain has landed")
         return self

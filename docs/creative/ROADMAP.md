@@ -1,0 +1,42 @@
+# Lộ trình
+
+Trạng thái chi tiết và số đo nằm ở [PROGRESS.md](PROGRESS.md).
+
+## Đã có
+
+Chuỗi đầy đủ từ JSON tới MP4: hợp đồng dữ liệu, bộ viết kịch bản, đạo diễn storyboard, 6 kit hình, âm thanh, phụ đề, kiểm tra chất lượng và trang trong Studio.
+
+## Bước tiếp theo, theo thứ tự
+
+1. **Chạy bộ viết kịch bản với một LLM thật.** Phần này mới chạy với LLM giả trong test. Cần một model miễn phí hoặc chạy trên máy, hoặc người dùng đồng ý chi phí.
+2. **Đăng thử 5 video và đọc số liệu.** Tỷ lệ giữ chân ở 3 giây đầu và tỷ lệ xem hết sẽ cho biết giả thuyết nào trong [RESEARCH.md](RESEARCH.md) đúng.
+3. **Nối giọng VieNeu vào `sound/voice.py`** để có giọng chắc chắn được dùng cho video kiếm tiền, và không phụ thuộc Edge.
+4. **Thêm kit**, theo bảng dưới.
+5. **Nhà cung cấp video AI** cho cảnh mà 3D thủ tục làm kém (biểu cảm người, đám đông). Đi qua cùng `render.clip`, có báo giá trước và trần chi phí.
+
+## Kit dự kiến
+
+Mỗi kit phải có tham số JSON, `seed`, ví dụ, test và ít nhất một cảnh đã được xem. Hình tròn, chữ chạy và zoom không được tính là một kit.
+
+| Kit | Trạng thái | Định dạng dùng | Công nghệ |
+|---|---|---|---|
+| `globe` | Xong | Điều gì xảy ra nếu, bản đồ | Blender |
+| `trench_section` | Xong | So sánh độ sâu, độ cao | Blender |
+| `abyss` | Xong | Hành trình, truyện, vòng lặp | Blender |
+| `creature_lineup` | Xong | So sánh kích thước | Blender |
+| `stick_figure` | Xong | Người que hành động | skia |
+| `infographic` | Xong | Giải thích, độ sâu | skia |
+| `marble_race` | Tiếp theo | Đua bi có kết quả thật | Blender + vật lý |
+| `cutaway` | Tiếp theo | Bóc tách máy móc | Blender |
+| `solar_system` | Tiếp theo | So sánh hành tinh, điều gì xảy ra nếu | Blender |
+| `map_history` | Dự kiến | Ranh giới thay đổi theo năm | `globe` + dữ liệu biên giới |
+| `paper_theatre` | Dự kiến | Truyện cổ tích cắt giấy | Blender |
+| `isometric_city` | Dự kiến | Hệ thống vận hành thế nào | Blender |
+| `kinetic_maze` | Dự kiến | Vòng lặp thỏa mãn | skia |
+| `cell` | Dự kiến | Sinh học, y khoa | Blender |
+| `timeline_run` | Dự kiến | Tiến hóa, lịch sử | skia |
+| `domino` | Dự kiến | Phản ứng dây chuyền | Blender + vật lý |
+
+## Việc nên làm với hợp đồng JSON
+
+Các thay đổi dưới đây chỉ thêm trường tùy chọn, nên file cũ vẫn đọc được: `Shot.beat_id` (nối cảnh với nhịp kịch bản), `Shot.narration_at` (lời bắt đầu muộn trong cảnh), `Shot.screen_direction` (giữ hướng chuyển động giữa hai cảnh), `QualityReport.listened`.

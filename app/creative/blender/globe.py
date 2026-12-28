@@ -84,7 +84,7 @@ def surface(params, image, color, name):
     ocean = n.new("ShaderNodeBsdfPrincipled")
     n.link(sea, ocean.inputs["Base Color"])
     n.link(0.42, ocean.inputs["Roughness"])
-    n.link(0.22, ocean.inputs["Specular IOR Level"])
+    n.link(0.1, ocean.inputs["Specular IOR Level"])
     n.link(ripple.outputs[0], ocean.inputs["Normal"])
     both = n.new("ShaderNodeMixShader")
     n.link(water, both.inputs[0])
@@ -257,6 +257,9 @@ def ball():
     n.link(color, shader.inputs["Base Color"])
     n.link(0.38, shader.inputs["Roughness"])
     n.link(bump.outputs[0], shader.inputs["Normal"])
+    # Earthshine: without it the night side vanishes and the ball looks bitten off.
+    n.link(color, shader.inputs["Emission Color"])
+    n.link(0.045, shader.inputs["Emission Strength"])
     n.link(shader.outputs[0], n.new("ShaderNodeOutputMaterial").inputs[0])
     obj.data.materials.append(mat)
     obj.rotation_mode = "QUATERNION"

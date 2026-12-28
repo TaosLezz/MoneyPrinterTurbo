@@ -134,13 +134,13 @@
     {
      "at": 0.0,
      "sound": "water_drain",
-     "gain_db": 2.0,
+     "gain_db": -1.0,
      "duration": 3.1
     },
     {
      "at": 0.0,
      "sound": "impact",
-     "gain_db": -3.0
+     "gain_db": -5.0
     }
    ],
    "hud": [
@@ -1344,7 +1344,7 @@
      "duration": 5.0
     },
     {
-     "at": 3.05,
+     "at": 2.35,
      "sound": "impact"
     }
    ],
@@ -1352,14 +1352,14 @@
     {
      "kind": "counter",
      "text": "Nước phía trên đỉnh",
-     "start": 3.2,
+     "start": 2.4,
      "values": [
       [
-       3.2,
+       2.4,
        0.0
       ],
       [
-       4.3,
+       3.2,
        2086.0
       ]
      ],
@@ -1373,8 +1373,9 @@
     "vertical_scale": 4,
     "sink": [
      0.25,
-     3.1
+     2.4
     ],
+    "measure": 2.4,
     "eyes": [
      {
       "t": 0,
@@ -1385,17 +1386,17 @@
       "side": -14
      },
      {
-      "t": 2.0,
-      "z": -2.2,
-      "distance": 64,
-      "lift": 9,
+      "t": 1.8,
+      "z": -2.6,
+      "distance": 66,
+      "lift": 16,
       "side": -4
      },
      {
       "t": 4.6,
-      "z": -5.4,
-      "distance": 55,
-      "lift": 5,
+      "z": -4.6,
+      "distance": 58,
+      "lift": 21.5,
       "side": 8
      }
     ]

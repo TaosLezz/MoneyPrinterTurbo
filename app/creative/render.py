@@ -11,6 +11,7 @@ Preview any shot while developing a kit:
 from __future__ import annotations
 
 import argparse
+import ast
 import hashlib
 import json
 import os
@@ -82,11 +83,37 @@ def context(board: Storyboard, shot: Shot, scale: int, quality: str) -> dict:
     }
 
 
+def sources(kit: str, method: str) -> list[Path]:
+    """The kit's scene code and every helper it imports, directly or not."""
+    here = Path(__file__).parent
+    folder = here / ("blender" if method == "blender" else "motion2d")
+    pending, found = [folder / f"{kit}.py"], {}
+    if method == "blender":
+        pending.append(folder / "runner.py")
+    while pending:
+        path = pending.pop()
+        if path in found or not path.is_file():
+            continue
+        found[path] = True
+        for node in ast.walk(ast.parse(path.read_text("utf-8"))):
+            if isinstance(node, ast.Import):
+                names = [alias.name for alias in node.names]
+            elif isinstance(node, ast.ImportFrom) and node.module:
+                names = [node.module, *(f"{node.module}.{a.name}" for a in node.names)]
+            else:
+                continue
+            for name in names:
+                if name.startswith("app.creative."):
+                    pending.append(here.joinpath(*name.split(".")[2:]).with_suffix(".py"))
+                elif "." not in name:
+                    pending.append(folder / f"{name}.py")
+    return sorted(found)
+
+
 def fingerprint(ctx: dict, method: str) -> str:
-    """Changes whenever the shot, its scene code or a shared helper changes."""
-    folder = Path(__file__).with_name("blender" if method == "blender" else "motion2d")
+    """Changes whenever the shot, its scene code or a helper it uses changes."""
     digest = hashlib.sha256(json.dumps(ctx, sort_keys=True).encode())
-    for path in sorted(folder.glob("*.py")):
+    for path in sources(ctx["kit"], method):
         digest.update(path.name.encode() + path.read_bytes())
     return digest.hexdigest()[:20]
 

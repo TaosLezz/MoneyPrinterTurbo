@@ -5,6 +5,7 @@ Rendering runs in its own process and keeps going when the page is closed.
 
 import json
 import os
+import signal
 import subprocess
 import sys
 import time
@@ -72,6 +73,18 @@ def start(path: Path, folder: Path, draft: bool):
     (folder / "job.json").write_text(json.dumps({"pid": process.pid, "at": time.time()}), "utf-8")
 
 
+def stop(folder: Path):
+    """End a build and its Blender workers. Finished frames are kept for next time."""
+    if not running(folder):
+        return
+    pid = json.loads((folder / "job.json").read_text("utf-8"))["pid"]
+    if os.name == "nt":
+        subprocess.run(["taskkill", "/PID", str(pid), "/T", "/F"],
+                       capture_output=True, creationflags=render.QUIET)
+    else:
+        os.kill(pid, signal.SIGTERM)
+
+
 def last_line(folder: Path) -> str:
     try:
         lines = (folder / "job.log").read_text("utf-8", "replace").splitlines()
@@ -131,7 +144,12 @@ def render_creative():
         st.rerun()
     if busy:
         st.info(f"Đang dựng · {last_line(folder)}")
-        st.button("Cập nhật tiến độ", key="creative_refresh")
+        refresh, cancel, _ = st.columns([1, 1, 3])
+        refresh.button("Cập nhật tiến độ", key="creative_refresh")
+        if cancel.button("Dừng", key="creative_stop"):
+            stop(folder)
+            time.sleep(1)
+            st.rerun()
     elif (folder / "job.log").is_file() and not list(folder.glob("*.mp4")):
         st.error(f"Lượt dựng dừng giữa chừng: {last_line(folder)}")
     finished = sorted(folder.glob("*.mp4"), key=lambda p: p.stat().st_mtime, reverse=True)
@@ -149,15 +167,16 @@ def render_creative():
                   "Lời": s.narration, "Kit": s.kit} for s in board.shots],
                 hide_index=True, width="stretch",
             )
-        with st.expander("Số liệu và nguồn"):
-            for fact in board.facts:
-                st.write(f"- {fact.claim}")
-                for source in fact.sources:
-                    st.caption(f"[{source.title}]({source.url})")
-                if fact.check:
-                    st.caption(fact.check)
-            for credit in board.credits:
-                st.caption(credit)
+        if board.facts or board.credits:
+            with st.expander("Số liệu và nguồn"):
+                for fact in board.facts:
+                    st.write(f"- {fact.claim}")
+                    for source in fact.sources:
+                        st.caption(f"[{source.title}]({source.url})")
+                    if fact.check:
+                        st.caption(fact.check)
+                for credit in board.credits:
+                    st.caption(credit)
     with st.expander("Kit hình đang có"):
         for name, module in kits.available().items():
             st.write(f"**{name}** · {module.SUMMARY}")

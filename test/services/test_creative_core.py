@@ -1,8 +1,11 @@
 """Contracts, kit registry, source data, rendering and assembly without Blender."""
 
 import json
+import os
 import struct
 import subprocess
+import sys
+import time
 from pathlib import Path
 
 import numpy as np
@@ -278,3 +281,28 @@ def test_the_depth_line_waits_for_the_mountain():
     assert kit.Params(sink=(0.5, 2), measure=2, eyes=eyes).measure == 2
     with pytest.raises(ValidationError):
         kit.Params(sink=(0.5, 2), measure=1, eyes=eyes)
+
+
+@pytest.mark.skipif(os.name == "nt", reason="Windows ends the process tree with taskkill")
+def test_a_terminated_build_stops_its_workers(tmp_path):
+    marker = tmp_path / "worker.pid"
+    code = f"""
+import subprocess, sys
+from app.creative import render
+render.stop_children_on_terminate()
+child = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(60)"])
+try:
+    open({str(marker)!r}, "w").write(str(child.pid))
+    child.wait()
+finally:
+    child.kill()
+    child.wait()
+"""
+    build = subprocess.Popen([sys.executable, "-c", code])
+    deadline = time.time() + 20
+    while not (marker.exists() and marker.read_text()) and time.time() < deadline:
+        time.sleep(0.05)
+    build.terminate()
+    assert build.wait(10) == 143
+    with pytest.raises(ProcessLookupError):
+        os.kill(int(marker.read_text()), 0)

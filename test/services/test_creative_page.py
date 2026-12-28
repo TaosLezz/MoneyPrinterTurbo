@@ -2,6 +2,9 @@
 
 import json
 import os
+import subprocess
+import sys
+import time
 
 from app.creative.contracts import Storyboard, load
 from webui.features import creative
@@ -35,3 +38,18 @@ def test_last_line_shows_progress(tmp_path):
     assert creative.last_line(tmp_path) == ""
     (tmp_path / "job.log").write_text("one\nshot 3/9\n\n", "utf-8")
     assert creative.last_line(tmp_path) == "shot 3/9"
+
+
+def test_stop_ends_the_build(tmp_path):
+    child = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(60)"])
+    try:
+        (tmp_path / "job.json").write_text(json.dumps({"pid": child.pid}), "utf-8")
+        creative.stop(tmp_path)
+        deadline = time.time() + 10
+        while creative.running(tmp_path) and time.time() < deadline:
+            time.sleep(0.05)
+        assert not creative.running(tmp_path)
+        creative.stop(tmp_path)  # nothing left to stop
+    finally:
+        child.kill()
+        child.wait()

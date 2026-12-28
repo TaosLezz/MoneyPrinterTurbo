@@ -49,5 +49,5 @@ Giấy phép cần nhớ:
 
 - **skia-python**: BSD-3. **Blender**: phần mềm là GPL, hình render ra thuộc về người dùng. Chưa xác minh code Python gọi `bpy` có phải theo GPL khi phân phối hay không. Cần hỏi người có chuyên môn trước khi bán phần mềm.
 - **Remotion**: chỉ miễn phí cho tổ chức tối đa 3 người, nên không dùng.
-- **Giọng Edge**: chưa tìm thấy văn bản nào của Microsoft cho phép dùng trong video kiếm tiền. Xem [SOUND.md](SOUND.md) để đổi sang VieNeu.
+- **Giọng Edge**: chưa tìm thấy văn bản nào của Microsoft cho phép dùng trong video kiếm tiền. Người dùng đã chọn tiếp tục dùng Edge; phương án thay thế ở [SOUND.md](SOUND.md).
 - **Dữ liệu địa hình và ảnh vệ tinh** (NOAA ETOPO 2022, NASA Blue Marble, USGS SRTM): dùng được, cần ghi nguồn. Storyboard có trường `credits`.

@@ -40,7 +40,7 @@ Mở Studio trên Mac hoặc Linux:
 MPT_UNIFIED=1 python -m streamlit run webui/Main.py --server.address 127.0.0.1
 ```
 
-Còn thiếu trên trang: ô nhập chủ đề (chờ có LLM thật), nút sửa từng cảnh, nút hủy giữa chừng.
+Còn thiếu trên trang: ô nhập chủ đề (chờ có LLM thật), nút sửa từng cảnh.
 
 ## Windows
 

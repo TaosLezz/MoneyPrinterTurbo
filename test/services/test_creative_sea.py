@@ -3,8 +3,10 @@
 import copy
 import math
 import sys
+import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 import numpy as np
 from pydantic import ValidationError
@@ -240,10 +242,12 @@ class BlenderSmokeTest(unittest.TestCase):
             self.skipTest(str(exc))
         board = load(Storyboard, ROOT / "examples" / "sea" / "lumo.json")
         board = copy.deepcopy(board)
-        paths = render.frames(board, board.shots[0], [30], scale=10, quality="preview", workers=1)
         from PIL import Image
 
-        pixels = np.asarray(Image.open(paths[0]).convert("RGB"), float)
+        # Its own folder: a fresh frame, and no waiting for a long render's lock.
+        with tempfile.TemporaryDirectory() as home, mock.patch.object(render, "HOME", Path(home)):
+            path, = render.frames(board, board.shots[0], [30], scale=10, quality="preview", workers=1)
+            pixels = np.asarray(Image.open(path).convert("RGB"), float)
         self.assertEqual(pixels.shape, (192, 108, 3))
         self.assertGreater(pixels.std(), 8)
 

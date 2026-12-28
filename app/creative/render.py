@@ -31,7 +31,7 @@ from app.creative.contracts import Shot, Storyboard, load
 ROOT = Path(__file__).resolve().parents[2]
 HOME = Path(os.environ.get("MPT_CREATIVE_HOME", ROOT / "storage" / "creative"))
 RUNNER = Path(__file__).with_name("blender") / "runner.py"
-SAMPLES = {"preview": 16, "high": 48}
+SAMPLES = {"preview": 16, "high": 24}  # 48 looks the same and takes twice as long
 CLIP_VERSION = 2  # raise when the clip encoding changes
 QUIET = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 

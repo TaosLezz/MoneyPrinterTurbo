@@ -10,7 +10,7 @@ Chuỗi đầy đủ từ JSON tới MP4: hợp đồng dữ liệu, bộ viết
 
 1. **Chạy bộ viết kịch bản với một LLM thật.** Phần này mới chạy với LLM giả trong test. Cần một model miễn phí hoặc chạy trên máy, hoặc người dùng đồng ý chi phí.
 2. **Đăng thử 5 video và đọc số liệu.** Tỷ lệ giữ chân ở 3 giây đầu và tỷ lệ xem hết sẽ cho biết giả thuyết nào trong [RESEARCH.md](RESEARCH.md) đúng.
-3. **Nối giọng VieNeu vào `sound/voice.py`** để có giọng chắc chắn được dùng cho video kiếm tiền, và không phụ thuộc Edge.
+3. **Giọng đọc.** Người dùng chọn giữ Edge TTS, mặc định `vi-VN-NamMinhNeural`. Edge hay lỗi theo đợt và chưa có văn bản cho phép dùng trong video kiếm tiền, xem [SOUND.md](SOUND.md). VieNeu (Apache-2.0) là phương án dự phòng nếu cần.
 4. **Thêm kit**, theo bảng dưới.
 5. **Nhà cung cấp video AI** cho cảnh mà 3D thủ tục làm kém (biểu cảm người, đám đông). Đi qua cùng `render.clip`, có báo giá trước và trần chi phí.
 

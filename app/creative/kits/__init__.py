@@ -5,7 +5,8 @@ Kit ``x`` is two files:
 ``kits/x.py``
     Runs in the app. Defines ``SUMMARY`` (one paragraph the planner reads),
     ``METHOD`` ("blender" or "motion2d"), ``ASSETS`` (names from assets.py) and
-    a pydantic model ``Params`` with bounds on every field.
+    a pydantic model ``Params`` with bounds on every field. ``assets(params)``
+    may name further assets that only some parameters need.
 ``blender/x.py`` or ``motion2d/x.py``
     Draws it. Defines ``build(ctx)`` as described in blender/runner.py and
     render.py. Receives only parameters that ``Params`` accepted.
@@ -15,7 +16,7 @@ Storyboards carry data, never code: nothing here evaluates model output.
 
 from importlib import import_module
 
-KITS = ("globe", "terrain", "abyss", "creature_lineup", "infographic", "stick_figure")
+KITS = ("globe", "trench_section", "abyss", "creature_lineup", "infographic", "stick_figure")
 
 
 def kit(name: str):

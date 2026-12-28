@@ -30,6 +30,7 @@ ROOT = Path(__file__).resolve().parents[2]
 HOME = Path(os.environ.get("MPT_CREATIVE_HOME", ROOT / "storage" / "creative"))
 RUNNER = Path(__file__).with_name("blender") / "runner.py"
 SAMPLES = {"preview": 16, "high": 48}
+CLIP_VERSION = 2  # raise when the clip encoding changes
 QUIET = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 
 
@@ -62,11 +63,13 @@ def blender() -> str:
 def context(board: Storyboard, shot: Shot, scale: int, quality: str) -> dict:
     module = kits.kit(shot.kit)
     index = [s.id for s in board.shots].index(shot.id)
+    params = kits.validate(shot)
+    extra = getattr(module, "assets", lambda params: ())(params)
     first, last = board.frames()[index]
     return {
         "kit": shot.kit,
         "shot": shot.model_dump(mode="json"),
-        "params": kits.validate(shot),
+        "params": params,
         "seed": board.seed,
         "fps": board.fps,
         "frames": last - first,
@@ -75,7 +78,7 @@ def context(board: Storyboard, shot: Shot, scale: int, quality: str) -> dict:
         "height": board.height,
         "scale": scale,
         "samples": SAMPLES[quality],
-        "assets": {name: str(assets.fetch(name)) for name in module.ASSETS},
+        "assets": {name: str(assets.fetch(name)) for name in (*module.ASSETS, *extra)},
     }
 
 
@@ -168,32 +171,37 @@ def frames(
 
 
 def clip(board: Storyboard, shot: Shot, *, scale=100, quality="high", workers=2,
-         progress=None, keep_frames=False) -> Path:
-    """A silent near-lossless clip. Frames are deleted once it is verified."""
+         progress=None, keep_frames=False, extra=0) -> Path:
+    """A silent near-lossless clip. Frames are deleted once it is verified.
+
+    ``extra`` frames past the shot's end are for dissolving into the next shot.
+    """
     ctx = context(board, shot, scale, quality)
-    ident = f"{shot.id}-{fingerprint(ctx, shot.method.value)}"
+    count = ctx["frames"] + extra
+    ident = f"{shot.id}-{fingerprint(ctx, shot.method.value)}-v{CLIP_VERSION}"
+    ident += f"-{extra}" if extra else ""
     target = HOME / "clips" / f"{ident}.mp4"
     if target.exists():
         return target
     target.parent.mkdir(parents=True, exist_ok=True)
-    files = frames(board, shot, list(range(ctx["frames"])), scale=scale,
+    files = frames(board, shot, list(range(count)), scale=scale,
                    quality=quality, workers=workers, progress=progress)
     partial = target.with_suffix(".part.mp4")
     subprocess.run(
         ["ffmpeg", "-v", "error", "-nostdin", "-y", "-framerate", str(board.fps),
-         "-i", str(files[0].parent / "%05d.png"), "-frames:v", str(ctx["frames"]),
+         "-i", str(files[0].parent / "%05d.png"), "-frames:v", str(count),
          "-c:v", "libx264", "-preset", "fast", "-crf", "10", "-pix_fmt", "yuv420p",
-         "-color_primaries", "bt709", "-color_trc", "bt709", "-colorspace", "bt709",
-         "-vf", "scale=out_color_matrix=bt709:out_range=tv", str(partial)],
+         # No transfer tag: recent FFmpeg would convert it when the clip is read back.
+         "-colorspace", "bt709", "-vf", "scale=flags=accurate_rnd+full_chroma_int:out_color_matrix=bt709:out_range=tv", str(partial)],
         check=True, creationflags=QUIET,
     )
-    count = subprocess.check_output(
+    found = subprocess.check_output(
         ["ffprobe", "-v", "error", "-count_packets", "-select_streams", "v:0",
          "-show_entries", "stream=nb_read_packets", "-of", "csv=p=0", str(partial)],
         text=True, creationflags=QUIET,
     )
-    if int(re.sub(r"\D", "", count)) != ctx["frames"]:
-        raise RenderError(f"{shot.id}: clip has {count.strip()} frames")
+    if int(re.sub(r"\D", "", found)) != count:
+        raise RenderError(f"{shot.id}: clip has {found.strip()} frames, not {count}")
     partial.replace(target)
     if not keep_frames:
         shutil.rmtree(files[0].parent)

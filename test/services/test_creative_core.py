@@ -1,0 +1,263 @@
+"""Contracts, kit registry, source data, rendering and assembly without Blender."""
+
+import json
+import struct
+import subprocess
+from pathlib import Path
+
+import numpy as np
+import pytest
+from pydantic import ValidationError
+
+from app.creative import assets, kits, pipeline, render
+from app.creative.contracts import (
+    CONTRACT_VERSION, RUBRIC, CreativeRequest, Fact, QualityReport, Storyboard, load, schemas,
+)
+
+EXAMPLES = Path(kits.__file__).parents[1] / "examples"
+BOARDS = sorted(EXAMPLES.rglob("*.json"))
+
+
+def shot(ident="a", duration=1.0, **extra):
+    return {
+        "id": ident, "duration": duration, "purpose": "p", "visual": "v", "subject": "s",
+        "environment": "e", "composition": "c", "action": "a", "lighting": "l", "color": "c",
+        "camera": {"size": "wide", "reason": "r"}, "method": "blender", "kit": "globe",
+        "params": {"views": [{"t": 0, "lat": 0, "lon": 0}]}, **extra,
+    }
+
+
+def board(*shots, **extra):
+    return Storyboard.model_validate({
+        "id": "t", "title": "t", "language": "vi", "format": "what_if",
+        "width": 720, "height": 1280, "shots": list(shots) or [shot()], **extra,
+    })
+
+
+# Contracts
+
+
+def test_the_brief_sent_by_other_programs_is_accepted():
+    request = CreativeRequest.model_validate_json(json.dumps({
+        "topic": "Bí ẩn đại dương", "count": 5, "language": "vi", "duration": 30,
+        "aspect_ratio": "9:16", "style": "auto", "quality": "high",
+        "allow_live_action": False, "allow_paid_api": False,
+    }))
+    assert (request.contract_version, request.budget_usd) == (CONTRACT_VERSION, 0)
+    with pytest.raises(ValidationError):
+        CreativeRequest(topic="x", budget_usd=5)
+    with pytest.raises(ValidationError):
+        CreativeRequest.model_validate({"topic": "x", "contract_version": "2.0"})
+
+
+def test_a_claim_needs_a_source_or_a_check():
+    with pytest.raises(ValidationError):
+        Fact(id="a", claim="x", kind="fact")
+    assert Fact(id="a", claim="x", kind="fiction")
+
+
+@pytest.mark.parametrize("fps", [24, 30])
+def test_frames_are_contiguous_and_do_not_drift(fps):
+    b = board(*(shot(f"s{i}", 1.017) for i in range(40)), fps=fps)
+    ranges = b.frames()
+    assert ranges[0][0] == 0
+    assert all(a[1] == c[0] for a, c in zip(ranges, ranges[1:]))
+    assert ranges[-1][1] == round(40 * 1.017 * fps)
+    assert b.timed().shots[7].start == ranges[7][0] / fps
+
+
+def test_references_must_resolve():
+    with pytest.raises(ValidationError):
+        board(shot(), shot())
+    with pytest.raises(ValidationError):
+        board(shot(fact_ids=["missing"]))
+    with pytest.raises(ValidationError):
+        board(shot(character_ids=["missing"]))
+
+
+def test_a_report_cannot_pass_on_scores_alone():
+    full = {k: {"points": v, "evidence": "0:01"} for k, v in RUBRIC.items()}
+    base = {"video": "v.mp4", "sha256": "0" * 64, "scores": full}
+    assert sum(RUBRIC.values()) == 100
+    assert not QualityReport(**base).passed
+    assert not QualityReport(**base, reviewer="r", frames_viewed=3).passed
+    good = QualityReport(**base, reviewer="r", frames_viewed=12)
+    assert good.passed and good.total == 100
+    blocker = {"check": "x", "severity": "blocker", "start": 0, "end": 1, "evidence": "e"}
+    assert not QualityReport(**base, reviewer="r", frames_viewed=12, findings=[blocker]).passed
+
+
+def test_every_public_document_has_a_schema():
+    for name, schema in schemas().items():
+        assert schema["additionalProperties"] is False, name
+
+
+# Kits
+
+
+@pytest.mark.parametrize("path", BOARDS, ids=lambda p: p.stem)
+def test_example_storyboards_are_valid(path):
+    b = load(Storyboard, path)
+    for s in b.shots:
+        kits.validate(s)
+    assert all(f.sources or f.check for f in b.facts if f.kind != "fiction")
+
+
+def test_only_listed_kits_can_be_named():
+    for name in ("os", "../globe", "globe.build", "runner"):
+        with pytest.raises((ValueError, ValidationError)):
+            kits.kit(name)
+
+
+@pytest.mark.parametrize("name", sorted(kits.available()))
+def test_kits_reject_unknown_and_unbounded_parameters(name):
+    module = kits.kit(name)
+    assert len(module.SUMMARY) > 40
+    schema = module.Params.model_json_schema()
+    assert schema["additionalProperties"] is False
+    for part in [schema, *schema.get("$defs", {}).values()]:
+        if part.get("type") == "object":
+            assert part.get("additionalProperties") is False, part.get("title")
+
+
+@pytest.mark.parametrize("change", [
+    {"level": [[1, 0], [0, -10]]}, {"level": [[0, -20000]]}, {"detail": "/etc/passwd"},
+    {"football": [2, 2.2]}, {"views": []}, {"extra": 1},
+    {"route": {"points": [[0, 0]], "draw": [0, 1]}},
+])
+def test_globe_refuses_bad_parameters(change):
+    params = {"views": [{"t": 0, "lat": 0, "lon": 0}], **change}
+    with pytest.raises(ValueError, match="^a: "):
+        kits.validate(board(shot(params=params)).shots[0])
+
+
+# Source data
+
+
+def netcdf(values):
+    """A minimal classic netCDF file with one 2 x 3 float variable."""
+    def name(text):
+        raw = text.encode()
+        return struct.pack(">i", len(raw)) + raw + b"\0" * (-len(raw) % 4)
+
+    dims = struct.pack(">ii", 10, 2) + name("y") + struct.pack(">i", 2)
+    dims += name("x") + struct.pack(">i", 3)
+    note = struct.pack(">ii", 12, 1) + name("title") + struct.pack(">ii", 2, 5) + b"hello\0\0\0"
+    head = b"CDF\x01" + struct.pack(">i", 0) + dims + note + struct.pack(">ii", 11, 1)
+    head += name("z") + struct.pack(">iii", 2, 0, 1) + struct.pack(">ii", 0, 0)
+    head += struct.pack(">ii", 5, 24)
+    return head + struct.pack(">i", len(head) + 4) + np.asarray(values, ">f4").tobytes()
+
+
+def test_netcdf_reader(tmp_path):
+    path = tmp_path / "a.nc"
+    path.write_bytes(netcdf([[1, 2, 3], [4, 5, 6]]))
+    assert assets.read_netcdf3(path)["z"].tolist() == [[1, 2, 3], [4, 5, 6]]
+    path.write_bytes(b"<html>busy</html>")
+    with pytest.raises(ValueError):
+        assets.read_netcdf3(path)
+
+
+@pytest.mark.parametrize("name", ["../x", "unknown", "http://x", ""])
+def test_assets_are_allow_listed(name, tmp_path, monkeypatch):
+    monkeypatch.setattr(assets, "HOME", tmp_path)
+    monkeypatch.setattr(assets, "_download", lambda *a: pytest.fail("network used"))
+    with pytest.raises(ValueError):
+        assets.fetch(name)
+
+
+def test_implausible_terrain_is_not_cached(tmp_path, monkeypatch):
+    monkeypatch.setattr(assets, "HOME", tmp_path)
+    monkeypatch.setattr(
+        assets, "_download", lambda url, target, *a: target.write_bytes(b"CDF\x01 broken"))
+    with pytest.raises(Exception):
+        assets.fetch("terrain_sunda")
+    assert not (tmp_path / "assets" / "terrain_sunda.npz").exists()
+
+
+# Rendering and assembly
+
+
+class Flat:
+    """Stands in for a kit: each frame has its own brightness."""
+
+    @staticmethod
+    def build(ctx):
+        height, width = ctx["height"], ctx["width"]
+        base = ctx["params"]["shade"]
+        return lambda frame, t: np.full((height, width, 3), base + frame, np.uint8)
+
+
+@pytest.fixture
+def studio(tmp_path, monkeypatch):
+    monkeypatch.setattr(render, "HOME", tmp_path / "home")
+    monkeypatch.setattr(render, "context", lambda b, s, scale, quality: {
+        "params": s.params, "width": b.width, "height": b.height, "scale": scale,
+        "frames": dict(zip([x.id for x in b.shots], [q - p for p, q in b.frames()]))[s.id],
+    })
+    monkeypatch.setattr(render, "import_module", lambda name: Flat)
+    return tmp_path
+
+
+def flat(ident, shade, duration=0.5, **extra):
+    return shot(ident, duration, method="motion2d", kit="infographic",
+                params={"shade": shade}, **extra)
+
+
+def test_clips_are_exact_and_reused(studio, monkeypatch):
+    b = board(flat("a", 40), flat("b", 120))
+    first = render.clip(b, b.shots[0], scale=50)
+    assert not list((studio / "home" / "frames").glob("a-*"))
+    monkeypatch.setattr(render, "frames", lambda *a, **k: pytest.fail("rendered again"))
+    assert render.clip(b, b.shots[0], scale=50) == first
+
+
+def grey(path, width=360, height=640):
+    """Average brightness of each frame, from the stored luma itself."""
+    raw = subprocess.check_output(
+        ["ffmpeg", "-v", "error", "-i", str(path), "-f", "rawvideo", "-pix_fmt", "yuv420p", "-"])
+    luma = np.frombuffer(raw, np.uint8).reshape(-1, width * height * 3 // 2)[:, : width * height]
+    return (luma.mean(1) - 16) * 255 / 219
+
+
+def test_shots_join_on_the_right_frame_and_dissolve(studio):
+    pytest.importorskip("skia")
+    b = board(flat("a", 40), flat("b", 120), flat("c", 200, transition="dissolve"))
+    extra = max(2, round(pipeline.DISSOLVE * b.fps))
+    clips = [render.clip(b, s, scale=50, extra=extra if s.id == "b" else 0) for s in b.shots]
+    sound = studio / "s.wav"
+    subprocess.run(["ffmpeg", "-v", "error", "-f", "lavfi", "-i", "anullsrc=r=48000:cl=stereo",
+                    "-t", "1.5", str(sound)], check=True)
+    target = studio / "v.mp4"
+    pipeline.compose(b, clips, [], sound, target, scale=50)
+    level = grey(target)
+    assert len(level) == 45
+    assert abs(level[14] - 54) < 2 and abs(level[15] - 120) < 2
+    # b keeps moving under the dissolve, then c is on its own.
+    assert 130 < level[30] < level[34] < level[40] < 205
+    assert abs(level[44] - 214) < 2
+    assert not list(studio.glob("*.part*")) and not list(studio.glob("*.log"))
+
+
+def test_blending_keeps_untouched_pixels():
+    rgb = np.random.default_rng(1).integers(0, 255, (20, 30, 3), np.uint8)
+    layer = np.zeros((20, 30, 4), np.uint8)
+    assert pipeline._blend(rgb, layer) is rgb
+    layer[5, 7] = (255, 0, 0, 255)
+    layer[6, 7] = (64, 64, 64, 128)
+    out = pipeline._blend(rgb, layer)
+    assert out[5, 7].tolist() == [255, 0, 0]
+    expected = 64 + rgb[6, 7].astype(int) * 127 / 255
+    assert np.abs(out[6, 7] - expected).max() <= 1
+    out[5, 7], out[6, 7] = rgb[5, 7], rgb[6, 7]
+    assert (out == rgb).all()
+
+
+def test_problems_are_listed_together_before_any_work(monkeypatch, tmp_path):
+    b = board(shot("a", transition="dissolve", sounds=[{"at": 0, "sound": "kazoo"}]),
+              shot("b", params={"views": []}))
+    monkeypatch.setattr(render, "clip", lambda *a, **k: pytest.fail("rendered"))
+    with pytest.raises(render.RenderError) as caught:
+        pipeline.build(b, tmp_path / "out")
+    text = str(caught.value)
+    assert "kazoo" in text and "b: " in text and "dissolve" in text

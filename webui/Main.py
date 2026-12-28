@@ -13,7 +13,12 @@ if root_dir in sys.path:
 sys.path.insert(0, root_dir)
 
 # The offline studio can run without the optional online provider packages.
-if os.environ.get("MPT_VN_LOCAL") == "1" or st.query_params.get("studio") == "vn":
+studio_page = None
+if os.getenv("MPT_UNIFIED") == "1" and st.get_option("server.address") == "127.0.0.1":
+    from webui.features.studio import navigation
+
+    studio_page = navigation()
+elif os.environ.get("MPT_VN_LOCAL") == "1" or st.query_params.get("studio") == "vn":
     from webui.features.vietnamese import render_studio
 
     render_studio()
@@ -265,7 +270,7 @@ def _render_top_bar():
             width="stretch",
         ):
             render_task_manager_entry(tr=tr, is_desktop=is_desktop)
-            if st.button("Video tiếng Việt", key="open_vn_studio"):
+            if not studio_page and st.button("Video tiếng Việt", key="open_vn_studio"):
                 st.query_params["studio"] = "vn"
                 st.rerun()
 
@@ -361,6 +366,9 @@ init_log()
 # does not lose the highlighted Streamlit element mid-tour.
 @st.fragment
 def render_onboarding_tour(voice_mode):
+    if studio_page and not st.session_state.get(ONBOARDING_OFFSET_KEY):
+        if not st.button("Hướng dẫn tạo video", key="tour_manual"):
+            return
     offset, key, active_key = _onboarding_identity()
     if st.session_state.get("settings_dialog_open", False):
         if offset:
@@ -416,7 +424,7 @@ def render_onboarding_tour(voice_mode):
             step.popover["nextBtnText"] = f"{next_text} &rarr;"
 
     auto_start_key = f"{key}-auto-started"
-    if not st.session_state.get(auto_start_key, False):
+    if not studio_page and not st.session_state.get(auto_start_key, False):
         # Provider buttons are rendered by a client component. A Python
         # rerun can finish before the button exists in the browser.
         wait_for_target = st.components.v2.component(
@@ -454,7 +462,7 @@ def render_onboarding_tour(voice_mode):
         show_progress=True,
         animate=True,
         overlay_opacity=0.55,
-        one_time_tour=not offset,
+        one_time_tour=not offset and not studio_page,
     )
 
     # 每个 Streamlit 会话只主动启动一次。是否已经完成则由组件通过浏览器
@@ -774,6 +782,10 @@ def _render_application():
         st.session_state.get("match_materials_to_script", False)
     )
     _render_script_settings(left_panel, params)
+    if studio_page == "advanced":
+        from webui.features.studio import use_local_script
+
+        left_panel.button("Dựng lời này với VieNeu và B-roll local", on_click=use_local_script)
 
     uploaded_files, charge_panel = render_video_settings(
         middle_panel, params, tr=tr,
@@ -810,7 +822,16 @@ def _render_application():
         _save_runtime_config()
 
 
-_render_application()
+if studio_page and studio_page != "advanced":
+    from webui.features.studio import original_page
+
+    original_page(
+        studio_page, tr, is_desktop, _render_script_settings, _render_settings_dialog,
+        render_audio_settings, _open_voiceover_settings_from_creation,
+        locales, sync_provider_widgets, VideoParams,
+    )
+else:
+    _render_application()
 if is_desktop:
     # 纯样式通过 Streamlit 的事件容器发送，不额外占用页面空间。
     st.html('<style id="mpt-desktop-ready"></style>')

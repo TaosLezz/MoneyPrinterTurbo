@@ -1,5 +1,6 @@
 """Local Vietnamese production page, launched by MoneyPrinterTurbo Main.py."""
 
+from contextlib import ExitStack
 import json
 import os
 from pathlib import Path
@@ -19,6 +20,8 @@ from vn.paths import HOME, WORK
 OUTPUT = HOME / "outputs"
 JOBS = WORK / "web_jobs"
 STAGES = {
+    "hermes": (4, "Hermes đang lập đề cương từ kho cảnh và lịch sử chất lượng"),
+    "wait_gpu": (2, "Chờ phiên khác dùng xong GPU"),
     "plan": (10, "Đang viết kịch bản"),
     "search": (26, "Đang chọn cảnh từ kho video"),
     "voice": (40, "Đang tạo giọng đọc"),
@@ -40,6 +43,7 @@ class Queue:
         self.lock = threading.Lock()
         self.process = None
         self.job = None
+        self.library = None
 
     def busy(self):
         return bool(
@@ -53,10 +57,12 @@ class Queue:
             and json.loads(self.job["done"].read_text("utf8"))["ok"]
         )
 
-    def start(self, topic, voice, seconds, *, review=False, fresh=False, api=None):
-        with self.lock:
+    def start(self, topic, voice, seconds, *, review=False, fresh=False, api=None, options=None, script="", codex=False, hermes=False):
+        with self.lock, ExitStack() as stack:
             if self.busy():
                 return False
+            if self.library:
+                stack.enter_context(self.library.priority())
             JOBS.mkdir(parents=True, exist_ok=True)
             ident = datetime.now().strftime("%Y%m%d-%H%M%S-") + uuid4().hex[:6]
             path = OUTPUT / f"Video-{ident}.mp4"
@@ -76,12 +82,25 @@ class Queue:
                 "--out",
                 str(path),
             ]
+            if script:
+                from vn.local_options import manual_story
+
+                story = JOBS / f"{ident}.input.json"
+                story.write_text(json.dumps(manual_story(topic, script, seconds)), encoding="utf8")
+                cmd[6:7] = ["--story", str(story)]
+            if options:
+                cmd.extend(["--local-options", json.dumps(options)])
             if review:
                 cmd.append("--review")
             env = os.environ.copy()
             env["MPT_VN_WRITER"] = "openai" if api else "ollama"
             env.pop("MPT_VN_API_KEY", None)
             env.pop("OPENAI_API_KEY", None)
+            env["MPT_VN_HERMES"] = "1" if hermes else "0"
+            if hermes:
+                env["MPT_VN_IDLE_SECONDS"] = "0"
+            if codex:
+                env.update(MPT_VN_WRITER="codex", MPT_VN_CODEX_CONFIRMED="1", MPT_VN_IDLE_SECONDS="0")
             if api:
                 base, model, token = api
                 env.update(
@@ -102,12 +121,16 @@ class Queue:
                 and self.process.poll() is None
                 and (
                     api
+                    or hermes
+                    or codex
                     or fresh
                     or (
                         self.job
                         and (
                             self.job.get("fresh")
                             or self.job.get("api")
+                            or self.job.get("hermes")
+                            or self.job.get("codex")
                             or self.job["voice"].startswith("v3:")
                             != voice.startswith("v3:")
                         )
@@ -145,6 +168,8 @@ class Queue:
                 topic=topic,
                 review=review,
                 api=bool(api),
+                hermes=hermes,
+                codex=codex,
                 fresh=fresh,
                 voice=voice,
                 seconds=seconds,
@@ -157,7 +182,18 @@ class Queue:
 
 @st.cache_resource
 def queue():
-    return Queue()
+    q = Queue()
+    if os.getenv("MPT_VN_LOCAL") == "1" and st.get_option("server.address") in (
+        "127.0.0.1", "localhost", "::1"
+    ):
+        try:
+            from vn.library.worker import shared
+
+            q.library = shared()
+            q.library.busy = q.busy
+        except Exception as exc:
+            st.warning(f"Thư viện chưa khởi động được · {exc}")
+    return q
 
 
 def show_timings(path):
@@ -324,14 +360,59 @@ def show_comparison(path):
                     st.caption(" · ".join(row["mix"]["acoustic"]))
 
 
-def render_studio():
-    st.set_page_config(
-        page_title="Video tiếng Việt · MoneyPrinterTurbo", page_icon="🎬", layout="wide"
-    )
+def local_controls(q, seconds, advanced, busy):
+    count = seconds // 5
+    script = None
+    with st.expander("Kịch bản, B-roll và âm thanh", expanded=advanced):
+        mode = st.radio(
+            "Lời đọc", ["AI viết theo chủ đề", "Dùng kịch bản có sẵn"],
+            horizontal=True, key="studio_script_mode", disabled=busy,
+        )
+        if mode == "Dùng kịch bản có sẵn":
+            script = st.text_area(
+                "Kịch bản video", key="video_script", height=190, disabled=busy,
+                help="Dùng chung với Kịch bản AI và trình dựng gốc.",
+            )
+            st.caption(f"{count} dòng cho {count} cảnh. Giữ nguyên lời, không gửi đến API viết kịch bản.")
+        source = st.selectbox(
+            "Nguồn B-roll",
+            ["Kho local · Tự chọn theo nội dung", "Thư viện local · Chọn theo thứ tự"],
+            key="studio_source", disabled=busy,
+        )
+        clips = []
+        if source.startswith("Thư viện"):
+            rows = q.library.store.rows() if q.library else []
+            names = {
+                r["id"]: f"{r['title']} · {r['duration']:g}s · {r['id'][:6]}"
+                for r in rows if r["kind"] == "clip" and r["online"]
+            }
+            clips = st.multiselect(
+                f"Chọn {count} cảnh theo thứ tự phát", list(names),
+                format_func=names.get, key="studio_clips", disabled=busy,
+            ) or None
+            if clips:
+                from webui.features.library import preview
+                items = {r["id"]:r for r in rows}
+                cols = st.columns(3)
+                for i, key in enumerate(clips):
+                    with cols[i%3]:
+                        st.caption(f"Cảnh {i+1}")
+                        preview(q.library.store, items[key])
+        else:
+            st.caption(f"Tự ghép {count} cảnh từ kho B-roll trên máy theo từng đoạn lời.")
+        dissolve = st.checkbox("Chuyển cảnh mượt", True, key="studio_dissolve", disabled=busy)
+        captions = st.checkbox("Hiện phụ đề trên video", True, key="studio_captions", disabled=busy)
+        music = st.slider("Âm lượng nhạc nền (%)", 0, 40, 21, key="studio_music", disabled=busy)
+    return script, dict(clips=clips, music=music, captions=captions, dissolve=dissolve)
+
+
+def render_studio(unified=False, advanced=False):
+    if not unified:
+        st.set_page_config(page_title="Video tiếng Việt · MoneyPrinterTurbo", page_icon="🎬", layout="wide")
     st.markdown(
         """<style>
-    #MainMenu,footer,header {visibility:hidden}
-    .block-container {max-width:1010px;padding:42px 24px 24px}
+    #MainMenu,footer {visibility:hidden}
+    [data-testid="stMainBlockContainer"] {max-width:1010px;padding:42px 24px 24px}
     .brand {color:#11685e;letter-spacing:1.7px;font-size:13px;font-weight:750}
     .badge {float:right;color:#17624d;background:#dff6eb;border-radius:18px;padding:6px 13px;letter-spacing:0;font-size:13px}
     h1 {font-size:2.15rem!important;letter-spacing:-1.1px}
@@ -343,11 +424,32 @@ def render_studio():
     </style><div class="brand">MONEYPRINTERTURBO <span class="badge">● &nbsp; Chạy trên máy này</span></div>""",
         unsafe_allow_html=True,
     )
-    st.title("Tạo video tiếng Việt")
+    from vn.storage_space import low_space
+
+    warning = low_space(HOME)
+    if warning:
+        st.warning(warning)
+    q = queue()
+    if q.library and not unified:
+        # Keep draft and library widgets across pages, excluding secrets and buttons.
+        for name in list(st.session_state):
+            if name.startswith(("vn_keep_", "vn_voice_", "lib_keep_")):
+                st.session_state[name] = st.session_state[name]
+        page = st.radio(
+            "Điều hướng", ["Tạo video", "Thư viện"], horizontal=True,
+            index=1 if st.query_params.get("view") == "library" else 0,
+            label_visibility="collapsed", key="vn_page",
+        )
+        if page == "Thư viện":
+            from webui.features.library import render_library
+
+            render_library(q)
+            return
+    st.title("Tạo video nâng cao" if advanced else "Tạo video tiếng Việt")
     st.caption(
-        "Video dọc 9:16  ·  720 × 1280  ·  Phụ đề tự động  ·  Nhạc nền và hiệu ứng"
+        "Video dọc 9:16  ·  720 × 1280  ·  B-roll local  ·  Kiểm tra lời đọc tự động"
     )
-    if os.environ.get("MPT_VN_LOCAL") == "1" and st.get_option("server.address") in (
+    if not unified and os.environ.get("MPT_VN_LOCAL") == "1" and st.get_option("server.address") in (
         "127.0.0.1", "localhost", "::1"
     ):
         from webui.features.reference import render_reference
@@ -364,13 +466,12 @@ def render_studio():
     }
     if turbo_ready():
         labels.update(TURBO_VOICES)
-    q = queue()
     busy = q.busy()
     left, right = st.columns([1.65, 1], gap="large")
     with left:
         backend = st.selectbox(
             "Nguồn viết kịch bản",
-            ["Ollama · Qwen 3.5 (local)", "OpenAI / API tương thích ChatGPT"],
+            ["Ollama · Qwen 3.5 (local)", "OpenAI / API tương thích ChatGPT", "Codex CLI"], key="vn_keep_writer",
             disabled=busy,
         )
         api = None
@@ -379,11 +480,11 @@ def render_studio():
                 "Dùng Chat Completions cho kịch bản và sửa lời. Chọn cảnh, giọng đọc và dựng phim trên máy. Chỉ nhập khóa dành cho máy chủ bạn chọn."
             )
             base = st.text_input(
-                "Base URL",
+                "Base URL", key="vn_base",
                 value=os.getenv("OPENAI_BASE_URL", "https://api.openai.com/v1"),
             )
             model = st.text_input(
-                "Model API", value=os.getenv("OPENAI_MODEL", "gpt-4.1-mini")
+                "Model API", key="vn_model", value=os.getenv("OPENAI_MODEL", "gpt-4.1-mini")
             )
             token = st.text_input(
                 "API key",
@@ -395,38 +496,71 @@ def render_studio():
                 key="vn_api_consent_v3_" + str((base, model)),
             )
             api = (base.strip(), model.strip(), token.strip())
+        hermes = st.checkbox(
+            "Hermes Agent · Điều phối GPU và học từ kết quả kiểm tra",
+            key="vn_keep_hermes", disabled=busy,
+            help="Hermes dùng Qwen 3.5 trên Ollama local để lập đề cương cho kịch bản tự động. Đề cương được gửi cho nguồn viết đã chọn. Chờ GPU rảnh tối đa 30 phút mỗi lần.",
+        )
+        if hermes:
+            st.caption("Khi AI viết lời, Hermes tham khảo tối đa 12 video cùng giọng và phong cách. Không áp dụng khi dùng kịch bản có sẵn.")
+        codex = backend == "Codex CLI"
+        if codex:
+            confirmed = st.checkbox(
+                "Dùng tài khoản Codex CLI để viết, rà và sửa lời. Gửi chủ đề, tên cảnh và lời kể, có thể tốn hạn mức.",
+                key="vn_codex_consent",
+            )
+        if advanced:
+            with st.expander("Gợi ý chủ đề từ kho B-roll local"):
+                from vn.plan import catalog, suggestions
+                try:
+                    _, texts = catalog(verify=False)
+                    ideas = suggestions(texts)
+                    idea = st.selectbox("Chủ đề và số clip có sẵn", list(ideas),
+                                        format_func=lambda x: f"{x} · {ideas[x]} clip")
+                    if st.button("Dùng chủ đề này", disabled=busy):
+                        st.session_state["video_subject" if unified else "vn_keep_topic"] = idea
+                except (OSError, ValueError):
+                    st.caption("Chưa đọc được danh mục B-roll local.")
         topic = st.text_area(
-            "Chủ đề video",
+            "Chủ đề video", key="video_subject" if unified else "vn_keep_topic",
             placeholder="Ví dụ: Robot hút bụi tìm đường thế nào?",
             max_chars=200,
             height=104,
         )
         style = st.radio(
             "Phong cách kể",
-            ["Tiêu chuẩn", "Review phim"],
+            ["Tiêu chuẩn", "Review phim"], key="vn_keep_style",
             horizontal=True,
             disabled=busy,
             help="Review phim dùng nhịp B, rà mâu thuẫn trước khi đọc và chọn các lượt đọc ăn khớp với nhau. Video 30 giây dùng 110–130 tiếng.",
         )
-        with st.form("local_movie"):
+        with st.container(border=True):
             voice = st.selectbox(
                 "Giọng đọc",
                 list(labels),
                 format_func=labels.get,
                 key="vn_voice_" + style,
-                index=list(labels).index(default_voice(style == "Review phim", labels)),
+                index=None if "vn_voice_" + style in st.session_state else list(labels).index(default_voice(style == "Review phim", labels)),
             )
             seconds = st.selectbox(
                 "Thời lượng",
-                list(range(10, 61, 5)),
-                index=2,
+                list(range(10, 61, 5)), key="vn_keep_length",
+                index=None if "vn_keep_length" in st.session_state else 2,
                 format_func=lambda n: f"{n} giây",
             )
             fresh = st.checkbox(
-                "Tạo mới, không dùng cache",
+                "Tạo mới, không dùng cache", key="vn_keep_fresh",
                 help="Khởi động tiến trình mới và tạo lại kịch bản, giọng, phép kiểm tra và video. Vẫn sử dụng mô hình và kho cảnh trên máy.",
             )
-            submit = st.form_submit_button(
+            script, options = local_controls(q, seconds, advanced, busy)
+            if not advanced:
+                st.caption(" · ".join([
+                    "Kịch bản có sẵn" if script is not None else "AI viết lời",
+                    "Tự chọn cảnh" if options["clips"] == [] else "Chọn cảnh thủ công",
+                    "Có phụ đề" if options["captions"] else "Ẩn phụ đề",
+                    f"Nhạc {options['music']}%",
+                ]))
+            submit = st.button(
                 "Đang tạo video…" if busy else "Tạo video MP4",
                 type="primary",
                 use_container_width=True,
@@ -434,6 +568,19 @@ def render_studio():
             )
         if submit:
             topic = " ".join(topic.split())
+            from vn.local_options import manual_story, validate
+            try:
+                if options["clips"] is None:
+                    raise ValueError("Chọn B-roll từ thư viện trước khi xuất.")
+                validate(options, seconds)
+                if script is not None:
+                    if not script.strip():
+                        raise ValueError("Hãy nhập lời đọc hoặc chọn tự viết theo chủ đề.")
+                    manual_story(topic, script, seconds)
+                    api = None
+            except ValueError as exc:
+                st.warning(str(exc))
+                return
             if api:
                 try:
                     writer.endpoint(api[0])
@@ -444,6 +591,9 @@ def render_studio():
                 except ValueError as exc:
                     st.warning(str(exc))
                     return
+            if codex and script is None and not confirmed:
+                st.warning("Xác nhận sử dụng Codex CLI trước khi tạo.")
+                return
             if not topic:
                 st.warning("Hãy nhập chủ đề trước khi tạo video.")
             elif q.start(
@@ -453,11 +603,22 @@ def render_studio():
                 review=style == "Review phim",
                 fresh=fresh,
                 api=api,
+                options=options,
+                script=script or "",
+                codex=codex and script is None,
+                hermes=hermes and script is None,
             ):
                 st.rerun()
         job = q.job
         if job:
             log = job["log"].read_text("utf8", errors="replace")
+            plan_file = job["log"].with_suffix(".hermes.json")
+            if plan_file.exists():
+                info = json.loads(plan_file.read_text("utf8"))
+                with st.expander("Đề cương Hermes và bộ nhớ chất lượng"):
+                    st.text(info["brief"])
+                    metrics = info["metrics"]
+                    st.caption(f'{metrics["videos"]} video trước · {metrics["flags"]} đoạn cần nghe lại · {metrics["endings"]} đoạn kết có cảnh báo · {metrics["repeats"]} cảnh lặp')
             if busy:
                 step = next(
                     (

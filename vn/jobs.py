@@ -8,8 +8,10 @@ import sys
 import threading
 import time
 import traceback
+from filelock import FileLock
 
-from . import run
+from . import run, producer
+from .paths import WORK
 
 
 def serve():
@@ -48,7 +50,19 @@ def serve():
                         print(
                             f"SESSION job={generation} gpu_pid={proc.pid if proc and proc.poll() is None else 'cold'}"
                         )
-                        run._main(args)
+                        # Multiple local server instances can share the same GPU.
+                        print("STEP wait_gpu", flush=True)
+                        with FileLock(str(WORK / "render.lock")):
+                            if os.getenv("MPT_VN_HERMES") == "1":
+                                producer.wait_gpu()
+                                producer.prepare(args, log)
+                                print("STEP wait_gpu", flush=True)
+                                producer.wait_gpu()
+                            run._main(args)
+                            try:
+                                producer.remember(log)
+                            except (OSError, ValueError, TypeError, KeyError):
+                                print("Không lưu được thống kê kiểm tra lời đọc.")
                         ok = True
                     except (Exception, SystemExit):
                         traceback.print_exc()
@@ -65,7 +79,7 @@ def serve():
                 timer = threading.Timer(idle, release, args=(generation,))
                 timer.daemon = True
                 timer.start()
-                if os.environ.get("MPT_VN_WRITER") == "openai":
+                if os.getenv("MPT_VN_HERMES") == "1" or os.environ.get("MPT_VN_WRITER") in {"openai", "codex"}:
                     break
     finally:
         if timer:

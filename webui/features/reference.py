@@ -9,6 +9,11 @@ from vn.reference_report import label, offline_html, pdf_report, summary
 
 
 def render_reference(output, jobs):
+    render_animation()
+    render_analysis(output, jobs)
+
+
+def render_animation(expanded=False):
     from webui.features.anime import render_anime
 
     render_anime()
@@ -100,7 +105,7 @@ def render_reference(output, jobs):
                 "Tải phim 3D", saved.read_bytes(), saved.name, "video/mp4"
             )
 
-    with st.expander("Hoạt hình nhân vật · Kiếm ảnh trên mặt hồ"):
+    with st.expander("Hoạt hình nhân vật · Kiếm ảnh trên mặt hồ", expanded=expanded):
         from vn.duel import frame, render
 
         st.caption(
@@ -125,7 +130,10 @@ def render_reference(output, jobs):
         else:
             st.image(frame(5.3, moon).resize((800, 450)), use_column_width=True)
 
-    with st.expander("Phân tích video mẫu · Tách cảnh và kiểm tra âm thanh"):
+
+
+def render_analysis(output, jobs, expanded=False):
+    with st.expander("Phân tích video mẫu · Tách cảnh và kiểm tra âm thanh", expanded=expanded):
         st.caption(
             "Xử lý trên máy với FFmpeg. Chỉ nhận MP4 tối đa 150 MB, 120 giây và 4K. Không gọi API."
         )

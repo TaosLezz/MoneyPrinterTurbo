@@ -20,14 +20,17 @@ def healthy():
 
 
 if not healthy():
+    ui_python = root / ".venv" / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
+    unified = ui_python.is_file()
+    speech_python = os.environ.get("MPT_VN_PYTHON", sys.executable)
     with (state / "server.log").open("ab") as stream:
         child = subprocess.Popen(
             [
-                sys.executable,
+                str(ui_python) if unified else sys.executable,
                 "-X",
                 "utf8",
                 "-m",
-                "streamlit",
+                "vn.library.server",
                 "run",
                 "webui/Main.py",
                 "--server.address=127.0.0.1",
@@ -41,7 +44,10 @@ if not healthy():
                 "--theme.secondaryBackgroundColor=#f1f5f6",
             ],
             cwd=root,
-            env={**os.environ, "MPT_VN_LOCAL": "1"},
+            env={
+                **os.environ, "MPT_VN_LOCAL": "1", "MPT_UNIFIED": str(int(unified)),
+                "MPT_VN_PYTHON": speech_python,
+            },
             stdin=subprocess.DEVNULL,
             stdout=stream,
             stderr=subprocess.STDOUT,

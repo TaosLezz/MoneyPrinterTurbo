@@ -2,6 +2,26 @@
 
 Chạy từ thư mục gốc MoneyPrinterTurbo trên Windows bằng PowerShell.
 
+Mở **Thư viện** trên thanh điều hướng để xem lại các lần xuất, tìm tài nguyên và chỉnh thẻ. Xem [hướng dẫn nguồn dữ liệu, phân loại và sao lưu](library/README.md).
+
+## Studio hợp nhất
+
+Chạy `python -X utf8 -m vn.launch` bằng Python đã cấu hình cho giọng Việt. Khi có môi trường `.venv` đầy đủ của MoneyPrinterTurbo tại gốc repo, máy chủ dùng môi trường này cho giao diện. Tiến trình giọng và Whisper dùng Python khởi chạy, có thể chỉ định bằng biến môi trường `MPT_VN_PYTHON`. Nếu thiếu .venv, trình khởi động giữ giao diện tiếng Việt cũ. Sau khi thay đổi mã cần khởi động lại máy chủ khi hoàn tất các lượt xuất.
+
+- **Tổng quan** hiển thị GPU, dung lượng và video gần nhất. **Thư viện** dùng chung tệp và chỉ mục với các bản trước.
+- **Tạo video nhanh** dùng quy trình tiếng Việt. **Tạo video nâng cao** mở đầy đủ giao diện gốc, gồm tư liệu, giọng, nhạc, phụ đề và kết xuất. Các nhà cung cấp trực tuyến cần cấu hình riêng và có thể tính phí.
+- **Kịch bản AI** chia sẻ chủ đề, kịch bản và từ khóa với trang nâng cao. **Studio giọng đọc** cho nghe thử VieNeu và cấu hình âm thanh của trình nâng cao.
+- **Phân tích video mẫu** đọc MP4 trên máy. **Hoạt hình** có cảnh 2D và Blender 3D.
+- **Quản lý tác vụ** hiển thị lịch sử tạo nhanh và bảng tác vụ gốc. **Cài đặt** mở cấu hình gốc, trạng thái mô hình và quản lý thư viện.
+
+## Dựng nâng cao với giọng Việt
+
+Chọn **Tạo video nâng cao → Studio Việt · B-roll local → Review phim**. Mặc định của Review phim là Quỳnh Anh V3 Turbo. Chọn thời lượng rồi mở **Kịch bản, B-roll và âm thanh**. Trang nhanh và nâng cao dùng chung cấu hình Studio Việt trong phiên hiện tại, gồm giọng theo phong cách, chủ đề, thời lượng, nguồn viết, lựa chọn cache, lời đọc, clip, phụ đề, nhạc và chuyển cảnh.
+
+- **AI viết theo chủ đề** tự tạo lời. **Dùng kịch bản có sẵn** giữ nguyên văn, mỗi 5 giây cần một dòng cho một cảnh. Với 30 giây, nhập sáu dòng. Mỗi dòng nên có khoảng 18–22 tiếng.
+- Để tự tìm cảnh theo lời, chọn **Kho local**. Để tự chỉ định, chọn **Thư viện local** rồi chọn đủ clip theo thứ tự. Phụ đề có thể ẩn và nhạc có thể đặt về 0%.
+- **Nguồn và dịch vụ gốc** giữ trình dựng MoneyPrinterTurbo. Nút **Dựng lời này với VieNeu và B-roll local** chuyển chủ đề và kịch bản sang Studio Việt. Các tùy chọn riêng của nhà cung cấp gốc không áp dụng cho bộ dựng Việt dọc 720 × 1280.
+
 ## Tạo MP4 trên WebUI
 
 1. Chạy `python -X utf8 -m vn.launch` và mở [Studio tiếng Việt](http://127.0.0.1:8517/).
@@ -134,3 +154,21 @@ Hai mô hình nghe độc lập với văn bản gốc. Hệ thống căn từng
 ### Ghi chú biên tập cho một lượt chạy
 
 Khi gọi CLI với `--topic`, có thể đặt biến môi trường `MPT_VN_BRIEF` riêng cho tiến trình để bổ sung chỉ dẫn cho Qwen, chẳng hạn cách diễn đạt lại một câu khó đọc. Nội dung này được đưa vào khóa lưu kịch bản để tránh dùng lại bản trước khi sửa. Đây là gợi ý cho mô hình. Dùng `--story` nếu cần giữ nguyên từng chữ.
+
+### Codex CLI trong Studio Việt
+
+Trong Tạo video nhanh hoặc Tạo video nâng cao, chọn **Codex CLI** làm nguồn viết kịch bản và xác nhận dùng tài khoản CLI đã đăng nhập trên máy. Lệnh chạy trong thư mục tạm, chế độ chỉ đọc. Chủ đề, mô tả cảnh và lời kể có thể được gửi đến dịch vụ Codex để viết, rà mâu thuẫn và sửa lời. File video và âm thanh được xử lý trên máy. Tìm cảnh theo nghĩa vẫn cần Ollama với BGE-M3. Nếu dùng kịch bản có sẵn, hệ thống bỏ qua bước viết bằng CLI.
+
+Ở chế độ nâng cao, mở **Gợi ý chủ đề từ kho B-roll local** để xem số clip theo nhóm của danh mục AI25Next. Các chủ đề kết hợp được đề xuất theo cặp định sẵn khi có đủ cả hai nguồn. Chọn **Dùng chủ đề này**, **Review phim**, thời lượng và **Tạo mới, không dùng cache** để chạy từ đầu. Khi số cảnh vượt số clip khác nhau có sẵn, một số clip có thể lặp. Thay đổi nhịp câu kết dựa trên khoảng nghỉ đo được trong bản thu.
+
+### Hermes Agent và kiểm tra GPU
+
+Trong Studio Việt, bật **Hermes Agent** khi dùng AI viết lời. Hermes lập đề cương bằng Qwen 3.5 4B qua Ollama trên máy, sau đó chuyển gợi ý cho nguồn viết đã chọn. Khi dùng Codex hoặc API ngoài, gợi ý này cũng được gửi cho dịch vụ đó. Kịch bản nhập tay bỏ qua Hermes. Cài Hermes trước và chạy Ollama trên cổng 11434. Nếu cần chọn môi trường cụ thể, đặt MPT_HERMES_PYTHON là đường dẫn tới python.exe trong môi trường đã cài run_agent. Mỗi lượt dùng thư mục tạm, tắt công cụ và bộ nhớ cá nhân của Hermes.
+
+Các lượt Studio Việt dùng chung khóa render.lock. Chế độ Hermes kiểm tra GPU 0 trước khi lập đề cương và trước khi bắt đầu quy trình sản xuất. Hai lần lấy mẫu liên tiếp phải có ít nhất 6200 MiB VRAM trống, tải tối đa 15% và không có tiến trình tính toán khác. Mỗi đợt đợi tối đa 30 phút. Phần mềm khác vẫn có thể dùng GPU sau khi kiểm tra. Hệ thống không dừng tiến trình khác.
+
+Trong work/web_jobs, tệp .quality.json lưu số cảnh lặp, cảnh báo từng đoạn và số lỗi nhận dạng trên bản phối. Bản ghi cũ được tổng hợp từ .library.json và .qc.json. Hermes xem thống kê của tối đa 12 video gần nhất cùng giọng và phong cách. Tệp .hermes.json lưu đề cương và thống kê đã dùng. Các cảnh báo chỉ mang tính tham khảo. Bật tạo mới vẫn giữ lịch sử chất lượng, không lấy lại giọng, kịch bản và video cũ.
+
+### Độ ổn định giọng kể V3 Turbo
+
+Review phim trên V3 giữ nguyên cao độ bản thu khi căn thời gian. Với video từ sáu cảnh, chương trình thử các nhóm hai hoặc ba cảnh, chỉ tách khi xác định được khoảng lặng và vị trí từ. Nếu nhiều lượt đạt yêu cầu, hệ thống ưu tiên các cảnh liền nhau cùng lượt thu và so sánh cao độ trung vị cùng phân bố năng lượng theo dải tần. Đây là phép ước lượng độ giống âm sắc. Một video vẫn có thể ghép nhiều lượt nếu câu đọc dài bị thiếu hoặc sai lời. Thử nhiều lượt có thể tăng thời gian xử lý.

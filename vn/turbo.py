@@ -44,12 +44,14 @@ def synthesize(jobs, seed, *, long_form=False):
         texts.append(text)
     if seed in (790, 812, 837):
         temperature = {790: 0.68, 812: 0.59, 837: 0.71}[seed]
+    if long_form:
+        temperature = 0.58
     waves = model.infer_batch(
         texts,
         voice=speaker,
         temperature=temperature,
-        max_chars=340 if long_form else 220,
-        max_new_frames=230 if long_form else 140,
+        max_chars=440 if long_form else 220,
+        max_new_frames=295 if long_form else 140,
     )
     for job, x in zip(jobs, waves, strict=True):
         y = resample_poly(np.asarray(x).reshape(-1), 1, 2)

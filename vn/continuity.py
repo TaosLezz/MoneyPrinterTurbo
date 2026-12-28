@@ -34,7 +34,13 @@ def profile(x, info):
     def med(y):
         return round(float(np.median(y)), 2)
 
+    # Compare broad spectral balance on voiced frames, independent of gain.
+    power = abs(np.fft.rfft(a * np.hanning(480), 512)) ** 2
+    bands = np.stack([power[:, lo:hi].sum(1) for lo, hi in
+                      ((5, 15), (15, 32), (32, 64), (64, 128), (128, 224))], axis=1)
+    balance = 10 * np.log10((bands + 1e-10) / (bands.sum(1, keepdims=True) + 1e-9))
     return dict(
+        balance=np.median(balance, axis=0).round(2).tolist(),
         hz=med(pitch),
         head=med(pitch[:n]),
         tail=med(pitch[-n:]),
@@ -64,7 +70,15 @@ def transition(a, b):
     return dict(semitones=pitch, db=level, rate=pace, flags=flags, cost=round(cost, 2))
 
 
-def direction(info, previous, index, count):
+def color_distance(a, b):
+    if not a or not b or not a.get("balance") or not b.get("balance"):
+        return 0.0
+    tone = abs(12 * math.log2(a["hz"] / b["hz"]))
+    spectrum = np.mean(np.abs(np.subtract(a["balance"], b["balance"])))
+    return float(2 * tone + spectrum)
+
+
+def direction(info, previous, index, count, *, stable=False):
     # A bounded correction carries the preceding cadence across scene cuts.
     own = info.get("profile", {})
     delta = transition(previous, own) if previous and own else {}
@@ -81,18 +95,19 @@ def direction(info, previous, index, count):
         finish = index == count - 1 and j == len(parts) - 1
         intro = index == 0 and j == 0
         reveal = index == count - 2 and j == 0 and count >= 4
-        focus = turn or intro or reveal or s.endswith("!")
-        pitch = 0.42 if question else 0.32 if focus else -0.38 if finish else 0
+        lead_in = index == count - 1 and j == len(parts) - 2
+        focus = finish or turn or intro or reveal or s.endswith("!")
+        pitch = 0.42 if question else -0.48 if finish else 0.32 if focus else 0
         plan.append(
             dict(
-                pitch=round(pitch + (shift if j == 0 else 0), 2),
-                gain=round(
+                pitch=0 if stable else round(pitch + (shift if j == 0 else 0), 2),
+                gain=(0.35 if focus else 0) if stable else round(
                     (level if j == 0 else 0)
-                    + (0.9 if focus else -0.45 if finish else 0),
+                    + (1.15 if finish else 0.9 if focus else 0),
                     2,
                 ),
-                pace=0.94 if finish or question or reveal else 1.04 if turn else 1,
-                gap=0.31 if question else 0.26 if reveal else 0.18 if turn else 0.21,
+                pace=0.90 if finish else 0.94 if question or reveal else 1.04 if turn else 1,
+                gap=0.31 if lead_in or question else 0.26 if reveal else 0.18 if turn else 0.21,
                 focus=focus,
             )
         )
@@ -101,6 +116,12 @@ def direction(info, previous, index, count):
 
 def select(groups):
     """Globally minimize boundary changes after guarding speech and transcript quality."""
+    profiles = [q["profile"] for group in groups for _, _, q, _ in group
+                if q.get("profile", {}).get("balance") and not q.get("acoustic")]
+    center = None
+    if profiles:
+        center = dict(hz=np.median([p["hz"] for p in profiles]),
+                      balance=np.median([p["balance"] for p in profiles], axis=0).tolist())
     costs = []
     links = []
     for i, group in enumerate(groups):
@@ -112,19 +133,20 @@ def select(groups):
             errors = q["errors"] + 2 * t["errors"]
             flags = sum(len(o.get("phones", {}).get("flags", [])) for o in (q, t))
             penalty = (
-                flags * 1.8 + (100 - t.get("rhythm", {}).get("score", 100)) * 0.075
+                flags * 6.0 + (100 - t.get("rhythm", {}).get("score", 100)) * 0.075
             )
             candidates = []
             for k, prior in enumerate(costs if i else [(0, 0, 0, 0)]):
-                cost = penalty
+                cost = penalty + 1.8 * color_distance(center, q.get("profile"))
                 if i:
                     before = groups[i - 1][k]
                     change = transition(before[3].get("profile"), t.get("profile"))
+                    cost += color_distance(before[2].get("profile"), q.get("profile"))
                     cost += change["cost"] + 3 * len(change["flags"])
                     if q.get("continuous") and q.get("continuous") == before[2].get(
                         "continuous"
                     ):
-                        cost -= 3.5
+                        cost -= 19.0
                 candidates.append(
                     (
                         prior[0] + guard,
@@ -186,19 +208,31 @@ def continuous(lines, speaker, worker, cache, key, digest, voice_path, samples):
     if len(lines) % 2 and len(lines) - 2 not in starts:
         starts.append(len(lines) - 2)
     groups = [(i, lines[i : i + 2]) for i in starts]
+    if speaker.startswith("v3:") and len(lines) >= 6:
+        # Two longer spans for a 30s story, with overlapping pairs as fallbacks.
+        groups += [(i, lines[i:i+3]) for i in range(0, len(lines)-2, 3)]
+    # Repeat non-overlapping pairs to avoid patching a good phrase into a
+    # different recording when only its neighbour failed recognition.
+    repeats = [(i, lines[i:i+2]) for i in range(0, len(lines)-1, 2)] if (
+        speaker.startswith("v3:") and len(lines) >= 6
+    ) else []
     jobs = []
     takes = []
-    for i, group in groups:
+    for index, (i, group) in enumerate(groups + repeats * 2):
         text = " ".join(group)
-        if len(clean(text)) > 56:
+        if len(clean(text)) > (72 if len(group) == 3 else 56):
             continue
-        name = key("long-v1", speaker, group, digest(voice_path))
+        version = "long-v2" if speaker.startswith("v3:") else "long-v1"
+        if index >= len(groups):
+            version += f"-retry-{index}"
+        name = key(version, speaker, group, digest(voice_path))
         path = cache / (name + ".wav")
         if not path.exists():
             jobs.append([text, str(path), speaker])
         takes.append((i, group, path))
     if jobs:
-        worker("long_voice", jobs, 419)
+        for offset in range(0, len(jobs), 8):
+            worker("long_voice", jobs[offset:offset+8], 419)
     if not takes:
         return {}
     streams = worker("phones", [str(p) for _, _, p in takes])

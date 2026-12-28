@@ -417,6 +417,8 @@ def test_jobs_clear_failed_session_and_continue(tmp_path, monkeypatch):
     from vn import jobs
     from unittest.mock import Mock
 
+    monkeypatch.setattr(jobs, "WORK", tmp_path)
+
     monkeypatch.setattr(sys, "argv", ["worker", "--topic=x"])
     monkeypatch.setenv("MPT_VN_REPORT", str(tmp_path / "a.qc.json"))
     monkeypatch.setattr(

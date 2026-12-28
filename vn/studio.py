@@ -210,11 +210,11 @@ def captions(story, k, text=None):
     """Transparent full-frame layer. Credits appear once, at the end."""
     im = Image.new("RGBA", (720, 1280), (0, 0, 0, 0))
     d = ImageDraw.Draw(im)
-    for y in range(740, 1280):
+    for y in range(740, 1280) if story.get("local_options", {}).get("captions", True) else ():
         a = int(175 * min(1, (y - 740) / 340) ** 1.45)
         d.line((0, y, 719, y), fill=(3, 10, 17, a))
-    s = text or story["scenes"][k]["narration"]
-    size, lines = wrap(s, 610)
+    s = (text or story["scenes"][k]["narration"]) if story.get("local_options", {}).get("captions", True) else ""
+    size, lines = wrap(s, 610) if s else (12, [])
     # Avoid leaving short words alone at the end of a subtitle.
     for i in range(len(lines) - 1, 0, -1):
         while len(lines[i].split()) < len(lines[i - 1].split()) - 1:
@@ -273,14 +273,17 @@ def footage(story, k, frames, clips, durations):
     ]
     timing = story["scenes"][k].get("timing")
     current = clips[k]
-    following = clips[k + 1] if k + 1 < len(clips) else None
+    options = story.get("local_options", {})
+    dissolve = options.get("dissolve", True)
+    following = clips[k + 1] if dissolve and k + 1 < len(clips) else None
     overlap = min(8, frames // 4, durations[k + 1] // 4) if following else 0
-    skip = min(8, frames // 4, durations[k - 1] // 4) if k else 0
+    skip = min(8, frames // 4, durations[k - 1] // 4) if k and dissolve else 0
     ident = key(
         [inspect.getsource(f) for f in (footage, captions, wrap, put, font)],
         video_encoder(),
+        options.get("captions", True),
         story["scenes"][k]["narration"],
-        story.get("credit") if not following else "",
+        story.get("credit") if k == len(clips) - 1 else "",
         frames,
         skip,
         overlap,
@@ -451,7 +454,7 @@ def render(
             "-i",
             str(AUDIO / "bed.wav"),
             "-filter_complex",
-            f"[2:a]volume=0.21[bed];[1:a]pan=stereo|c0=c0|c1=c0[voice];[voice][bed]amix=inputs=2:duration=first:normalize=0,highpass=f=55,loudnorm=I=-16:TP=-2:LRA=7,afade=t=in:d=0.1,afade=t=out:st={total/30-.52}:d=0.52[mix]",
+            f"[2:a]volume={story.get('local_options', {}).get('music', 21)/100}[bed];[1:a]pan=stereo|c0=c0|c1=c0[voice];[voice][bed]amix=inputs=2:duration=first:normalize=0,highpass=f=55,loudnorm=I=-16:TP=-2:LRA=7,afade=t=in:d=0.1,afade=t=out:st={total/30-.52}:d=0.52[mix]",
             "-map",
             "0:v:0",
             "-map",

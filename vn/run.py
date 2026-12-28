@@ -431,7 +431,9 @@ def coherent_takes(lines, speaker, pools, known, targets, spares):
             seen.add(p)
             info = review.session.get().get(str(p))
             if info:
-                info["delivery"] = continuity.direction(info, prev, i, len(lines))
+                info["delivery"] = continuity.direction(
+                    info, prev, i, len(lines), stable=speaker.startswith("v3:")
+                )
         prev = known[i, pool[initial[i]]].get("profile")
     if spares is not None:
         spares.clear()
@@ -614,7 +616,9 @@ def replacement_takes(options, speaker, frames, seed=204):
             continue
         if review.active():
             info = review.session.get()[str(path)]
-            info["delivery"] = continuity.direction(info, None, i, len(frames))
+            info["delivery"] = continuity.direction(
+                info, None, i, len(frames), stable=speaker.startswith("v3:")
+            )
         try:
             timed[j] = speech(path, target=frames[i])[0]
         except ValueError:
@@ -733,6 +737,13 @@ def try_mix(story, paths, reports, stats, candidate, clips, project, opt, choice
         ) > sum(len(q.get("join", {}).get("flags", [])) for q in reports):
             print("REWRITE retained previous transitions", flush=True)
             continue
+        if review.active() and opt.voice.startswith("v3:"):
+            def drift(records):
+                return sum(continuity.color_distance(a["mix"].get("profile"), b["mix"].get("profile"))
+                           for a, b in zip(records, records[1:]))
+            if drift(rows) > drift(reports) + 1.0:
+                print("REWRITE retained more consistent voice", flush=True)
+                continue
         if failed < pending and not failed.intersection(ids):
             trial.replace(candidate)
             story, paths, reports, stats = updated, audio, rows, new_stats
@@ -758,6 +769,7 @@ def _main(argv=None):
     parser.add_argument("--scenes", type=int, choices=range(2, 13), default=5)
     parser.add_argument("--out", type=Path)
     parser.add_argument("--review", action="store_true")
+    parser.add_argument("--local-options", type=json.loads, default={})
     parser.add_argument("--plan-only", action="store_true")
     opt = parser.parse_args(argv)
     if opt.voice is None:
@@ -808,7 +820,21 @@ def produce(opt, presets, parser):
         if opt.review:
             story["review"] = True
         stage("search")
-        clips, selection = search(story)
+        from .local_options import selected_clips, validate
+
+        options = validate(getattr(opt, "local_options", {}), opt.seconds or 5 * len(story["scenes"]))
+        if options["clips"]:
+            from .library.store import Store
+
+            if len(options["clips"]) != len(story["scenes"]):
+                raise ValueError("Số cảnh không khớp với lời đọc")
+            clips, selection = selected_clips(options["clips"], Store())
+            credits = list(dict.fromkeys(item["credit"] for item in selection if item["credit"]))
+            if credits:
+                story["credit"] = " · ".join(credits)
+        else:
+            clips, selection = search(story)
+        story["local_options"] = options
         for scene, match in zip(story["scenes"], selection):
             scene["visual"] = match["clip"].split(" • ")[1]
     print(story, selection, flush=True)
@@ -900,6 +926,30 @@ def produce(opt, presets, parser):
         if story.get("logic"):
             reports[0]["logic"] = story["logic"]
         _atomic_json(Path(os.environ["MPT_VN_REPORT"]), reports)
+        # A reusable project may be overwritten on the next run. Freeze only
+        # final decisions, after the last rewrite and mux have succeeded.
+        try:
+            from .library.store import digest
+
+            report = Path(os.environ["MPT_VN_REPORT"])
+            _atomic_json(
+                report.with_suffix("").with_suffix(".library.json"),
+                dict(
+                    output=digest(out),
+                    project=project,
+                    topic=opt.topic or story["title"],
+                    story=story,
+                    selection=selection,
+                    originals=[digest(p) if p else None for p in clips],
+                    render=stats,
+                    bed=digest(ASSETS / "audio/bed.wav") if story.get("local_options", {}).get("music", 21) else None,
+                ),
+            )
+            from .storage_space import clean_run
+
+            print("CACHE reclaimed bytes", clean_run(CACHE, out), flush=True)
+        except (OSError, ValueError, TypeError, KeyError, AttributeError) as exc:
+            print("LIBRARY", exc, flush=True)
     print(f"STAGE {current} {time.perf_counter()-previous:.3f}s", flush=True)
     print("Cần nghe lại", [i + 1 for i, r in enumerate(reports) if r["review"]])
     print(f"TIME total {time.perf_counter()-started:.2f}s", flush=True)

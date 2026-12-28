@@ -5,8 +5,12 @@ from collections import Counter
 import numpy as np
 
 
+def codex():
+    return os.getenv("MPT_VN_WRITER") == "codex"
+
+
 def external():
-    return os.getenv("MPT_VN_WRITER", "ollama") == "openai"
+    return codex() or os.getenv("MPT_VN_WRITER") == "openai"
 
 
 def endpoint(base):
@@ -30,6 +34,8 @@ def endpoint(base):
 
 
 def identity():
+    if codex():
+        return "codex-cli"
     if not external():
         return "ollama"
     return (
@@ -44,7 +50,39 @@ class Direct(urllib.request.HTTPRedirectHandler):
         return None
 
 
+def strict_schema(schema):
+    result = dict(schema)
+    if "properties" in schema:
+        result.update(
+            additionalProperties=False,
+            required=list(schema["properties"]),
+            properties={k: strict_schema(v) for k, v in schema["properties"].items()},
+        )
+    if "items" in schema:
+        result["items"] = strict_schema(schema["items"])
+    return result
+
+
 def complete(prompt, schema):
+    if codex():
+        import time
+        import subprocess
+        from .direction import codex_json
+
+        if os.getenv("MPT_VN_CODEX_CONFIRMED") != "1":
+            raise ValueError("Cần xác nhận sử dụng Codex CLI.")
+        start = time.perf_counter()
+        try:
+            data = codex_json(
+                "Chỉ viết nội dung JSON, không gọi công cụ. Dùng mảng rỗng cho edits nếu không có lỗi. "
+                + prompt, strict_schema(schema)
+            )
+            if not isinstance(data, dict) or not data:
+                raise ValueError()
+        except (OSError, ValueError, subprocess.SubprocessError):
+            raise RuntimeError("Codex CLI chưa trả về JSON hợp lệ. Kiểm tra cài đặt, đăng nhập và hạn mức.") from None
+        print(f"TIME codex {time.perf_counter()-start:.3f}s", flush=True)
+        return {"response": json.dumps(data, ensure_ascii=False)}
     _, url, model = identity()
     if os.environ.get("MPT_VN_API_CONFIRMED") != "1":
         raise ValueError("Cần xác nhận chi phí API trước khi tạo.")

@@ -77,3 +77,44 @@ def test_paired_narration_handles_missing_boundary(tmp_path, monkeypatch):
         )
         == {}
     )
+
+
+def test_stable_delivery_keeps_tones_and_reduces_gain_steps():
+    info = dict(profile=profile(270), parts=["Nhưng sao thế?", "Ta đã về."])
+    plan = flow.direction(info, profile(180), 1, 2, stable=True)
+    assert all(p["pitch"] == 0 and abs(p["gain"]) <= 0.4 for p in plan)
+    assert plan[-1]["pace"] < 1
+
+
+def test_timbre_breaks_ties_at_equal_f0():
+    def take(color):
+        q = dict(errors=0, review=False, profile=dict(profile(210), balance=color))
+        return (None, None, q, q)
+
+    same = take([-2, -5, -11, -15, -25])
+    other = take([-12, -8, -2, -5, -10])
+    assert flow.select([[same], [other, same], [same]]) == [0, 1, 0]
+
+
+def test_v3_context_spans_and_batch_limit(tmp_path, monkeypatch):
+    batches = []
+
+    def worker(kind, data, seed=None):
+        if kind == "long_voice":
+            batches.append([row[0] for row in data])
+        else:
+            return [{} for _ in data]
+
+    def no_boundaries(*args):
+        raise ValueError("silence")
+
+    monkeypatch.setattr(flow, "split_take", no_boundaries)
+    flow.continuous(
+        ["Một.", "Hai.", "Ba.", "Bốn.", "Năm.", "Sáu."],
+        "v3:Quỳnh Anh", worker, tmp_path, lambda *a: "key", lambda _: "v",
+        None, lambda _: None,
+    )
+    assert max(map(len, batches)) <= 8
+    texts = sum(batches, [])
+    assert "Một. Hai. Ba." in texts and "Bốn. Năm. Sáu." in texts
+    assert texts.count("Ba. Bốn.") == 3

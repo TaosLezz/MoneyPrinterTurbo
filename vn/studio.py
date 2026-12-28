@@ -454,7 +454,7 @@ def render(
             "-i",
             str(AUDIO / "bed.wav"),
             "-filter_complex",
-            f"[2:a]volume={story.get('local_options', {}).get('music', 21)/100}[bed];[1:a]pan=stereo|c0=c0|c1=c0[voice];[voice][bed]amix=inputs=2:duration=first:normalize=0,highpass=f=55,loudnorm=I=-16:TP=-2:LRA=7,afade=t=in:d=0.1,afade=t=out:st={total/30-.52}:d=0.52[mix]",
+            f"[2:a]volume={story.get('local_options', {}).get('music', 21)/100},afade=t=out:st={total/30-.52}:d=0.52[bed];[1:a]pan=stereo|c0=c0|c1=c0[voice];[voice][bed]amix=inputs=2:duration=first:normalize=0,highpass=f=55,loudnorm=I=-16:TP=-2:LRA=7,afade=t=in:d=0.1,afade=t=out:st={total/30-.035}:d=0.035[mix]",
             "-map",
             "0:v:0",
             "-map",
@@ -475,7 +475,9 @@ def render(
             "comment="
             + story.get("speaker", "Ly")
             + (
-                " / VieNeu-TTS v3 Turbo pnnbao-ump https://huggingface.co/pnnbao-ump/VieNeu-TTS-v3-Turbo | Sound | MoneyPrinterTurbo"
+                " / F5-TTS Vietnamese ViVoice hynt CC BY-NC-SA 4.0 | Sound | MoneyPrinterTurbo"
+                if story.get("tts") == "f5"
+                else " / VieNeu-TTS v3 Turbo pnnbao-ump https://huggingface.co/pnnbao-ump/VieNeu-TTS-v3-Turbo | Sound | MoneyPrinterTurbo"
                 if story.get("tts") == "v3"
                 else " / VieNeu-TTS pnnbao-ump CC BY-NC 4.0 https://huggingface.co/pnnbao-ump/VieNeu-TTS-0.3B | Sound | MoneyPrinterTurbo"
             ),

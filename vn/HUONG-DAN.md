@@ -172,3 +172,38 @@ Trong work/web_jobs, tệp .quality.json lưu số cảnh lặp, cảnh báo t�
 ### Độ ổn định giọng kể V3 Turbo
 
 Review phim trên V3 giữ nguyên cao độ bản thu khi căn thời gian. Với video từ sáu cảnh, chương trình thử các nhóm hai hoặc ba cảnh, chỉ tách khi xác định được khoảng lặng và vị trí từ. Nếu nhiều lượt đạt yêu cầu, hệ thống ưu tiên các cảnh liền nhau cùng lượt thu và so sánh cao độ trung vị cùng phân bố năng lượng theo dải tần. Đây là phép ước lượng độ giống âm sắc. Một video vẫn có thể ghép nhiều lượt nếu câu đọc dài bị thiếu hoặc sai lời. Thử nhiều lượt có thể tăng thời gian xử lý.
+
+### Studio giọng đọc · Hồ sơ tham chiếu
+
+Dùng chung bộ cài Studio Việt. Mở **Studio giọng đọc → Thêm giọng từ âm thanh hoặc video**. Chọn một người nói rõ, ít tạp âm, từ 3 đến 12 giây. Có thể chọn thời điểm bắt đầu trong MP4. Nghe đoạn trích, đặt tên, chép đúng lời và xác nhận quyền dùng giọng. Mỗi hồ sơ lưu một mẫu WAV mono 24 kHz và bản chép trong thư mục work/voice-profiles trên máy. Không tải mẫu lên dịch vụ TTS. Giữ riêng thư mục này. Không đưa mẫu giọng vào Git.
+
+Bấm **Nghe so sánh A/B** để nghe một câu bằng hai model. Dùng nút bên dưới giọng muốn chọn để chuyển sang tạo nâng cao. Danh sách trong tạo nhanh và nâng cao cũng có các hồ sơ này. Chọn Review phim để hệ thống thử nhiều cách đọc, kiểm tra mẫu và tối ưu các điểm nối. Mỗi hồ sơ tương ứng một người dẫn. Với video nhiều người, cần trích riêng từng hồ sơ. Trang này không tự dịch hoặc tự phân vai.
+
+Studio dùng bộ mã hóa VieNeu V3 ONNX trên CPU, so sánh cosine giữa các vector 192 chiều của mẫu và đoạn kết quả. Đoạn dưới 0,45 bị đánh dấu thử lại. Nếu bản phối vẫn còn đoạn dưới ngưỡng, hệ thống không phát hành MP4 mới. Ngưỡng này là lựa chọn thực nghiệm, không dùng để xác thực danh tính. Nhạc, nhiễu và đoạn quá ngắn có thể làm thay đổi điểm. Điểm không thể hiện độ chính xác phát âm.
+
+Các lệnh dưới đây cài phần bổ sung trong thư mục storage của repo, chạy bằng Python của worker CUDA đã có torch 2.6, torchaudio, einops, librosa, soundfile và VieNeu, khác với Python của giao diện.
+
+```powershell
+hf download pnnbao-ump/VieNeu-TTS-v3-Turbo speaker_encoder.onnx --local-dir storage/voice-models/encoder
+hf download hynt/F5-TTS-Vietnamese-ViVoice model_last.pt config.json --local-dir storage/voice-models/f5
+hf download charactr/vocos-mel-24khz config.yaml pytorch_model.bin --local-dir storage/voice-models/vocos
+python -m pip install --target storage/voice-models/ort --no-deps onnxruntime==1.20.1
+python -m pip install --target storage/voice-models/lib --no-deps f5-tts==1.2.1 vocos==0.1.0 torchdiffeq==0.2.5 x-transformers==1.42.23 einx==0.4.3 frozendict encodec==0.1.1 pypinyin rjieba loguru win32-setctime platformdirs pooch
+```
+
+Xem [F5 ViVoice](https://huggingface.co/hynt/F5-TTS-Vietnamese-ViVoice) và [VieNeu V3 Turbo](https://huggingface.co/pnnbao-ump/VieNeu-TTS-v3-Turbo) trước khi sử dụng. F5 ViVoice dùng giấy phép CC BY-NC-SA 4.0.
+
+## Voice Trend Agent
+
+Mở Studio giọng đọc trên WebUI local cổng 8517. Quét YouTube lọc kết quả theo tiêu đề hoặc tên kênh, xác minh ngày đăng và lượt xem từng video. Danh sách có tối đa 8 mục, tính 30 ngày gồm ngày chạy. Khi WebUI chạy và GPU rảnh, dịch vụ quét lại sau 7 ngày và thử lại hồ sơ đã duyệt có mẫu không đổi. Tắt bằng công tắc cập nhật tuần.
+
+Chọn nguồn có quyền sử dụng. Tách giọng HDemucs cho tối đa 40 giây đầu, nghe rồi chọn hai khoảng 3–12 giây tách biệt, cùng một người đọc. Nhập đúng lời hoặc để Whisper chép. F5 dùng khoảng thứ nhất làm mẫu và tạo ba bản đọc lời khoảng thứ hai. Xếp hạng theo số lỗi nhận dạng, sau đó xét cosine và độ lệch thời lượng. Điểm cosine phụ thuộc bản thu, không xác nhận danh tính. Kiểm tra lại bằng tai trước khi lưu.
+
+Auto Trending ưu tiên thể loại khớp từ khóa và độ gần giọng của mẫu đã duyệt. Khi chưa có mẫu, dùng Ngọc Lan nếu có hoặc giọng mặc định. Hermes nhận thông số nhịp khi được bật cho công đoạn viết kịch bản. Dữ liệu nằm trong WORK/trends. Danh mục có thể thay đổi nếu YouTube thay đổi kết quả hoặc giới hạn truy cập.
+
+Cài bổ sung từ thư mục dự án trên môi trường đã có F5, Whisper, torchaudio 2.6 và FFmpeg.
+
+```powershell
+python -m pip install --target storage/voice-models/trends --no-deps yt-dlp==2026.12.12
+curl.exe -fLsS -o storage/voice-models/trends/hdemucs_high_trained.pt https://download.pytorch.org/torchaudio/models/hdemucs_high_trained.pt
+```

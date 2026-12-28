@@ -78,7 +78,7 @@ def color_distance(a, b):
     return float(2 * tone + spectrum)
 
 
-def direction(info, previous, index, count, *, stable=False):
+def direction(info, previous, index, count, *, stable=False, expressive=False):
     # A bounded correction carries the preceding cadence across scene cuts.
     own = info.get("profile", {})
     delta = transition(previous, own) if previous and own else {}
@@ -111,6 +111,17 @@ def direction(info, previous, index, count, *, stable=False):
                 focus=focus,
             )
         )
+        if expressive:
+            # Keep tonal contours within a phrase. Give the hook room,
+            # build momentum through the middle and land the conclusion.
+            detail = j == 0 and not (intro or reveal)
+            plan[-1].update(
+                pitch=0.55 if question else -0.42 if finish else 0.34 if focus else 0.14 if detail else -0.08,
+                gain=1.05 if focus else 0.35 if detail else -0.18,
+                pace=0.91 if finish else 0.94 if question else 0.97 if detail or reveal else 1.04,
+                gap=0.33 if question or lead_in else 0.26 if detail or reveal else 0.16,
+                beat=0.62 if question else 0.71 if finish or detail else 0.48,
+            )
     return plan
 
 
@@ -135,6 +146,11 @@ def select(groups):
             penalty = (
                 flags * 6.0 + (100 - t.get("rhythm", {}).get("score", 100)) * 0.075
             )
+            if "similarity" in q:
+                from .profiles import MIN_SIMILARITY
+                score = min(q["similarity"], t.get("similarity", q["similarity"]))
+                guard += int(score < MIN_SIMILARITY)
+                penalty += 35 * (1 - score)
             candidates = []
             for k, prior in enumerate(costs if i else [(0, 0, 0, 0)]):
                 cost = penalty + 1.8 * color_distance(center, q.get("profile"))
@@ -202,7 +218,7 @@ def continuous(lines, speaker, worker, cache, key, digest, voice_path, samples):
         return {}
     starts = (
         list(range(len(lines) - 1))
-        if speaker.startswith("v3:")
+        if speaker.startswith(("v3:", "f5:"))
         else list(range(0, len(lines) - 1, 2))
     )
     if len(lines) % 2 and len(lines) - 2 not in starts:

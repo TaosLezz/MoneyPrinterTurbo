@@ -21,6 +21,12 @@ def serve():
 
             torch.cuda.empty_cache()
             result = None
+        elif name == "verify_speaker":
+            from vn.speaker import verify
+            result = verify(data[0], data[1])
+        elif name in ("voice", "long_voice", "variants") and data[0][2].startswith("f5:"):
+            from vn.five import synthesize
+            result = synthesize(data, seed)
         elif name in ("voice", "long_voice", "variants") and data[0][2].startswith(
             "v3:"
         ):

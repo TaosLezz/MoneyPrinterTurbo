@@ -3,7 +3,10 @@
 import time
 import os
 from copy import deepcopy
-from . import rewrite, review, continuity, logic
+from . import rewrite, review, continuity, logic, profiles
+from contextvars import ContextVar
+
+_reference = ContextVar("reference_speaker", default=None)
 import argparse, json, re, sys, subprocess, tempfile
 from .comparison import clean, compare, decide
 from pathlib import Path
@@ -176,6 +179,9 @@ def inspect(paths, lines, *, mixed=False):
                 row,
                 mixed or Path(path).with_suffix(".timing.json").exists(),
             )
+    voice = _reference.get()
+    if voice and paths:
+        profiles.annotate(rows, worker("verify_speaker", [voice, [str(p) for p in paths]]))
     return rows
 
 
@@ -193,6 +199,8 @@ def rank(q):
 
 
 def voice_source(speaker):
+    if speaker.startswith("f5:"):
+        return HERE / "five.py"
     return HERE / ("turbo.py" if speaker.startswith("v3:") else "voice.py")
 
 
@@ -302,7 +310,7 @@ def choose_takes(
     for j, ((i, p), q) in enumerate(zip(items, raw, strict=True)):
         fit = timed.get(j, q)
         score = (
-            (not (q["review"] or fit["review"]),)
+            (not (q["review"] or fit["review"]), min(q.get("similarity", 1), fit.get("similarity", 1)) >= profiles.MIN_SIMILARITY)
             + rank(fit)[:3]
             + rank(q)
             + rank(fit)[3:]
@@ -432,7 +440,8 @@ def coherent_takes(lines, speaker, pools, known, targets, spares):
             info = review.session.get().get(str(p))
             if info:
                 info["delivery"] = continuity.direction(
-                    info, prev, i, len(lines), stable=speaker.startswith("v3:")
+                    info, prev, i, len(lines), stable=speaker.startswith(("v3:", "f5:")),
+                    expressive=speaker.startswith("f5:"),
                 )
         prev = known[i, pool[initial[i]]].get("profile")
     if spares is not None:
@@ -617,7 +626,8 @@ def replacement_takes(options, speaker, frames, seed=204):
         if review.active():
             info = review.session.get()[str(path)]
             info["delivery"] = continuity.direction(
-                info, None, i, len(frames), stable=speaker.startswith("v3:")
+                info, None, i, len(frames), stable=speaker.startswith(("v3:", "f5:")),
+                expressive=speaker.startswith("f5:"),
             )
         try:
             timed[j] = speech(path, target=frames[i])[0]
@@ -652,7 +662,7 @@ def repair_export(
         pending = {i for i, r in enumerate(reports) if r["review"]}
         if not pending:
             return story, paths, reports, stats
-    if story.get("review") and opt.voice.startswith("v3:"):
+    if story.get("review") and opt.voice.startswith(("v3:", "f5:")):
         # A consonant can be lost only after tempo adjustment or AAC mixing.
         # Re-read the same words with independent seeds before changing the script.
         for seed in (812, 837):
@@ -737,7 +747,7 @@ def try_mix(story, paths, reports, stats, candidate, clips, project, opt, choice
         ) > sum(len(q.get("join", {}).get("flags", [])) for q in reports):
             print("REWRITE retained previous transitions", flush=True)
             continue
-        if review.active() and opt.voice.startswith("v3:"):
+        if review.active() and opt.voice.startswith(("v3:", "f5:")):
             def drift(records):
                 return sum(continuity.color_distance(a["mix"].get("profile"), b["mix"].get("profile"))
                            for a, b in zip(records, records[1:]))
@@ -764,6 +774,7 @@ def _main(argv=None):
     presets = json.loads((WORK / "model/voices.json").read_text("utf8"))["presets"]
     if turbo_ready():
         presets.update({k: dict(description=v) for k, v in TURBO_VOICES.items()})
+    presets.update({k: dict(description=v) for k,v in profiles.labels().items()})
     parser.add_argument("--voice", choices=list(presets))
     parser.add_argument("--seconds", type=int, choices=range(10, 61, 5))
     parser.add_argument("--scenes", type=int, choices=range(2, 13), default=5)
@@ -776,11 +787,13 @@ def _main(argv=None):
         opt.voice = default_voice(opt.review, presets)
     if opt.review and (not opt.seconds or opt.junior):
         parser.error("Review phim cần --topic hoặc --story và --seconds")
+    ref_token = _reference.set(opt.voice if profiles.profile_id(opt.voice) else None)
     token = review.session.set({} if opt.review else None)
     try:
         return produce(opt, presets, parser)
     finally:
         review.session.reset(token)
+        _reference.reset(ref_token)
 
 
 def produce(opt, presets, parser):
@@ -788,6 +801,7 @@ def produce(opt, presets, parser):
         opt.scenes = opt.seconds // 5
     if (
         opt.topic
+        and not opt.voice.startswith("f5:")
         and not opt.plan_only
         and (opt.review or not use_history(opt.topic, opt.scenes))
         and not draft_path(opt.topic, opt.scenes).exists()
@@ -864,7 +878,13 @@ def produce(opt, presets, parser):
             scene["narration"] = text
     lines = [s["narration"] for s in story["scenes"]]
     story["speaker"] = presets[opt.voice]["description"].split(" (")[0]
-    if opt.voice.startswith("v3:"):
+    if _reference.get():
+        story["voice_id"] = opt.voice.removeprefix("v3:")
+    else:
+        story.pop("voice_id", None)
+    if opt.voice.startswith("f5:"):
+        story["tts"] = "f5"
+    elif opt.voice.startswith("v3:"):
         story["tts"] = "v3"
     else:
         story.pop("tts", None)
@@ -908,6 +928,10 @@ def produce(opt, presets, parser):
             stage("finish")
         if opt.seconds and abs(stats["seconds"] - opt.seconds) > 0.034:
             raise RuntimeError("Thời lượng xuất chưa khớp")
+        if _reference.get() and any(
+            r["mix"].get("similarity", -1) < profiles.MIN_SIMILARITY for r in reports
+        ):
+            raise RuntimeError("Có đoạn lệch giọng mẫu sau khi phối nhạc. Hãy chọn mẫu rõ hơn.")
         candidate.replace(out)
     if not opt.junior:
         remember_verified(opt.voice, paths, reports)

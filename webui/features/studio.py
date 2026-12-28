@@ -360,6 +360,11 @@ def original_page(
         script(st.container(), params_type(video_subject=""))
         st.button("Dùng kịch bản để dựng video", on_click=use_local_script)
     elif page == "voice":
+        from webui.features import voice_profiles
+        from . import voice_trends
+        voice_trends.render(q, use_voice)
+        st.divider()
+        voice_profiles.render(q, use_voice)
         a, b = st.columns(2)
         with a:
             st.subheader("Nghe thử VieNeu")

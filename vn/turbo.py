@@ -6,6 +6,8 @@ from pathlib import Path
 from unittest.mock import patch
 
 from vn.paths import WORK as work, SPEECH
+from vn import profiles
+from functools import lru_cache
 sys.path.insert(0, str(SPEECH))
 from localrun import torch, np
 import soundfile as sf
@@ -13,10 +15,15 @@ from scipy.signal import resample_poly
 from vieneu.v3turbo import V3TurboVieNeuTTS
 from vieneu._v3_turbo_engine.speaker import OnnxSpeakerEncoder
 
-# The bundled presets already contain speaker embeddings. Load the official
-# local MOSS codec offline, with no separate cloning or denoising models.
+# Keep preset-only installations usable, sharing the offline encoder when installed.
+def local_encoder(*args, **kwargs):
+    if profiles.ENCODER.is_file():
+        from vn.speaker import encoder
+        return encoder()
+    return None
+
 with (
-    patch.object(OnnxSpeakerEncoder, "from_pretrained", return_value=None),
+    patch.object(OnnxSpeakerEncoder, "from_pretrained", side_effect=local_encoder),
     patch.dict(os.environ, VIENEU_TRUST_REMOTE_CODE="1"),
 ):
     model = V3TurboVieNeuTTS(
@@ -28,8 +35,21 @@ with (
     )
 
 
+@lru_cache(maxsize=6)
+def enrolled(voice):
+    ref, _ = profiles.load(voice)
+    if model.engine.speaker_encoder is None:
+        raise RuntimeError("Thiếu speaker_encoder.onnx")
+    emb, codes = model.encode_reference(str(ref), denoise=False)
+    if emb is None or codes is None:
+        raise ValueError("Không mã hóa được mẫu giọng.")
+    return {"speaker_emb": emb, "codes": codes}
+
+
 def synthesize(jobs, seed, *, long_form=False):
     speaker = jobs[0][2].removeprefix("v3:")
+    if profiles.profile_id(jobs[0][2]):
+        speaker = enrolled(jobs[0][2])
     torch.manual_seed(seed)
     temperature = 0.74 if seed < 700 else 0.62 if seed == 782 else 0.82
     # V3 consumes text, not the phoneme overrides used by the standard voice.

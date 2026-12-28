@@ -118,3 +118,15 @@ def test_v3_context_spans_and_batch_limit(tmp_path, monkeypatch):
     texts = sum(batches, [])
     assert "Một. Hai. Ba." in texts and "Bốn. Năm. Sáu." in texts
     assert texts.count("Ba. Bốn.") == 3
+
+
+
+def test_review_reference_hook_and_landing():
+    info = {"parts": ["Vì sao phải kiểm tra trụ sau mưa?", "Mưa đã tạnh."]}
+    hook, middle = flow.direction(info, None, 0, 6, stable=True, expressive=True)
+    lead, end = flow.direction(info, None, 5, 6, stable=True, expressive=True)
+    assert hook["gap"] > middle["gap"] and hook["pitch"] > 0
+    assert lead["gap"] > middle["gap"] and end["pitch"] < 0
+    assert end["pace"] < middle["pace"] and end["gain"] > middle["gain"]
+    assert all(0 < part["beat"] < 1 for part in (hook, middle, lead, end))
+    assert "beat" not in flow.direction(info, None, 0, 6, stable=True)[0]

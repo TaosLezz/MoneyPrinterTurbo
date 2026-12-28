@@ -357,7 +357,13 @@ def paced_audio(x, info, frames, ff):
         audio[-120:] *= np.linspace(1, 0, 120)
         if plan:
             audio *= 10 ** (setting["gain"] / 20)
-            if setting["focus"]:
+            if "beat" in setting:
+                # A gradual swell toward the stressed phrase, with no hard gain jumps.
+                u = np.linspace(0, 1, len(audio))
+                peak = 1.65 if setting["focus"] else 1.05
+                envelope = np.exp(-0.5 * ((u - setting["beat"]) / 0.13) ** 2)
+                audio *= 10 ** ((peak * envelope - 0.35) / 20)
+            elif setting["focus"]:
                 # Smooth emphasis on the opening beat, never a step in the waveform.
                 u = np.arange(len(audio)) / RATE
                 audio *= 1 + 0.13 * np.exp(-(((u - 0.20) / 0.14) ** 2))

@@ -12,7 +12,7 @@ from uuid import uuid4
 from datetime import datetime
 
 import streamlit as st
-from vn import writer
+from vn import writer, profiles
 from vn.studio import TURBO_VOICES, turbo_ready, default_voice
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -131,6 +131,7 @@ class Queue:
                             or self.job.get("api")
                             or self.job.get("hermes")
                             or self.job.get("codex")
+                            or self.job["voice"].startswith("f5:") != voice.startswith("f5:")
                             or self.job["voice"].startswith("v3:")
                             != voice.startswith("v3:")
                         )
@@ -297,6 +298,9 @@ def show_comparison(path):
                 )
         for i, row in enumerate(rows, 1):
             status = "Cần nghe lại" if row["review"] else "Khớp"
+            score = row.get("mix", row).get("similarity")
+            if score is not None:
+                status += f" · Tương đồng giọng {score:.3f}"
             if row.get("original"):
                 status += " · Đã tự viết lại"
             if row.get("retried"):
@@ -466,6 +470,9 @@ def render_studio(unified=False, advanced=False):
     }
     if turbo_ready():
         labels.update(TURBO_VOICES)
+    labels.update(profiles.labels())
+    from vn import trends
+    labels["trending"] = "Auto Trending · Chọn theo chủ đề"
     busy = q.busy()
     left, right = st.columns([1.65, 1], gap="large")
     with left:
@@ -542,6 +549,13 @@ def render_studio(unified=False, advanced=False):
                 key="vn_voice_" + style,
                 index=None if "vn_voice_" + style in st.session_state else list(labels).index(default_voice(style == "Review phim", labels)),
             )
+            if voice == "trending":
+                voice = trends.recommend(topic, labels) or default_voice(style == "Review phim", labels)
+                st.caption("Đã chọn " + labels[voice] + " · Ưu tiên hồ sơ đã duyệt theo thể loại, dự phòng bằng giọng local.")
+            if profiles.profile_id(voice):
+                st.caption("Khóa theo giọng mẫu · Kiểm tra từng đoạn trước và sau phối nhạc.")
+                if voice.startswith("f5:"):
+                    st.caption("F5 Vietnamese ViVoice · CC BY-NC-SA 4.0 · Phi thương mại.")
             seconds = st.selectbox(
                 "Thời lượng",
                 list(range(10, 61, 5)), key="vn_keep_length",

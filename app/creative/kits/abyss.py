@@ -1,0 +1,229 @@
+"""An underwater scene with animated sea life, from the surface to the trenches."""
+
+from typing import Annotated, Literal
+
+from pydantic import BaseModel, ConfigDict, Field, model_validator
+
+SUMMARY = (
+    "An underwater scene in metres, from just below the waves to 11,000 m. Depth "
+    "keyframes drive water colour, god rays, caustics and darkness, and make the scene "
+    "sink past drifting marine snow. Up to 12 anatomically shaped animals swim along "
+    "timed paths and bend, bank and trail their fins: hero_fish (Lumo, an original "
+    "amber character with moods, gaze and blinking), blue_whale, whale_shark, "
+    "sperm_whale, giant_squid, anglerfish with a light, jellyfish, a school of up to "
+    "400 fish that parts around others, amphipods and sea cucumbers that crawl on deep "
+    "mud, a diver and a bus for scale. Daylight can fade to night. The floor can be "
+    "sand, a coral reef, a glowing garden or black-smoker vents. The camera has its own "
+    "keys and may follow an animal. loop closes every motion exactly."
+)
+METHOD = "blender"
+ASSETS = ()
+
+Time = Annotated[float, Field(ge=0, le=120)]
+Metre = Annotated[float, Field(ge=-500, le=500)]
+Point = tuple[Metre, Metre, Metre]
+Unit = Annotated[float, Field(ge=0, le=1)]
+Hex = Annotated[str, Field(pattern=r"^#[0-9a-fA-F]{6}$")]
+Name = Annotated[str, Field(pattern=r"^[a-z0-9][a-z0-9_-]{0,31}$")]
+Species = Literal[
+    "hero_fish", "blue_whale", "whale_shark", "anglerfish", "jellyfish", "school",
+    "giant_squid", "sperm_whale", "amphipod", "sea_cucumber", "diver", "bus",
+]
+Environment = Literal["open_water", "seabed", "reef", "glow_garden", "vents"]
+
+# Real sizes in metres a creature may have: smallest, usual, largest.
+LENGTHS = {
+    "hero_fish": (0.03, 0.12, 0.6),
+    "blue_whale": (6, 25, 33),
+    "whale_shark": (0.5, 11, 19),
+    "anglerfish": (0.03, 0.15, 1.2),
+    "jellyfish": (0.02, 0.35, 2.5),
+    "school": (0.03, 0.18, 1.5),
+    "giant_squid": (1, 12, 14),
+    "sperm_whale": (3.5, 16, 24),
+    "amphipod": (0.02, 0.06, 0.3),
+    "sea_cucumber": (0.03, 0.12, 0.4),
+    "diver": (1.4, 1.8, 2.1),
+    "bus": (9, 12, 14),
+}
+
+
+class Strict(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+
+class Waypoint(Strict):
+    """The animal's centre at a time. +X is right for a camera looking along +Y, +Z up."""
+
+    t: Time
+    at: Point
+
+
+class Mood(Strict):
+    t: Time
+    mood: Literal["neutral", "happy", "curious", "afraid", "sad", "sleepy", "awe"]
+
+
+class Level(Strict):
+    t: Time
+    value: Annotated[float, Field(ge=0, le=5)]
+
+
+class DepthKey(Strict):
+    t: Time
+    metres: Annotated[float, Field(ge=1, le=11000)]
+
+
+class DaylightKey(Strict):
+    t: Time
+    value: Unit
+
+
+class Creature(Strict):
+    id: Name
+    species: Species
+    # Head to tail; bell diameter for a jellyfish. Default: the usual size.
+    length: Annotated[float, Field(gt=0, le=33)] | None = None
+    # One waypoint hovers in place (a school circles there); more are swum in order.
+    path: Annotated[list[Waypoint], Field(min_length=1, max_length=24)]
+    # Direction in degrees while hovering: 0 swims right, 90 away, -90 to the camera.
+    heading: Annotated[float, Field(ge=-360, le=360)] = 0
+    appear: Time = 0
+    vanish: Time | None = None
+    tempo: Annotated[float, Field(ge=0.2, le=3)] = 1
+    glow: Annotated[float, Field(ge=0, le=4)] = 1
+    glow_keys: Annotated[list[Level], Field(max_length=12)] = []
+    color: Hex | None = None
+    accent: Hex | None = None
+    # Acting, for hero_fish; gaze is the id of another creature.
+    moods: Annotated[list[Mood], Field(max_length=12)] = []
+    gaze: Name | None = None
+    mouth: Unit = 0
+    # amphipod and sea_cucumber: keep the feet on the floor; the path's z is ignored.
+    crawl: bool = False
+    # Number of animals: 2-400 in a school (default 120), 1-40 loose amphipods (default
+    # 1), 1 for all others. spread is the extent of the group in metres, avoid lists
+    # animals a school keeps clear of.
+    count: Annotated[int, Field(ge=1, le=400)] | None = None
+    spread: tuple[
+        Annotated[float, Field(gt=0, le=80)],
+        Annotated[float, Field(gt=0, le=80)],
+        Annotated[float, Field(gt=0, le=80)],
+    ] | None = None
+    avoid: Annotated[list[Name], Field(max_length=4)] = []
+
+    @model_validator(mode="after")
+    def sensible(self):
+        small, usual, large = LENGTHS[self.species]
+        self.length = usual if self.length is None else self.length
+        if not small <= self.length <= large:
+            raise ValueError(f"{self.id}: a {self.species} is {small}-{large} m long")
+        increasing(self.path, f"{self.id}.path")
+        increasing(self.moods, f"{self.id}.moods")
+        increasing(self.glow_keys, f"{self.id}.glow_keys")
+        if self.vanish is not None and self.vanish <= self.appear:
+            raise ValueError(f"{self.id}: vanish must come after appear")
+        school, most = self.species == "school", {"school": 400, "amphipod": 40}.get(self.species, 1)
+        if self.count is None:
+            self.count = 120 if school else 1
+        if self.count > most or (school and self.count < 2):
+            raise ValueError(f"{self.id}: count for a {self.species} is at most {most}")
+        if self.spread is None:
+            self.spread = (4, 2, 2) if school else (8 * self.length, 6 * self.length, 3 * self.length)
+        if self.crawl and self.species not in ("amphipod", "sea_cucumber"):
+            raise ValueError(f"{self.id}: a {self.species} cannot crawl")
+        if self.avoid and self.species != "school":
+            raise ValueError(f"{self.id}: only a school can avoid others")
+        return self
+
+
+class CameraKey(Strict):
+    """Metres. With follow set, both points are offsets from that animal."""
+
+    t: Time
+    at: Point
+    look: Point
+
+
+def increasing(keys, name):
+    if any(b.t <= a.t for a, b in zip(keys, keys[1:])):
+        raise ValueError(f"{name}: times must increase")
+
+
+class Params(Strict):
+    depth: Annotated[list[DepthKey], Field(min_length=1, max_length=12)] = [
+        DepthKey(t=0, metres=15)
+    ]
+    creatures: Annotated[list[Creature], Field(max_length=12)] = []
+    camera: Annotated[list[CameraKey], Field(min_length=1, max_length=16)]
+    follow: Name | None = None
+    lens_mm: Annotated[float, Field(ge=12, le=120)] = 32
+    # Metres of camera sway; keep it near 1 % of the distance to the subject.
+    handheld: Annotated[float, Field(ge=0, le=2)] = 0
+    # Lens blur: 0 is off, small values blur more. Focus is on the followed animal
+    # or the camera target.
+    fstop: Annotated[float, Field(ge=0, le=22)] = 0
+
+    environment: Environment = "open_water"
+    # Height of the floor at the scene origin once it has been reached.
+    floor: Annotated[float, Field(ge=-200, le=0)] = -3
+    # Real depth of the floor: descending toward it makes it rise into view.
+    floor_depth: Annotated[float, Field(ge=2, le=11000)] | None = None
+    # Size of plants, rocks, ripples and light patterns: 1 suits a diver, 0.1 a small
+    # fish, 6 a whale.
+    scale: Annotated[float, Field(ge=0.03, le=12)] = 1
+    density: Annotated[float, Field(ge=0, le=2)] = 1
+    # Distance in metres at which things are almost lost in the water.
+    visibility: Annotated[float, Field(ge=0.5, le=250)] = 25
+
+    rays: Annotated[float, Field(ge=0, le=2.5)] = 1
+    caustics: Annotated[float, Field(ge=0, le=3)] = 1
+    snow: Annotated[float, Field(ge=0, le=2)] = 1
+    # Floating glowing specks.
+    sparks: Annotated[float, Field(ge=0, le=2)] = 0
+    # Brightness of glowing plants. On a reef corals and anemones fluoresce, which is
+    # off unless glow or glow_keys is given.
+    glow: Annotated[float, Field(ge=0, le=3)] | None = None
+    glow_keys: Annotated[list[Level], Field(max_length=12)] = []
+    # Sunlight independent of depth: 1 is noon and 0 is night. Scales surface light,
+    # rays, caustics and the brightness of the water.
+    daylight: Annotated[list[DaylightKey], Field(max_length=12)] = []
+    # Soft blue light that keeps shapes readable, a neutral light on the subject and
+    # a lamp at the camera.
+    fill: Annotated[float, Field(ge=0, le=4)] = 1
+    key: Annotated[float, Field(ge=0, le=4)] = 1
+    headlight: Annotated[float, Field(ge=0, le=4)] = 0
+    bloom: Annotated[float, Field(ge=0, le=1)] = 0.6
+
+    # Every motion returns to its start at the end of the shot. Paths, depth and
+    # camera close by themselves: leave out the final key that repeats the first.
+    loop: bool = False
+
+    @model_validator(mode="after")
+    def references(self):
+        ids = [c.id for c in self.creatures]
+        if len(ids) != len(set(ids)):
+            raise ValueError("Creature ids must be unique")
+        known = set(ids)
+        for c in self.creatures:
+            for other in [*c.avoid, *([c.gaze] if c.gaze else [])]:
+                if other not in known or other == c.id:
+                    raise ValueError(f"{c.id}: unknown creature {other}")
+            if c.crawl and self.environment == "open_water":
+                raise ValueError(f"{c.id}: crawling needs an environment with a floor")
+            if self.loop and (c.appear or c.vanish is not None):
+                raise ValueError(f"{c.id}: a loop cannot use appear or vanish")
+        if self.follow and self.follow not in known:
+            raise ValueError(f"follow: unknown creature {self.follow}")
+        if self.glow is None:
+            self.glow = 0 if self.environment == "reef" and not self.glow_keys else 1
+        increasing(self.depth, "depth")
+        increasing(self.daylight, "daylight")
+        increasing(self.camera, "camera")
+        increasing(self.glow_keys, "glow_keys")
+        for key in self.camera:
+            if sum((a - b) ** 2 for a, b in zip(key.at, key.look)) < 1e-8:
+                raise ValueError("camera: at and look must differ")
+        if self.floor_depth is not None and self.environment == "open_water":
+            raise ValueError("floor_depth needs an environment with a floor")
+        return self

@@ -17,6 +17,7 @@ import json
 import os
 import re
 import shutil
+import signal
 import subprocess
 import sys
 from importlib import import_module
@@ -116,6 +117,11 @@ def fingerprint(ctx: dict, method: str) -> str:
     for path in sources(ctx["kit"], method):
         digest.update(path.name.encode() + path.read_bytes())
     return digest.hexdigest()[:20]
+
+
+def stop_children_on_terminate():
+    """Turn SIGTERM into a normal exit, so the finally blocks stop Blender too."""
+    signal.signal(signal.SIGTERM, lambda *_: sys.exit(143))
 
 
 def _blender_frames(ctx: dict, frames: list[int], out: Path, workers: int, progress):
@@ -261,4 +267,5 @@ def main(argv=None):
 
 
 if __name__ == "__main__":
+    stop_children_on_terminate()
     main()

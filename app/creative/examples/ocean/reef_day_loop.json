@@ -1,0 +1,609 @@
+{
+ "id": "reef-day-loop",
+ "title": "24 giờ dưới rạn san hô",
+ "language": "vi",
+ "format": "satisfying_loop",
+ "seed": 24,
+ "music": "drift",
+ "loop": true,
+ "shots": [
+  {
+   "id": "day",
+   "duration": 24.0,
+   "purpose": "Một ngày đêm trọn vẹn, nối liền không vết",
+   "visual": "Rạn san hô từ trưa nắng sang đêm phát sáng rồi trở lại trưa",
+   "subject": "Rạn san hô và cư dân của nó",
+   "environment": "Rạn san hô nông",
+   "composition": "San hô ôm hai bên, lối nước sáng ở giữa",
+   "action": "Cá nhám voi lướt qua ban ngày, sứa phát sáng dâng lên ban đêm, đàn cá tụ rồi tản",
+   "camera": {
+    "size": "wide",
+    "move": "dolly_in",
+    "lens_mm": 26.0,
+    "reason": "Trôi vào rạn rồi trôi ra đúng chỗ cũ để nối vòng"
+   },
+   "lighting": "Nắng trưa tắt dần thành đêm rồi bình minh",
+   "color": "Ngọc lam sang chàm và hồng tím",
+   "foreground": "San hô sát ống kính",
+   "background": "Làn nước mờ",
+   "music_cue": "soft",
+   "sounds": [
+    {
+     "at": 0.0,
+     "sound": "underwater",
+     "gain_db": 2.0,
+     "duration": 24.0
+    },
+    {
+     "at": 3.6,
+     "sound": "whoosh",
+     "gain_db": -10.0
+    },
+    {
+     "at": 11.2,
+     "sound": "shimmer",
+     "gain_db": -4.0
+    },
+    {
+     "at": 14.6,
+     "sound": "shimmer",
+     "gain_db": -7.0
+    },
+    {
+     "at": 12.6,
+     "sound": "whale_call",
+     "gain_db": -8.0
+    }
+   ],
+   "hud": [
+    {
+     "kind": "title",
+     "text": "24 giờ dưới rạn san hô",
+     "start": 0.4,
+     "end": 3.4
+    }
+   ],
+   "method": "blender",
+   "kit": "abyss",
+   "params": {
+    "loop": true,
+    "environment": "reef",
+    "depth": [
+     {
+      "t": 0,
+      "metres": 9
+     }
+    ],
+    "floor": -2.6,
+    "scale": 1,
+    "visibility": 24,
+    "density": 1.4,
+    "rays": 1.5,
+    "caustics": 1.5,
+    "snow": 0.7,
+    "sparks": 0.8,
+    "lens_mm": 26,
+    "bloom": 0.75,
+    "key": 1,
+    "daylight": [
+     {
+      "t": 0,
+      "value": 1
+     },
+     {
+      "t": 6.5,
+      "value": 1
+     },
+     {
+      "t": 10.5,
+      "value": 0.03
+     },
+     {
+      "t": 18,
+      "value": 0.03
+     },
+     {
+      "t": 22.5,
+      "value": 1
+     }
+    ],
+    "glow_keys": [
+     {
+      "t": 0,
+      "value": 0
+     },
+     {
+      "t": 7.5,
+      "value": 0
+     },
+     {
+      "t": 11,
+      "value": 1.7
+     },
+     {
+      "t": 17.5,
+      "value": 1.7
+     },
+     {
+      "t": 21,
+      "value": 0
+     }
+    ],
+    "creatures": [
+     {
+      "id": "shark",
+      "species": "whale_shark",
+      "length": 6.5,
+      "path": [
+       {
+        "t": 0,
+        "at": [
+         -13,
+         15,
+         2.4
+        ]
+       },
+       {
+        "t": 3.2,
+        "at": [
+         -4.5,
+         9.5,
+         1.5
+        ]
+       },
+       {
+        "t": 6.4,
+        "at": [
+         4.5,
+         8.5,
+         1.3
+        ]
+       },
+       {
+        "t": 9.6,
+        "at": [
+         14,
+         14,
+         2.2
+        ]
+       },
+       {
+        "t": 14,
+        "at": [
+         12,
+         38,
+         3
+        ]
+       },
+       {
+        "t": 19,
+        "at": [
+         -12,
+         38,
+         3
+        ]
+       }
+      ]
+     },
+     {
+      "id": "silver",
+      "species": "school",
+      "length": 0.22,
+      "count": 240,
+      "spread": [
+       4.6,
+       4,
+       2
+      ],
+      "avoid": [
+       "shark"
+      ],
+      "path": [
+       {
+        "t": 0,
+        "at": [
+         0.8,
+         7.5,
+         1.7
+        ]
+       },
+       {
+        "t": 5,
+        "at": [
+         -1.2,
+         8,
+         2.1
+        ]
+       },
+       {
+        "t": 9.5,
+        "at": [
+         -2.6,
+         8.5,
+         0.1
+        ]
+       },
+       {
+        "t": 17,
+        "at": [
+         -2.4,
+         8.6,
+         -0.4
+        ]
+       },
+       {
+        "t": 21,
+        "at": [
+         0,
+         7.8,
+         1.2
+        ]
+       }
+      ]
+     },
+     {
+      "id": "orange",
+      "species": "school",
+      "length": 0.12,
+      "count": 70,
+      "color": "#ff9a3c",
+      "spread": [
+       1.5,
+       1.2,
+       0.8
+      ],
+      "path": [
+       {
+        "t": 0,
+        "at": [
+         1.5,
+         2.4,
+         -1.1
+        ]
+       },
+       {
+        "t": 8,
+        "at": [
+         1.1,
+         2.7,
+         -1.2
+        ]
+       },
+       {
+        "t": 16,
+        "at": [
+         1.7,
+         2.5,
+         -1.4
+        ]
+       }
+      ]
+     },
+     {
+      "id": "bell1",
+      "species": "jellyfish",
+      "length": 0.62,
+      "color": "#7fe8ff",
+      "glow": 2.2,
+      "tempo": 0.9,
+      "path": [
+       {
+        "t": 0,
+        "at": [
+         -9,
+         30,
+         1
+        ]
+       },
+       {
+        "t": 7.5,
+        "at": [
+         -9,
+         30,
+         1
+        ]
+       },
+       {
+        "t": 11.4,
+        "at": [
+         -1.15,
+         3.2,
+         -0.35
+        ]
+       },
+       {
+        "t": 14.5,
+        "at": [
+         -1.15,
+         2.6,
+         0.55
+        ]
+       },
+       {
+        "t": 17.5,
+        "at": [
+         -0.8499999999999999,
+         3.6,
+         1.95
+        ]
+       },
+       {
+        "t": 20.5,
+        "at": [
+         -9,
+         30,
+         3.55
+        ]
+       }
+      ]
+     },
+     {
+      "id": "bell2",
+      "species": "jellyfish",
+      "length": 0.42,
+      "color": "#ff9be8",
+      "glow": 2.2,
+      "tempo": 1.0,
+      "path": [
+       {
+        "t": 0,
+        "at": [
+         6,
+         30,
+         1
+        ]
+       },
+       {
+        "t": 7.5,
+        "at": [
+         6,
+         30,
+         1
+        ]
+       },
+       {
+        "t": 11.8,
+        "at": [
+         1.1,
+         4.2,
+         0.29999999999999993
+        ]
+       },
+       {
+        "t": 14.5,
+        "at": [
+         1.1,
+         3.6,
+         1.2
+        ]
+       },
+       {
+        "t": 17.5,
+        "at": [
+         1.4000000000000001,
+         4.6,
+         2.5999999999999996
+        ]
+       },
+       {
+        "t": 20.5,
+        "at": [
+         6,
+         30,
+         4.2
+        ]
+       }
+      ]
+     },
+     {
+      "id": "bell3",
+      "species": "jellyfish",
+      "length": 0.8,
+      "color": "#9fb4ff",
+      "glow": 2.2,
+      "tempo": 1.1,
+      "path": [
+       {
+        "t": 0,
+        "at": [
+         -3,
+         32,
+         1
+        ]
+       },
+       {
+        "t": 7.5,
+        "at": [
+         -3,
+         32,
+         1
+        ]
+       },
+       {
+        "t": 12.2,
+        "at": [
+         0.35,
+         6.8,
+         1.1
+        ]
+       },
+       {
+        "t": 14.5,
+        "at": [
+         0.35,
+         6.2,
+         2.0
+        ]
+       },
+       {
+        "t": 17.5,
+        "at": [
+         0.6499999999999999,
+         7.2,
+         3.4
+        ]
+       },
+       {
+        "t": 20.5,
+        "at": [
+         -3,
+         32,
+         5.0
+        ]
+       }
+      ]
+     },
+     {
+      "id": "bell4",
+      "species": "jellyfish",
+      "length": 0.3,
+      "color": "#8dffd0",
+      "glow": 2.2,
+      "tempo": 1.2000000000000002,
+      "path": [
+       {
+        "t": 0,
+        "at": [
+         10,
+         30,
+         1
+        ]
+       },
+       {
+        "t": 7.5,
+        "at": [
+         10,
+         30,
+         1
+        ]
+       },
+       {
+        "t": 12.6,
+        "at": [
+         0.55,
+         2.3,
+         -0.8
+        ]
+       },
+       {
+        "t": 14.5,
+        "at": [
+         0.55,
+         1.7,
+         0.1
+        ]
+       },
+       {
+        "t": 17.5,
+        "at": [
+         0.8500000000000001,
+         2.7,
+         1.5
+        ]
+       },
+       {
+        "t": 20.5,
+        "at": [
+         10,
+         30,
+         3.1
+        ]
+       }
+      ]
+     },
+     {
+      "id": "cucumber",
+      "species": "sea_cucumber",
+      "length": 0.36,
+      "crawl": true,
+      "path": [
+       {
+        "t": 0,
+        "at": [
+         -0.9,
+         1.2,
+         -2.5
+        ]
+       },
+       {
+        "t": 12,
+        "at": [
+         -0.5,
+         1.5,
+         -2.5
+        ]
+       }
+      ]
+     }
+    ],
+    "camera": [
+     {
+      "t": 0,
+      "at": [
+       -0.6,
+       -4.4,
+       -0.3
+      ],
+      "look": [
+       0.1,
+       5,
+       0.7
+      ]
+     },
+     {
+      "t": 5,
+      "at": [
+       0.7,
+       -3.4,
+       -0.6
+      ],
+      "look": [
+       0.2,
+       5,
+       0.8
+      ]
+     },
+     {
+      "t": 10,
+      "at": [
+       1.0,
+       -2.2,
+       -1.1
+      ],
+      "look": [
+       0.1,
+       5,
+       0.1
+      ]
+     },
+     {
+      "t": 14.5,
+      "at": [
+       0.1,
+       -1.9,
+       -0.9
+      ],
+      "look": [
+       0,
+       5,
+       0.9
+      ]
+     },
+     {
+      "t": 19,
+      "at": [
+       -1.0,
+       -3.2,
+       -0.7
+      ],
+      "look": [
+       0,
+       5,
+       0.6
+      ]
+     }
+    ]
+   }
+  }
+ ]
+}

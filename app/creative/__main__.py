@@ -71,4 +71,5 @@ def main(argv=None):
 
 
 if __name__ == "__main__":
+    render.stop_children_on_terminate()
     sys.exit(main())

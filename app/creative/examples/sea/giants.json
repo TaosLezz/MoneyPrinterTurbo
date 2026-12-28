@@ -1,0 +1,32 @@
+{
+ "id": "giants-of-the-sea",
+ "title": "Sinh vật biển khổng lồ lớn đến mức nào?",
+ "language": "vi",
+ "format": "size_comparison",
+ "seed": 3,
+ "shots": [
+  {
+   "id": "lineup", "duration": 16, "purpose": "Each arrival is a reveal of scale", "visual": "Animals at true relative size",
+   "subject": "Sea animals", "environment": "clear blue water", "composition": "One animal per stop, a diver below for scale",
+   "action": "Every animal swims on the spot while the camera backs away", "camera": {"size": "wide", "move": "track", "reason": "Growth is felt by backing off"},
+   "lighting": "God rays", "color": "Blue", "method": "blender", "kit": "creature_lineup",
+   "hud": [
+    {"kind": "label", "text": "Cá nhỏ · 12 cm", "start": 0.3, "end": 2, "x": 0.5, "y": 0.2},
+    {"kind": "label", "text": "Thợ lặn · 1,8 m", "start": 3, "end": 5, "x": 0.5, "y": 0.2},
+    {"kind": "label", "text": "Cá nhám voi · 11 m", "start": 6.5, "end": 8.5, "x": 0.5, "y": 0.2},
+    {"kind": "label", "text": "Cá nhà táng · 16 m", "start": 10, "end": 12, "x": 0.5, "y": 0.2},
+    {"kind": "label", "text": "Cá voi xanh · 25 m", "start": 13.5, "end": 16, "x": 0.5, "y": 0.2}
+   ],
+   "params": {
+    "animals": [
+     {"species": "hero_fish", "length": 0.12, "arrive": 0},
+     {"species": "diver", "length": 1.8, "arrive": 3},
+     {"species": "whale_shark", "length": 11, "arrive": 6.5},
+     {"species": "sperm_whale", "length": 16, "arrive": 10},
+     {"species": "blue_whale", "length": 25, "arrive": 13.5}
+    ],
+    "reference": "diver"
+   }
+  }
+ ]
+}

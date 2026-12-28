@@ -1,0 +1,318 @@
+{
+ "id": "lumo-glowing-world",
+ "title": "Lumo và khu vườn phát sáng",
+ "language": "vi",
+ "format": "animal_story",
+ "seed": 7,
+ "shots": [
+  {
+   "id": "reef",
+   "duration": 6,
+   "purpose": "Meet the hero",
+   "visual": "Lumo drifts over a sunlit reef",
+   "subject": "Lumo",
+   "environment": "shallow reef",
+   "composition": "Hero centred in the upper two thirds",
+   "action": "Lumo swims in, slows and looks around",
+   "camera": {
+    "size": "medium",
+    "move": "track",
+    "reason": "Travel with the hero"
+   },
+   "lighting": "God rays and caustics",
+   "color": "Amber on turquoise",
+   "method": "blender",
+   "kit": "abyss",
+   "params": {
+    "depth": [
+     {
+      "t": 0,
+      "metres": 7
+     }
+    ],
+    "environment": "reef",
+    "floor": -0.42,
+    "scale": 0.22,
+    "visibility": 5,
+    "creatures": [
+     {
+      "id": "lumo",
+      "species": "hero_fish",
+      "length": 0.14,
+      "path": [
+       {
+        "t": 0,
+        "at": [
+         -0.75,
+         0.1,
+         0.1
+        ]
+       },
+       {
+        "t": 2,
+        "at": [
+         -0.16,
+         0.0,
+         0.0
+        ]
+       },
+       {
+        "t": 4,
+        "at": [
+         0.16,
+         -0.05,
+         0.03
+        ]
+       },
+       {
+        "t": 6,
+        "at": [
+         0.42,
+         0.02,
+         0.0
+        ]
+       }
+      ],
+      "moods": [
+       {
+        "t": 0,
+        "mood": "happy"
+       },
+       {
+        "t": 3,
+        "mood": "curious"
+       }
+      ]
+     },
+     {
+      "id": "crowd",
+      "species": "school",
+      "length": 0.05,
+      "count": 90,
+      "spread": [
+       1.4,
+       0.7,
+       0.5
+      ],
+      "path": [
+       {
+        "t": 0,
+        "at": [
+         1.0,
+         1.5,
+         0.35
+        ]
+       },
+       {
+        "t": 6,
+        "at": [
+         -1.0,
+         1.7,
+         0.45
+        ]
+       }
+      ],
+      "color": "#f2c84b",
+      "accent": "#2a6f8f"
+     }
+    ],
+    "follow": "lumo",
+    "camera": [
+     {
+      "t": 0,
+      "at": [
+       0.2,
+       -0.62,
+       0.08
+      ],
+      "look": [
+       0.03,
+       0,
+       -0.03
+      ]
+     },
+     {
+      "t": 6,
+      "at": [
+       0.1,
+       -0.46,
+       0.02
+      ],
+      "look": [
+       0.02,
+       0,
+       -0.03
+      ]
+     }
+    ],
+    "lens_mm": 40,
+    "handheld": 0.006,
+    "fstop": 0
+   }
+  },
+  {
+   "id": "garden",
+   "duration": 6,
+   "purpose": "Discovery",
+   "visual": "Glowing plants light the hero",
+   "subject": "Lumo",
+   "environment": "bioluminescent garden",
+   "composition": "Hero small, then close",
+   "action": "Lumo glides between glowing stalks in awe",
+   "camera": {
+    "size": "wide",
+    "move": "dolly_in",
+    "reason": "Reveal the world, then the face"
+   },
+   "lighting": "Plants only",
+   "color": "Cyan, green and magenta in deep blue",
+   "method": "blender",
+   "kit": "abyss",
+   "params": {
+    "depth": [
+     {
+      "t": 0,
+      "metres": 700
+     }
+    ],
+    "environment": "glow_garden",
+    "floor": -0.4,
+    "scale": 0.24,
+    "visibility": 5.5,
+    "glow": 1.2,
+    "sparks": 1,
+    "snow": 0.5,
+    "creatures": [
+     {
+      "id": "lumo",
+      "species": "hero_fish",
+      "length": 0.14,
+      "path": [
+       {
+        "t": 0,
+        "at": [
+         -0.45,
+         0.35,
+         0.18
+        ]
+       },
+       {
+        "t": 3,
+        "at": [
+         0.0,
+         0.05,
+         0.06
+        ]
+       },
+       {
+        "t": 6,
+        "at": [
+         0.22,
+         -0.15,
+         0.04
+        ]
+       }
+      ],
+      "moods": [
+       {
+        "t": 0,
+        "mood": "afraid"
+       },
+       {
+        "t": 1.6,
+        "mood": "awe"
+       },
+       {
+        "t": 4.5,
+        "mood": "happy"
+       }
+      ],
+      "gaze": "bell"
+     },
+     {
+      "id": "bell",
+      "species": "jellyfish",
+      "length": 0.22,
+      "glow": 1.6,
+      "path": [
+       {
+        "t": 0,
+        "at": [
+         0.32,
+         0.75,
+         0.22
+        ]
+       },
+       {
+        "t": 6,
+        "at": [
+         0.28,
+         0.65,
+         0.52
+        ]
+       }
+      ]
+     },
+     {
+      "id": "bell2",
+      "species": "jellyfish",
+      "length": 0.14,
+      "glow": 1.4,
+      "color": "#7fffd0",
+      "accent": "#9a7bff",
+      "path": [
+       {
+        "t": 0,
+        "at": [
+         -0.55,
+         1.5,
+         0.5
+        ]
+       },
+       {
+        "t": 6,
+        "at": [
+         -0.5,
+         1.5,
+         0.75
+        ]
+       }
+      ]
+     }
+    ],
+    "camera": [
+     {
+      "t": 0,
+      "at": [
+       0.1,
+       -1.55,
+       0.16
+      ],
+      "look": [
+       0.0,
+       0.2,
+       0.08
+      ]
+     },
+     {
+      "t": 6,
+      "at": [
+       0.42,
+       -0.72,
+       0.06
+      ],
+      "look": [
+       0.2,
+       -0.1,
+       0.05
+      ]
+     }
+    ],
+    "lens_mm": 34,
+    "handheld": 0.008,
+    "key": 2.4,
+    "fill": 1.6
+   }
+  }
+ ]
+}

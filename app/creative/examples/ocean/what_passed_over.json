@@ -1,0 +1,598 @@
+{
+ "id": "what-passed-over",
+ "title": "Thứ gì vừa bơi qua đầu người thợ lặn?",
+ "language": "vi",
+ "format": "size_comparison",
+ "seed": 22,
+ "voice": "vi-VN-NamMinhNeural",
+ "music": "tension",
+ "facts": [
+  {
+   "id": "giants",
+   "claim": "Dài nhất được chấp nhận: cá voi xanh 33 m, cá nhà táng 24 m, cá nhám voi 18,8 m, mực khổng lồ 12 m",
+   "kind": "fact",
+   "surprising": true,
+   "sources": [
+    {
+     "title": "McClain và cộng sự 2015, PeerJ 3:e715, Sizing ocean giants",
+     "url": "https://peerj.com/articles/715/",
+     "accessed": "2026-12-29"
+    }
+   ],
+   "check": "Đây là kích thước lớn nhất, không phải trung bình; phần lớn cá nhà táng ngắn hơn 15 m."
+  }
+ ],
+ "shots": [
+  {
+   "id": "shadow",
+   "duration": 4.2,
+   "purpose": "Đặt câu hỏi: cái bóng đó là gì",
+   "visual": "Bóng đen dài lướt qua che nắng trên đầu thợ lặn",
+   "subject": "Thợ lặn và một cái bóng",
+   "environment": "Vùng nước mở",
+   "composition": "Thợ lặn ở dưới, bóng choán cả nửa trên",
+   "action": "Bóng lướt qua che nắng, thợ lặn vẫn bơi",
+   "camera": {
+    "size": "wide",
+    "angle": "low",
+    "lens_mm": 26.0,
+    "reason": "Nhìn từ dưới lên để chỉ thấy bóng, giấu danh tính"
+   },
+   "lighting": "Nắng xuyên nước từ trên",
+   "color": "Xanh ngọc sang lam",
+   "foreground": "Hạt sáng trôi",
+   "background": "Làn nước mờ dần",
+   "narration": "Có thứ gì đó rất lớn vừa bơi qua đầu người thợ lặn này.",
+   "sounds": [
+    {
+     "at": 0.0,
+     "sound": "underwater",
+     "duration": 4.2
+    },
+    {
+     "at": 0.0,
+     "sound": "deep_rumble",
+     "gain_db": 2.0,
+     "duration": 4.2
+    },
+    {
+     "at": 0.2,
+     "sound": "bubbles",
+     "gain_db": 3.0,
+     "duration": 2.5
+    }
+   ],
+   "method": "blender",
+   "kit": "abyss",
+   "params": {
+    "depth": [
+     {
+      "t": 0,
+      "metres": 16
+     }
+    ],
+    "visibility": 55,
+    "scale": 2,
+    "lens_mm": 26,
+    "rays": 1.6,
+    "handheld": 0.015,
+    "fill": 0.7,
+    "key": 0.5,
+    "creatures": [
+     {
+      "id": "diver",
+      "species": "diver",
+      "length": 1.8,
+      "path": [
+       {
+        "t": 0,
+        "at": [
+         -0.5,
+         0.3,
+         0
+        ]
+       },
+       {
+        "t": 4.2,
+        "at": [
+         0.5,
+         -0.1,
+         0.05
+        ]
+       }
+      ]
+     },
+     {
+      "id": "whale",
+      "species": "blue_whale",
+      "length": 33,
+      "path": [
+       {
+        "t": 0,
+        "at": [
+         -24,
+         14,
+         13
+        ]
+       },
+       {
+        "t": 4.2,
+        "at": [
+         10,
+         10,
+         12.5
+        ]
+       }
+      ],
+      "tempo": 0.8
+     }
+    ],
+    "camera": [
+     {
+      "t": 0,
+      "at": [
+       0.6,
+       -4.2,
+       -1.5
+      ],
+      "look": [
+       0.0,
+       1.5,
+       1.7
+      ]
+     },
+     {
+      "t": 4.2,
+      "at": [
+       0.2,
+       -3.8,
+       -1.7
+      ],
+      "look": [
+       0.2,
+       1.5,
+       2.1
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "line",
+   "start": 4.2,
+   "duration": 12.2,
+   "purpose": "Loại dần từng nghi phạm, mỗi con lớn hơn con trước",
+   "visual": "Ba con vật đúng tỷ lệ thật, thợ lặn bơi dưới mỗi con",
+   "subject": "Mực khổng lồ, cá nhám voi, cá nhà táng",
+   "environment": "Vùng nước mở",
+   "composition": "Con vật vừa bề ngang, thợ lặn nhỏ dần bên dưới",
+   "action": "Từng con uốn thân bơi, máy quay lùi ra khi chúng lớn dần",
+   "camera": {
+    "size": "wide",
+    "move": "track",
+    "reason": "Đi dọc hàng và lùi ra để cảm được từng bước nhảy"
+   },
+   "lighting": "Nắng xuyên nước từ trên",
+   "color": "Xanh ngọc sang lam",
+   "foreground": "Hạt sáng trôi",
+   "background": "Làn nước mờ dần",
+   "narration": "Không phải mực khổng lồ: mười hai mét, dài bằng một chiếc xe buýt. Không phải cá nhám voi, loài cá lớn nhất: gần mười chín mét. Cũng không phải cá nhà táng: hai mươi bốn mét.",
+   "music_cue": "swell",
+   "sounds": [
+    {
+     "at": 0.0,
+     "sound": "underwater",
+     "duration": 12.2
+    },
+    {
+     "at": 0.20000000000000007,
+     "sound": "whoosh",
+     "gain_db": -5.0
+    },
+    {
+     "at": 4.4,
+     "sound": "whoosh",
+     "gain_db": -4.0
+    },
+    {
+     "at": 8.799999999999999,
+     "sound": "whoosh",
+     "gain_db": -3.0
+    },
+    {
+     "at": 10.2,
+     "sound": "sonar_ping",
+     "gain_db": -6.0
+    }
+   ],
+   "hud": [
+    {
+     "kind": "counter",
+     "text": "Mực khổng lồ",
+     "start": 0.9,
+     "end": 4.5,
+     "values": [
+      [
+       0.9,
+       0.0
+      ],
+      [
+       1.9,
+       12.0
+      ]
+     ],
+     "unit": "m",
+     "y": 0.13
+    },
+    {
+     "kind": "counter",
+     "text": "Cá nhám voi",
+     "start": 5.2,
+     "end": 8.9,
+     "values": [
+      [
+       5.2,
+       0.0
+      ],
+      [
+       7.6,
+       18.8
+      ]
+     ],
+     "unit": "m",
+     "y": 0.13
+    },
+    {
+     "kind": "counter",
+     "text": "Cá nhà táng",
+     "start": 9.6,
+     "values": [
+      [
+       9.6,
+       0.0
+      ],
+      [
+       11.0,
+       24.0
+      ]
+     ],
+     "unit": "m",
+     "y": 0.13
+    }
+   ],
+   "method": "blender",
+   "kit": "creature_lineup",
+   "params": {
+    "reference": "diver",
+    "gap": 0.22,
+    "turn": 16,
+    "fill_frame": 0.82,
+    "same_scale": 0.8,
+    "hold": 0.5,
+    "lens_mm": 35,
+    "depth": 16,
+    "rays": 1.1,
+    "animals": [
+     {
+      "species": "giant_squid",
+      "length": 12,
+      "arrive": 0.9
+     },
+     {
+      "species": "whale_shark",
+      "length": 18.8,
+      "arrive": 5.2
+     },
+     {
+      "species": "sperm_whale",
+      "length": 24,
+      "arrive": 9.6
+     }
+    ]
+   },
+   "fact_ids": [
+    "giants"
+   ]
+  },
+  {
+   "id": "reveal",
+   "start": 16.4,
+   "duration": 5.6,
+   "purpose": "Trả lời câu đố bằng con lớn nhất",
+   "visual": "Cá voi xanh hiện ra từ làn nước mờ, tràn khung hình",
+   "subject": "Cá voi xanh",
+   "environment": "Vùng nước mở",
+   "composition": "Cá voi chiếm trọn bề ngang, thợ lặn là chấm nhỏ phía dưới",
+   "action": "Cá voi quẫy đuôi tiến tới, thợ lặn lơ lửng phía trước",
+   "camera": {
+    "size": "establishing",
+    "angle": "low",
+    "move": "dolly_out",
+    "lens_mm": 30.0,
+    "reason": "Lùi mãi vẫn chưa thấy hết con vật"
+   },
+   "lighting": "Nắng xuyên nước từ trên",
+   "color": "Xanh ngọc sang lam",
+   "foreground": "Hạt sáng trôi",
+   "background": "Làn nước mờ dần",
+   "narration": "Là nó. Cá voi xanh, ba mươi ba mét.",
+   "music_cue": "drop",
+   "sounds": [
+    {
+     "at": 0.0,
+     "sound": "underwater",
+     "duration": 5.6
+    },
+    {
+     "at": 0.1,
+     "sound": "impact"
+    },
+    {
+     "at": 0.9,
+     "sound": "whale_call",
+     "gain_db": 2.0
+    }
+   ],
+   "hud": [
+    {
+     "kind": "counter",
+     "text": "Cá voi xanh",
+     "start": 1.2,
+     "values": [
+      [
+       1.2,
+       0.0
+      ],
+      [
+       3.1,
+       33.0
+      ]
+     ],
+     "unit": "m",
+     "y": 0.13
+    }
+   ],
+   "method": "blender",
+   "kit": "abyss",
+   "params": {
+    "depth": [
+     {
+      "t": 0,
+      "metres": 18
+     }
+    ],
+    "visibility": 85,
+    "scale": 4,
+    "lens_mm": 30,
+    "rays": 1.5,
+    "handheld": 0.02,
+    "key": 1.3,
+    "creatures": [
+     {
+      "id": "whale",
+      "species": "blue_whale",
+      "length": 33,
+      "path": [
+       {
+        "t": 0,
+        "at": [
+         -15,
+         40,
+         -1
+        ]
+       },
+       {
+        "t": 5.6,
+        "at": [
+         -1,
+         27,
+         0.5
+        ]
+       }
+      ],
+      "tempo": 0.8
+     },
+     {
+      "id": "diver",
+      "species": "diver",
+      "length": 1.8,
+      "path": [
+       {
+        "t": 0,
+        "at": [
+         1.2,
+         14,
+         -4.2
+        ]
+       },
+       {
+        "t": 5.6,
+        "at": [
+         2.2,
+         13,
+         -4.0
+        ]
+       }
+      ]
+     }
+    ],
+    "camera": [
+     {
+      "t": 0,
+      "at": [
+       -1,
+       1,
+       -3
+      ],
+      "look": [
+       -9,
+       34,
+       -1
+      ]
+     },
+     {
+      "t": 2.6,
+      "at": [
+       0,
+       -5,
+       -3.4
+      ],
+      "look": [
+       -2,
+       28,
+       0
+      ]
+     },
+     {
+      "t": 5.6,
+      "at": [
+       0,
+       -9,
+       -3.6
+      ],
+      "look": [
+       0,
+       27,
+       0.6
+      ]
+     }
+    ]
+   },
+   "fact_ids": [
+    "giants"
+   ]
+  },
+  {
+   "id": "eye",
+   "start": 22.0,
+   "duration": 4.8,
+   "purpose": "Cho cảm giác kích thước bằng một người thật",
+   "visual": "Thợ lặn bơi ngang mắt cá voi, máy quay lùi ra",
+   "subject": "Thợ lặn cạnh đầu cá voi",
+   "environment": "Vùng nước mở",
+   "composition": "Đầu cá voi lấp nền, thợ lặn nhỏ ở giữa",
+   "action": "Cá voi trôi qua, thợ lặn bơi dọc theo đầu nó",
+   "camera": {
+    "size": "medium",
+    "move": "dolly_out",
+    "lens_mm": 30.0,
+    "reason": "Từ người ra con vật để thấy chênh lệch"
+   },
+   "lighting": "Nắng xuyên nước từ trên",
+   "color": "Xanh ngọc sang lam",
+   "foreground": "Hạt sáng trôi",
+   "background": "Làn nước mờ dần",
+   "narration": "Cạnh nó, người thợ lặn chỉ nhỏ như một con cá con.",
+   "music_cue": "soft",
+   "sounds": [
+    {
+     "at": 0.0,
+     "sound": "underwater",
+     "duration": 4.8
+    },
+    {
+     "at": 1.2,
+     "sound": "whale_call"
+    },
+    {
+     "at": 0.2,
+     "sound": "bubbles",
+     "duration": 3.0
+    }
+   ],
+   "method": "blender",
+   "kit": "abyss",
+   "params": {
+    "depth": [
+     {
+      "t": 0,
+      "metres": 16
+     }
+    ],
+    "visibility": 60,
+    "scale": 2,
+    "lens_mm": 30,
+    "rays": 1.4,
+    "handheld": 0.02,
+    "key": 1.2,
+    "creatures": [
+     {
+      "id": "whale",
+      "species": "blue_whale",
+      "length": 33,
+      "path": [
+       {
+        "t": 0,
+        "at": [
+         -14.5,
+         7.0,
+         0.6
+        ]
+       },
+       {
+        "t": 4.8,
+        "at": [
+         -9.5,
+         7.0,
+         0.9
+        ]
+       }
+      ],
+      "tempo": 0.7
+     },
+     {
+      "id": "diver",
+      "species": "diver",
+      "length": 1.8,
+      "path": [
+       {
+        "t": 0,
+        "at": [
+         -0.4,
+         1.9,
+         -0.6
+        ]
+       },
+       {
+        "t": 4.8,
+        "at": [
+         1.4,
+         1.7,
+         -0.3
+        ]
+       }
+      ]
+     }
+    ],
+    "camera": [
+     {
+      "t": 0,
+      "at": [
+       0.8,
+       -4.4,
+       -0.6
+      ],
+      "look": [
+       0.2,
+       5,
+       0.1
+      ]
+     },
+     {
+      "t": 4.8,
+      "at": [
+       2.2,
+       -8.5,
+       -1.6
+      ],
+      "look": [
+       0.8,
+       6,
+       0.8
+      ]
+     }
+    ]
+   }
+  }
+ ]
+}

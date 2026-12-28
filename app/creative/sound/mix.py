@@ -26,6 +26,7 @@ LEAD, TAIL = 0.10, 0.05  # least air around narration; director/timing.py leaves
 VOICE_LEVEL, MUSIC_LEVEL = -18.0, -24.0
 DUCK_MUSIC, DUCK_EFFECTS = -11.0, -8.0
 CLEAR = 10.0  # dB of speech over background that keeps every word easy to follow
+FADE_OUT = 0.6  # seconds, for the background of a video that does not loop
 HUSH, HUSH_LEVEL = 0.7, -22.0  # a faint bed remains: pure silence sounds like a fault
 CUE_WORDS = ("silence", "drop", "soft", "swell")
 
@@ -221,6 +222,9 @@ def mix(board: Storyboard, folder: str | Path, *, allow_paid=False) -> Mix:
     tune, hush = _music(board, edges, n, warnings)
     duck = _smooth(spoken, 0.35, wrap)[:, None]
     background = (tune * db(DUCK_MUSIC * duck) + effects * db(DUCK_EFFECTS * duck)) * hush[:, None]
+    if not wrap:  # A looping video has no end; any other must not stop dead.
+        tail = min(n, round(FADE_OUT * SR))
+        background[n - tail :] *= np.linspace(1, 0, tail)[:, None] ** 2
     speech, background = _master(speech, background, wrap)
 
     total = speech + background

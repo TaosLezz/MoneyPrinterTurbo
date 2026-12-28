@@ -142,6 +142,15 @@ def test_looping_video_has_no_click_where_it_restarts(speech, tmp_path):
     assert rms(np.r_[x[-edge:], x[:edge]]) > 0.3 * rms(x)
 
 
+def test_background_fades_out_where_the_video_ends(speech, tmp_path):
+    b = board(shot("s1", 5, sounds=[{"at": 0, "sound": "underwater"},
+                                    {"at": 3.5, "sound": "whale_call"}]), music="drift")
+    x = read(mixing.mix(b, tmp_path / "out").mix)
+    edge = SR // 20
+    assert rms(x[-edge:]) < 0.03 * rms(x[2 * SR : 4 * SR])
+    assert rms(x[-SR : -SR + edge]) > 0.3 * rms(x[2 * SR : 4 * SR])
+
+
 def test_drop_leaves_a_hush_before_the_shot(speech, tmp_path):
     b = board(shot("s1", 4, sounds=[{"at": 0, "sound": "dry_wind"}]),
               shot("s2", 3, music_cue="drop: before the last line"), music="tension")

@@ -1,0 +1,320 @@
+{
+ "schema": "content_patterns/1",
+ "built_on": "2026-12-29",
+ "source": "viral_video_index.json",
+ "limits": [
+  "Mẫu lấy từ bảng video nhiều lượt xem nhất của một số kênh đã biết, không phải mẫu ngẫu nhiên. Không dùng để kết luận định dạng nào nhiều lượt xem hơn.",
+  "Chỉ có tiêu đề và số liệu. Không ai xem video, nên không có số liệu về nhịp cắt, máy quay, âm thanh hay giữ chân người xem.",
+  "Không có analytics của kênh nào, nên không có số liệu retention."
+ ],
+ "measured": {
+  "titles_that_ask_a_question": {
+   "explainers": {
+    "count": 62,
+    "of": 107
+   },
+   "spectacle": {
+    "count": 1,
+    "of": 54
+   }
+  },
+  "titles_with_what_if_or_could": {
+   "explainers": {
+    "count": 14,
+    "of": 107
+   },
+   "spectacle": {
+    "count": 0,
+    "of": 54
+   }
+  },
+  "titles_with_a_superlative": {
+   "explainers": {
+    "count": 8,
+    "of": 107
+   },
+   "spectacle": {
+    "count": 3,
+    "of": 54
+   }
+  },
+  "titles_with_a_number": {
+   "explainers": {
+    "count": 14,
+    "of": 107
+   },
+   "spectacle": {
+    "count": 10,
+    "of": 54
+   }
+  },
+  "median_title_words": {
+   "explainers": 7,
+   "spectacle": 6.0
+  },
+  "videos_over_50M": [
+   {
+    "title": "Marble Run ASMR☆ HABA Wave Slope, Skeloeton Car #shorts #marblerun @marblerunone",
+    "category": "marble_run",
+    "view_count": 737561668
+   },
+   {
+    "title": "Cave Spider Roller Coaster - Animation vs. Minecraft Shorts Ep. 14",
+    "category": "stick_figure",
+    "view_count": 551147875
+   },
+   {
+    "title": null,
+    "category": "ai_animal_cartoon",
+    "view_count": 532500000
+   },
+   {
+    "title": "Animation vs. Minecraft (original)",
+    "category": "stick_figure",
+    "view_count": 355392485
+   },
+   {
+    "title": "🐱 Beads 🌈 Reverse Video ASMR #reverse #asmr",
+    "category": "satisfying_loop",
+    "view_count": 225081560
+   },
+   {
+    "title": "I Synchronized a Race Track to Music - Trackmania PF #2",
+    "category": "music_synced_animation",
+    "view_count": 218000000
+   },
+   {
+    "title": "📿 🐕 Reverse Video ASMR #marblerunandmore",
+    "category": "satisfying_loop",
+    "view_count": 214063494
+   },
+   {
+    "title": "Funny Cat Barsik Balls ⭕ Reverse video #marblerunandmore #cat #reverse",
+    "category": "satisfying_loop",
+    "view_count": 173534511
+   },
+   {
+    "title": "🐱🔴 Reverse Video 📿 Slow motion🐌 #reverse",
+    "category": "satisfying_loop",
+    "view_count": 148587843
+   },
+   {
+    "title": "Choose your marble.🏆🔥 #marblerace #race #marblerun",
+    "category": "marble_race",
+    "view_count": 148398057
+   },
+   {
+    "title": "🌈 📿 🐱 Reverse Video #reverse #marblerunandmore",
+    "category": "satisfying_loop",
+    "view_count": 128076542
+   },
+   {
+    "title": null,
+    "category": "ai_story_series",
+    "view_count": 121100000
+   },
+   {
+    "title": "Ricochet - An Actual Short",
+    "category": "stick_figure",
+    "view_count": 94540178
+   },
+   {
+    "title": "Speedrun - An Actual Short",
+    "category": "stick_figure",
+    "view_count": 90186560
+   },
+   {
+    "title": "The Coronavirus Explained & What You Should Do",
+    "category": "science_explainer_animated",
+    "view_count": 89700000
+   },
+   {
+    "title": "Faces - An Actual Short",
+    "category": "stick_figure",
+    "view_count": 89201505
+   },
+   {
+    "title": "Animation vs. Math",
+    "category": "stick_figure_animation",
+    "view_count": 84000000
+   },
+   {
+    "title": "Color Confusion - An Actual Short",
+    "category": "stick_figure",
+    "view_count": 76648196
+   },
+   {
+    "title": "More Faces - An Actual Short",
+    "category": "stick_figure",
+    "view_count": 75606445
+   },
+   {
+    "title": "Cat Man Do - Simon's Cat",
+    "category": "silent_comedy",
+    "view_count": 67123920
+   },
+   {
+    "title": "Off to the Vet (Full Film in COLOUR) I A Simon’s Cat SPECIAL",
+    "category": "silent_comedy",
+    "view_count": 58041420
+   }
+  ]
+ },
+ "inferred": [
+  {
+   "pattern": "Câu hỏi có đáp án nhìn thấy được",
+   "basis": "Phần lớn tiêu đề giải thích là câu hỏi how/why/what; đây là suy luận từ tiêu đề",
+   "use": "Hook của video 1: Nếu rút cạn đại dương, Trái Đất sẽ trông thế này"
+  },
+  {
+   "pattern": "Chuyển động liên tục có kết cục chưa biết",
+   "basis": "Đua bi, mô phỏng vật lý và clip chạy ngược chiếm nhiều chỗ trong nhóm trên 50 triệu; lý do giữ chân là giả thuyết",
+   "use": "Mực nước rút dần và bộ đếm trong video 1; vòng lặp trong video 5"
+  },
+  {
+   "pattern": "Kể bằng hành động, ít hoặc không lời",
+   "basis": "Alan Becker và Simon's Cat có nhiều video trên 50 triệu và ít phụ thuộc ngôn ngữ",
+   "use": "Video 4 giao phần lớn câu chuyện cho hành động của con cá"
+  },
+  {
+   "pattern": "Đổi con số lớn thành thứ quen thuộc",
+   "basis": "Kinh nghiệm biên tập, không có số liệu trong mẫu",
+   "use": "Everest trong vực Mariana, đại dương mỏng hơn tờ giấy"
+  },
+  {
+   "pattern": "Khung cuối nối về khung đầu",
+   "basis": "Đặc điểm của clip lặp; tác dụng lên lượt xem lại chưa được đo ở đây",
+   "use": "Video 1 và video 5 khớp hình và tiếng ở điểm lặp"
+  }
+ ],
+ "platform_context": [
+  {
+   "claim": "AI short-drama/animation: in H1 2026 China had 221,900+ new AI short films and animations, 515.7 billion total views, and 1,055 passed 100 million views (DataEye figures as reported by the article)",
+   "platform": "douyin",
+   "format": "ai_short_film_animation",
+   "evidence_url": "https://tienphong.vn/giai-ma-cong-thuc-gay-nghien-cua-phim-ngan-ai-post1882225.html",
+   "date": "2026-H1",
+   "kind": "statistic"
+  },
+  {
+   "claim": "Douyin 'AI pet challenge' hashtag cumulative views reached 1.68 billion (16.8亿次); article gives month '10月' with no year and does not explicitly name the platform for this figure",
+   "platform": "douyin",
+   "format": "animal_ai_challenge",
+   "evidence_url": "https://www.woshipm.com/operate/6495102.html",
+   "date": null,
+   "kind": "statistic"
+  },
+  {
+   "claim": "Douyin 'Guagua Adventure' (呱呱历险记) animal AI animation collection: over 400 million platform-wide views; this is a collection total, not a single video",
+   "platform": "douyin",
+   "format": "animal_ai_animation_series",
+   "evidence_url": "https://www.tmtpost.com/8206367.html",
+   "date": "2026-11-16",
+   "kind": "statistic"
+  },
+  {
+   "claim": "Douyin lists 3D animation as a 40x high-coefficient category in its premium manga-drama incentive policy, with cash rewards and traffic support (per the article)",
+   "platform": "douyin",
+   "format": "3d_animation",
+   "evidence_url": "https://www.tmtpost.com/8206367.html",
+   "date": "2026-11-16",
+   "kind": "platform_statement"
+  },
+  {
+   "claim": "Douyin Guagua series creators say AI cut the production cycle from two days to one per episode by running script, storyboard, characters and scenes on one canvas, and that characters and scenes can be reused across shots",
+   "platform": "douyin",
+   "format": "animal_ai_animation_series",
+   "evidence_url": "https://www.woshipm.com/operate/6495102.html",
+   "date": null,
+   "kind": "creator_statement"
+  },
+  {
+   "claim": "Animal/cute AI animation creators say the works hold viewers with soft character design and a tight chase plot, and that stories work without dialogue ('就算没有对白，我们也能看懂故事')",
+   "platform": "douyin",
+   "format": "animal_ai_animation_series",
+   "evidence_url": "https://www.woshipm.com/operate/6494344.html",
+   "date": null,
+   "kind": "creator_statement"
+  },
+  {
+   "claim": "Article says AI animation cuts cost to about 1% of traditional 3D and production cycles are measured in days, and that high-quality original cute animal animation has been short on supply on short-video platforms",
+   "platform": "douyin",
+   "format": "animal_ai_animation_series",
+   "evidence_url": "https://www.woshipm.com/operate/6494344.html",
+   "date": null,
+   "kind": "press"
+  },
+  {
+   "claim": "Bilibili AI animated short (26 min, folklore-style, Qingguadan) reached 12.72M then 14.5M views; Global Times quotes an analyst: 'content that truly attracts viewers needs to build an emotional connection through characters and storytelling', and a director: 'technology serves as the entry point that attracts viewers'",
+   "platform": "bilibili",
+   "format": "ai_animated_short_folklore",
+   "evidence_url": "https://globaltimes.cn/page/202608/1369011.shtml",
+   "date": "2026-08-25",
+   "kind": "press"
+  },
+  {
+   "claim": "Revid TikTok 2026 index (through Nov 21): top-100 videos have median length 36.5 s vs 57 s for all 2026 TikToks; top-100 made-with split is 74 real footage, 17 AI-made, 6 animation, 3 part AI",
+   "platform": "tiktok",
+   "format": "all_formats_top100",
+   "evidence_url": "https://www.revid.ai/case-studies/tiktok-2026-year-in-review",
+   "date": "2026-11-21",
+   "kind": "statistic"
+  },
+  {
+   "claim": "ShortsIntel #3danimation (TikTok hashtag, 20 sampled videos): median 680.8K views, 26.9M total in sample, -43% (-20M) over Dec 12-22 2026; page notes the sample is small",
+   "platform": "tiktok",
+   "format": "3d_animation",
+   "evidence_url": "https://www.shortsintel.com/trending/hashtags/3danimation",
+   "date": "2026-12-22",
+   "kind": "statistic"
+  },
+  {
+   "claim": "ShortsIntel #whatif (TikTok hashtag, 30 sampled videos): median 832.5K views, 104.1M total in sample; the page lists animated-tagged videos such as @whatifimpact at 7.9M and 7.4M views (single-video mapping not verified)",
+   "platform": "tiktok",
+   "format": "what_if_science_animation",
+   "evidence_url": "https://www.shortsintel.com/trending/hashtags/whatif",
+   "date": "2026-12-07",
+   "kind": "statistic"
+  },
+  {
+   "claim": "Animated 'Chinese beaver' explainer-monologue clip (Bilibili origin, about 1.7M views per article): creator says 'He's real. This enabled viewers to feel close to him' and that the low-profile animal character made emotional scenes work",
+   "platform": "bilibili",
+   "format": "animal_character_animation",
+   "evidence_url": "https://www.sixthtone.com/news/1015067/the-man-who-accidentally-created-tiktok%E2%80%99s-biggest-meme",
+   "date": "2024-04-26",
+   "kind": "creator_statement"
+  },
+  {
+   "claim": "Revid case study for science/space shorts: 'Why' questions about everyday facts outperform grand topics, and 'volume is part of the method'; target length 40 seconds (vendor author's own analysis)",
+   "platform": "youtube",
+   "format": "science_explainer_shorts",
+   "evidence_url": "https://www.revid.ai/case-studies/mysteries-of-the-universe",
+   "date": "2026-11-04",
+   "kind": "press"
+  },
+  {
+   "claim": "Article claims AI short-drama hooks put viewers mid-conflict in the first seconds, with attention at 3 s, conflict by 6 s and a twist by 10 s (a near-formula rhythm); attributes the formula framing to Xinhua",
+   "platform": "douyin",
+   "format": "ai_short_drama",
+   "evidence_url": "https://tienphong.vn/giai-ma-cong-thuc-gay-nghien-cua-phim-ngan-ai-post1882225.html",
+   "date": null,
+   "kind": "press"
+  },
+  {
+   "claim": "Marble-race YouTube channel totals (out of scope platform, channel-level only): Marble Truck 1,589,384,294 total views and 2.36M subscribers per vidIQ as of Nov 2026",
+   "platform": "youtube",
+   "format": "marble_race",
+   "evidence_url": "https://vidiq.com/youtube-stats/channel/@truckmarble/videos/",
+   "date": "2026-11",
+   "kind": "statistic"
+  },
+  {
+   "claim": "Oddly-satisfying 3D loop artist says most clients contact him after a reel goes viral, so views turn into commissions (interview snippet, not opened in full)",
+   "platform": "instagram",
+   "format": "satisfying_3d_loop",
+   "evidence_url": "https://creativechair.org/andreas-wannerstedt/",
+   "date": null,
+   "kind": "creator_statement"
+  }
+ ]
+}

@@ -36,7 +36,9 @@ class Params(Strict):
     # When the mountain hits the water and when it lands. It falls into view during
     # the half second before.
     sink: tuple[Time, Time] = (0.6, 3)
-    # Sea level in metres: [seconds, level]. -6000 leaves a puddle in the trench.
+    # Sea level in metres: [seconds, level]. -6000 leaves a puddle in the trench. The
+    # sea must be full (0) from the splash until the mountain has landed; it may drain
+    # again afterwards.
     level: Annotated[
         list[tuple[Time, Annotated[float, Field(ge=-11000, le=0)]]],
         Field(min_length=1, max_length=12),
@@ -55,8 +57,15 @@ class Params(Strict):
         times = [k[0] for k in self.level]
         if times != sorted(set(times)):
             raise ValueError("level: times must increase")
-        if self.level[-1][1] or self.sink[0] < times[-1]:
+        settled = max(self.sink[1], self.measure + 0.8 if self.measure is not None else 0)
+        full = [t for t, z in self.level if z == 0]
+        if not full or min(full) > self.sink[0]:
             raise ValueError("level: the sea must be full (0) before the mountain hits it")
+        for (a, _), (b, z) in zip(self.level, self.level[1:]):
+            if z and b > min(full) and a < settled:
+                raise ValueError(
+                    "level: keep the sea full (0) until the mountain has landed and been measured"
+                )
         if self.measure is not None and self.measure < self.sink[1]:
             raise ValueError("measure must start after the mountain has landed")
         return self

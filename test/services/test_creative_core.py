@@ -149,12 +149,16 @@ def test_thin_layers_keep_their_true_thickness():
     made = kits.kit("thin_layers").Params(layers=[WATER, {**PAPER, "measure": 1.6}])
     assert [layer.micrometres for layer in made.layers] == [64, 103]
     assert made.layers[0].measure is None
+    dive = kits.kit("thin_layers").Params(
+        layers=[WATER, {**PAPER, "text": "Tờ giấy\nnày"}], pitch=[[0, 52], [1, 17]], look_in=0.4)
+    assert dive.pitch == [(0, 52), (1, 17)] and dive.look_in == [(0, 0.4)]
 
 
 @pytest.mark.parametrize("change", [
     {"layers": [WATER]}, {"layers": [WATER, {**PAPER, "kind": "steel"}]},
     {"layers": [{**WATER, "micrometres": 10}, {**PAPER, "micrometres": 400}]},
     {"width_mm": [[1, 5], [0, 0.4]]}, {"width_mm": [[0, 0.01]]}, {"path": "/etc/passwd"},
+    {"layers": [{**WATER, "text": "Biển"}, PAPER]}, {"pitch": [[1, 20], [0, 50]]}, {"dive": "exec"},
 ])
 def test_thin_layers_refuse_bad_parameters(change):
     with pytest.raises(ValidationError):
@@ -331,6 +335,17 @@ def test_the_trench_is_full_before_the_mountain_hits_the_water():
     for level in ([[0, -6000], [2.5, 0]], [[0, -6000], [1, -100]], [[1, -10], [0, 0]]):
         with pytest.raises(ValidationError):
             params(sink=(2, 4), level=level, eyes=eyes)
+
+
+def test_the_sea_may_drain_again_once_the_depth_is_measured():
+    eyes = [{"t": 0, "z": 1, "distance": 60}]
+    params = kits.kit("trench_section").Params
+    full = [[0, -6000], [1.4, 0]]
+    good = params(sink=(2, 4), measure=4.1, level=[*full, [5.5, 0], [6, -4000]], eyes=eyes)
+    assert good.level[-1] == (6, -4000)
+    for late in ([[6, -4000]], [[4.5, 0], [6, -4000]], [[3, -50], [5.5, 0]]):
+        with pytest.raises(ValidationError):
+            params(sink=(2, 4), measure=4.1, level=[*full, *late], eyes=eyes)
 
 
 def test_the_drained_ocean_shows_what_it_says():

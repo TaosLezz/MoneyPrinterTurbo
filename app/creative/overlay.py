@@ -153,6 +153,18 @@ ICONS = {
 }
 
 
+def _follow(hud: Hud, t: float) -> tuple[float, float]:
+    """Where the anchor of a label is, t seconds into the shot."""
+    if not hud.path:
+        return hud.x, hud.y
+    k = bisect_right([p[0] for p in hud.path], t)
+    if k in (0, len(hud.path)):
+        return hud.path[min(k, len(hud.path) - 1)][1:]
+    (a, *p), (b, *q) = hud.path[k - 1 : k + 1]
+    u = (t - a) / (b - a)
+    return mix(p[0], q[0], u), mix(p[1], q[1], u)
+
+
 class Overlay:
     def __init__(self, board: Storyboard, words: list[dict], accent: str = ACCENT):
         self.board = board
@@ -390,8 +402,10 @@ class Overlay:
             return False
         u = self.unit
         size = 40 * u
-        px, py = hud.x * self.w, hud.y * self.h
-        right = px < 0.5 * self.w
+        x, y = _follow(hud, t)
+        px, py = x * self.w, y * self.h
+        # It keeps to one side even if the point it follows crosses the middle.
+        right = _follow(hud, hud.start)[0] < 0.5
         side = 1 if right else -1
         low, high = 0.055 * self.w, 0.88 * self.w
         rows = wrap(hud.text, size, 0.42 * self.w)

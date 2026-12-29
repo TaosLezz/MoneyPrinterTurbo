@@ -57,6 +57,19 @@
    ]
   },
   {
+   "id": "plates",
+   "claim": "Rãnh Mariana là nơi mảng Thái Bình Dương chui xuống dưới mảng Mariana",
+   "kind": "fact",
+   "sources": [
+    {
+     "title": "USGS Sound Waves: Beyond the Abyss, Mariana Trench",
+     "url": "https://soundwaves.usgs.gov/2015/06/",
+     "accessed": "2026-12-29"
+    }
+   ],
+   "check": "Chỉ vẽ trên lát cắt, không đọc trong lời. Độ dày và độ nghiêng của các tầng là sơ đồ, không phải số đo."
+  },
+  {
    "id": "everest",
    "claim": "Đặt Everest vào điểm sâu nhất, đỉnh vẫn cách mặt nước khoảng 2.086 m",
    "kind": "fact",
@@ -314,14 +327,14 @@
    "visual": "Đồng bằng lộ ra nối hai vùng đất",
    "subject": "Thềm Sunda giữa Việt Nam và Borneo",
    "environment": "Không gian đen, sao thưa",
-   "composition": "Cà Mau phía trên, Borneo phía dưới bên phải, đường đi chạy chéo khung",
+   "composition": "Nhìn thấp từ sau lưng Cà Mau, Borneo nổi ở chân trời, đường đi chạy từ gần ra xa",
    "action": "Biển nông rút thành đồng bằng, một vệt vàng chạy từ Cà Mau tới Borneo",
    "camera": {
     "size": "medium",
-    "angle": "high",
-    "move": "crane",
+    "angle": "low",
+    "move": "dolly_in",
     "lens_mm": 50.0,
-    "reason": "Hạ thấp dần theo người đi bộ để thấy khoảng cách"
+    "reason": "Bay thấp dần sau lưng Cà Mau về phía Borneo để thấy quãng đường phải đi"
    },
    "lighting": "Một mặt trời thấp từ một phía, nền trời đen, viền khí quyển xanh",
    "color": "Đại dương lam đậm, đáy biển nâu ấm, điểm nhấn vàng",
@@ -410,21 +423,116 @@
       ]
      ],
      "unit": "m",
-     "y": 0.13
+     "y": 0.13,
+     "start": 0.06
     },
     {
      "kind": "label",
      "text": "Cà Mau",
-     "start": 2.7,
-     "x": 0.297,
-     "y": 0.438
+     "start": 2.2,
+     "x": 0.4279,
+     "y": 0.5764,
+     "path": [
+      [
+       2.2,
+       0.4279,
+       0.5764
+      ],
+      [
+       2.6,
+       0.4217,
+       0.5783
+      ],
+      [
+       3.0,
+       0.4144,
+       0.58
+      ],
+      [
+       3.4,
+       0.4058,
+       0.5829
+      ],
+      [
+       3.8,
+       0.3957,
+       0.5885
+      ],
+      [
+       4.2,
+       0.3839,
+       0.5987
+      ],
+      [
+       4.6,
+       0.3703,
+       0.6152
+      ],
+      [
+       5.0,
+       0.3543,
+       0.6401
+      ],
+      [
+       5.4,
+       0.3355,
+       0.6762
+      ]
+     ]
     },
     {
      "kind": "label",
      "text": "Borneo",
      "start": 4.1,
-     "x": 0.72,
-     "y": 0.553
+     "x": 0.5364,
+     "y": 0.3461,
+     "path": [
+      [
+       4.1,
+       0.5364,
+       0.3461
+      ],
+      [
+       4.26,
+       0.5353,
+       0.3426
+      ],
+      [
+       4.42,
+       0.5342,
+       0.3394
+      ],
+      [
+       4.59,
+       0.5331,
+       0.3368
+      ],
+      [
+       4.75,
+       0.532,
+       0.3346
+      ],
+      [
+       4.91,
+       0.5307,
+       0.3331
+      ],
+      [
+       5.08,
+       0.5294,
+       0.3323
+      ],
+      [
+       5.24,
+       0.528,
+       0.3323
+      ],
+      [
+       5.4,
+       0.5265,
+       0.3333
+      ]
+     ]
     },
     {
      "kind": "counter",
@@ -550,11 +658,15 @@
     "shift_y": [
      [
       0,
-      0.1
+      0.05
      ],
      [
-      2.6,
-      0.02
+      1.7,
+      -0.02
+     ],
+     [
+      5.4,
+      -0.16
      ]
     ],
     "level": [
@@ -576,8 +688,8 @@
     "detail": "sunda",
     "exaggeration": 30,
     "sun": {
-     "azimuth": 300,
-     "elevation": 28
+     "azimuth": 60,
+     "elevation": 26
     },
     "route": {
      "points": [
@@ -830,36 +942,47 @@
     "views": [
      {
       "t": 0,
-      "lat": 7.2,
-      "lon": 107.5,
-      "range": 0.62,
-      "pitch": 66,
-      "heading": 8,
+      "lat": 5.6,
+      "lon": 107.2,
+      "range": 0.5,
+      "pitch": 46,
+      "heading": 128,
       "centre": 0
      },
      {
-      "t": 2.7,
-      "lat": 4.6,
-      "lon": 107.2,
-      "range": 0.4,
-      "pitch": 50,
-      "heading": 22,
+      "t": 1.7,
+      "lat": 6.2,
+      "lon": 106.6,
+      "range": 0.28,
+      "pitch": 30,
+      "heading": 136,
       "centre": 0
      },
      {
       "t": 5.4,
-      "lat": 4.6,
-      "lon": 107.2,
-      "range": 0.39,
-      "pitch": 50,
-      "heading": 22,
+      "lat": 4.9,
+      "lon": 107.5,
+      "range": 0.15,
+      "pitch": 18,
+      "heading": 141,
       "centre": 0
      }
+    ],
+    "air": [
+     [
+      0,
+      1
+     ],
+     [
+      2.4,
+      0.55
+     ]
     ]
    },
    "fact_ids": [
     "sunda"
-   ]
+   ],
+   "caption_y": 0.8
   },
   {
    "id": "ridge",
@@ -1158,13 +1281,13 @@
    "visual": "Một mặt cầu gần như toàn nước",
    "subject": "Nửa Thái Bình Dương của Trái Đất",
    "environment": "Không gian đen, sao thưa",
-   "composition": "Vòm địa cầu khổng lồ dâng từ đáy khung, con số nằm trên nền trời đen",
-   "action": "Hành tinh xoay sang mặt Thái Bình Dương vẫn đầy nước",
+   "composition": "Vòm địa cầu tràn khung thu lại thành trọn quả cầu xanh giữa nền trời đen",
+   "action": "Máy lùi xa cho tới khi cả Thái Bình Dương nằm gọn trong khung",
    "camera": {
     "size": "wide",
-    "move": "orbit",
+    "move": "dolly_out",
     "lens_mm": 50.0,
-    "reason": "Xoay sang mặt kia để lộ phần nước còn lại"
+    "reason": "Lùi ra để thấy phần nước còn lại lớn thế nào"
    },
    "lighting": "Một mặt trời thấp từ một phía, nền trời đen, viền khí quyển xanh",
    "color": "Đại dương lam đậm, đáy biển nâu ấm, điểm nhấn vàng",
@@ -1210,7 +1333,7 @@
     "clouds": [
      [
       0,
-      0.12
+      0.35
      ]
     ],
     "sun": {
@@ -1221,19 +1344,28 @@
       220
      ]
     },
-    "shift_y": 0.64,
+    "shift_y": [
+     [
+      0,
+      0.2
+     ],
+     [
+      2.6,
+      -0.06
+     ]
+    ],
     "views": [
      {
       "t": 0,
-      "lat": -26,
-      "lon": -122,
-      "range": 1.78
+      "lat": -22,
+      "lon": -138,
+      "range": 1.65
      },
      {
       "t": 2.6,
-      "lat": -22,
+      "lat": -14,
       "lon": -158,
-      "range": 1.7
+      "range": 3.0
      }
     ]
    },
@@ -1249,7 +1381,7 @@
    "visual": "Đáy Thái Bình Dương khô, chỉ còn các rãnh xanh",
    "subject": "Các rãnh đại dương",
    "environment": "Không gian đen, sao thưa",
-   "composition": "Vòm địa cầu xoay, cung rãnh Mariana trôi vào giữa khung, số ở trên nền đen",
+   "composition": "Trọn quả cầu, rồi lao về phía rãnh Mariana ở bờ tây",
    "action": "Nước co lại thành những vệt xanh mảnh và vài vũng",
    "camera": {
     "size": "medium",
@@ -1388,6 +1520,10 @@
     "clouds": [
      [
       0,
+      0.35
+     ],
+     [
+      2.4,
       0.05
      ]
     ],
@@ -1401,25 +1537,34 @@
     },
     "exaggeration": 14,
     "detail": "mariana",
-    "shift_y": 0.64,
+    "shift_y": [
+     [
+      0,
+      -0.06
+     ],
+     [
+      3.5,
+      0.1
+     ]
+    ],
     "views": [
      {
       "t": 0,
-      "lat": -22,
+      "lat": -14,
       "lon": 202,
-      "range": 1.7
+      "range": 3.0
      },
      {
-      "t": 2.0,
-      "lat": -20,
-      "lon": 172,
-      "range": 1.66
+      "t": 1.7,
+      "lat": -9,
+      "lon": 186,
+      "range": 2.75
      },
      {
       "t": 3.5,
-      "lat": -18,
-      "lon": 153,
-      "range": 1.62
+      "lat": 9,
+      "lon": 155,
+      "range": 1.55
      }
     ]
    },
@@ -1438,14 +1583,14 @@
    "visual": "Một vết cắt cong trên đáy biển",
    "subject": "Rãnh Mariana",
    "environment": "Không gian đen, sao thưa",
-   "composition": "Rãnh chạy chéo vào điểm giữa",
+   "composition": "Bay thấp dọc lòng rãnh, vách đá hai bên, nước xanh uốn dưới đáy",
    "action": "Máy quay lao vào lòng rãnh, nước cuối cùng óng ánh dưới đáy",
    "camera": {
     "size": "close_up",
-    "angle": "high",
+    "angle": "low",
     "move": "dolly_in",
     "lens_mm": 50.0,
-    "reason": "Rơi vào vực để cảm được độ sâu"
+    "reason": "Hạ xuống bay dọc lòng rãnh để cảm được độ sâu"
    },
    "lighting": "Một mặt trời thấp từ một phía, nền trời đen, viền khí quyển xanh",
    "color": "Đại dương lam đậm, đáy biển nâu ấm, điểm nhấn vàng",
@@ -1548,20 +1693,29 @@
     "views": [
      {
       "t": 0,
-      "lat": 14,
-      "lon": 146.5,
-      "range": 0.85,
-      "pitch": 62,
-      "heading": -30,
+      "lat": 13,
+      "lon": 146,
+      "range": 0.8,
+      "pitch": 60,
+      "heading": 10,
+      "centre": 0
+     },
+     {
+      "t": 1.2,
+      "lat": 11.6,
+      "lon": 142.9,
+      "range": 0.3,
+      "pitch": 30,
+      "heading": 48,
       "centre": 0
      },
      {
       "t": 2.3,
-      "lat": 11.7,
-      "lon": 143.0,
-      "range": 0.27,
-      "pitch": 40,
-      "heading": -62,
+      "lat": 11.4,
+      "lon": 142.7,
+      "range": 0.13,
+      "pitch": 14,
+      "heading": 72,
       "centre": 0
      }
     ]
@@ -1577,9 +1731,9 @@
    "purpose": "Biến độ sâu thành thứ ai cũng biết",
    "visual": "Lát cắt vực Mariana với cả ngọn Everest bên trong",
    "subject": "Núi Everest",
-   "environment": "Lát cắt đất đá, cột nước xanh và mặt biển dưới bầu trời đen",
+   "environment": "Lát cắt đất đá có mảng kiến tạo chui xuống, cột nước xanh và mặt biển dưới bầu trời đen",
    "composition": "Núi ở trục giữa, mặt nước ở phần ba trên, vách đá dưới phụ đề",
-   "action": "Nước dâng đầy vực, ngọn núi rơi xuống, dựng cột sóng, chìm, chạm đáy tung bụi rồi nằm yên",
+   "action": "Nước dâng đầy vực, ngọn núi rơi xuống, hất nước lên cao, chìm, chạm đáy tung bụi, rồi biển rút lộ đỉnh núi",
    "camera": {
     "size": "wide",
     "move": "crane",
@@ -1622,12 +1776,18 @@
     {
      "at": 4.0,
      "sound": "impact",
-     "gain_db": -1.0
+     "gain_db": 1.5
     },
     {
      "at": 4.0,
      "sound": "deep_rumble",
      "duration": 2.2
+    },
+    {
+     "at": 5.6,
+     "sound": "water_drain",
+     "gain_db": 2.0,
+     "duration": 0.7
     }
    ],
    "hud": [
@@ -1775,7 +1935,8 @@
       ]
      ],
      "unit": "m",
-     "y": 0.13
+     "y": 0.13,
+     "end": 5.75
     }
    ],
    "method": "blender",
@@ -1790,6 +1951,14 @@
      [
       1.4,
       0
+     ],
+     [
+      5.72,
+      0
+     ],
+     [
+      6.3,
+      -4200
      ]
     ],
     "sink": [
@@ -1839,7 +2008,8 @@
    },
    "fact_ids": [
     "challenger",
-    "everest"
+    "everest",
+    "plates"
    ]
   },
   {
@@ -1898,10 +2068,14 @@
     "clouds": [
      [
       0,
-      0.3
+      0.55
      ],
      [
-      2.4,
+      1.5,
+      0.5
+     ],
+     [
+      3.0,
       0
      ]
     ],
@@ -2172,14 +2346,14 @@
    "visual": "Màng nước xanh nằm cạnh mép giấy đầy sợi, đúng tỷ lệ",
    "subject": "Màng nước và mép một tờ giấy",
    "environment": "Bề mặt quả cầu cỡ quả bóng, nhìn qua kính hiển vi",
-   "composition": "Màng nước bên trái, tờ giấy bên phải, hai số đo ở trên",
-   "action": "Máy lao vào mép cắt, hai thước vàng lần lượt đo màng nước rồi tờ giấy",
+   "composition": "Trang giấy in chữ nằm cạnh mặt biển, rồi mép giấy và mép nước đứng cạnh nhau",
+   "action": "Máy lao từ trang chữ xuống đúng mép cắt, hai thước vàng lần lượt đo lớp nước và tờ giấy",
    "camera": {
     "size": "extreme_close_up",
     "angle": "high",
     "move": "dolly_in",
     "lens_mm": 45.0,
-    "reason": "Chui vào tỷ lệ phần trăm mi li mét để so hai lớp"
+    "reason": "Đi từ cỡ mắt thường xuống phần nghìn mi li mét để thấy cái gì dày hơn"
    },
    "lighting": "Nắng thấp từ bên trái, lóe trên mặt nước",
    "color": "Xanh ngọc, trắng ngà, nâu đá, vạch đo vàng",
@@ -2194,34 +2368,34 @@
      "gain_db": -4.0
     },
     {
-     "at": 0.8,
+     "at": 1.15,
      "sound": "tick",
      "gain_db": 4.0
     },
     {
-     "at": 1.6,
+     "at": 1.75,
      "sound": "tick",
      "gain_db": 6.0
     },
     {
-     "at": 1.6,
+     "at": 1.75,
      "sound": "shimmer",
      "gain_db": -2.0,
-     "duration": 1.7
+     "duration": 1.55
     }
    ],
    "hud": [
     {
      "kind": "counter",
      "text": "Cả đại dương",
-     "start": 0.8,
+     "start": 1.15,
      "values": [
       [
-       0.8,
+       1.15,
        0.0
       ],
       [
-       1.15,
+       1.5,
        0.06
       ]
      ],
@@ -2232,10 +2406,10 @@
     {
      "kind": "counter",
      "text": "Tờ giấy",
-     "start": 1.6,
+     "start": 1.75,
      "values": [
       [
-       1.6,
+       1.75,
        0.1
       ]
      ],
@@ -2251,22 +2425,24 @@
      {
       "kind": "water",
       "micrometres": 64,
-      "measure": 0.8
+      "measure": 1.15
      },
      {
       "kind": "paper",
       "micrometres": 103,
-      "measure": 1.6
+      "measure": 1.75,
+      "text": "Nếu Trái Đất chỉ\nbằng quả bóng đá\nthì cả đại dương\ncòn mỏng hơn\nchính tờ giấy này.",
+      "text_mm": 2.3
      }
     ],
     "ball_mm": 110,
     "width_mm": [
      [
       0,
-      5
+      27
      ],
      [
-      0.8,
+      1.1,
       0.42
      ],
      [
@@ -2274,11 +2450,42 @@
       0.37
      ]
     ],
-    "pitch": 17
+    "pitch": [
+     [
+      0,
+      52
+     ],
+     [
+      1.1,
+      17
+     ]
+    ],
+    "dive": "in_out",
+    "look_in": [
+     [
+      0,
+      0.36
+     ],
+     [
+      1.0,
+      0
+     ]
+    ],
+    "look_right": [
+     [
+      0,
+      0.33
+     ],
+     [
+      1.0,
+      0
+     ]
+    ]
    },
    "fact_ids": [
     "thickness"
-   ]
+   ],
+   "caption_y": 0.8
   },
   {
    "id": "home",
@@ -2310,6 +2517,13 @@
     {
      "at": 0.0,
      "sound": "ocean_surface",
+     "gain_db": 5.0,
+     "duration": 1.5
+    },
+    {
+     "at": 0.0,
+     "sound": "riser",
+     "gain_db": -4.0,
      "duration": 1.5
     }
    ],

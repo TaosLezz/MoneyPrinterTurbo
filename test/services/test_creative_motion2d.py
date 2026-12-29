@@ -5,6 +5,7 @@ from pathlib import Path
 
 import numpy as np
 import pytest
+from pydantic import ValidationError
 
 pytest.importorskip("skia")
 
@@ -184,6 +185,20 @@ def test_labels_and_titles_stay_on_screen():
                    for k in ("label", "title")]
             layer = Overlay(board(hud=hud), []).draw(60)
             assert layer is not None
+
+
+def test_a_label_follows_its_point():
+    path = [[0.2, 0.3, 0.4], [1.0, 0.4, 0.5], [1.8, 0.6, 0.7]]
+    hud = {"kind": "label", "text": "Cà Mau", "start": 0.2, "path": path}
+    overlay = Overlay(board(hud=[hud]), [])
+    for second, x, y in ((0.6, 0.35, 0.45), (1.4, 0.5, 0.6), (1.9, 0.6, 0.7)):
+        layer = overlay.draw(round(second * overlay.board.fps)).astype(int)
+        yellow = (layer[..., 0] > 200) & (layer[..., 2] < 90) & (layer[..., 3] > 200)
+        rows, cols = np.nonzero(yellow)
+        assert abs(cols.mean() / overlay.w - x) < 0.01 and abs(rows.mean() / overlay.h - y) < 0.01
+    for bad in ({"path": path[::-1]}, {"kind": "title", "path": path}, {"path": [[0, 2, 0]]}):
+        with pytest.raises(ValidationError):
+            board(hud=[{**hud, **bad}])
 
 
 def test_a_milestone_rises_and_leaves():

@@ -17,6 +17,7 @@ FLOOR_M = -10_935
 EVEREST_M = 8_849
 EVEREST_REACH_KM = 24
 KM = 0.1
+GRAVITY = 7.2  # Of the splash, in units per second squared: slow enough to look huge.
 FALL = 0.5  # Seconds in the air before the mountain touches the water.
 
 
@@ -65,25 +66,30 @@ def trench(data, seed):
 
 
 def everest(data, seed):
-    """Real relief around the summit, lowered to sea level towards its rim.
+    """The measured massif, lowered to sea level towards its rim.
 
-    Everest stands on a five-kilometre plateau. The flanks keep their measured
-    ridges while the ground under them falls away, so height is above sea level.
+    Everest stands on a five-kilometre plateau with Lhotse and Nuptse beside it.
+    Peaks, ridges and valleys stay as measured while the ground under them falls
+    away, so height is above sea level.
     """
     z, spacing = data["z"].astype(float), float(data["spacing"])
+    freq = np.hypot(np.fft.fftfreq(z.shape[0])[:, None], np.fft.rfftfreq(z.shape[1])[None])
+
+    def blur(metres):
+        return np.fft.irfft2(np.fft.rfft2(z) * np.exp(-2 * (math.pi * freq * metres / spacing) ** 2), z.shape)
+
+    ground, z = blur(5000), 0.35 * z + 0.65 * blur(260)
     reach = int(EVEREST_REACH_KM * 1000 / spacing)
     mid = z.shape[0] // 2
-    block = z[mid - reach : mid + reach + 1, mid - reach : mid + reach + 1]
-    span = np.linspace(-1, 1, block.shape[0])
-    radius = np.hypot(*np.meshgrid(span, span))
-    radius = radius * (1 + 0.22 * fractal(block.shape, seed + 5, 2.4, 2))
-    freq = np.hypot(np.fft.fftfreq(len(span))[:, None], np.fft.rfftfreq(len(span))[None])
-    blur = np.exp(-2 * (math.pi * freq * 3500 / spacing) ** 2)
-    relief = block - np.fft.irfft2(np.fft.rfft2(block) * blur, block.shape)
-    relief *= 0.62 * np.clip((1 - radius) * 2, 0, 1)
-    block = np.clip(1 - radius, 0, 1) * (EVEREST_M - relief[reach, reach]) + relief
-    block *= EVEREST_M / block.max()
-    return block, span * reach * spacing / 1000
+    window = slice(mid - reach, mid + reach + 1)
+    ground, relief = ground[window, window], (z - ground)[window, window]
+    km = np.linspace(-1, 1, len(relief)) * reach * spacing / 1000
+    away = np.hypot(*np.meshgrid(km, km)) * (1 + 0.2 * fractal(relief.shape, seed + 5, 2.4, 2))
+    u = np.clip((away - 2) / (0.92 * EVEREST_REACH_KM - 2), 0, 1)
+    left = 1 - u * u * (3 - 2 * u)
+    block = ground * left**1.1 + relief * left**0.55
+    block *= EVEREST_M / block[reach, reach]
+    return np.rot90(np.minimum(block, EVEREST_M), 3), km
 
 
 def massif(block, km, seed, around=900, rings=300):
@@ -113,9 +119,13 @@ def massif(block, km, seed, around=900, rings=300):
     x, y = rho * edge * np.cos(angle), rho * edge * np.sin(angle)
     top = np.maximum(sample(x, y), 0) * np.clip((1 - rho) * 9, 0, 1)
     back = rho[::-1][1:]
-    lumps = fractal((rings, around), seed + 7, 2.3, 3)[1:] * np.clip(back * 2.5, 0, 1)
-    root = -2900 * (1 - back**1.8) * (1 + 0.5 * lumps)
-    under = np.stack([back * edge * np.cos(angle), back * edge * np.sin(angle)], -1)
+    # Broken rock: blocks and gullies push the surface in and out as well as down.
+    blocks, gullies = (np.abs(f) / np.percentile(np.abs(f), 97) for f in (
+        fractal((rings, around), seed + 7, 2.6, 3)[1:], fractal((rings, around), seed + 8, 2.4, 9)[1:]))
+    rough = 1.15 - 0.6 * blocks - 0.3 * gullies * np.clip(2 * back, 0, 1)
+    root = -5600 * (1 - back**1.4) ** 0.8 * (0.35 + 0.65 * rough)
+    wide = back * edge * (1 + (0.32 * (rough - 0.8)) * np.clip((1 - back) * 9, 0, 1))
+    under = np.stack([wide * np.cos(angle), wide * np.sin(angle)], -1)
     flat = np.concatenate([np.stack([x, y], -1), under])
     return flat * float(km[-1]), np.concatenate([top, root])
 
@@ -161,6 +171,76 @@ def rock_material(scale):
     return mat
 
 
+def plates(line_km, floor_km, axis):
+    """Top of the plate that dives under the other one, along the cut, in km.
+
+    Left of the axis it is the sea floor itself; beyond it, a slab that steepens.
+    """
+    smooth = np.exp(-0.5 * (np.linspace(-3, 3, 61)) ** 2)
+    padded = np.pad(floor_km, 30, mode="edge")
+    top = np.convolve(padded, smooth / smooth.sum(), "valid")
+    k = int(np.argmin(np.abs(line_km - axis)))
+    run = line_km[k:] - axis
+    dip = np.radians(7 + 0.55 * np.minimum(run, 60))
+    fall = np.concatenate([[0], np.cumsum(np.tan(dip[1:]) * np.diff(run))])
+    top[k:] = top[k] - fall
+    return top
+
+
+def strata_material(dark_from, dark_to):
+    """The cut through both plates: beds that follow them and a dark fault between.
+
+    The uv map ``beds`` holds the kilometres below the sea floor and below the top
+    of the diving plate. A schematic of the layers, not a survey.
+    """
+    mat, n = planet.material("section")
+    pos = n.new("ShaderNodeNewGeometry").outputs["Position"]
+    split = n.new("ShaderNodeSeparateXYZ")
+    n.link(pos, split.inputs[0])
+    uv = n.new("ShaderNodeSeparateXYZ")
+    n.link(n.new("ShaderNodeUVMap", uv_map="beds").outputs[0], uv.inputs[0])
+    broad, fine = n.noise(pos, 0.9, 6, 0.6), n.noise(pos, 9.0, 10, 0.7)
+    wave = n.math("MULTIPLY", n.math("SUBTRACT", broad, 0.5), 2.2)
+    wave = n.math("ADD", wave, n.math("MULTIPLY", n.math("SUBTRACT", fine, 0.5), 0.35))
+
+    def beds(depth, stops):
+        depth = n.math("ADD", depth, wave)
+        along = n.new("ShaderNodeCombineXYZ")
+        n.link(n.math("MULTIPLY", split.outputs[0], 0.5), along.inputs[0])
+        n.link(n.math("MULTIPLY", depth, 1.9), along.inputs[2])
+        lines = n.noise(along.outputs[0], 1.0, 7, 0.68)
+        color = n.ramp(n.math("DIVIDE", depth, 16.0), stops)
+        shade = n.ramp(lines, [(0.34, "#5f5a55"), (0.47, "#a8a29a"), (0.55, "#e4ded4"), (0.68, "#ffffff")])
+        return n.mix(0.85, color, shade, "MULTIPLY"), lines
+
+    upper, a = beds(uv.outputs[0], [(0.0, "#c9a574"), (0.07, "#8e6a48"), (0.2, "#a5754b"),
+                                    (0.36, "#6d4c37"), (0.6, "#4a3429"), (1.0, "#2f2320")])
+    diving, b = beds(uv.outputs[1], [(0.0, "#e0cda6"), (0.05, "#cdb58a"), (0.075, "#4b4a4f"),
+                                     (0.17, "#5d5a5b"), (0.2, "#8b7f73"), (0.42, "#6f665f"),
+                                     (0.47, "#4a5240"), (1.0, "#2c3328")])
+    apart = n.math("ADD", uv.outputs[1], n.math("MULTIPLY", n.math("SUBTRACT", fine, 0.5), 0.5))
+    side = n.map(apart, -0.06, 0.06)
+    color = n.mix(side, upper, diving)
+    lines = n.math("ADD", n.math("MULTIPLY", a, n.math("SUBTRACT", 1.0, side)), n.math("MULTIPLY", b, side))
+    # The fault is visible only where two plates touch.
+    both = n.map(n.math("SUBTRACT", uv.outputs[0], uv.outputs[1]), 0.15, 0.8)
+    crack = n.math("MULTIPLY", n.map(n.math("ABSOLUTE", apart), 0.42, 0.1), both)
+    color = n.mix(n.math("MULTIPLY", crack, 0.85), color, rgb("#120c0a"))
+    color = n.mix(n.map(fine, 0.35, 0.7, 0.32, 0.0), color, rgb("#1d1512"))
+    color = n.mix(n.map(split.outputs[2], dark_from, dark_to), color, rgb("#050404"))
+    bump = n.new("ShaderNodeBump")
+    n.link(0.9, bump.inputs["Strength"])
+    n.link(0.09, bump.inputs["Distance"])
+    n.link(n.math("ADD", n.math("MULTIPLY", lines, 0.8), n.math("MULTIPLY", fine, 0.4)), bump.inputs["Height"])
+    shader = n.new("ShaderNodeBsdfPrincipled")
+    n.link(color, shader.inputs["Base Color"])
+    n.link(0.92, shader.inputs["Roughness"])
+    n.link(n.map(split.outputs[2], dark_from, dark_to, 0.25, 0.0), shader.inputs["Specular IOR Level"])
+    n.link(bump.outputs[0], shader.inputs["Normal"])
+    n.link(shader.outputs[0], n.new("ShaderNodeOutputMaterial").inputs[0])
+    return mat
+
+
 def snow_material(scale):
     mat, n = planet.material("everest")
     geometry = n.new("ShaderNodeNewGeometry")
@@ -199,7 +279,9 @@ def water_materials(scale, centre):
     front.surface_render_method = "BLENDED"
     split = n.new("ShaderNodeSeparateXYZ")
     n.link(n.new("ShaderNodeNewGeometry").outputs["Position"], split.inputs[0])
-    km = n.math("SUBTRACT", n.math("DIVIDE", split.outputs[2], KM * scale), n.value("level"))
+    rise = n.new("ShaderNodeAttribute", attribute_name="rise").outputs["Fac"]
+    km = n.math("SUBTRACT", n.math("DIVIDE", n.math("SUBTRACT", split.outputs[2], rise), KM * scale),
+                n.value("level"))
     fade = n.map(km, 0, -11, smooth=False)
     sheet = n.new("ShaderNodeEmission")
     n.link(n.ramp(fade, [(0, "#3fb6cf"), (0.25, "#15639c"), (0.7, "#0a2f62"),
@@ -237,11 +319,11 @@ def water_materials(scale, centre):
     front_edge = m.map(m.math("ABSOLUTE", m.math("SUBTRACT", away, ring)), 0.9, 0.0)
     inside = m.math("MULTIPLY", m.map(m.math("SUBTRACT", away, ring), 0.2, -0.4), 0.62)
     white = m.math("MULTIPLY", m.math("MAXIMUM", front_edge, inside), foam)
-    white = m.math("ADD", white, m.math("MULTIPLY", m.map(away, 2.0, 0.6), jet))
-    white = m.map(m.math("ADD", white, m.math("MULTIPLY", m.math("SUBTRACT", lace, 0.5), 1.5)), 0.42, 0.68)
+    white = m.math("ADD", white, m.math("MULTIPLY", m.map(away, 2.4, 0.4), jet))
+    white = m.map(m.math("ADD", white, m.math("MULTIPLY", m.math("SUBTRACT", lace, 0.5), 1.5)), 0.36, 0.86)
     white = m.math("MULTIPLY", white, m.map(foam, 0.0, 0.1))
     skin = m.new("ShaderNodeBsdfPrincipled")
-    m.link(m.mix(white, rgb("#0f5f86"), rgb("#eefaff")), skin.inputs["Base Color"])
+    m.link(m.mix(white, rgb("#0f5f86"), rgb("#d9f0f6")), skin.inputs["Base Color"])
     m.link(m.map(white, 0, 1, 0.14, 0.9), skin.inputs["Roughness"])
     m.link(m.map(white, 0, 1, 0.8, 1.0), skin.inputs["Alpha"])
     m.link(bump.outputs[0], skin.inputs["Normal"])
@@ -350,6 +432,154 @@ def gauge():
     return parts
 
 
+class Crown:
+    """The sheet of water thrown up around the impact.
+
+    Every row left the surface at its own moment and flies freely since, so the
+    sheet rises, leans out, thins and falls back without any scripted pose.
+    """
+
+    ROWS, AROUND, LASTS = 46, 720, 0.55
+
+    def __init__(self, centre, ring, up, seed):
+        self.centre, self.up = centre, up
+        turn = np.linspace(0, 2 * np.pi, self.AROUND + 1)
+        self.cos, self.sin = np.cos(turn), np.sin(turn)
+        self.left = np.linspace(0, 1, self.ROWS)[:, None] ** 1.3 * self.LASTS
+        jets, tongues, broad = (fractal((4, self.AROUND), seed + k, rough, low)[0]
+                                for k, rough, low in ((0, 0.8, 22), (1, 1.4, 6), (2, 2.0, 2)))
+        power = (0.55 + 0.3 * np.abs(jets) / np.abs(jets).max() + 0.42 * np.abs(tongues) / np.abs(tongues).max()
+                 + 0.22 * broad / np.abs(broad).max())
+        self.power = np.append(power, power[0])[None]
+        ragged = np.append(tongues, tongues[0]) / np.abs(tongues).max()
+        self.ring = ring + 0.28 * ragged[None]
+        uv = np.stack(np.broadcast_arrays(turn[None] / (2 * np.pi), self.left / self.LASTS), -1)
+        self.co = np.zeros((self.ROWS, self.AROUND + 1, 3), np.float32)
+        self.obj = planet.grid_mesh("crown", self.co, {"flow": uv})
+        self.obj.data.materials.append(self.material())
+        self.obj.visible_shadow = False
+
+    @staticmethod
+    def material():
+        mat, n = planet.material("crown")
+        mat.surface_render_method = "BLENDED"
+        age = n.value("age")
+        uv = n.new("ShaderNodeSeparateXYZ")
+        n.link(n.new("ShaderNodeUVMap", uv_map="flow").outputs[0], uv.inputs[0])
+        turn = n.math("MULTIPLY", uv.outputs[0], 2 * math.pi)
+
+        def flow(around, along, detail):
+            """Noise that runs round the ring without a seam and rides on the water."""
+            at = n.new("ShaderNodeCombineXYZ")
+            n.link(n.math("MULTIPLY", n.math("COSINE", turn), around), at.inputs[0])
+            n.link(n.math("MULTIPLY", n.math("SINE", turn), around), at.inputs[1])
+            n.link(n.math("MULTIPLY", uv.outputs[1], along), at.inputs[2])
+            return n.noise(at.outputs[0], 1.0, detail, 0.66, 0.4)
+
+        threads, lumps = flow(34, 2.2, 8), flow(9, 3.0, 6)
+        body = n.math("ADD", n.math("MULTIPLY", threads, 0.65), n.math("MULTIPLY", lumps, 0.35))
+        # It starts as a closed sheet and tears from the top as it stretches.
+        torn = n.math("ADD", n.map(age, 0.05, 1.0, 0.30, 0.60, smooth=False),
+                      n.map(uv.outputs[1], 0.0, 0.5, 0.10, 0.0))
+        alpha = n.map(body, torn, n.math("ADD", torn, 0.17))
+        alpha = n.math("MULTIPLY", alpha, n.map(age, 1.25, 0.7))
+        place = n.new("ShaderNodeSeparateXYZ")
+        n.link(n.new("ShaderNodeNewGeometry").outputs["Position"], place.inputs[0])
+        alpha = n.math("MULTIPLY", alpha, n.map(place.outputs[1], 0.0, 0.25))
+        # No hem: the foot of the sheet melts into the foam it rises from.
+        geometry = n.new("ShaderNodeNewGeometry")
+        facing = n.new("ShaderNodeVectorMath", operation="DOT_PRODUCT")
+        n.link(geometry.outputs["Normal"], facing.inputs[0])
+        n.link(geometry.outputs["Incoming"], facing.inputs[1])
+        # Seen edge-on the sheet would stack up into a hard wall.
+        alpha = n.math("MULTIPLY", alpha, n.map(n.math("ABSOLUTE", facing.outputs["Value"]), 0.05, 0.6))
+        foot = n.math("SUBTRACT", place.outputs[2], n.value("sea"))
+        alpha = n.math("MULTIPLY", alpha, n.map(foot, 0.0, 0.32))
+        color = n.ramp(body, [(0.38, "#5fb4cc"), (0.52, "#bfe4ee"), (0.66, "#ffffff")])
+        shader = n.new("ShaderNodeBsdfPrincipled")
+        n.link(color, shader.inputs["Base Color"])
+        n.link(0.55, shader.inputs["Roughness"])
+        n.link(color, shader.inputs["Emission Color"])
+        n.link(0.28, shader.inputs["Emission Strength"])
+        n.link(n.math("MULTIPLY", alpha, 0.94), shader.inputs["Alpha"])
+        n.link(shader.outputs[0], n.new("ShaderNodeOutputMaterial").inputs[0])
+        return mat
+
+    def pose(self, age, level):
+        self.obj.hide_render = not 0 < age < 1.3
+        if self.obj.hide_render:
+            return
+        left = np.minimum(self.left, age)
+        flight = age - left
+        rise = self.up * (1 - 0.75 * left / self.LASTS) * self.power
+        height = rise * flight - 0.5 * GRAVITY * flight**2
+        out = self.ring + 2.2 * left + (1.1 + 1.5 * self.power) * flight
+        self.co[..., 0] = self.centre[0] + out * self.cos
+        self.co[..., 1] = self.centre[1] + out * self.sin
+        self.co[..., 2] = level + np.maximum(height, -0.04)
+        mesh = self.obj.data
+        mesh.vertices.foreach_set("co", self.co.ravel())
+        mesh.update()
+        knobs = mesh.materials[0].node_tree.nodes
+        knobs["age"].outputs[0].default_value = age
+        knobs["sea"].outputs[0].default_value = level
+
+
+class Drops:
+    """Thousands of drops in one mesh, each a sliver along its own path."""
+
+    def __init__(self, centre, ring, up, count, rng):
+        self.centre, self.count = centre, count
+        angle = rng.uniform(0, 2 * np.pi, count)
+        self.around = np.stack([np.cos(angle), np.sin(angle), np.zeros(count)], -1)
+        self.ring = ring + rng.uniform(-0.1, 0.5, count)
+        self.out = 0.4 + 1.5 * rng.beta(1.6, 3, count)
+        # A few drops outrun the sheet; most stay near its edge.
+        self.up = up * (0.35 + 1.0 * rng.beta(2.4, 3.0, count))
+        self.size = np.minimum(rng.lognormal(-5.35, 0.45, count), 0.013)
+        self.wait = rng.uniform(0, 0.22, count)
+        mat, n = planet.material("drops")
+        shader = n.new("ShaderNodeBsdfDiffuse")
+        n.link(rgb("#f4fbff"), shader.inputs[0])
+        glow = n.new("ShaderNodeEmission")
+        n.link(rgb("#e6f7ff"), glow.inputs[0])
+        n.link(0.35, glow.inputs[1])
+        both = n.new("ShaderNodeAddShader")
+        n.link(shader.outputs[0], both.inputs[0])
+        n.link(glow.outputs[0], both.inputs[1])
+        n.link(both.outputs[0], n.new("ShaderNodeOutputMaterial").inputs[0])
+        corner = np.arange(count)[:, None, None] * 6
+        sides = np.array([(0, 2, 4), (0, 4, 3), (0, 3, 5), (0, 5, 2),
+                          (1, 4, 2), (1, 3, 4), (1, 5, 3), (1, 2, 5)])
+        self.obj = flat_mesh("drops", np.zeros((count * 6, 3)).tolist(),
+                             (corner + sides).reshape(-1, 3).tolist(), mat)
+        self.obj.visible_shadow = False
+
+    def pose(self, age, level):
+        self.obj.hide_render = not 0 < age < 2.2
+        if self.obj.hide_render:
+            return
+        flight = np.maximum(age - self.wait, 0)
+        height = self.up * flight - 0.5 * GRAVITY * flight**2
+        at = self.around * (self.ring + self.out * flight)[:, None]
+        at += (self.centre[0], self.centre[1], level)
+        at[:, 2] += height
+        speed = self.around * self.out[:, None]
+        speed[:, 2] = self.up - GRAVITY * flight
+        pace = np.linalg.norm(speed, axis=1)
+        speed /= pace[:, None]
+        shown = (flight > 0) & (height > 0) & (at[:, 1] > 0.02)
+        size = np.where(shown, self.size, 0)[:, None]
+        side = np.cross(speed, (0, 1, 0))
+        side /= np.maximum(np.linalg.norm(side, axis=1), 1e-6)[:, None]
+        depth = np.cross(speed, side)
+        long = speed * size * (1 + 0.75 * pace[:, None])
+        corners = np.stack([at + long, at - long, at + side * size, at - side * size,
+                            at + depth * size, at - depth * size], 1)
+        self.obj.data.vertices.foreach_set("co", corners.astype(np.float32).ravel())
+        self.obj.data.update()
+
+
 def rebound(age):
     """Strength of the water column thrown up when the hole closes."""
     return math.exp(-(((age - 0.62) / 0.26) ** 2)) if age > 0 else 0.0
@@ -363,7 +593,7 @@ def swell(r, age):
     ring = 0.55 * math.exp(-age / 1.0) * np.exp(-((r - front) / 0.8) ** 2)
     trough = -0.30 * math.exp(-age / 0.8) * np.exp(-((r - front + 1.5) / 0.9) ** 2)
     hollow = -0.75 * math.exp(-age / 0.22) * min(1, age / 0.05)
-    jet = 0.8 * rebound(age)
+    jet = 0.42 * rebound(age)
     return ring + trough + (hollow + jet) * np.exp(-((r / 1.25) ** 2))
 
 
@@ -385,14 +615,18 @@ def build(ctx):
     down = np.linspace(0, 1, 90)[:, None] ** 1.4
     face = np.stack(np.broadcast_arrays(line_x[None, :], 0.0, line_z * (1 - down) + bottom * down), -1)
     low_floor = FLOOR_M * unit
-    planet.grid_mesh("section", face[::-1], {"uv": np.zeros((*face.shape[:2], 2))}).data.materials.append(
-        planet.cut_rock("section", low_floor * 0.8, low_floor * 1.9, 1.3))
+    diving = plates(km_x, ground[0] / 1000, float(km_x[ground[0].argmin()]))
+    height = face[..., 2] / (KM * scale)
+    beds = np.stack([ground[0] / 1000 - height, diving - height], -1)
+    planet.grid_mesh("section", face[::-1], {"beds": beds[::-1]}).data.materials.append(
+        strata_material(low_floor * 1.25, low_floor * 2.3))
 
     axis, reach = float(km_x[ground[0].argmin()]) * KM, EVEREST_REACH_KM * KM
     front, top, wall = water_materials(scale, (axis, reach))
     sheet = flat_mesh("water_front", [(x, -0.004, z) for x, z in zip(line_x, line_z)] * 2,
                       [(k, k + 1, k + count + 1, k + count) for k in range(count - 1)
                        if line_z[k] < 0], front)
+    rise = sheet.data.attributes.new("rise", "FLOAT", "POINT")
     edge, far = 60.0, float(xyz[-1, 0, 1])
     # Fine around the mountain, coarse further out.
     across = np.concatenate([[-edge, -30], np.linspace(axis - 9, axis + 9, 260), [30, edge]])
@@ -443,16 +677,13 @@ def build(ctx):
     # Bubbles: angle, ring, phase, size, speed, wobble.
     air = specks("bubble", 420, "#c9f4ff", 0.9)
     grains = np.stack([rng.uniform(math.pi, 2 * math.pi, 420), rng.uniform(0.1, 1.5, 420),
-                       rng.uniform(0, 1, 420), rng.lognormal(-4.55, 0.55, 420),
+                       rng.uniform(0, 1, 420), np.minimum(rng.lognormal(-5.0, 0.5, 420), 0.015),
                        rng.uniform(1.0, 2.2, 420), rng.uniform(0, 20, 420)], -1)
-    # Splash: angle, start ring, outward speed, upward speed, size, delay.
-    spray = specks("spray", 900, "#f2fbff", 0.95)
-    drops = np.stack([rng.uniform(0, 2 * math.pi, 900), rng.uniform(0.9, 2.3, 900),
-                      rng.uniform(0.3, 2.3, 900), 5.6 * rng.beta(2.2, 2.4, 900) + 0.6,
-                      np.minimum(rng.lognormal(-4.35, 0.45, 900), 0.026), rng.uniform(0, 0.16, 900)], -1)
-    mist = billows("mist", 26, "#f4fbff")
-    puffs = np.stack([np.linspace(0, 2 * math.pi, 26, endpoint=False) + rng.normal(0, 0.1, 26),
-                      rng.uniform(1.2, 2.3, 26), rng.uniform(0.35, 0.8, 26), rng.uniform(1.0, 2.6, 26)], -1)
+    crowns = [Crown((axis, reach), 2.3, 4.9, ctx["seed"] + 21), Crown((axis, reach), 2.05, 3.6, ctx["seed"] + 22)]
+    drops = Drops((axis, reach), 2.35, 5.2, 6000, rng)
+    mist = billows("mist", 44, "#f4fbff")
+    puffs = np.stack([np.linspace(0, 2 * math.pi, 44, endpoint=False) + rng.normal(0, 0.1, 44),
+                      rng.uniform(1.9, 2.9, 44), rng.uniform(0.3, 0.75, 44), rng.uniform(1.0, 2.8, 44)], -1)
     dust = billows("dust", 34, "#5d7480")
     clouds = np.stack([rng.uniform(math.pi * 0.95, math.pi * 2.05, 34), rng.uniform(0.6, 1.9, 34),
                        rng.uniform(0.35, 0.8, 34), rng.uniform(0.5, 1.4, 34), rng.uniform(0, 0.12, 34)], -1)
@@ -485,7 +716,9 @@ def build(ctx):
         lake[..., 2] = level + swell(from_impact, hit)
         surface.data.vertices.foreach_set("co", lake.ravel())
         surface.data.update()
-        rim = np.maximum(line_z, level + swell(cut_impact, hit))
+        heave = swell(cut_impact, hit)
+        rise.data.foreach_set("value", np.tile(heave, 2).astype(np.float32))
+        rim = np.maximum(line_z, level + heave)
         points = np.concatenate([np.stack([line_x, np.full(count, -0.004), z], -1) for z in (line_z, rim)])
         sheet.data.vertices.foreach_set("co", points.astype(np.float32).ravel())
         sheet.data.update()
@@ -494,7 +727,7 @@ def build(ctx):
         knobs = top.node_tree.nodes
         knobs["phase"].outputs[0].default_value = t * 0.5
         knobs["ring"].outputs[0].default_value = 3.4 * max(0, hit) + 1.6
-        knobs["jet"].outputs[0].default_value = 0.9 * rebound(hit - 0.08)
+        knobs["jet"].outputs[0].default_value = 0.55 * rebound(hit - 0.08)
         knobs["foam"].outputs[0].default_value = 0.0 if hit <= 0 else min(1, hit / 0.06) * math.exp(-hit / 2.2)
 
         z = base(t)
@@ -512,14 +745,9 @@ def build(ctx):
             obj.location = (axis + ring * (1 + 0.3 * age) * math.cos(angle) + wobble,
                             max(0.03, reach + ring * math.sin(angle) * 1.2), height)
             obj.scale = [size * (1 + age * 0.6) if shown else 0.0] * 3
-        for obj, (angle, ring, out, up, size, delay) in zip(spray, drops):
-            age = hit - delay
-            height = level + up * age - 0.5 * 7.2 * age * age
-            away = ring + out * age
-            shown = age > 0 and height > level - 0.05
-            obj.location = (axis + away * math.cos(angle), max(0.03, reach + away * math.sin(angle)), height)
-            stretch = 1 + 0.6 * abs(up - 7.2 * age)
-            obj.scale = (size, size, size * stretch) if shown else (0, 0, 0)
+        for crown, late in zip(crowns, (0, 0.12)):
+            crown.pose(hit - late, level)
+        drops.pose(hit, level)
         for obj, (angle, ring, size, up) in zip(mist, puffs):
             age = max(0.0, hit)
             away = ring + 1.5 * (1 - math.exp(-age * 1.6))
@@ -528,8 +756,8 @@ def build(ctx):
                             level + up * (1 - math.exp(-age * 2.4)) * 0.4)
             # Flat and short-lived: sea spray falls back, only smoke climbs.
             obj.scale = (max(grow, 1e-4), max(grow, 1e-4), max(grow * 0.55, 1e-4))
-            obj.color = (1, 1, 1, 0.85 * min(1, age / 0.06) * math.exp(-age / 0.27))
-            obj.hide_render = not 0 < hit < 1.5
+            obj.color = (1, 1, 1, 0.8 * min(1, age / 0.06) * max(0.0, math.exp(-age / 0.42) - 0.04))
+            obj.hide_render = not 0 < hit < 1.35
         for obj, (angle, ring, size, up, delay) in zip(dust, clouds):
             age = max(0.0, landed - delay)
             away = ring + 1.5 * (1 - math.exp(-age * 1.5))
@@ -548,7 +776,7 @@ def build(ctx):
             low.location, high.location = (axis, reach, summit), (axis, reach, tip)
             low.scale = high.scale = (2.4 * KM * min(1.0, 4 * grown), thick, thick)
             for part in (line, low, high):
-                part.hide_render = grown <= 0
+                part.hide_render = grown <= 0 or tip - summit < 0.02
         eye = ml.spline(t, [(e["t"], (e["x"], e["z"], e["distance"], e["side"], e["lift"]))
                             for e in params["eyes"]]) if len(params["eyes"]) > 1 else [
                                 params["eyes"][0][k] for k in
@@ -557,8 +785,10 @@ def build(ctx):
         target = Vector((axis + x * KM, 0.3, depth * KM * scale))
         away = Vector((side * KM, -distance * KM, lift * KM))
         horizon.hide_render = (target + away).z <= level
-        jolt = ml.impact(t, start, 1.0, 0.3) + ml.impact(t, stop, 0.8, 0.25)
+        jolt = ml.impact(t, start, 1.0, 0.3) + ml.impact(t, stop, 2.2, 0.3)
         shake = Vector(ml.noise3(t, ctx["seed"] + 3, 9)) * jolt * 0.05
+        # The whole view drops once under the landing and swings back.
+        shake.z -= 0.16 * ml.impact(t, stop, 1.0, 0.16) * math.cos(9 * max(0.0, landed))
         planet.place_camera(camera, target + away + shake, target + shake, Vector((0, 0, 1)))
 
     return update

@@ -19,6 +19,7 @@ CONTRACT_VERSION = "1.0"
 Identifier = Annotated[str, Field(pattern=r"^[a-z0-9][a-z0-9_-]{0,63}$")]
 Text = Annotated[str, Field(min_length=1, max_length=4000)]
 Seconds = Annotated[float, Field(ge=0, le=3600)]
+Share = Annotated[float, Field(ge=0, le=1)]
 Hex = Annotated[str, Field(pattern=r"^#[0-9a-fA-F]{6}$")]
 
 
@@ -238,6 +239,15 @@ class Hud(Model):
     # Screen position of the anchor, 0-1 from the top left.
     x: Annotated[float, Field(ge=0, le=1)] = 0.5
     y: Annotated[float, Field(ge=0, le=1)] = 0.2
+    # label: the anchor on a moving picture, as [seconds from shot start, x, y].
+    path: Annotated[list[tuple[Seconds, Share, Share]], Field(max_length=60)] = []
+
+    @model_validator(mode="after")
+    def path_runs_forward(self):
+        times = [k[0] for k in self.path]
+        if self.path and (self.kind != "label" or times != sorted(set(times))):
+            raise ValueError("path: only a label can follow a point, and its times must increase")
+        return self
 
 
 class Shot(Model):

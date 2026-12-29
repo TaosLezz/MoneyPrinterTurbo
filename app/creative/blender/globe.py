@@ -28,11 +28,19 @@ def surface(params, image, color, name):
     detail = n.noise(pos, 26, 9, 0.6)
     broad = n.noise(pos, 5, 5, 0.55)
 
+    # Rubble finer than the measured grid. It fades in as the camera comes close;
+    # from afar it would only shimmer.
+    near = n.map(n.new("ShaderNodeCameraData").outputs["View Distance"], 0.75, 0.2)
+    grit = n.math("MULTIPLY", n.math("SUBTRACT", n.noise(pos, 420, 9, 0.7, 0.6), 0.5), near)
+    # In patches: even rubble would look like carpet.
+    grit = n.math("MULTIPLY", grit, n.map(n.noise(pos, 38, 5, 0.6), 0.38, 0.66, 0.15, 1.0))
+
     depth = n.math("SUBTRACT", level, h)
     water = n.map(depth, -6, 14)
 
     # Dry sea floor: colour follows depth, broken up by two scales of noise.
     h_mix = n.math("ADD", h, n.math("MULTIPLY", n.math("SUBTRACT", detail, 0.5), 1500))
+    h_mix = n.math("ADD", h_mix, n.math("MULTIPLY", grit, 2200))
     floor = n.ramp(
         n.map(h_mix, -10000, 300, smooth=False),
         [(0.0, "#2b2320"), (0.30, "#4a3a31"), (0.46, "#7d6650"), (0.62, "#9a7f60"),
@@ -52,6 +60,8 @@ def surface(params, image, color, name):
     blue = n.map(n.math("SUBTRACT", channels.outputs[2], channels.outputs[0]), 0.0, 0.03)
     # The photo has sea colour right up to the coast; replace it on dry ground.
     land = n.mix(n.math("MULTIPLY", blue, n.map(h, 60, 0)), land, rgb("#a58f6a"))
+    land = n.mix(near, land, n.ramp(n.math("ADD", grit, 0.5), [(0.25, "#4a4a48"), (0.5, "#808080"), (0.75, "#b4b2ae")]),
+                 "OVERLAY")
     parched = n.ramp(n.map(n.math("ADD", h, n.math("MULTIPLY", detail, 900)), 0, 5200),
                      [(0.0, "#a07e55"), (0.35, "#b28a5c"), (0.75, "#8d6f55"),
                       (1.0, "#c9b8a6")])
@@ -70,6 +80,7 @@ def surface(params, image, color, name):
     n.link(0.55, bump.inputs["Strength"])
     n.link(scale * 1.0, bump.inputs["Distance"])
     rugged = n.math("ADD", h, n.math("MULTIPLY", detail, 700))
+    rugged = n.math("ADD", rugged, n.math("MULTIPLY", grit, 620 * 16 / params["exaggeration"]))
     n.link(rugged, bump.inputs["Height"])
     ripple = n.new("ShaderNodeBump")
     n.link(0.035, ripple.inputs["Strength"])
@@ -439,6 +450,8 @@ def build(ctx):
             done = float(ml.keyed(t, [(start, 0.0), (stop, 1.0)]))
             trail.data.bevel_factor_end = done
             trail.hide_render = done <= 0
+            # About the same width on screen from any distance.
+            trail.data.bevel_depth = 0.0032 * (eye - target).length
         if football:
             side = float(ball_offset(t, params["football"]))
             right, top, back = camera.matrix_world.to_3x3().transposed()

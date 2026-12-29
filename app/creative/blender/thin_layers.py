@@ -5,6 +5,7 @@ from it, bending down with the radius of the ball it belongs to.
 """
 
 import math
+from pathlib import Path
 
 import bpy
 import motionlib as ml
@@ -14,11 +15,11 @@ from mathutils import Vector
 from planet import rgb
 
 MM = 10.0
-BACK, SIDE = 130.0, 90.0
+FONT = Path(__file__).resolve().parents[3] / "resource/fonts/BeVietnamPro-Medium.ttf"
 GAP = 0.34  # Bare rock between two layers, so that both edges are seen.
 
 
-def spaced(near, far, count, power=2.6):
+def spaced(near, far, count, power=3.0):
     """Positions that crowd together near the first value."""
     return near + (far - near) * np.linspace(0, 1, count) ** power
 
@@ -63,25 +64,24 @@ def water_material(thick):
         n.link(detail, node.inputs["Detail"])
         return node.outputs[0]
 
-    swell = n.math("ADD", waves(1.3, 3.0), n.math("MULTIPLY", waves(6.0, 4.0), 0.35))
+    # Wide waves for the view from afar, ripples for the view at the cut.
+    swell = n.math("ADD", n.math("MULTIPLY", waves(1.3, 3.0), 0.8), n.math("MULTIPLY", waves(6.0, 4.0), 0.3))
+    swell = n.math("ADD", swell, n.math("MULTIPLY", n.math("SUBTRACT", waves(0.16, 5.0), 0.4), 1.0))
     bump = n.new("ShaderNodeBump")
     n.link(n.math("MULTIPLY", top, 0.5), bump.inputs["Strength"])
     n.link(0.12, bump.inputs["Distance"])
     n.link(swell, bump.inputs["Height"])
     depth = n.map(split.outputs[2], thick, 0.0, smooth=False)
-    # Slanting light moves through the cut face; the top is deep blue with crests.
-    slant = n.new("ShaderNodeCombineXYZ")
-    n.link(n.math("ADD", split.outputs[0], n.math("MULTIPLY", split.outputs[2], 0.6)), slant.inputs[0])
-    n.link(n.math("MULTIPLY", phase, 0.35), slant.inputs[1])
-    rays = n.noise(slant.outputs[0], 5.0, 3, 0.5)
-    shine = n.math("MULTIPLY", n.map(rays, 0.52, 0.74), n.math("SUBTRACT", 1.0, n.math("MULTIPLY", depth, 0.75)))
     face = n.ramp(depth, [(0, "#7fe6ee"), (0.16, "#2fb2d6"), (0.55, "#1273b4"), (1, "#0a3f7e")])
-    face = n.mix(n.math("MULTIPLY", shine, 0.6), face, rgb("#a5f2f4"))
+    # Slow, soft light in the water; anything sharper reads as scratches on glass.
+    glow = n.map(waves(0.9, 2.0), 0.4, 0.75)
+    face = n.mix(n.math("MULTIPLY", glow, n.math("SUBTRACT", 0.4, n.math("MULTIPLY", depth, 0.35))), face, rgb("#a5f2f4"))
     sea = n.mix(n.map(swell, 0.6, 0.95), rgb("#073f74"), rgb("#1f90b8"))
     color = n.mix(top, face, sea)
     shader = n.new("ShaderNodeBsdfPrincipled")
     n.link(color, shader.inputs["Base Color"])
-    n.link(0.16, shader.inputs["Roughness"])
+    n.link(0.24, shader.inputs["Roughness"])
+    n.link(0.3, shader.inputs["Specular IOR Level"])
     n.link(color, shader.inputs["Emission Color"])
     n.link(n.math("SUBTRACT", 0.62, n.math("MULTIPLY", top, 0.54)), shader.inputs["Emission Strength"])
     n.link(bump.outputs[0], shader.inputs["Normal"])
@@ -89,77 +89,174 @@ def water_material(thick):
     return mat
 
 
-def paper_material():
-    """Pressed fibres: long streaks in two directions over a soft mottle."""
-    mat, n = planet.material("paper")
+def ground_material(dark_from, dark_to):
+    """Sea-floor silt: close-packed grains, each with its own colour."""
+    mat, n = planet.material("silt")
     pos = n.new("ShaderNodeNewGeometry").outputs["Position"]
-
-    def streaks(angle, seed):
-        turn = n.new("ShaderNodeMapping")
-        turn.inputs["Rotation"].default_value = (0, 0, angle)
-        turn.inputs["Location"].default_value = (seed, seed * 2, 0)
-        turn.inputs["Scale"].default_value = (0.35, 3.2, 3.2)
-        n.link(pos, turn.inputs[0])
-        return n.noise(turn.outputs[0], 1.5, 6, 0.6, 0.6)
-
-    weave = n.math("MAXIMUM", streaks(0.5, 3.0), n.math("MAXIMUM", streaks(-0.9, 11.0), streaks(1.7, 23.0)))
-    color = n.ramp(weave, [(0.44, "#d8d3c8"), (0.56, "#f3f0e9"), (0.7, "#ffffff")])
-    # The cut edge is a dense felt: darker and layered along the sheet.
-    normal, split = n.new("ShaderNodeSeparateXYZ"), n.new("ShaderNodeSeparateXYZ")
-    n.link(n.new("ShaderNodeNewGeometry").outputs["True Normal"], normal.inputs[0])
+    split = n.new("ShaderNodeSeparateXYZ")
     n.link(pos, split.inputs[0])
-    squeeze = n.new("ShaderNodeMapping")
-    squeeze.inputs["Scale"].default_value = (0.8, 1, 9)
-    n.link(pos, squeeze.inputs[0])
-    felt = n.noise(squeeze.outputs[0], 1.6, 9, 0.7, 0.8)
-    edge = n.ramp(felt, [(0.34, "#6f685c"), (0.48, "#b3ab9b"), (0.62, "#e2dccf")])
-    top = n.map(normal.outputs[2], 0.3, 0.8)
-    color = n.mix(top, edge, color)
-    weave = n.math("ADD", n.math("MULTIPLY", weave, top),
-                   n.math("MULTIPLY", felt, n.math("SUBTRACT", 1.0, top)))
+    where = n.new("ShaderNodeVectorMath", operation="ADD")
+    wobble = n.new("ShaderNodeTexNoise")
+    n.link(pos, wobble.inputs["Vector"])
+    n.link(3.0, wobble.inputs["Scale"])
+    small = n.new("ShaderNodeVectorMath", operation="SCALE")
+    n.link(wobble.outputs[1], small.inputs[0])
+    n.link(0.12, small.inputs["Scale"])
+    n.link(pos, where.inputs[0])
+    n.link(small.outputs[0], where.inputs[1])
+
+    def grains(scale):
+        cells = n.new("ShaderNodeTexVoronoi", feature="F1")
+        n.link(where.outputs[0], cells.inputs["Vector"])
+        n.link(scale, cells.inputs["Scale"])
+        pick = n.new("ShaderNodeSeparateColor")
+        n.link(cells.outputs["Color"], pick.inputs[0])
+        return cells.outputs["Distance"], pick.outputs[0]
+
+    (big, tone), (little, speck) = grains(3.4), grains(11.0)
+    color = n.ramp(n.math("ADD", n.math("MULTIPLY", tone, 0.6), n.math("MULTIPLY", speck, 0.4)),
+                   [(0.1, "#5b4636"), (0.4, "#7d6249"), (0.7, "#97795a"), (1.0, "#b99a73")])
+    color = n.mix(n.map(big, 0.4, 0.75, 0, 0.75), color, rgb("#2a1f18"))
+    color = n.mix(n.map(split.outputs[2], dark_from, dark_to), color, rgb("#050404"))
+    height = n.math("SUBTRACT", 1.0, n.math("ADD", n.math("MULTIPLY", big, 0.8), n.math("MULTIPLY", little, 0.25)))
     bump = n.new("ShaderNodeBump")
-    n.link(0.9, bump.inputs["Strength"])
-    n.link(0.10, bump.inputs["Distance"])
-    n.link(weave, bump.inputs["Height"])
+    n.link(0.8, bump.inputs["Strength"])
+    n.link(0.12, bump.inputs["Distance"])
+    n.link(height, bump.inputs["Height"])
     shader = n.new("ShaderNodeBsdfPrincipled")
     n.link(color, shader.inputs["Base Color"])
-    n.link(0.95, shader.inputs["Roughness"])
-    n.link(0.1, shader.inputs["Specular IOR Level"])
-    n.link(color, shader.inputs["Emission Color"])
-    n.link(n.math("MULTIPLY", top, 0.22), shader.inputs["Emission Strength"])
+    n.link(0.92, shader.inputs["Roughness"])
+    n.link(n.map(split.outputs[2], dark_from, dark_to, 0.2, 0.0), shader.inputs["Specular IOR Level"])
     n.link(bump.outputs[0], shader.inputs["Normal"])
     n.link(shader.outputs[0], n.new("ShaderNodeOutputMaterial").inputs[0])
     return mat
 
 
-def fibres(left, right, thick, radius, seed, mat):
-    """Loose wood fibres, 15-25 micrometres across, on the sheet and at its cut."""
+def white(n, color, light, normal):
+    """Paper: matt, and a little translucent, so its shadows never go black."""
+    shader = n.new("ShaderNodeBsdfPrincipled")
+    n.link(color, shader.inputs["Base Color"])
+    n.link(0.95, shader.inputs["Roughness"])
+    n.link(0.1, shader.inputs["Specular IOR Level"])
+    n.link(color, shader.inputs["Emission Color"])
+    n.link(light, shader.inputs["Emission Strength"])
+    if normal is not None:
+        n.link(normal, shader.inputs["Normal"])
+    n.link(shader.outputs[0], n.new("ShaderNodeOutputMaterial").inputs[0])
+
+
+def paper_material():
+    """A white sheet. Its cut edge shows flattened fibres stacked like leaves."""
+    mat, n = planet.material("paper")
+    geometry = n.new("ShaderNodeNewGeometry")
+    pos = geometry.outputs["Position"]
+    normal = n.new("ShaderNodeSeparateXYZ")
+    n.link(geometry.outputs["True Normal"], normal.inputs[0])
+    top = n.map(normal.outputs[2], 0.3, 0.8)
+    mottle = n.noise(pos, 0.9, 6, 0.6)
+    face = n.ramp(mottle, [(0.35, "#e9e6df"), (0.6, "#f8f6f1")])
+    flat = n.new("ShaderNodeMapping")
+    flat.inputs["Scale"].default_value = (2.6, 2.6, 17)
+    bent = n.new("ShaderNodeVectorMath", operation="ADD")
+    lift = n.new("ShaderNodeCombineXYZ")
+    n.link(n.math("MULTIPLY", n.math("SUBTRACT", n.noise(pos, 1.7, 3), 0.5), 0.22), lift.inputs[2])
+    n.link(pos, bent.inputs[0])
+    n.link(lift.outputs[0], bent.inputs[1])
+    n.link(bent.outputs[0], flat.inputs[0])
+    cells = n.new("ShaderNodeTexVoronoi", feature="DISTANCE_TO_EDGE")
+    tone = n.new("ShaderNodeTexVoronoi", feature="F1")
+    for node in (cells, tone):
+        n.link(flat.outputs[0], node.inputs["Vector"])
+        n.link(1.0, node.inputs["Scale"])
+    pick = n.new("ShaderNodeSeparateColor")
+    n.link(tone.outputs["Color"], pick.inputs[0])
+    edge = n.ramp(pick.outputs[0], [(0, "#d6d0c4"), (0.5, "#ebe7de"), (1, "#faf8f3")])
+    gap = n.map(cells.outputs["Distance"], 0.11, 0.0)
+    edge = n.mix(n.math("MULTIPLY", gap, 0.8), edge, rgb("#8d8578"))
+    color = n.mix(top, edge, face)
+    body = n.map(cells.outputs["Distance"], 0.0, 0.25)
+    height = n.math("ADD", n.math("MULTIPLY", mottle, n.math("MULTIPLY", top, 0.4)),
+                    n.math("MULTIPLY", body, n.math("SUBTRACT", 1.0, top)))
+    bump = n.new("ShaderNodeBump")
+    n.link(0.7, bump.inputs["Strength"])
+    n.link(0.05, bump.inputs["Distance"])
+    n.link(height, bump.inputs["Height"])
+    white(n, color, n.math("ADD", 0.12, n.math("MULTIPLY", top, 0.1)), bump.outputs[0])
+    return mat
+
+
+def fibres(left, right, thick, radius, seed):
+    """Wood fibres pressed flat: ribbons 15-30 micrometres wide, woven at random."""
     rng = np.random.default_rng(seed + 31)
-    curve = bpy.data.curves.new("fibres", "CURVE")
-    curve.dimensions = "3D"
-    curve.bevel_depth, curve.bevel_resolution = 1.0, 2
-    curve.use_fill_caps = True
-    for k in range(260):
-        cut = k < 120  # These end at the cut and stick out a little.
-        x = rng.uniform(left + 0.05, min(right, left + 12))
-        y = rng.uniform(-0.05, 0.03) if cut else rng.uniform(0.1, 14)
-        z = rng.uniform(0.08, 0.95) * thick if cut else thick + rng.uniform(-0.04, 0.035)
-        turn = rng.choice((0.0, math.pi)) + rng.normal(0, 0.22) if cut else rng.uniform(0, math.pi)
-        reach = rng.uniform(0.4, 1.8) if cut else rng.uniform(2, 7)
-        curl = rng.normal(0, 0.10 if cut else 0.05)
-        points = []
-        for s in np.linspace(0, 1, 14):
-            a = turn + curl * 14 * s
-            points.append((x, y, z + (0.02 * math.sin(5 * s + k) if not cut else 0.0)))
-            x, y = x + math.cos(a) * reach / 14, y + math.sin(a) * reach / 14
-        points = bend(np.clip(points, (left + 0.02, -0.2, -1), (right, BACK, 9)), radius)
-        line = curve.splines.new("POLY")
-        line.points.add(len(points) - 1)
-        size = rng.uniform(0.012, 0.04) if cut else rng.uniform(0.03, 0.07)
-        for point, place in zip(line.points, points):
-            point.co, point.radius = (*place, 1), size
-    curve.materials.append(mat)
-    obj = bpy.data.objects.new("fibres", curve)
+    mat, n = planet.material("fibres")
+    shade = n.new("ShaderNodeSeparateXYZ")
+    n.link(n.new("ShaderNodeUVMap", uv_map="uv").outputs[0], shade.inputs[0])
+    white(n, n.ramp(shade.outputs[0], [(0, "#dcd7cc"), (0.5, "#f1eee7"), (1, "#ffffff")]), 0.16, None)
+    steps, across = 40, np.array([-1, -0.72, 0, 0.72, 1])
+    arch = np.array([-0.55, 0.55, 1, 0.55, -0.55])
+    points, faces, tones = [], [], []
+    base = 0
+    span = min(right - left, 9.0)
+    for _ in range(950):
+        long = rng.uniform(5, 13)
+        turn = rng.uniform(0, 2 * math.pi)
+        s = np.linspace(-0.5, 0.5, steps) * long
+        heading = turn + rng.normal(0, 0.03) * s + 0.18 * np.sin(s * rng.uniform(0.3, 0.9) + rng.uniform(0, 6))
+        x = np.cumsum(np.cos(heading)) * long / steps
+        y = np.cumsum(np.sin(heading)) * long / steps
+        x += left + rng.uniform(-1, span) - x[steps // 2]
+        y += 9 * rng.uniform(0, 1) ** 1.5 - 0.5 - y[steps // 2]
+        half = rng.uniform(0.07, 0.15)
+        # Each one dips under some neighbours and climbs over others.
+        z = thick + rng.uniform(-0.05, 0.01) + 0.032 * np.sin(s * rng.uniform(0.9, 2.2) + rng.uniform(0, 6))
+        # The patch sinks into the plain sheet towards its rim.
+        z -= 0.09 * np.clip(np.maximum((y - 4.5) / 4, (x - left - span + 4) / 4), 0, 1)
+        sheet = np.stack([x[:, None] - np.sin(heading)[:, None] * across * half,
+                          y[:, None] + np.cos(heading)[:, None] * across * half,
+                          z[:, None] + 0.02 * arch], -1)
+        inside = (sheet[..., 1].min(1) > 0) & (sheet[..., 0].min(1) > left) & (sheet[..., 0].max(1) < right)
+        index = base + np.arange(steps * 5).reshape(steps, 5)
+        keep = (inside[:-1] & inside[1:]).nonzero()[0]
+        quads = np.stack([index[:-1, :-1], index[1:, :-1], index[1:, 1:], index[:-1, 1:]], -1)[keep]
+        points.append(sheet.reshape(-1, 3))
+        faces.append(quads.reshape(-1, 4))
+        tones.append(np.full(steps * 5, rng.uniform(0, 1)))
+        base += steps * 5
+    mesh = bpy.data.meshes.new("fibres")
+    faces = np.concatenate(faces)
+    mesh.from_pydata(bend(np.concatenate(points), radius).tolist(), [], faces.tolist())
+    mesh.polygons.foreach_set("use_smooth", np.ones(len(faces), bool))
+    uv = np.zeros((faces.size, 2), np.float32)
+    uv[:, 0] = np.concatenate(tones)[faces.ravel()]
+    mesh.uv_layers.new(name="uv").uv.foreach_set("vector", uv.ravel())
+    mesh.materials.append(mat)
+    bpy.context.scene.collection.objects.link(bpy.data.objects.new("fibres", mesh))
+
+
+def printed(text, left, thick, radius, size):
+    """Lines of print on the sheet, bent with it."""
+    mat, n = planet.material("ink")
+    ink = n.new("ShaderNodeBsdfDiffuse")
+    n.link(rgb("#17181c"), ink.inputs[0])
+    n.link(ink.outputs[0], n.new("ShaderNodeOutputMaterial").inputs[0])
+    curve = bpy.data.curves.new("print", "FONT")
+    curve.body, curve.size = text, size
+    curve.font = bpy.data.fonts.load(str(FONT))
+    curve.space_line, curve.resolution_u = 0.95, 5
+    label = bpy.data.objects.new("print", curve)
+    bpy.context.scene.collection.objects.link(label)
+    bpy.context.view_layer.update()
+    mesh = bpy.data.meshes.new_from_object(label.evaluated_get(bpy.context.evaluated_depsgraph_get()))
+    bpy.data.objects.remove(label)
+    co = np.empty(len(mesh.vertices) * 3, np.float32)
+    mesh.vertices.foreach_get("co", co)
+    co = co.reshape(-1, 3)
+    # The last line ends a margin above the cut.
+    co += (left + 0.55 * size - co[:, 0].min(), 0.55 * size - co[:, 1].min(), thick + 0.1)
+    mesh.vertices.foreach_set("co", bend(co, radius).astype(np.float32).ravel())
+    mesh.materials.append(mat)
+    obj = bpy.data.objects.new("print", mesh)
+    obj.visible_shadow = False
     bpy.context.scene.collection.objects.link(obj)
 
 
@@ -185,15 +282,17 @@ def build(ctx):
     layers = params["layers"]
     rng = np.random.default_rng(seed)
     final = params["width_mm"][-1][1] * MM
+    widest = max(w for _, w in params["width_mm"]) * MM
+    side, depth = max(90.0, 1.3 * widest), max(130.0, 2.4 * widest)
 
     # Rock: its top, and the cut face below.
-    x = np.concatenate([-spaced(0, SIDE, 170)[::-1], spaced(0, SIDE, 170)[1:]])
-    y = spaced(0, BACK, 220)
+    x = np.concatenate([-spaced(0, side, 170)[::-1], spaced(0, side, 170)[1:]])
+    y = spaced(0, depth, 220)
     grid = np.stack(np.meshgrid(x, y), -1)
     rough = sum(np.sin(grid @ rng.normal(0, f, 2) + rng.uniform(0, 6)) / f for f in (0.8, 1.7, 3.1, 6.0, 9.0))
     top = np.dstack([grid, 0.028 * rough - 0.05])
     ground = planet.grid_mesh("ground", bend(top, radius), {"uv": np.zeros((*rough.shape, 2))})
-    rock = planet.cut_rock("rock", -0.3, -4.2)
+    rock = ground_material(-3.0, -45.0)
     ground.data.materials.append(rock)
     down = np.linspace(0, 1, 60)[:, None] ** 1.5
     face = np.stack(np.broadcast_arrays(x[None, :], 0.0, top[:1, :, 2] * (1 - down) - 60 * down), -1)
@@ -202,8 +301,8 @@ def build(ctx):
 
     # The boundaries between layers sit evenly across the final picture.
     inner = [final * (k / len(layers) - 0.5) for k in range(1, len(layers))]
-    lefts = [-SIDE + 1] + [b + GAP / 2 for b in inner]
-    rights = [b - GAP / 2 for b in inner] + [SIDE - 1]
+    lefts = [-side + 1] + [b + GAP / 2 for b in inner]
+    rights = [b - GAP / 2 for b in inner] + [side - 1]
     waters, marks = [], []
     for k, (layer, left, right) in enumerate(zip(layers, lefts, rights)):
         thick = layer["micrometres"] / 100
@@ -222,10 +321,12 @@ def build(ctx):
             height = thick * np.sqrt(1 - np.clip(1 - np.asarray(edge) / 0.16, 0, 1) ** 2 * 0.75)
         else:
             mat = paper_material()
-            height = np.full(len(across), thick)
+            height = np.full(len(across), thick - 0.03)
         sheet(layer["kind"], across, y, height, radius, mat)
         if layer["kind"] == "paper":
-            fibres(left, right, thick, radius, seed + k, mat)
+            fibres(left, right, thick, radius, seed + k)
+            if layer["text"]:
+                printed(layer["text"], left, thick, radius, layer["text_mm"] * MM)
         if layer["measure"] is not None:
             spot = final * ((k + 0.5) / len(layers) - 0.5)
             marks.append((bracket(), spot, thick, layer["measure"]))
@@ -241,7 +342,7 @@ def build(ctx):
     lamp("back", 1.3, (0.75, 0.88, 1), -74, 24, 2)
     lamp("fill", 0.35, (0.5, 0.7, 1), 80, 20, 5, False)
     planet.stars(scene, 1.4)
-    planet.horizon_air(scene)
+    lower_horizon = planet.horizon_air(scene)
     planet.bloom(scene, 0.25, 1.1)
 
     cam = bpy.data.cameras.new("camera")
@@ -251,18 +352,22 @@ def build(ctx):
     camera = bpy.data.objects.new("camera", cam)
     scene.collection.objects.link(camera)
     scene.camera = camera
-    pitch = math.radians(params["pitch"])
     tall = max(layer["micrometres"] for layer in layers) / 100
 
     def update(frame, t):
-        width = math.exp(float(ml.keyed(t, [(a, math.log(w * MM), "out") for a, w in params["width_mm"]])))
+        width = math.exp(float(ml.keyed(t, [(a, math.log(w * MM), params["dive"]) for a, w in params["width_mm"]])))
         distance = width * params["lens_mm"] / 36
         close = final / width
-        target = Vector((0, 0, tall * 0.5))
+        pitch = math.radians(float(ml.keyed(t, params["pitch"])))
+        inwards = width * float(ml.keyed(t, params["look_in"]))
+        aside = width * float(ml.keyed(t, params["look_right"]))
+        target = Vector((aside, inwards, tall * 0.5 - (inwards**2 + aside**2) / (2 * radius)))
         sway = Vector(ml.noise3(t, seed, 0.3)) * distance * 0.012
         yaw = math.radians(5 * (float(ml.keyed(t, [(0, 1.0), (ctx["duration"], -1.0, "linear")]))))
         away = Vector((math.sin(yaw) * math.cos(pitch), -math.cos(yaw) * math.cos(pitch), math.sin(pitch)))
         planet.place_camera(camera, target + away * distance + sway, target, Vector((0, 0, 1)))
+        eye = target + away * distance + Vector((0, 0, radius))
+        lower_horizon(math.acos(min(1.0, radius / eye.length)))
         cam.dof.focus_distance = distance
         # Same softness on screen at every distance.
         cam.dof.aperture_fstop = 0.9 * distance * 0.001 * 36 / params["lens_mm"] * 40

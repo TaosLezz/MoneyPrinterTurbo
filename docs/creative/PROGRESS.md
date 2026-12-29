@@ -37,8 +37,8 @@ Máy Mac, 29/12/2026:
 
 | Nhóm | Kết quả |
 |---|---|
-| planner, director, motion2d | 44, 247, 54 qua |
-| core, studio, page, sea | 64, 6, 13, 24 qua (sea bỏ qua 1) |
+| planner, director, motion2d | 44, 247, 57 qua |
+| core, studio, page, sea | 68, 6, 13, 28 qua (sea bỏ qua 1) |
 | sound, quality, models | 63, 51, 34 qua |
 | `ruff check app cli.py main.py webui test docs/skill` | 3 lỗi có từ trước, không thuộc Creative Engine |
 
@@ -51,5 +51,7 @@ Toàn bộ test chạy không cần mạng và không gọi LLM thật.
 - **Tiếng bước chân do cảnh ghi lại.** Đặt tay từng tiếng vừa lâu vừa lệch. Cảnh biết chính xác lúc chân chạm đất nên tự báo cho bước trộn.
 - **Mực nước −40 m → −80 m (video 1).** Tính trên địa hình thật: ở −40 m, đường bộ từ Cà Mau sang Borneo phải vòng 3.308 km. Ở −80 m chỉ còn 1.161 km, gần như đi thẳng.
 - **Everest (video 1).** Bản nháp đầu làm đỉnh núi trông như chạm mặt nước. Đã nâng máy quay và thêm thước đo 2.086 m.
+- **Núi Everest theo địa hình đo (video 1).** Bản trước là hình nón phủ vân đá. Giờ giữ nguyên các đỉnh, sống núi và thung lũng đã đo của cả khối Everest – Lhotse – Nuptse, chỉ hạ phần nền cao nguyên xuống mực nước biển.
+- **Lát cắt đất là sơ đồ (video 1).** Mặt đáy biển là số đo thật. Các tầng đá và mảng chui xuống bên dưới vẽ theo hiểu biết chung, không phải số đo.
 - **San hô ở đáy vực (video 3).** Đáy Challenger Deep là bùn mịn, nên đã bỏ hết san hô và đá.
 - **24 mẫu thay vì 48.** Lệch trung bình 0,13/255, nhanh gần gấp đôi.

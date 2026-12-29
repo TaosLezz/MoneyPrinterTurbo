@@ -187,7 +187,9 @@ def stars(scene, strength=1.0):
 
 
 def horizon_air(scene, low=-0.16, high=0.09, strength=0.9):
-    """Adds a thin blue line of air on the horizon to the ``stars`` sky."""
+    """Adds a thin blue line of air on the horizon to the ``stars`` sky.
+
+    Returns a function that lowers the line by an angle, for a high camera."""
     n = Nodes.__new__(Nodes)  # Keeps the nodes that are there.
     n.tree = scene.world.node_tree
     out = next(node for node in n.tree.nodes if node.type == "OUTPUT_WORLD")
@@ -195,14 +197,20 @@ def horizon_air(scene, low=-0.16, high=0.09, strength=0.9):
     split = n.new("ShaderNodeSeparateXYZ")
     n.link(n.new("ShaderNodeTexCoord").outputs["Generated"], split.inputs[0])
     glow = n.new("ShaderNodeBackground")
-    n.link(n.ramp(n.map(split.outputs[2], low, high, smooth=False),
-                  [(0, "#000000"), (0.3, "#2f6fd0"), (0.46, "#8fc8ff"), (0.54, "#3f86e6"),
-                   (0.7, "#0e2a5c"), (1, "#000000")]), glow.inputs[0])
+    band = n.map(split.outputs[2], low, high, smooth=False)
+    n.link(n.ramp(band, [(0, "#000000"), (0.3, "#2f6fd0"), (0.46, "#8fc8ff"), (0.54, "#3f86e6"),
+                         (0.7, "#0e2a5c"), (1, "#000000")]), glow.inputs[0])
     n.link(strength, glow.inputs[1])
     both = n.new("ShaderNodeAddShader")
     n.link(sky, both.inputs[0])
     n.link(glow.outputs[0], both.inputs[1])
     n.link(both.outputs[0], out.inputs[0])
+
+    def lower(angle):
+        for socket, value in zip(band.node.inputs[1:3], (low, high)):
+            socket.default_value = value - math.sin(angle)
+
+    return lower
 
 
 def cut_rock(name, dark_from, dark_to, scale=1.0):

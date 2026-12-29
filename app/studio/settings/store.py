@@ -60,6 +60,12 @@ def check(f: Field, value):
         if value not in f.options:
             raise invalid(f, "Lựa chọn này không có trong danh sách.")
         return value
+    if f.type == "int_choice":
+        # Stored as a number, as the old page does. A value from the file that is not in the list is shown, never rewritten.
+        number = int(value) if isinstance(value, str) and value.strip().isdigit() else value
+        if isinstance(number, bool) or not isinstance(number, int) or number not in f.options:
+            raise invalid(f, "Lựa chọn này không có trong danh sách.")
+        return number
     if f.type == "multi":
         if not isinstance(value, list) or not all(isinstance(v, str) for v in value):
             raise invalid(f, "Phải chọn từ danh sách.")

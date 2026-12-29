@@ -202,10 +202,17 @@ def save(changes: dict, clear: list[str], revision: str, remove: dict[str, list[
     _check_key_addresses(changes, confirm_hosts or [])
     items: dict[str, object] = {}
     fields: dict[str, Field] = {}
+    unset: list[str] = []
     for p, value in changes.items():
         f = find(p)
         if f is None:
             raise StudioError(422, "unknown_setting", "Mục cài đặt này không tồn tại.", "Tải lại trang cài đặt.")
+        if value is None:
+            # null means "remove the key": only for a field marked unset_ok, never for any other path.
+            if not f.unset_ok or _section_obj(_split(p)[0]) is None:
+                raise StudioError(422, "not_unsettable", f"{f.label} không thể bỏ khỏi cấu hình.", "Chọn một giá trị khác.")
+            unset.append(p)
+            continue
         items[p] = store.check(f, value)
         fields[p] = f
     for p in clear:
@@ -242,6 +249,10 @@ def save(changes: dict, clear: list[str], revision: str, remove: dict[str, list[
                 raise StudioError(422, "unknown_key", "Khóa này không còn trong danh sách.", "Tải lại trang cài đặt.")
             kept = [v for n, v in enumerate(current) if n not in set(indexes)]
             by_section.setdefault(section, {})[key] = kept
+        for p in unset:
+            # Removing a key that is not in the file changes nothing; the queued delete is harmless.
+            section, key = _split(p)
+            config.delete_config_nonblocking(_section_obj(section), key)
         for section, body in by_section.items():
             if not section:
                 # Top-level keys are written only with the lock held; otherwise the save waits as pending.
@@ -256,7 +267,7 @@ def save(changes: dict, clear: list[str], revision: str, remove: dict[str, list[
             config.update_config_values_nonblocking(obj, body)
         saved = config.try_save_config() if acquired else False
     if not acquired or not saved:
-        pending = sorted(p for p in set(items) | set(remove) if not acquired or p in _pending_paths())
+        pending = sorted(p for p in set(items) | set(remove) | set(unset) if not acquired or p in _pending_paths())
         return {"status": "pending", "pending": pending, "merged": merged,
                 "revision": store.revision_of(config_path())}
     with _state_lock:

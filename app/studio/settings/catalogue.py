@@ -14,7 +14,7 @@ from app.providers.material.registry import MATERIAL_PROVIDER_REGISTRY
 from app.providers.tts.registry import DEFAULT_TTS_PROVIDER_ID, TTS_PROVIDER_REGISTRY
 from app.studio.settings.provider_fields import PROVIDER_KEYS, TTS_KEYS
 
-FieldType = Literal["text", "secret", "secret_list", "number", "switch", "choice", "multi", "url", "model", "text_list"]
+FieldType = Literal["text", "secret", "secret_list", "number", "switch", "choice", "int_choice", "multi", "url", "model", "text_list"]
 
 
 @dataclass(frozen=True)
@@ -23,7 +23,7 @@ class Field:
     label: str
     type: FieldType
     default: object = None
-    options: tuple[str, ...] = ()
+    options: tuple = ()  # str for choice; int for int_choice
     help: str = ""
     required: bool = False
     min: float | None = None
@@ -33,6 +33,8 @@ class Field:
     group: str = ""
     # True for keys the UI writes at runtime but config.example.toml does not list.
     runtime_only: bool = False
+    # True: null from the screen REMOVES this key from config.toml ("Mặc định (theo ứng dụng)"), as the old page does.
+    unset_ok: bool = False
     # Human name of the group (a provider), from its registry entry.
     group_label: str = ""
     # Key of the existing translation text (webui/i18n). The label is resolved per language.
@@ -195,12 +197,13 @@ CATALOGUE: tuple[Section, ...] = (
     )),
     Section("performance", "Hiệu năng", (
         Field("app.max_concurrent_tasks", "Số video chạy cùng lúc", "number", 1, min=1, max=8),
-        Field("app.material_concurrency", "Số tải tư liệu cùng lúc", "number", 1, min=1, max=8, runtime_only=True,
+        Field("app.material_concurrency", "Số tải tư liệu cùng lúc", "int_choice", 1, options=(1, 2, 4, 6, 8), runtime_only=True,
               help="Nên dùng 1, 2, 4, 6 hoặc 8. Tăng có thể bị nhà cung cấp giới hạn tốc độ."),
-        Field("app.video_clip_concurrency", "Số đoạn xử lý cùng lúc", "number", 1, min=1, max=8, runtime_only=True,
+        Field("app.video_clip_concurrency", "Số đoạn xử lý cùng lúc", "int_choice", 1, options=(1, 2, 4, 6, 8), runtime_only=True,
               help="Nên dùng 1, 2, 4, 6 hoặc 8. Tăng dùng nhiều CPU và RAM hơn."),
         Field("app.video_codec", "Bộ mã hóa video", "choice", "libx264",
               options=("libx264", "h264_nvenc", "h264_amf", "h264_qsv", "h264_mf", "h264_videotoolbox"), runtime_only=True,
+              unset_ok=True,
               help="Bộ mã hóa phần cứng chỉ dùng được nếu máy có. Không hỗ trợ thì tự dùng libx264."),
     )),
 )

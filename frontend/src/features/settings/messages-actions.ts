@@ -3,6 +3,7 @@ import { defineMessages } from "@/i18n";
 export const actionMessages = defineMessages({
   vi: {
     testTitle: "Kiểm tra kết nối",
+    testDetail: "Chi tiết lỗi",
     testConsent: "Kiểm tra gửi một câu rất ngắn tới nhà cung cấp đang chọn. Nhà cung cấp có thể tính phí cho lần này.",
     testRun: "Kiểm tra",
     checkRun: "Kiểm tra kết nối",
@@ -66,6 +67,7 @@ export const actionMessages = defineMessages({
   },
   en: {
     testTitle: "Connection test",
+    testDetail: "Error details",
     testConsent: "The test sends one very short message to the selected provider. The provider may charge for it.",
     testRun: "Test",
     checkRun: "Check connection",

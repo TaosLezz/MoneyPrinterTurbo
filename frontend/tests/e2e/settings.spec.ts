@@ -22,9 +22,11 @@ test.describe("Cài đặt", () => {
   test("language choice changes the interface text and is restored", async ({ page }) => {
     await page.goto("/settings/general");
     await expect(page.getByText("Giao diện", { exact: true })).toBeVisible();
-    await page.getByRole("radio", { name: "English", exact: true }).click();
+    await page.locator("#setting-language").click();
+    await page.getByRole("option", { name: "English", exact: true }).click();
     await expect(page.getByText("Appearance", { exact: true })).toBeVisible();
-    await page.getByRole("radio", { name: "Tiếng Việt", exact: true }).click();
+    await page.locator("#setting-language").click();
+    await page.getByRole("option", { name: "Tiếng Việt", exact: true }).click();
     await expect(page.getByText("Giao diện", { exact: true })).toBeVisible();
   });
 
@@ -59,5 +61,59 @@ test.describe("Cài đặt", () => {
     await page.goto("/settings/studio");
     await expect(page.getByText("Chỉ xem.", { exact: false })).toBeVisible();
     await expect(page.getByText("Thư mục studio Việt")).toBeVisible();
+  });
+});
+
+test.describe("Cài đặt: danh sách mục, gợi ý, lỗi, ngôn ngữ", () => {
+  test("from 1280 px the sections are a vertical list at the left, in order of use", async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto("/settings/llm");
+    const nav = page.getByRole("navigation", { name: "Mục cài đặt" });
+    const links = nav.getByRole("link");
+    await expect(links.first()).toBeVisible();
+    const first = await links.nth(0).boundingBox();
+    const second = await links.nth(1).boundingBox();
+    expect(first && second && second.y > first.y).toBeTruthy(); // stacked, not a row
+    await expect(links.nth(0)).toHaveText("Chung");
+    await expect(links.nth(1)).toHaveText("Nhà cung cấp AI");
+  });
+
+  test("a provider shows one short tip under its name", async ({ page }) => {
+    await page.goto("/settings/llm?provider=openai");
+    await expect(page.getByText("Dán khóa từ trang API của OpenAI", { exact: false })).toBeVisible();
+  });
+
+  test("a failed connection test shows the explained message, with details under a disclosure", async ({ page }) => {
+    // Route mock of the engine answer only: the test sends nothing to a provider.
+    await page.route("**/api/v1/studio/settings/connection/llm", (route) =>
+      route.fulfill({ json: { id: "job-e2e", provider: "openai", state: "running", ok: null, message: "", elapsed_seconds: null } }));
+    await page.route("**/api/v1/studio/settings/connection/job-e2e", (route) =>
+      route.fulfill({ json: { id: "job-e2e", provider: "openai", state: "done", ok: false, message: "401 invalid_api_key",
+        elapsed_seconds: 0.4, explained: { message: "Khóa API không đúng hoặc đã hết hạn.", hint: "Dán lại khóa đúng từ trang của nhà cung cấp, rồi kiểm tra lại.", detail: "401 invalid_api_key" } } }));
+    await page.goto("/settings/llm?provider=openai");
+    await page.getByRole("checkbox", { name: /gửi một câu rất ngắn/ }).check();
+    await page.getByRole("button", { name: "Kiểm tra", exact: true }).click();
+    await expect(page.getByRole("status").filter({ hasText: "Khóa API không đúng hoặc đã hết hạn." })).toBeVisible();
+    await page.getByText("Chi tiết lỗi").click();
+    await expect(page.getByText("401 invalid_api_key")).toBeVisible();
+  });
+
+  test("a material source shows its guide and a badge from its data", async ({ page }) => {
+    await page.goto("/settings/material?provider=pexels");
+    await expect(page.getByText("Miễn phí hoặc chạy trên máy này.")).toBeVisible();
+    await expect(page.getByText("Cần khóa API. Lấy khóa, dán vào ô bên dưới, rồi kiểm tra.")).toBeVisible();
+  });
+
+  test("the language choice lists all 14 interface languages", async ({ page }) => {
+    await page.goto("/settings/general");
+    await page.locator("#setting-language").click();
+    await expect(page.getByRole("option")).toHaveCount(14);
+    await page.keyboard.press("Escape");
+  });
+
+  test("the last opened section is opened again from /settings", async ({ page }) => {
+    await page.goto("/settings/privacy");
+    await page.goto("/settings");
+    await expect(page).toHaveURL(/\/settings\/privacy$/);
   });
 });

@@ -52,6 +52,13 @@ const LOCAL_SECTIONS = [
 
 const LAST_SECTION_KEY = "mpt.settings.section";
 
+/** Sections in the order people use them (not by name). Ids not listed sort last, in catalogue order. */
+const SECTION_ORDER = ["general", "llm", "material", "tts", "studio", "performance", "publish", "privacy", "backup", "advanced"];
+const sectionRank = (id: string) => {
+  const i = SECTION_ORDER.indexOf(id);
+  return i === -1 ? SECTION_ORDER.length : i;
+};
+
 const isLocalId = (id: string) => LOCAL_SECTIONS.some((s) => s.id === id);
 
 export function SettingsPage({ sectionId }: { sectionId: string }) {
@@ -151,23 +158,30 @@ export function SettingsPage({ sectionId }: { sectionId: string }) {
 
   return (
     <PageWorkspace>
-      <div className="flex min-h-0 flex-1 flex-col">
-        <aside className={`flex shrink-0 flex-col gap-3 border-b border-border px-4 pb-3 pt-4 sm:px-6 lg:px-8 ${detailOnPhone ? "hidden lg:flex" : ""}`}>
-          <div className="relative max-w-sm">
+      <div className="flex min-h-0 flex-1 flex-col xl:flex-row">
+        {/* From 1280 px: a vertical list at the left, search on top. Below: one scrolling row, active tab kept in view. */}
+        <aside className={`flex shrink-0 flex-col gap-3 border-b border-border px-4 pb-3 pt-4 sm:px-6 lg:px-8 xl:w-56 xl:border-b-0 xl:border-r xl:px-3 xl:pb-4 ${detailOnPhone ? "hidden lg:flex" : ""}`}>
+          <div className="relative max-w-sm xl:max-w-none">
             <Search className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
             <Input aria-label={t("search")} placeholder={t("search")} value={query} onChange={(e) => setQuery(e.target.value)} className="pl-8" />
           </div>
-          <nav aria-label={t("sections")} className="flex gap-1 overflow-x-auto">
-            {[...LOCAL_SECTIONS.map((s) => ({ id: s.id, title: t(s.titleKey) })), ...sections.filter((s) => !isLocalId(s.id)).map((s) => ({ id: s.id, title: s.title }))].map((s) => (
+          <div className="relative">
+          <nav aria-label={t("sections")} className="flex gap-1 overflow-x-auto xl:flex-col xl:overflow-visible">
+            {[...LOCAL_SECTIONS.map((s) => ({ id: s.id, title: t(s.titleKey) })), ...sections.filter((s) => !isLocalId(s.id)).map((s) => ({ id: s.id, title: s.title }))]
+              .sort((a, b) => sectionRank(a.id) - sectionRank(b.id))
+              .map((s) => (
               <Link key={s.id} href={`/settings/${s.id}`} aria-current={s.id === current ? "page" : undefined}
-                className={`flex min-h-10 items-center whitespace-nowrap rounded-md px-3 text-sm transition-colors ${s.id === current ? "bg-accent-soft text-foreground" : "text-muted-foreground hover:bg-hover hover:text-foreground"}`}>
+                ref={(el) => { if (el && s.id === current) el.scrollIntoView({ block: "nearest", inline: "nearest" }); }}
+                className={`flex min-h-10 items-center whitespace-nowrap rounded-md px-3 text-sm transition-colors xl:min-h-9 ${s.id === current ? "bg-accent-soft text-foreground" : "text-muted-foreground hover:bg-hover hover:text-foreground"}`}>
                 {s.title}
               </Link>
             ))}
           </nav>
+          <span aria-hidden className="pointer-events-none absolute inset-y-0 right-0 w-8 bg-gradient-to-l from-background to-transparent xl:hidden" />
+          </div>
         </aside>
 
-        <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
+        <div className="flex min-h-0 min-w-0 flex-1 flex-col lg:flex-row">
         {searching ? (
           <SearchResults sections={sections} query={query} draft={draft} settings={settings} setDraft={setDraft} fieldsOf={fieldsOf} />
         ) : section && (hasProviders(section) || (catalogue.data.providers ?? []).some((p) => p.section === section.id)) ? (
@@ -271,6 +285,10 @@ function SearchResults({ sections, query, draft, settings, setDraft, fieldsOf }:
   );
 }
 
+function inUseIds(rows: { id: string; status: ProviderStatus }[]): string[] {
+  return rows.filter((p) => p.status === "active").map((p) => p.id);
+}
+
 function hasProviders(section: SectionOut): boolean {
   return section.fields.some((f) => Boolean(f.group) && !f.group.startsWith("__"));
 }
@@ -293,12 +311,17 @@ function ProviderArea({ section, allFields, providers, settings, activeId, canAc
       hasFields: p.has_fields,
       lane: p.lane,
       help: p.help,
+      tip: p.tip,
+      badge: p.badge,
+      needsKey: p.needs_key,
       keyUrl: p.key_url,
       status: providerStatus(p.id, allFields, settings, active) as ProviderStatus,
     }));
     return sortProviders(list);
   }, [sectionProviders, allFields, settings, active]);
-  const visible = rows.filter((p) => matchesQuery(`${p.label} ${p.id}`, q));
+  // Without a search, the full list leaves out the providers already shown above (each one appears once).
+  const shownAbove = new Set([...inUseIds(rows), ...rows.filter((p) => p.status !== "active" && (p.lane === "free" || p.lane === "recommended")).map((p) => p.id)]);
+  const visible = rows.filter((p) => matchesQuery(`${p.label} ${p.id}`, q) && (q.trim() !== "" || !shownAbove.has(p.id)));
   // No provider in the link: open the one in use, else the first free or suggested one (no empty pane).
   const firstShown = rows.find((p) => p.status === "active") ?? rows.find((p) => p.lane === "free") ?? rows.find((p) => p.lane === "recommended") ?? rows[0];
   const selected = params.get("provider") ?? (active || firstShown?.id || "");
@@ -373,6 +396,9 @@ function ProviderArea({ section, allFields, providers, settings, activeId, canAc
               ))}
               {current.hasFields === false ? <p className="text-sm text-muted-foreground">{ta("noKeyProvider")}</p> : null}
               {current.help ? <p className="text-sm text-muted-foreground">{current.help}</p> : null}
+              {current.tip ? <p className="text-sm text-muted-foreground">{current.tip}</p> : null}
+              {current.badge ? <p className="text-sm text-muted-foreground">{current.badge === "free" ? t("badgeFree") : t("badgePriceUnknown")}</p> : null}
+              {current.needsKey ? <p className="text-sm text-muted-foreground">{t("badgeKey")}</p> : null}
               {current.keyUrl ? (
                 <a href={current.keyUrl} target="_blank" rel="noopener noreferrer" className="self-start text-sm text-accent underline underline-offset-2">
                   {t("getKeyLink")}

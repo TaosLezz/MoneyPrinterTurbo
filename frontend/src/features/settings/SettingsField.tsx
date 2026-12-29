@@ -38,7 +38,7 @@ export function SettingsField({ field, value, secret, list, draft, dirty, onChan
           <SecretField
             id={id}
             maskedValue={secret.set && !dirty ? secret.masked : null}
-            labels={{ notSet: t("notSet"), replace: t("changeKey"), clear: t("clearKey"), save: t("useKey"), cancel: t("cancel"), placeholder: t("pasteKey") }}
+            labels={{ notSet: "", replace: t("changeKey"), clear: t("clearKey"), save: t("useKey"), cancel: t("cancel"), placeholder: t("pasteKey") }}
             onSave={(v) => onChange(v)}
             onClear={onClear}
           />
@@ -134,13 +134,22 @@ export function SettingsField({ field, value, secret, list, draft, dirty, onChan
     );
   }
 
-  if (field.type === "choice") {
-    const current = String((dirty ? draft : value) ?? field.default ?? "");
+  if (field.type === "choice" || field.type === "int_choice") {
+    // unset_ok: the first choice is "Mặc định": picking it sends null, which removes the key (never writes a value).
+    // A value from the file that is not in the list stays shown and selectable; opening the page writes nothing.
+    const raw = dirty ? draft : value;
+    const fromFile = raw === null || raw === undefined ? "" : String(raw);
+    const listed = field.options.map((o) => String(o));
+    const extra = fromFile !== "" && !listed.includes(fromFile) ? [fromFile] : [];
+    const DEFAULT = "__default__"; // Radix Select cannot take "" as an item value
+    const choices = [...(field.unset_ok ? [DEFAULT] : []), ...listed, ...extra];
     return (
       <Field id={id} label={field.label} hint={hint} required={field.required}>
         {({ invalid }) => (
-          <Select id={id} value={current} onValueChange={(v) => onChange(v)} invalid={invalid}
-            options={field.options.map((o) => ({ value: o, label: o }))} placeholder={t("fieldChoose")} />
+          <Select id={id} value={fromFile === "" && field.unset_ok ? DEFAULT : fromFile} invalid={invalid}
+            onValueChange={(v) => onChange(v === DEFAULT ? null : field.type === "int_choice" ? Number(v) : v)}
+            options={choices.map((o) => ({ value: o, label: o === DEFAULT ? t("defaultChoice") : (field.option_labels?.[o] ?? o) }))}
+            placeholder={t("fieldChoose")} />
         )}
       </Field>
     );
@@ -177,7 +186,7 @@ export function SettingsField({ field, value, secret, list, draft, dirty, onChan
   return (
     <Field id={id} label={field.label} hint={hint} required={field.required}>
       {({ invalid, describedBy }) => (
-        <Input id={id} mono={field.type === "url" || field.type === "model"} invalid={invalid} aria-describedby={describedBy}
+        <Input id={id}  invalid={invalid} aria-describedby={describedBy}
           placeholder={placeholder} value={current} onChange={(e) => onChange(e.target.value)} />
       )}
     </Field>

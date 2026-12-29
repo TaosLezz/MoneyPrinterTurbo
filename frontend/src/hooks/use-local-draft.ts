@@ -14,6 +14,8 @@ export type LocalDraft<T> = {
   discard: () => void;
   /** True when the latest edit has been written (the debounce has settled). */
   saved: boolean;
+  /** True once the stored draft (if any) has been read: effects that depend on `value` wait for it. */
+  loaded: boolean;
 };
 
 /**
@@ -32,19 +34,24 @@ export function useLocalDraft<T>(options: {
   const { key, version, initial, validate, delay = 800, storage } = options;
   const [recovered, setRecovered] = useState<{ savedAt: number } | null>(null);
   const [value, setValue] = useState<T>(initial);
-  const loaded = useRef(false);
+  const [loaded, setLoaded] = useState(false);
+  const loadedOnce = useRef(false);
   const target = useCallback(() => storage ?? (typeof window === "undefined" ? undefined : window.localStorage), [storage]);
 
   // Load once, after mount (so the server HTML matches).
   useEffect(() => {
-    if (loaded.current) return;
-    loaded.current = true;
+    if (loadedOnce.current) return;
+    loadedOnce.current = true;
     const store = target();
-    if (!store) return;
+    if (!store) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- storage read is external state
+      setLoaded(true);
+      return;
+    }
     const draft = readDraft(store, key, version, validate);
+    setLoaded(true);
     if (draft) {
       // Reading storage is external state; it must happen after mount to keep SSR HTML equal.
-      // eslint-disable-next-line react-hooks/set-state-in-effect
       setValue(draft.data);
       setRecovered({ savedAt: draft.savedAt });
     }
@@ -101,5 +108,5 @@ export function useLocalDraft<T>(options: {
     // `initial` is read at discard time; callers pass a constant.
   }, [initial, key, target]);
 
-  return { value, set, recovered, discard, saved: value === debounced };
+  return { value, set, recovered, discard, saved: value === debounced, loaded };
 }

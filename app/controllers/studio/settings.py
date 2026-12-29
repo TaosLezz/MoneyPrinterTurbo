@@ -17,6 +17,8 @@ class FieldOut(BaseModel):
     type: str
     default: object = None
     options: list[str] = []
+    unset_ok: bool = Field(False, description="A null value removes the key (the first choice is the app default)")
+    option_labels: dict[str, str] = Field(default_factory=dict, description="Name shown for an option id, when the id is a provider")
     help: str = ""
     required: bool = False
     min: float | None = None
@@ -43,6 +45,9 @@ class ProviderEntryOut(BaseModel):
     lane: str = Field("", description="free: free or on this machine | recommended: suggested first | '' otherwise")
     help: str = Field("", description="One plain sentence on what the provider is, from the old guide text")
     key_url: str = Field("", description="Where to get a key (Lấy khóa ở đâu); empty when unknown")
+    tip: str = Field("", description="LLM only: one short tip on what to fill in (llm_help.provider_tip)")
+    badge: str = Field("", description="Material only, from registry data: free | price_unknown ('' for other sections)")
+    needs_key: bool = Field(False, description="Material only: the registry lists an API key for it")
 
 
 class CatalogueOut(BaseModel):
@@ -71,7 +76,7 @@ class PatchIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     revision: str = Field("", description="Revision the edit was based on (informational)")
-    changes: dict = Field(default_factory=dict, description="Only the fields the user edited")
+    changes: dict = Field(default_factory=dict, description="Only the fields the user edited; null removes the key of a field marked unset_ok")
     clear: list[str] = Field(default_factory=list, description="Explicitly emptied secrets or text")
     remove: dict[str, list[int]] = Field(default_factory=dict,
                                          description="Single items to delete from a key list, by position")
@@ -87,13 +92,23 @@ class PatchOut(BaseModel):
     message: str
 
 
+def _option_labels(field) -> dict[str, str]:
+    """Provider ids are shown with the label the voice screens use, never the raw id."""
+    if field.path == "ui.tts_server":
+        from app.providers.tts.registry import TTS_PROVIDER_REGISTRY
+
+        return {p.provider_id: p.label for p in TTS_PROVIDER_REGISTRY}
+    return {}
+
+
 @router.get("/catalogue", response_model=CatalogueOut)
 def get_catalogue(lang: str = Query("vi", max_length=8)):
     lang = lang if lang in ("vi", "en") else "vi"
     return CatalogueOut(sections=[
         SectionOut(id=s.id, title=s.title, fields=[
             FieldOut(path=f.path, label=labels.label(f.label_key, lang, f.label), type=f.type, default=f.default,
-                     options=list(f.options), help=f.help, required=f.required,
+                     options=[str(o) for o in f.options], unset_ok=f.unset_ok, option_labels=_option_labels(f),
+                     help=f.help, required=f.required,
                      min=f.min, max=f.max, costs=f.costs, sends=f.sends,
                      group=f.group, group_label=labels.label(f.group_label_key, lang, f.group_label),
                      placeholder=f.placeholder, runtime_only=f.runtime_only)
@@ -121,6 +136,13 @@ def _lane_material(spec) -> str:
     return "recommended" if spec.featured else ""
 
 
+def _badge_material(spec) -> str:
+    """Only what the registry knows: free (or on this machine), or the price is not in the data. The key is a separate fact."""
+    if spec.provider_id in FREE_MATERIAL or spec.group == "local":
+        return "free"
+    return "price_unknown"
+
+
 def _provider_entries() -> list[ProviderEntryOut]:
     """Every provider the screen can select with ?provider=, including the ones that need no key."""
     from app.models.llm_provider import LLM_PROVIDER_CATEGORIES, LLM_PROVIDER_REGISTRY
@@ -129,11 +151,12 @@ def _provider_entries() -> list[ProviderEntryOut]:
 
     with_fields = {(f.group) for f in all_fields()}
     from app.studio.settings import provider_help
+    from app.studio.settings.llm_help import provider_tip
 
     out = [ProviderEntryOut(id=p.provider_id, label=p.default_label, section="llm",
                             has_fields=p.provider_id in with_fields,
                             lane=_lane_llm(p.provider_id, LLM_PROVIDER_CATEGORIES.get(p.provider_id, "")),
-                            key_url=p.effective_api_key_url())
+                            key_url=p.effective_api_key_url(), tip=provider_tip(p.provider_id))
            for p in LLM_PROVIDER_REGISTRY]
     out += [ProviderEntryOut(id=p.provider_id, label=p.label, section="tts",
                              has_fields=p.provider_id in with_fields,
@@ -143,7 +166,7 @@ def _provider_entries() -> list[ProviderEntryOut]:
         sentence, url = provider_help.for_provider("material", p.provider_id)
         out.append(ProviderEntryOut(id=p.provider_id, label=p.default_label, section="material",
                                     has_fields=p.provider_id in with_fields, lane=_lane_material(p),
-                                    help=sentence, key_url=url))
+                                    help=sentence, key_url=url, badge=_badge_material(p), needs_key=bool(p.key_list_field)))
     out.append(ProviderEntryOut(id="sonilo", label="Sonilo (nhạc nền theo video)", section="material",
                                 has_fields=True, lane="",
                                 help="Nhạc nền do AI tạo theo nội dung từng video."))

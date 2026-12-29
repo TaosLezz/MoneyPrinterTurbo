@@ -61,12 +61,31 @@ export function GeneralPanel() {
 }
 
 /** Folder of the desktop app. Read only in the browser; the save refuses while a video runs. */
+/** The last folder of a path, for people; the full path stays in the tooltip. Works with / and \\ (Windows). */
+function FolderName({ path }: { path: string }) {
+  const name = path.split(/[\\/]/).filter(Boolean).pop() ?? path;
+  return <span className="min-w-0 truncate text-sm" title={path}>{name}</span>;
+}
+
+function CopyPath({ path }: { path: string }) {
+  const t = useT(messages);
+  const [copied, setCopied] = React.useState(false);
+  return (
+    <Button size="sm" variant="ghost" onClick={() => {
+      void navigator.clipboard?.writeText(path).then(() => setCopied(true)).catch(() => setCopied(false));
+    }}>
+      {copied ? t("desktopStorageCopied") : t("desktopStorageCopy")}
+    </Button>
+  );
+}
+
 function DesktopStorage() {
   const t = useT(messages);
   const storage = useDesktopStorage();
   const save = useSaveDesktopStorage();
   const [path, setPath] = React.useState<string | null>(null);
   const [error, setError] = React.useState<string | null>(null);
+  const [editing, setEditing] = React.useState(false);
   if (storage.isPending) return null;
   if (storage.isError || !storage.data) return <p className="text-sm text-muted-foreground">{t("desktopStorageLoadFailed")}</p>;
   const info = storage.data;
@@ -75,7 +94,7 @@ function DesktopStorage() {
   if (!info.available) {
     return (
       <Field id="setting-desktop-storage" label={t("desktopStorageLabel")} hint={t("desktopStorageUnavailable")}>
-        {() => <Input id="setting-desktop-storage" mono value={info.current} readOnly disabled />}
+        {() => <div className="flex min-w-0 flex-wrap items-center gap-2"><FolderName path={info.current} /><CopyPath path={info.current} /></div>}
       </Field>
     );
   }
@@ -88,10 +107,27 @@ function DesktopStorage() {
       setError(t("desktopStorageSaveFailed"));
     }
   };
+  const hint = info.busy ? t("desktopStorageBusy") : info.restart_needed ? t("desktopStorageRestart") : t("desktopStorageHint");
+  if (!editing) {
+    // Shows the folder name only; the full path is in the tooltip and a copy button. Changing it opens the input.
+    return (
+      <div className="flex flex-col gap-2">
+        <Field id="setting-desktop-storage" label={t("desktopStorageLabel")} hint={hint}>
+          {() => (
+            <div className="flex min-w-0 flex-wrap items-center gap-2">
+              <FolderName path={info.current} />
+              <CopyPath path={info.current} />
+              <Button size="sm" variant="secondary" disabled={info.busy} onClick={() => { setPath(null); setEditing(true); }}>{t("desktopStorageChange")}</Button>
+            </div>
+          )}
+        </Field>
+      </div>
+    );
+  }
   return (
     <div className="flex flex-col gap-2">
       <Field id="setting-desktop-storage" label={t("desktopStorageLabel")}
-        hint={info.busy ? t("desktopStorageBusy") : info.restart_needed ? t("desktopStorageRestart") : t("desktopStorageHint")}>
+        hint={hint}>
         {() => (
           <div className="flex flex-wrap items-center gap-2">
             <Input id="setting-desktop-storage" mono className="min-w-0 flex-1" value={shown} disabled={info.busy}
@@ -99,6 +135,7 @@ function DesktopStorage() {
             {changed ? (
               <Button size="sm" onClick={() => void submit()} disabled={info.busy || save.isPending}>{t("desktopStorageSave")}</Button>
             ) : null}
+            <Button size="sm" variant="ghost" onClick={() => { setPath(null); setError(null); setEditing(false); }}>{t("cancel")}</Button>
           </div>
         )}
       </Field>

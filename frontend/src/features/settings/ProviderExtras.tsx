@@ -24,8 +24,8 @@ export function LlmConnectionTest({ provider }: { provider: string }) {
     if (!job.data) return null;
     if (state === "done") {
       if (job.data.ok) return { tone: "success", text: t("testOk") };
-      const explained = (job.data as { explained?: { message: string; hint: string } | null }).explained;
-      return { tone: "danger", text: explained ? `${explained.message} ${explained.hint}` : job.data.message };
+      const explained = (job.data as { explained?: { message: string; hint: string; detail: string } | null }).explained;
+      return { tone: "danger", text: explained ? `${explained.message} ${explained.hint}` : job.data.message, detail: explained?.detail ?? "" };
     }
     if (state === "timeout") return { tone: "warning", text: t("testTimeout") };
     if (state === "cancelled") return { tone: "muted", text: t("testCancelled") };
@@ -56,6 +56,12 @@ export function LlmConnectionTest({ provider }: { provider: string }) {
           {result.text}
           {state === "done" && job.data?.elapsed_seconds != null ? ` ${t("testSeconds", { seconds: job.data.elapsed_seconds })}` : null}
         </p>
+      ) : null}
+      {result && "detail" in result && result.detail ? (
+        <details className="text-sm text-muted-foreground">
+          <summary className="cursor-pointer">{t("testDetail")}</summary>
+          <p className="mt-1 break-words text-xs">{result.detail}</p>
+        </details>
       ) : null}
       {start.isError ? <p role="alert" className="text-sm text-danger">{start.error instanceof Error ? start.error.message : ""}</p> : null}
     </section>

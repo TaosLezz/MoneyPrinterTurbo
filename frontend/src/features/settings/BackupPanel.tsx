@@ -159,8 +159,8 @@ export function BackupPanel() {
         {presetReport && (presetReport.invalid.length > 0 || presetReport.unknown.length > 0 || presetReport.excluded.length > 0) ? (
           <ul className="flex list-disc flex-col gap-1 pl-5 text-sm text-muted-foreground">
             {presetReport.invalid.map((i) => <li key={i.field}>{`${i.field}: ${i.reason}`}</li>)}
-            {presetReport.unknown.length > 0 ? <li>{`Không nhận ra: ${presetReport.unknown.join(", ")}. Không áp dụng.`}</li> : null}
-            {presetReport.excluded.length > 0 ? <li>{`Tệp trên máy khác, không chuyển: ${presetReport.excluded.join(", ")}.`}</li> : null}
+            {presetReport.unknown.length > 0 ? <li>{t("presetUnknown", { names: presetReport.unknown.join(", ") })}</li> : null}
+            {presetReport.excluded.length > 0 ? <li>{t("presetExcluded", { names: presetReport.excluded.join(", ") })}</li> : null}
           </ul>
         ) : null}
         {done ? <InlineAlert tone="success">{done}</InlineAlert> : null}

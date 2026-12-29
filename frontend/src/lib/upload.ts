@@ -1,6 +1,7 @@
 "use client";
 
 import { ApiError, toApiError } from "./api/errors";
+import { libMessages } from "./messages";
 
 export type UploadProgress = { loaded: number; total: number; fraction: number };
 
@@ -22,7 +23,7 @@ export function uploadFile<T>(
   const { field = "file", fields = {}, signal, onProgress } = options;
   return new Promise<T>((resolve, reject) => {
     if (signal?.aborted) {
-      reject(new DOMException("Đã hủy tải lên.", "AbortError"));
+      reject(new DOMException(libMessages.vi.uploadCancelled, "AbortError"));
       return;
     }
     const xhr = new XMLHttpRequest();
@@ -55,11 +56,11 @@ export function uploadFile<T>(
     };
     xhr.onerror = () => {
       cleanup();
-      reject(new ApiError(0, "network", "Mất kết nối khi tải tệp lên.", "Thử lại sau khi máy chủ sẵn sàng."));
+      reject(new ApiError(0, "network", libMessages.vi.uploadLost, libMessages.vi.uploadLostHint));
     };
     xhr.onabort = () => {
       cleanup();
-      reject(new DOMException("Đã hủy tải lên.", "AbortError"));
+      reject(new DOMException(libMessages.vi.uploadCancelled, "AbortError"));
     };
     xhr.send(form);
   });

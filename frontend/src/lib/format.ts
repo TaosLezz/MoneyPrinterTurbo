@@ -1,3 +1,6 @@
+import { translate, type Locale } from "@/i18n";
+import { libMessages } from "@/lib/messages";
+
 /**
  * Formatters for the Vietnamese default. Numbers and dates use vi-VN; durations
  * are always mm:ss (or h:mm:ss past an hour) so they line up in tabular figures.
@@ -60,24 +63,26 @@ export function formatDateTime(value: Date | number | null | undefined): string 
 }
 
 /**
- * Relative time in Vietnamese: "vừa xong", "5 phút trước", "2 giờ trước", "3 ngày trước".
+ * Relative time, Vietnamese unless a locale is given ("5 min ago" in English).
  * The backend sends `created_at` in seconds since 1970; pass `unit: "s"` for those.
  */
 export function formatRelative(
   value: Date | number | null | undefined,
   now: number = Date.now(),
   unit: "ms" | "s" = "ms",
+  locale: Locale = "vi",
 ): string {
+  const t = translate(libMessages, locale);
   if (value === null || value === undefined) return "--";
   const time = value instanceof Date ? value.getTime() : unit === "s" ? value * 1000 : value;
   if (!Number.isFinite(time)) return "--";
   const diffSeconds = Math.round((now - time) / 1000);
-  if (diffSeconds < 45) return "vừa xong";
+  if (diffSeconds < 45) return t("justNow");
   const minutes = Math.round(diffSeconds / 60);
-  if (minutes < 60) return `${minutes} phút trước`;
+  if (minutes < 60) return t("minutesAgo", { count: minutes });
   const hours = Math.round(minutes / 60);
-  if (hours < 24) return `${hours} giờ trước`;
+  if (hours < 24) return t("hoursAgo", { count: hours });
   const days = Math.round(hours / 24);
-  if (days < 30) return `${days} ngày trước`;
+  if (days < 30) return t("daysAgo", { count: days });
   return formatDateTime(time);
 }

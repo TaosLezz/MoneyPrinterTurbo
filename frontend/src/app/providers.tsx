@@ -10,10 +10,12 @@ import { makeQueryClient } from "@/lib/query-client";
 import { useJobsStream } from "@/hooks/use-jobs-stream";
 import { usePreferences } from "@/stores/preferences";
 import { TooltipProvider } from "@/components/ui/tooltip";
+import { localizeText } from "@/lib/messages";
 
 /** Shows one toast per failed user action. Background refetches never reach this. */
 function reportError(error: ApiError) {
-  toast.error(error.message, error.hint ? { description: error.hint } : undefined);
+  const { locale } = usePreferences.getState();
+  toast.error(localizeText(error.message, locale), error.hint ? { description: localizeText(error.hint, locale) } : undefined);
 }
 
 function PreferencesBoot() {

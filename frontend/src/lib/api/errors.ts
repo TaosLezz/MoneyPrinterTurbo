@@ -1,3 +1,5 @@
+import { libMessages } from "../messages";
+
 /** What the backend says when something fails (see app/studio/errors.py). */
 export class ApiError extends Error {
   constructor(
@@ -14,16 +16,16 @@ export class ApiError extends Error {
 }
 
 const BY_STATUS: Record<number, [string, string]> = {
-  0: ["network", "Mất kết nối tới ứng dụng."],
-  400: ["invalid", "Thông tin gửi lên chưa hợp lệ."],
-  401: ["unauthorized", "Phiên làm việc không hợp lệ. Hãy mở lại ứng dụng."],
-  404: ["not_found", "Không tìm thấy nội dung này."],
-  413: ["too_large", "Tệp quá lớn."],
-  503: ["backend_offline", "Chưa kết nối được máy chủ xử lý video."],
+  0: ["network", libMessages.vi.network],
+  400: ["invalid", libMessages.vi.invalid],
+  401: ["unauthorized", libMessages.vi.unauthorized],
+  404: ["not_found", libMessages.vi.notFound],
+  413: ["too_large", libMessages.vi.tooLarge],
+  503: ["backend_offline", libMessages.vi.backendOffline],
 };
 
 export function toApiError(status: number, body: unknown): ApiError {
-  const [code, text] = BY_STATUS[status] ?? ["server_error", "Máy chủ gặp lỗi khi xử lý."];
+  const [code, text] = BY_STATUS[status] ?? ["server_error", libMessages.vi.serverError];
   if (!body || typeof body !== "object") return new ApiError(status, code, text);
   const { message, data } = body as { message?: unknown; data?: unknown };
   const detail =
@@ -40,5 +42,5 @@ export function toApiError(status: number, body: unknown): ApiError {
 
 export function asApiError(error: unknown): ApiError {
   if (error instanceof ApiError) return error;
-  return new ApiError(0, "unexpected", "Đã có lỗi ngoài dự kiến.", "");
+  return new ApiError(0, "unexpected", libMessages.vi.unexpected, "");
 }

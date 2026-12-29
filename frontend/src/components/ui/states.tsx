@@ -6,6 +6,8 @@ import { cn } from "@/lib/utils/cn";
 import { Button } from "./button";
 import { useT } from "@/i18n";
 import { uiMessages } from "./messages";
+import { localizeText } from "@/lib/messages";
+import { usePreferences } from "@/stores/preferences";
 
 export function EmptyState({ icon, title, description, action, className }: { icon?: React.ReactNode; title: string; description?: string; action?: React.ReactNode; className?: string }) {
   return (
@@ -23,14 +25,15 @@ export function EmptyState({ icon, title, description, action, className }: { ic
 /** Error with cause, what to do, and retry. Never a raw stack trace or English error text. */
 export function ErrorState({ title, cause, hint, retryLabel, onRetry, className }: { title: string; cause?: string; hint?: string; retryLabel?: string; onRetry?: () => void; className?: string }) {
   const t = useT(uiMessages);
+  const locale = usePreferences((state) => state.locale);
   return (
     <div role="alert" className={cn("flex flex-col gap-3 rounded-lg border border-border border-l-2 border-l-danger bg-surface p-4", className)}>
       <div className="flex items-start gap-3">
         <XCircle className="mt-0.5 size-5 shrink-0 text-danger" aria-hidden />
         <div className="flex min-w-0 flex-col gap-1">
           <h3 className="text-base font-medium text-danger">{title}</h3>
-          {cause ? <p className="text-sm leading-6 text-secondary-foreground">{cause}</p> : null}
-          {hint ? <p className="text-sm leading-6 text-muted-foreground">{hint}</p> : null}
+          {cause ? <p className="text-sm leading-6 text-secondary-foreground">{localizeText(cause, locale)}</p> : null}
+          {hint ? <p className="text-sm leading-6 text-muted-foreground">{localizeText(hint, locale)}</p> : null}
         </div>
       </div>
       {onRetry ? (

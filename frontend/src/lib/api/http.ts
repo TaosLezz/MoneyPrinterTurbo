@@ -1,4 +1,5 @@
 import { ApiError, toApiError } from "./errors";
+import { libMessages } from "../messages";
 
 /**
  * Typed-by-hand JSON call to the same-origin proxy, for routes that are not yet in
@@ -24,7 +25,7 @@ export async function studioFetch<T>(
     response = await fetch(path, { ...rest, body, headers: finalHeaders });
   } catch (error) {
     if (error instanceof DOMException && error.name === "AbortError") throw error;
-    throw new ApiError(0, "network", "Mất kết nối tới ứng dụng.", "Kiểm tra cửa sổ chạy ứng dụng.");
+    throw new ApiError(0, "network", libMessages.vi.network, libMessages.vi.networkHint);
   }
   if (!response.ok) {
     const body = await response.json().catch(() => undefined);

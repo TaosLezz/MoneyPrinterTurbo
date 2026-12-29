@@ -1,6 +1,7 @@
 import { QueryClient, QueryCache, MutationCache } from "@tanstack/react-query";
 
 import { ApiError } from "@/lib/api/errors";
+import { libMessages } from "@/lib/messages";
 
 /**
  * Defaults for a LOCAL backend: it answers fast, so data is fresh for a short
@@ -45,7 +46,7 @@ export function makeQueryClient(report: ErrorReporter = () => {}) {
 
 function toApi(error: unknown): ApiError {
   if (error instanceof ApiError) return error;
-  return new ApiError(0, "unexpected", "Đã có lỗi ngoài dự kiến.", "");
+  return new ApiError(0, "unexpected", libMessages.vi.unexpected, "");
 }
 
 declare module "@tanstack/react-query" {

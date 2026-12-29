@@ -2,6 +2,7 @@ import createClient from "openapi-fetch";
 
 import type { paths } from "./schema";
 import { ApiError, toApiError } from "./errors";
+import { libMessages } from "../messages";
 
 /**
  * Typed client. Paths, parameters and results come from the backend's OpenAPI
@@ -18,7 +19,7 @@ export const api = createClient<paths>({
 api.use({
   onError({ error }) {
     if (error instanceof DOMException && error.name === "AbortError") return;
-    return new ApiError(0, "network", "Mất kết nối tới ứng dụng.", "Kiểm tra cửa sổ chạy ứng dụng.");
+    return new ApiError(0, "network", libMessages.vi.network, libMessages.vi.networkHint);
   },
 });
 

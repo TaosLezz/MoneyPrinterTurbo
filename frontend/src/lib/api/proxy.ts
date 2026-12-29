@@ -1,4 +1,5 @@
 import "server-only";
+import { libMessages } from "../messages";
 
 /**
  * Same-origin door to the Python backend. The browser only ever talks to this
@@ -93,13 +94,13 @@ export function isSafePath(pathname: string): boolean {
 
 export async function proxy(request: Request): Promise<Response> {
   if (untrusted(request)) {
-    return refuse(403, "untrusted_origin", "Yêu cầu không đến từ ứng dụng này.");
+    return refuse(403, "untrusted_origin", libMessages.vi.untrustedOrigin);
   }
   const { pathname, search } = new URL(request.url);
   // WHATWG URL already resolves `..` and `%2e%2e`, so the check reads the raw path.
   const raw = rawPath(request.url);
   if (!pathname.startsWith("/api/v1/") || !raw || !isSafePath(raw)) {
-    return refuse(404, "not_found", "Không có địa chỉ này.");
+    return refuse(404, "not_found", libMessages.vi.noAddress);
   }
 
   const headers = new Headers(request.headers);
@@ -133,8 +134,8 @@ export async function proxy(request: Request): Promise<Response> {
     if (request.signal.aborted) return new Response(null, { status: 499 });
     const timeout = (error as { cause?: { code?: string } })?.cause?.code?.includes("TIMEOUT");
     return timeout
-      ? refuse(504, "backend_timeout", "Máy chủ xử lý quá lâu nên chưa trả lời.")
-      : refuse(503, "backend_offline", "Chưa kết nối được máy chủ xử lý video.");
+      ? refuse(504, "backend_timeout", libMessages.vi.backendTimeout)
+      : refuse(503, "backend_offline", libMessages.vi.backendOffline);
   }
 
   const reply = new Headers(upstream.headers);

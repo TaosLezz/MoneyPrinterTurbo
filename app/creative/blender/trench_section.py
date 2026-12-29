@@ -1,7 +1,9 @@
 """Mariana Trench cutaway with Everest. Parameters: kits/trench_section.py.
 
 One Blender unit is 10 km. Heights use the same exaggeration for the trench and
-the mountain, so the two kilometres of water over the summit are to scale.
+the mountain, so the two kilometres of water over the summit are to scale. The
+mountain is drawn wider than it is (EVEREST_WIDER): with heights stretched four
+times its real footprint would leave a needle instead of the pyramid people know.
 """
 
 import math
@@ -11,41 +13,15 @@ import motionlib as ml
 import numpy as np
 import planet
 from mathutils import Vector
-from planet import rgb
+from planet import enlarge, fractal, rgb
 
 FLOOR_M = -10_935
 EVEREST_M = 8_849
-EVEREST_REACH_KM = 24
+EVEREST_REACH_KM = 24  # On screen, after widening.
+EVEREST_WIDER = 2.2
 KM = 0.1
 GRAVITY = 7.2  # Of the splash, in units per second squared: slow enough to look huge.
 FALL = 0.5  # Seconds in the air before the mountain touches the water.
-
-
-def fractal(shape, seed, roughness=2.1, low=3):
-    """Seeded 1/f noise in [-1, 1]; ridged by the caller where needed."""
-    rng = np.random.default_rng(seed)
-    fy = np.fft.fftfreq(shape[0])[:, None] * shape[0]
-    fx = np.fft.rfftfreq(shape[1])[None, :] * shape[1]
-    radius = np.hypot(fy, fx)
-    weight = np.where(radius < low, 0, 1 / np.maximum(radius, 1) ** (roughness / 2 + 0.5))
-    phase = rng.uniform(0, 2 * np.pi, radius.shape)
-    field = np.fft.irfft2(weight * np.exp(1j * phase), shape)
-    return field / np.abs(field).max()
-
-
-def resample(z, rows, cols):
-    """Smooth (Catmull-Rom) enlargement of coarse terrain."""
-
-    def axis(a, count):
-        x = np.linspace(0, a.shape[0] - 1, count)
-        i = np.clip(np.floor(x).astype(int), 0, a.shape[0] - 2)
-        f = (x - i)[:, None]
-        p = [a[np.clip(i + k, 0, a.shape[0] - 1)] for k in (-1, 0, 1, 2)]
-        return 0.5 * (2 * p[1] + (p[2] - p[0]) * f
-                      + (2 * p[0] - 5 * p[1] + 4 * p[2] - p[3]) * f**2
-                      + (3 * p[1] - p[0] - 3 * p[2] + p[3]) * f**3)
-
-    return axis(axis(z, rows).T, cols).T
 
 
 def trench(data, seed):
@@ -55,7 +31,7 @@ def trench(data, seed):
     # The trench axis runs roughly east-west here, so a north-south line cuts it.
     half, back = 90, 70
     block = z[i - half : i + half + 1, j : j + back].T.astype(float)
-    block = resample(block, 420, 1000)
+    block = enlarge(block, 420, 1000)
     detail = fractal(block.shape, seed, 1.9, 8)
     slope = np.hypot(*np.gradient(block))
     block += detail * (180 + 14 * slope)
@@ -78,16 +54,16 @@ def everest(data, seed):
     def blur(metres):
         return np.fft.irfft2(np.fft.rfft2(z) * np.exp(-2 * (math.pi * freq * metres / spacing) ** 2), z.shape)
 
-    ground, z = blur(5000), 0.35 * z + 0.65 * blur(260)
-    reach = int(EVEREST_REACH_KM * 1000 / spacing)
+    ground, z = blur(3000), 0.5 * z + 0.5 * blur(160)
+    reach = int(EVEREST_REACH_KM * 1000 / EVEREST_WIDER / spacing)
     mid = z.shape[0] // 2
     window = slice(mid - reach, mid + reach + 1)
     ground, relief = ground[window, window], (z - ground)[window, window]
-    km = np.linspace(-1, 1, len(relief)) * reach * spacing / 1000
+    km = np.linspace(-1, 1, len(relief)) * EVEREST_REACH_KM
     away = np.hypot(*np.meshgrid(km, km)) * (1 + 0.2 * fractal(relief.shape, seed + 5, 2.4, 2))
-    u = np.clip((away - 2) / (0.92 * EVEREST_REACH_KM - 2), 0, 1)
-    left = 1 - u * u * (3 - 2 * u)
-    block = ground * left**1.1 + relief * left**0.55
+    # Even slopes from the summit to the rim: a broad pyramid.
+    left = np.clip(1 - away / (0.94 * EVEREST_REACH_KM), 0, 1)
+    block = ground * left + relief * left**0.4
     block *= EVEREST_M / block[reach, reach]
     return np.rot90(np.minimum(block, EVEREST_M), 3), km
 
@@ -123,7 +99,8 @@ def massif(block, km, seed, around=900, rings=300):
     blocks, gullies = (np.abs(f) / np.percentile(np.abs(f), 97) for f in (
         fractal((rings, around), seed + 7, 2.6, 3)[1:], fractal((rings, around), seed + 8, 2.4, 9)[1:]))
     rough = 1.15 - 0.6 * blocks - 0.3 * gullies * np.clip(2 * back, 0, 1)
-    root = -5600 * (1 - back**1.4) ** 0.8 * (0.35 + 0.65 * rough)
+    # A slab torn off the crust: a rugged but level underside with steep edges.
+    root = -2100 * np.clip((1 - back) * 5, 0, 1) ** 0.7 * (0.5 + 0.55 * rough)
     wide = back * edge * (1 + (0.32 * (rough - 0.8)) * np.clip((1 - back) * 9, 0, 1))
     under = np.stack([wide * np.cos(angle), wide * np.sin(angle)], -1)
     flat = np.concatenate([np.stack([x, y], -1), under])
@@ -255,6 +232,13 @@ def snow_material(scale):
                    n.math("MULTIPLY", n.math("SUBTRACT", grain, 0.5), 2.2))
     flat = n.map(normal.outputs[2], 0.10, 0.34)
     snow = n.math("MULTIPLY", n.map(cover, 0.35, 0.6), flat)
+    # Ribs of bare rock run down the steep faces, as on the real north face.
+    drawn = n.new("ShaderNodeVectorMath", operation="MULTIPLY")
+    n.link(local, drawn.inputs[0])
+    drawn.inputs[1].default_value = (1, 1, 0.22)
+    ribs = n.math("MULTIPLY", n.map(n.noise(drawn.outputs[0], 5.5, 9, 0.68), 0.50, 0.60),
+                  n.map(normal.outputs[2], 0.42, 0.16))
+    snow = n.math("MULTIPLY", snow, n.math("SUBTRACT", 1.0, n.math("MULTIPLY", ribs, 0.85)))
     stone = n.ramp(grain, [(0.3, "#2a221e"), (0.5, "#62513f"), (0.7, "#977d60")])
     stone = n.mix(n.map(height, 0.3, -1.2), stone, rgb("#2b211b"))
     color = n.mix(snow, stone, rgb("#f3f7fb"))
@@ -447,8 +431,8 @@ class Crown:
         self.cos, self.sin = np.cos(turn), np.sin(turn)
         self.left = np.linspace(0, 1, self.ROWS)[:, None] ** 1.3 * self.LASTS
         jets, tongues, broad = (fractal((4, self.AROUND), seed + k, rough, low)[0]
-                                for k, rough, low in ((0, 0.8, 22), (1, 1.4, 6), (2, 2.0, 2)))
-        power = (0.55 + 0.3 * np.abs(jets) / np.abs(jets).max() + 0.42 * np.abs(tongues) / np.abs(tongues).max()
+                                for k, rough, low in ((0, 1.6, 9), (1, 1.8, 5), (2, 2.0, 2)))
+        power = (0.62 + 0.16 * np.abs(jets) / np.abs(jets).max() + 0.34 * np.abs(tongues) / np.abs(tongues).max()
                  + 0.22 * broad / np.abs(broad).max())
         self.power = np.append(power, power[0])[None]
         ragged = np.append(tongues, tongues[0]) / np.abs(tongues).max()
@@ -476,12 +460,14 @@ class Crown:
             n.link(n.math("MULTIPLY", uv.outputs[1], along), at.inputs[2])
             return n.noise(at.outputs[0], 1.0, detail, 0.66, 0.4)
 
-        threads, lumps = flow(34, 2.2, 8), flow(9, 3.0, 6)
-        body = n.math("ADD", n.math("MULTIPLY", threads, 0.65), n.math("MULTIPLY", lumps, 0.35))
+        threads, lumps = flow(20, 3.4, 9), flow(7, 3.6, 6)
+        body = n.math("ADD", n.math("MULTIPLY", threads, 0.45), n.math("MULTIPLY", lumps, 0.55))
         # It starts as a closed sheet and tears from the top as it stretches.
         torn = n.math("ADD", n.map(age, 0.05, 1.0, 0.30, 0.60, smooth=False),
                       n.map(uv.outputs[1], 0.0, 0.5, 0.10, 0.0))
-        alpha = n.map(body, torn, n.math("ADD", torn, 0.17))
+        alpha = n.map(body, torn, n.math("ADD", torn, 0.30))
+        # The upper hem frays into spray.
+        alpha = n.math("MULTIPLY", alpha, n.map(uv.outputs[1], 0.0, 0.22))
         alpha = n.math("MULTIPLY", alpha, n.map(age, 1.25, 0.7))
         place = n.new("ShaderNodeSeparateXYZ")
         n.link(n.new("ShaderNodeNewGeometry").outputs["Position"], place.inputs[0])
@@ -536,7 +522,7 @@ class Drops:
         self.out = 0.4 + 1.5 * rng.beta(1.6, 3, count)
         # A few drops outrun the sheet; most stay near its edge.
         self.up = up * (0.35 + 1.0 * rng.beta(2.4, 3.0, count))
-        self.size = np.minimum(rng.lognormal(-5.35, 0.45, count), 0.013)
+        self.size = np.minimum(rng.lognormal(-5.6, 0.45, count), 0.010)
         self.wait = rng.uniform(0, 0.22, count)
         mat, n = planet.material("drops")
         shader = n.new("ShaderNodeBsdfDiffuse")
@@ -680,7 +666,7 @@ def build(ctx):
                        rng.uniform(0, 1, 420), np.minimum(rng.lognormal(-5.0, 0.5, 420), 0.015),
                        rng.uniform(1.0, 2.2, 420), rng.uniform(0, 20, 420)], -1)
     crowns = [Crown((axis, reach), 2.3, 4.9, ctx["seed"] + 21), Crown((axis, reach), 2.05, 3.6, ctx["seed"] + 22)]
-    drops = Drops((axis, reach), 2.35, 5.2, 6000, rng)
+    drops = Drops((axis, reach), 2.35, 3.9, 5200, rng)
     mist = billows("mist", 44, "#f4fbff")
     puffs = np.stack([np.linspace(0, 2 * math.pi, 44, endpoint=False) + rng.normal(0, 0.1, 44),
                       rng.uniform(1.9, 2.9, 44), rng.uniform(0.3, 0.75, 44), rng.uniform(1.0, 2.8, 44)], -1)
@@ -705,7 +691,16 @@ def build(ctx):
         if t < stop:
             return -(steady * age + (enter - steady) * slow * (1 - math.exp(-age / slow)))
         after = t - stop
-        return rest + 0.13 * abs(math.sin(math.pi * after / 0.34)) * math.exp(-after / 0.16)
+        # It digs in, then the mud pushes it back up.
+        return rest - 0.24 * math.exp(-after / 0.2) * math.sin(min(math.pi, 9 * after))
+
+    def lean(t):
+        """Askew while it sinks; the floor knocks it upright and it rocks to rest."""
+        tilt = math.radians(7) * float(ml.keyed(t, [(start - FALL, 0.35), (start + 0.5, 1.0), (stop, 1.0)]))
+        if t < stop:
+            return tilt
+        after = t - stop
+        return tilt * math.exp(-after / 0.15) * math.cos(11 * after)
 
     def update(frame, t):
         level_km = float(ml.keyed(t, params["level"])) / 1000
@@ -732,6 +727,7 @@ def build(ctx):
 
         z = base(t)
         mountain.location = (axis, reach, z)
+        mountain.rotation_euler = (0.4 * lean(t), lean(t), 0)
         mountain.hide_render = t < start - FALL
         for obj, (angle, ring, phase, size, speed, sway) in zip(air, grains):
             # Each bubble leaves the sinking flank on its own schedule and rises.
@@ -785,10 +781,10 @@ def build(ctx):
         target = Vector((axis + x * KM, 0.3, depth * KM * scale))
         away = Vector((side * KM, -distance * KM, lift * KM))
         horizon.hide_render = (target + away).z <= level
-        jolt = ml.impact(t, start, 1.0, 0.3) + ml.impact(t, stop, 2.2, 0.3)
+        jolt = ml.impact(t, start, 1.0, 0.3) + ml.impact(t, stop, 3.2, 0.35)
         shake = Vector(ml.noise3(t, ctx["seed"] + 3, 9)) * jolt * 0.05
         # The whole view drops once under the landing and swings back.
-        shake.z -= 0.16 * ml.impact(t, stop, 1.0, 0.16) * math.cos(9 * max(0.0, landed))
+        shake.z -= 0.30 * ml.impact(t, stop, 1.0, 0.18) * math.cos(9 * max(0.0, landed))
         planet.place_camera(camera, target + away + shake, target + shake, Vector((0, 0, 1)))
 
     return update

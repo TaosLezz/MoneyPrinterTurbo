@@ -142,6 +142,17 @@ def test_the_globe_slides_by_one_number_or_by_keys():
     assert params(views=views, shift_y=[[0, 0.1], [2, 0.3]]).shift_y == [(0, 0.1), (2, 0.3)]
 
 
+def test_the_globe_takes_the_camera_down_between_measured_walls():
+    params = kits.kit("globe").Params
+    low = {"t": 0, "lat": 11.4, "lon": 142.5, "range": 0.02, "pitch": 10, "centre": 0, "height": -9500}
+    made = params(views=[low], detail="mariana", close=[12, 144, 8])
+    assert made.views[0].height == -9500 and made.close == (12, 144, 8)
+    for change in ({"detail": "none"}, {"close": [12, 144, 40]}, {"close": [7, 144, 8]}, {"close": [12, 10, 8]},
+                   {"views": [{**low, "height": -20000}]}):
+        with pytest.raises(ValidationError):
+            params(**{"views": [low], "detail": "mariana", "close": [12, 144, 8], **change})
+
+
 WATER, PAPER = {"kind": "water", "micrometres": 64}, {"kind": "paper", "micrometres": 103}
 
 
@@ -150,8 +161,10 @@ def test_thin_layers_keep_their_true_thickness():
     assert [layer.micrometres for layer in made.layers] == [64, 103]
     assert made.layers[0].measure is None
     dive = kits.kit("thin_layers").Params(
-        layers=[WATER, {**PAPER, "text": "Tờ giấy\nnày"}], pitch=[[0, 52], [1, 17]], look_in=0.4)
+        layers=[WATER, {**PAPER, "text": "Tờ giấy\nnày"}], pitch=[[0, 52], [1, 17]], look_in=0.4,
+        look_up=[[0, 0], [1, 0.24]])
     assert dive.pitch == [(0, 52), (1, 17)] and dive.look_in == [(0, 0.4)]
+    assert dive.look_up == [(0, 0), (1, 0.24)]
 
 
 @pytest.mark.parametrize("change", [
@@ -159,6 +172,7 @@ def test_thin_layers_keep_their_true_thickness():
     {"layers": [{**WATER, "micrometres": 10}, {**PAPER, "micrometres": 400}]},
     {"width_mm": [[1, 5], [0, 0.4]]}, {"width_mm": [[0, 0.01]]}, {"path": "/etc/passwd"},
     {"layers": [{**WATER, "text": "Biển"}, PAPER]}, {"pitch": [[1, 20], [0, 50]]}, {"dive": "exec"},
+    {"look_up": 2},
 ])
 def test_thin_layers_refuse_bad_parameters(change):
     with pytest.raises(ValidationError):
@@ -361,9 +375,14 @@ def test_the_drained_ocean_shows_what_it_says():
     b = load(Storyboard, path)
     shots = {s.id: s for s in b.shots}
     params = {s.id: kits.kit(s.kit).Params(**s.params) for s in b.shots}
-    # Empty when the opening line ends, and the last frame is the first one.
+    # Empty when the opening line ends, full again at the cut to the walk, and the
+    # last frame is the first one.
     first, last = params["hook"], params["home"]
-    assert first.level[-1][0] <= 2.8 and first.level[-1][1] == -11000
+    assert any(t <= 2.8 and z == -11000 for t, z in first.level)
+    assert first.level[-1][1] == params["sunda"].level[0][1] == 0 and first.level[-1][0] <= shots["hook"].duration
+    # The sea never jumps between the trench, the flood and the desert.
+    assert params["mariana"].level[-1][1] == params["everest"].level[0][1]
+    assert params["everest"].level[-1][1] == params["desert"].level[0][1]
     start, end = first.views[0], last.views[-1]
     assert end.model_copy(update={"t": 0}) == start and end.t == shots["home"].duration
     assert (last.shift_y[-1][1], last.clouds[-1][1], last.level[-1][1], last.sun) == (

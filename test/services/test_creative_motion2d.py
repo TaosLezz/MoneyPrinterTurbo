@@ -70,6 +70,8 @@ def test_captions_cover_every_word_once_in_short_groups():
      "hơn một tờ giấy."),
     ("Đến sáu nghìn mét, biển chỉ còn là vài khe nứt.", "vài khe nứt."),
     ("Không phải mực khổng lồ: mười hai mét.", "Không phải mực khổng lồ:"),
+    ("thì cả đại dương còn mỏng hơn một tờ giấy.", "còn mỏng hơn một tờ giấy."),
+    ("Đổ đầy nước trở lại, rồi thả núi Everest xuống đây.", "núi Everest xuống đây."),
 ])
 def test_captions_keep_a_noun_with_its_counter(sentence, whole):
     shown = texts(words(sentence))

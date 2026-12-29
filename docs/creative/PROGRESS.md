@@ -19,7 +19,7 @@ Cập nhật ngày 29/12/2026. Nhánh `claude/creative-engine`.
 
 Kết quả chấm và lỗi theo từng giây: [QUALITY_REPORT.md](QUALITY_REPORT.md).
 
-Mốc cần đạt là 85/100. **Chưa video nào đạt.** Cả năm đã có bản 1080×1920 và đã sửa storyboard theo lỗi được chấm; bản sửa của video 5, 4, 3 và 2 đang render lần lượt.
+Mốc cần đạt là 85/100. **Chưa video nào đạt.** Cả năm đã có bản 1080×1920 và đã sửa storyboard theo lỗi được chấm; bản sửa của video 5, 4, 3, 2 và 1 đang render lần lượt.
 
 | # | Storyboard | Ý tưởng | Điểm gần nhất |
 |---|---|---|---|
@@ -62,4 +62,7 @@ Toàn bộ test chạy không cần mạng và không gọi LLM thật.
 - **Everest tan vào màu nước, không dùng điểm ảnh trong suốt (video 3).** Cách cũ làm sườn núi vỡ thành hạt.
 - **Bóng đen không lộ vây (video 2).** Hai chiếc vây làm người xem đoán ra cá voi trước khi câu đố bắt đầu. Giờ bóng có mặt từ khung đầu và kết thúc bằng cả màn hình tối đen.
 - **Thước đo chạy dọc lưng cá voi (video 2).** Cảnh nhìn từ trên xuống bắt đầu ở đuôi rồi kéo ra tới hết thân, trên nền cát thay cho nền xanh trống.
+- **Everest rộng gấp 2,2 lần thật (video 1).** Chiều cao được phóng 4 lần cho cả vực lẫn núi, nên giữ đúng bề ngang thì núi thành cây kim. Chiều cao và 2.086 m nước trên đỉnh vẫn đúng tỉ lệ.
+- **Bay trong lòng vực Mariana (kit `globe`).** Thêm `height` để máy quay xuống thấp hơn mặt biển và `close` để làm mịn địa hình quanh đó. Lưới đo có một điểm mỗi 1,8 km; đá vụn giữa các điểm là vẽ thêm, không phải số đo.
+- **Khí quyển nhìn được từ bên trong (kit `globe`).** Trước đây máy quay xuống thấp thì bầu trời đen kịt. Giờ mặt đất và bầu trời dùng chung một phép tính nên không có vạch nối.
 - **24 mẫu thay vì 48.** Lệch trung bình 0,13/255, nhanh gần gấp đôi.

@@ -4,6 +4,8 @@ from typing import Annotated, Literal
 
 from pydantic import BaseModel, BeforeValidator, ConfigDict, Field, model_validator
 
+from app.creative.assets import REGIONS
+
 SUMMARY = (
     "The real Earth from space, built from measured terrain and sea-floor depth. "
     "The sea level is animated in metres, so oceans can drain or flood and expose "
@@ -36,9 +38,12 @@ class View(Strict):
     lon: Annotated[float, Field(ge=-360, le=360)]
     heading: Annotated[float, Field(ge=-360, le=360)] = 0
     pitch: Annotated[float, Field(ge=5, le=90)] = 90
-    range: Annotated[float, Field(ge=0.03, le=12)] = 3
+    range: Annotated[float, Field(ge=0.01, le=12)] = 3
     # 1 looks at the planet's centre (whole globe), 0 at the surface point.
     centre: Unit = 1
+    # Metres above sea level of the surface point: -9000 takes the camera down
+    # between the walls of a trench.
+    height: Annotated[float, Field(ge=-11000, le=9000)] = 0
 
 
 class Sun(Strict):
@@ -52,7 +57,7 @@ class Sun(Strict):
 
 
 class Route(Strict):
-    """A glowing line drawn over the ground through [lat, lon] points."""
+    """A dashed footpath drawn over the ground through [lat, lon] points."""
 
     points: Annotated[
         list[tuple[Annotated[float, Field(ge=-85, le=85)],
@@ -96,6 +101,11 @@ class Params(Strict):
     sway: Annotated[float, Field(ge=0, le=1)] = 0.15
     # A tile of 1.8 km terrain laid into the globe, for close views of that area.
     detail: Literal["none", "sunda", "atlantic", "mariana"] = "none"
+    # (lat, lon, degrees across): lay only this part of the tile, on a finer grid with
+    # broken rock. For a camera low above the ground.
+    close: tuple[Annotated[float, Field(ge=-85, le=85)],
+                 Annotated[float, Field(ge=0, le=360)],
+                 Annotated[float, Field(ge=3, le=16)]] | None = None
 
     @model_validator(mode="after")
     def ordered(self):
@@ -106,6 +116,13 @@ class Params(Strict):
         times = [v.t for v in self.views]
         if times != sorted(set(times)):
             raise ValueError("views: times must increase")
+        if self.close:
+            if self.detail == "none":
+                raise ValueError("close: needs a detail tile")
+            south, north, west, east, _ = REGIONS[f"terrain_{self.detail}"]
+            lat, lon, half = self.close[0], self.close[1], self.close[2] / 2
+            if not (south <= lat - half and lat + half <= north and west <= lon - half and lon + half <= east):
+                raise ValueError(f"close: must lie inside latitude {south}-{north}, longitude {west}-{east}")
         if self.football and self.football[1] < self.football[0] + 1:
             raise ValueError("football: must stay at least one second")
         return self

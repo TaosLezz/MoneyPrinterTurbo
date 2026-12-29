@@ -114,6 +114,33 @@ def elevation_image(z, name="elevation"):
     return image
 
 
+def fractal(shape, seed, roughness=2.1, low=3):
+    """Seeded 1/f noise in [-1, 1]; ridged by the caller where needed."""
+    rng = np.random.default_rng(seed)
+    fy = np.fft.fftfreq(shape[0])[:, None] * shape[0]
+    fx = np.fft.rfftfreq(shape[1])[None, :] * shape[1]
+    radius = np.hypot(fy, fx)
+    weight = np.where(radius < low, 0, 1 / np.maximum(radius, 1) ** (roughness / 2 + 0.5))
+    phase = rng.uniform(0, 2 * np.pi, radius.shape)
+    field = np.fft.irfft2(weight * np.exp(1j * phase), shape)
+    return field / np.abs(field).max()
+
+
+def enlarge(z, rows, cols):
+    """Smooth (Catmull-Rom) enlargement of coarse terrain."""
+
+    def axis(a, count):
+        x = np.linspace(0, a.shape[0] - 1, count)
+        i = np.clip(np.floor(x).astype(int), 0, a.shape[0] - 2)
+        f = (x - i)[:, None]
+        p = [a[np.clip(i + k, 0, a.shape[0] - 1)] for k in (-1, 0, 1, 2)]
+        return 0.5 * (2 * p[1] + (p[2] - p[0]) * f
+                      + (2 * p[0] - 5 * p[1] + 4 * p[2] - p[3]) * f**2
+                      + (3 * p[1] - p[0] - 3 * p[2] + p[3]) * f**3)
+
+    return axis(axis(z, rows).T, cols).T
+
+
 def grid_mesh(name, xyz, uvs, wrap=False, keep=None):
     """Smooth quad grid. xyz is rows x cols x 3; uvs maps layer names to rows x
     cols x 2. keep is an optional rows-1 x cols mask of faces to build."""

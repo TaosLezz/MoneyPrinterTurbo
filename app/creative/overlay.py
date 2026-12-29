@@ -55,7 +55,9 @@ PAIRS = {
         "nghiền nát,sụp đổ,di chuyển,tốc độ,ki lô,lô mét,mét vuông,phần trăm,"
         "đi bộ,san hô,thợ lặn,cá con,đốm sáng,nín thở,xe buýt,bóng đá,tờ giấy,áp lực,"
         "lòng đất,mặt đất,hơn nửa,rút cạn,mở mắt,nhắm mắt,cá nhà,nhà táng,cá nhám,"
-        "nhám voi,con tàu,xác tàu,chiều cao,phát sáng,săn mực,tắt đèn,khe nứt,vũng nước"
+        "nhám voi,con tàu,xác tàu,chiều cao,phát sáng,săn mực,tắt đèn,khe nứt,vũng nước,"
+        "núi everest,mỏng hơn,dày hơn,lớn hơn,nhỏ hơn,cao hơn,sâu hơn,dài hơn,ngắn hơn,"
+        "nặng hơn,nhẹ hơn,nhanh hơn,chậm hơn,mạnh hơn,nhiều hơn,ít hơn"
     ).split(",")
 }
 # Spoken numbers are read as one thing: "tám mươi", "hai mươi mốt", "ba nghìn".

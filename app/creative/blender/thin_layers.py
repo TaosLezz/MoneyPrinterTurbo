@@ -72,10 +72,18 @@ def water_material(thick):
     n.link(0.12, bump.inputs["Distance"])
     n.link(swell, bump.inputs["Height"])
     depth = n.map(split.outputs[2], thick, 0.0, smooth=False)
-    face = n.ramp(depth, [(0, "#7fe6ee"), (0.16, "#2fb2d6"), (0.55, "#1273b4"), (1, "#0a3f7e")])
+    face = n.ramp(depth, [(0, "#b9f7f4"), (0.07, "#58d3e2"), (0.3, "#1f93c6"), (0.65, "#0f5a9c"), (1, "#07305f")])
     # Slow, soft light in the water; anything sharper reads as scratches on glass.
     glow = n.map(waves(0.9, 2.0), 0.4, 0.75)
+    # Plankton: a few bright grains give the clear water its depth.
+    cells = n.new("ShaderNodeTexVoronoi", feature="F1")
+    n.link(pos, cells.inputs["Vector"])
+    n.link(9.0, cells.inputs["Scale"])
+    pick = n.new("ShaderNodeSeparateColor")
+    n.link(cells.outputs["Color"], pick.inputs[0])
+    grains = n.math("MULTIPLY", n.map(cells.outputs["Distance"], 0.13, 0.05), n.map(pick.outputs[0], 0.62, 0.9))
     face = n.mix(n.math("MULTIPLY", glow, n.math("SUBTRACT", 0.4, n.math("MULTIPLY", depth, 0.35))), face, rgb("#a5f2f4"))
+    face = n.mix(n.math("MULTIPLY", grains, 0.75), face, rgb("#d9fbfb"))
     sea = n.mix(n.map(swell, 0.6, 0.95), rgb("#073f74"), rgb("#1f90b8"))
     color = n.mix(top, face, sea)
     shader = n.new("ShaderNodeBsdfPrincipled")
@@ -156,10 +164,10 @@ def paper_material():
     mottle = n.noise(pos, 0.9, 6, 0.6)
     face = n.ramp(mottle, [(0.35, "#e9e6df"), (0.6, "#f8f6f1")])
     flat = n.new("ShaderNodeMapping")
-    flat.inputs["Scale"].default_value = (2.6, 2.6, 17)
+    flat.inputs["Scale"].default_value = (2.2, 2.2, 30)
     bent = n.new("ShaderNodeVectorMath", operation="ADD")
     lift = n.new("ShaderNodeCombineXYZ")
-    n.link(n.math("MULTIPLY", n.math("SUBTRACT", n.noise(pos, 1.7, 3), 0.5), 0.22), lift.inputs[2])
+    n.link(n.math("MULTIPLY", n.math("SUBTRACT", n.noise(pos, 1.7, 3), 0.5), 0.34), lift.inputs[2])
     n.link(pos, bent.inputs[0])
     n.link(lift.outputs[0], bent.inputs[1])
     n.link(bent.outputs[0], flat.inputs[0])
@@ -178,15 +186,18 @@ def paper_material():
     height = n.math("ADD", n.math("MULTIPLY", mottle, n.math("MULTIPLY", top, 0.4)),
                     n.math("MULTIPLY", body, n.math("SUBTRACT", 1.0, top)))
     bump = n.new("ShaderNodeBump")
-    n.link(0.7, bump.inputs["Strength"])
-    n.link(0.05, bump.inputs["Distance"])
+    n.link(0.6, bump.inputs["Strength"])
+    n.link(0.025, bump.inputs["Distance"])
     n.link(height, bump.inputs["Height"])
     white(n, color, n.math("ADD", 0.12, n.math("MULTIPLY", top, 0.1)), bump.outputs[0])
     return mat
 
 
 def fibres(left, right, thick, radius, seed):
-    """Wood fibres pressed flat: ribbons 15-30 micrometres wide, woven at random."""
+    """Wood fibres pressed flat: ribbons 15-30 micrometres wide, woven at random.
+
+    Returns the object, which is lowered into the sheet while the camera is far away.
+    """
     rng = np.random.default_rng(seed + 31)
     mat, n = planet.material("fibres")
     shade = n.new("ShaderNodeSeparateXYZ")
@@ -222,6 +233,20 @@ def fibres(left, right, thick, radius, seed):
         faces.append(quads.reshape(-1, 4))
         tones.append(np.full(steps * 5, rng.uniform(0, 1)))
         base += steps * 5
+    # Torn ends stand out of the cut, thin and curled.
+    for _ in range(260):
+        long, half = rng.uniform(0.05, 0.3), rng.uniform(0.006, 0.02)
+        s, bow, dip = np.linspace(0, 1, steps), rng.normal(0, 0.16), rng.normal(-0.02, 0.09)
+        x = left + rng.uniform(0.02, span) + bow * s**2 + rng.normal(0, 0.12) * s
+        y = 0.03 - long * s
+        z = thick * rng.uniform(0.04, 0.99) + dip * s**2
+        taper = half * (1 - 0.75 * s**3)[:, None]
+        sheet = np.stack([x[:, None] + across * taper, np.repeat(y[:, None], 5, 1), z[:, None] + 0.7 * half * arch], -1)
+        index = base + np.arange(steps * 5).reshape(steps, 5)
+        points.append(sheet.reshape(-1, 3))
+        faces.append(np.stack([index[:-1, :-1], index[1:, :-1], index[1:, 1:], index[:-1, 1:]], -1).reshape(-1, 4))
+        tones.append(np.full(steps * 5, rng.uniform(0.3, 1)))
+        base += steps * 5
     mesh = bpy.data.meshes.new("fibres")
     faces = np.concatenate(faces)
     mesh.from_pydata(bend(np.concatenate(points), radius).tolist(), [], faces.tolist())
@@ -230,7 +255,9 @@ def fibres(left, right, thick, radius, seed):
     uv[:, 0] = np.concatenate(tones)[faces.ravel()]
     mesh.uv_layers.new(name="uv").uv.foreach_set("vector", uv.ravel())
     mesh.materials.append(mat)
-    bpy.context.scene.collection.objects.link(bpy.data.objects.new("fibres", mesh))
+    obj = bpy.data.objects.new("fibres", mesh)
+    bpy.context.scene.collection.objects.link(obj)
+    return obj
 
 
 def printed(text, left, thick, radius, size):
@@ -303,7 +330,7 @@ def build(ctx):
     inner = [final * (k / len(layers) - 0.5) for k in range(1, len(layers))]
     lefts = [-side + 1] + [b + GAP / 2 for b in inner]
     rights = [b - GAP / 2 for b in inner] + [side - 1]
-    waters, marks = [], []
+    waters, marks, woven = [], [], []
     for k, (layer, left, right) in enumerate(zip(layers, lefts, rights)):
         thick = layer["micrometres"] / 100
         near = inner[0] if k == 0 else left
@@ -324,7 +351,7 @@ def build(ctx):
             height = np.full(len(across), thick - 0.03)
         sheet(layer["kind"], across, y, height, radius, mat)
         if layer["kind"] == "paper":
-            fibres(left, right, thick, radius, seed + k)
+            woven.append(fibres(left, right, thick, radius, seed + k))
             if layer["text"]:
                 printed(layer["text"], left, thick, radius, layer["text_mm"] * MM)
         if layer["measure"] is not None:
@@ -361,7 +388,8 @@ def build(ctx):
         pitch = math.radians(float(ml.keyed(t, params["pitch"])))
         inwards = width * float(ml.keyed(t, params["look_in"]))
         aside = width * float(ml.keyed(t, params["look_right"]))
-        target = Vector((aside, inwards, tall * 0.5 - (inwards**2 + aside**2) / (2 * radius)))
+        above = width * float(ml.keyed(t, params["look_up"]))
+        target = Vector((aside, inwards, tall * 0.5 + above - (inwards**2 + aside**2) / (2 * radius)))
         sway = Vector(ml.noise3(t, seed, 0.3)) * distance * 0.012
         yaw = math.radians(5 * (float(ml.keyed(t, [(0, 1.0), (ctx["duration"], -1.0, "linear")]))))
         away = Vector((math.sin(yaw) * math.cos(pitch), -math.cos(yaw) * math.cos(pitch), math.sin(pitch)))
@@ -371,6 +399,9 @@ def build(ctx):
         cam.dof.focus_distance = distance
         # Same softness on screen at every distance.
         cam.dof.aperture_fstop = 0.9 * distance * 0.001 * 36 / params["lens_mm"] * 40
+        # From afar the patch of fibres would show as a square on the page.
+        for obj in woven:
+            obj.location.z = -0.16 * float(ml.keyed(close, [(0.06, 1.0), (0.35, 0.0)]))
         for mat in waters:
             mat.node_tree.nodes["phase"].outputs[0].default_value = t * 0.9
         for (line, low, high), spot, thick, start in marks:

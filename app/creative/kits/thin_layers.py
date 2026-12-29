@@ -65,11 +65,14 @@ class Params(Strict):
     # The point looked at, in picture widths behind the cut and to the right.
     look_in: keys(0, 1.5) = [(0, 0)]
     look_right: keys(-1, 1) = [(0, 0)]
+    # Picture widths above the layers: 0.2 moves them down in the frame, so that less
+    # of the bare ground below them shows.
+    look_up: keys(0, 0.6) = [(0, 0)]
     lens_mm: Annotated[float, Field(ge=20, le=100)] = 45
 
     @model_validator(mode="after")
     def ordered(self):
-        for name in ("width_mm", "pitch", "look_in", "look_right"):
+        for name in ("width_mm", "pitch", "look_in", "look_right", "look_up"):
             times = [k[0] for k in getattr(self, name)]
             if times != sorted(set(times)):
                 raise ValueError(f"{name}: times must increase")

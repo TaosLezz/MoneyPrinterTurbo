@@ -378,3 +378,37 @@ def test_words_and_sounds_do_not_render_the_picture_again(monkeypatch):
     assert key(lambda s: setattr(s, "narration", "Khác")) == same
     assert key(lambda s: (s.sounds.clear(), s.hud.clear())) == same
     assert key(lambda s: s.params["sun"].update(elevation=10)) != same
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="signals")
+def test_a_killed_blender_goes_on_with_one_process(tmp_path, monkeypatch):
+    """The first run dies like a process out of memory; the second one finishes the rest."""
+    fake = tmp_path / "blender"
+    fake.write_text(
+        f"#!{sys.executable}\n"
+        "import json, os, pathlib, signal, sys\n"
+        "job = json.loads(pathlib.Path(sys.argv[-1]).read_text())\n"
+        "out = pathlib.Path(job['out']); tries = out / 'tries'\n"
+        "tries.open('a').write('x')\n"
+        "(out / f\"{job['render_frames'][0]:05d}.png\").touch()\n"
+        "if job['many']: os.kill(os.getpid(), signal.SIGKILL)\n"
+        "[(out / f'{n:05d}.png').touch() for n in job['render_frames']]\n"
+    )
+    fake.chmod(0o755)
+    monkeypatch.setenv("MPT_BLENDER", str(fake))
+    real = render._blender_run
+
+    def run(ctx, frames, out, workers, progress):
+        real({**ctx, "many": workers > 1}, frames, out, workers, progress)
+
+    monkeypatch.setattr(render, "_blender_run", run)
+    out = tmp_path / "frames"
+    out.mkdir()
+    render._blender_frames({}, list(range(40)), out, 2, None)
+    assert len(list(out.glob("*.png"))) == 40
+
+    for f in out.glob("*.png"):
+        f.unlink()
+    monkeypatch.setattr(render, "_blender_run", lambda c, f, o, w, p: real({"many": True}, f, o, w, p))
+    with pytest.raises(render.RenderKilled, match="signal 9"):
+        render._blender_frames({}, list(range(40)), out, 1, None)

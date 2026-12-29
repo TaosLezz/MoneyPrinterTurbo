@@ -33,11 +33,19 @@ HOME = Path(os.environ.get("MPT_CREATIVE_HOME", ROOT / "storage" / "creative"))
 RUNNER = Path(__file__).with_name("blender") / "runner.py"
 SAMPLES = {"preview": 16, "high": 24}  # 48 looks the same and takes twice as long
 CLIP_VERSION = 2  # raise when the clip encoding changes
-QUIET = getattr(subprocess, "CREATE_NO_WINDOW", 0)
+# Renders give way to whatever else the computer is doing.
+QUIET = getattr(subprocess, "CREATE_NO_WINDOW", 0) | getattr(
+    subprocess, "BELOW_NORMAL_PRIORITY_CLASS", 0
+)
+POLITE = ["nice", "-n", "10"] if os.name == "posix" and shutil.which("nice") else []
 
 
 class RenderError(RuntimeError):
     pass
+
+
+class RenderKilled(RenderError):
+    """The system ended Blender, most often because memory ran out."""
 
 
 def lock() -> FileLock:
@@ -130,6 +138,16 @@ def stop_children_on_terminate():
 
 
 def _blender_frames(ctx: dict, frames: list[int], out: Path, workers: int, progress):
+    """Render what is missing; after a kill, go on with one process instead of several."""
+    try:
+        _blender_run(ctx, frames, out, workers, progress)
+    except RenderKilled:
+        if workers < 2:
+            raise
+        _blender_run(ctx, frames, out, 1, progress)
+
+
+def _blender_run(ctx: dict, frames: list[int], out: Path, workers: int, progress):
     pending = [f for f in frames if not (out / f"{f:05d}.png").exists()]
     if not pending:
         return
@@ -148,7 +166,7 @@ def _blender_frames(ctx: dict, frames: list[int], out: Path, workers: int, progr
             )
             procs.append(
                 subprocess.Popen(
-                    [exe, "-b", "--factory-startup", "--disable-autoexec",
+                    [*POLITE, exe, "-b", "--factory-startup", "--disable-autoexec",
                      "--python-exit-code", "1", "-P", str(RUNNER), "--", str(job)],
                     stdin=subprocess.DEVNULL,
                     stdout=(out / f"job{k}.log").open("wb"),
@@ -167,9 +185,15 @@ def _blender_frames(ctx: dict, frames: list[int], out: Path, workers: int, progr
                 done = sum((out / f"{f:05d}.png").exists() for f in frames)
                 progress(done / len(frames))
         for k, proc in enumerate(procs):
-            if proc.poll():
+            if code := proc.poll():
                 text = (out / f"job{k}.log").read_text("utf-8", "replace")
-                raise RenderError("Blender failed:\n" + "\n".join(text.splitlines()[-25:]))
+                last = "\n".join(text.splitlines()[-25:])
+                if code < 0:
+                    raise RenderKilled(
+                        f"The system stopped Blender (signal {-code}), probably for lack of memory. "
+                        f"Close other programs and run again; finished frames are kept.\n{last}"
+                    )
+                raise RenderError(f"Blender failed (exit code {code}):\n{last}")
     finally:
         for proc in procs:
             if proc.poll() is None:

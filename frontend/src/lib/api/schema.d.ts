@@ -1206,6 +1206,23 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/studio/creative/kits": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Kits present on this machine */
+    get: operations["kit_list_api_v1_studio_creative_kits_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/studio/creative/models": {
     parameters: {
       query?: never;
@@ -2022,6 +2039,23 @@ export interface paths {
     };
     /** Serve one library asset by its content id */
     get: operations["studio_media_library"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/studio/media/peaks/library/{asset_id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Waveform peaks of a library asset */
+    get: operations["studio_media_peaks_library"];
     put?: never;
     post?: never;
     delete?: never;
@@ -6423,6 +6457,13 @@ export interface components {
       /** Terms */
       terms: string[];
     };
+    /** KitItem */
+    KitItem: {
+      /** Name */
+      name: string;
+      /** Summary */
+      summary: string;
+    };
     /** LibraryItem */
     LibraryItem: {
       /** Copies */
@@ -7943,6 +7984,12 @@ export interface components {
     /** ProviderEntryOut */
     ProviderEntryOut: {
       /**
+       * Badge
+       * @description Material only, from registry data: free | key | price_unknown ('' for other sections)
+       * @default
+       */
+      badge: string;
+      /**
        * Has Fields
        * @description False: nothing to fill in on this screen; the row still selects it
        */
@@ -7974,6 +8021,12 @@ export interface components {
        * @description Section that lists it: llm | tts | material
        */
       section: string;
+      /**
+       * Tip
+       * @description LLM only: one short tip on what to fill in (llm_help.provider_tip)
+       * @default
+       */
+      tip: string;
     };
     /** ProvidersOut */
     ProvidersOut: {
@@ -11508,6 +11561,7 @@ export type JoinMeasure = components["schemas"]["JoinMeasure"];
 export type JoinSummary = components["schemas"]["JoinSummary"];
 export type KeywordsIn = components["schemas"]["KeywordsIn"];
 export type KeywordsOut = components["schemas"]["KeywordsOut"];
+export type KitItem = components["schemas"]["KitItem"];
 export type LibraryItem = components["schemas"]["LibraryItem"];
 export type LibraryStatus = components["schemas"]["LibraryStatus"];
 export type Limits = components["schemas"]["Limits"];
@@ -14089,6 +14143,26 @@ export interface operations {
       };
     };
   };
+  kit_list_api_v1_studio_creative_kits_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["KitItem"][];
+        };
+      };
+    };
+  };
   models_api_v1_studio_creative_models_get: {
     parameters: {
       query?: never;
@@ -15737,6 +15811,39 @@ export interface operations {
         };
         content: {
           "application/json": unknown;
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  studio_media_peaks_library: {
+    parameters: {
+      query?: {
+        n?: number;
+      };
+      header?: never;
+      path: {
+        asset_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": number[];
         };
       };
       /** @description Validation Error */

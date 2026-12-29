@@ -5842,6 +5842,24 @@
     "title": "KeywordsOut",
     "type": "object"
    },
+   "KitItem": {
+    "properties": {
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "summary": {
+      "title": "Summary",
+      "type": "string"
+     }
+    },
+    "required": [
+     "name",
+     "summary"
+    ],
+    "title": "KitItem",
+    "type": "object"
+   },
    "LibraryItem": {
     "properties": {
      "copies": {
@@ -9169,6 +9187,12 @@
    },
    "ProviderEntryOut": {
     "properties": {
+     "badge": {
+      "default": "",
+      "description": "Material only, from registry data: free | key | price_unknown ('' for other sections)",
+      "title": "Badge",
+      "type": "string"
+     },
      "has_fields": {
       "description": "False: nothing to fill in on this screen; the row still selects it",
       "title": "Has Fields",
@@ -9203,6 +9227,12 @@
      "section": {
       "description": "Section that lists it: llm | tts | material",
       "title": "Section",
+      "type": "string"
+     },
+     "tip": {
+      "default": "",
+      "description": "LLM only: one short tip on what to fill in (llm_help.provider_tip)",
+      "title": "Tip",
       "type": "string"
      }
     },
@@ -19619,6 +19649,31 @@
     ]
    }
   },
+  "/api/v1/studio/creative/kits": {
+   "get": {
+    "operationId": "kit_list_api_v1_studio_creative_kits_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/KitItem"
+         },
+         "title": "Response Kit List Api V1 Studio Creative Kits Get",
+         "type": "array"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Kits present on this machine",
+    "tags": [
+     "Studio · creative"
+    ]
+   }
+  },
   "/api/v1/studio/creative/models": {
    "get": {
     "operationId": "models_api_v1_studio_creative_models_get",
@@ -22327,6 +22382,64 @@
      }
     },
     "summary": "Serve one library asset by its content id",
+    "tags": [
+     "Studio · media"
+    ]
+   }
+  },
+  "/api/v1/studio/media/peaks/library/{asset_id}": {
+   "get": {
+    "operationId": "studio_media_peaks_library",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "asset_id",
+      "required": true,
+      "schema": {
+       "title": "Asset Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "n",
+      "required": false,
+      "schema": {
+       "default": 400,
+       "maximum": 800,
+       "minimum": 50,
+       "title": "N",
+       "type": "integer"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "type": "number"
+         },
+         "title": "Response Studio Media Peaks Library",
+         "type": "array"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Waveform peaks of a library asset",
     "tags": [
      "Studio · media"
     ]

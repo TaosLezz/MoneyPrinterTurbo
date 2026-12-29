@@ -28,40 +28,38 @@ Status words: **done**, **in progress**, **planned**, **UNVERIFIED** (built, not
 
 Real agents, each with its own files. The main session integrates, reviews, commits and pushes.
 
-| Agent | Task | Status |
-|---|---|---|
-| 01-A, 01-B | Feature parity audit (classic, Studio) | done: `parity/classic.md`, `parity/studio.md` |
-| 02, 02-B | Design system, video/audio/progress components | done |
-| 02-C | Voice Studio screen, `/characters` | in progress |
-| 03 | App shell, proxy client | done; the main session maintains it |
-| 04, 04-B, 04-C | Jobs, background runner, projects, media, uploads, system; one heavy-work policy, API contract | first two done, 04-C in progress |
-| 05 | Studio Việt and scripts | screens done, third round in progress |
-| 05-B2, 05-E | Classic engine API: check, generate with uploads and rollback, restore | done |
-| 05-J, 05-K | Classic engine: paid providers, full option catalogue, narration preview | in progress |
-| 05-H | Screen `/create/sources` | in progress |
-| 05-C, 05-F | Creative Engine API and screen `/create/creative` | done |
-| 05-L, 05-M | Batches (engine and screen); film page, voice lock for characters | in progress |
-| 05-D | Sitcom, product ads | done |
-| 05-G | Anime, video analysis | in progress |
-| 05-I | Home page: from a topic to a finished video | in progress |
-| 06, 06-B | Voices, characters and trends API, `/trends` | done |
-| 07, 07-C | Library API and screen | done, polish open |
-| 07-B, 07-D | Projects, queue, history | first round done, second in progress |
-| 08, 08-B | Settings, configuration safety | save path, screens, backup done; logins, connection test, model lists, caches in progress |
-| 09-A, 09-B | Launcher, CI, Windows check; security review round 1 | done on the Mac; Windows UNVERIFIED |
-| 10-A, 10-B | End-to-end stack, mandatory tests, accessibility, screenshots | in progress |
+| Role in the brief | Agents | Task | Status |
+|---|---|---|---|
+| 01 Audit and parity | 01-A, 01-B, 01-C | Old pages, widget by widget; independent check of every row | first check done, last check after the owners' fixes |
+| 02 Design system | 02, 02-B, 02-C, 02-D | Components, media players; look of voices, characters, scripts | done |
+| 03 Frontend architecture | 03, then the main session | App shell, proxy, typed client, languages, notices | done; twelve language packs still to be translated |
+| 04 Backend | 04, 04-B, 04-C | Jobs, background runs, projects, media, one heavy job at a time, API contract | done |
+| 05 Create studio | 05, 05-B2 to 05-P | Home, Studio Việt, scripts, Creative Engine, sitcom, ads, anime, analysis, batches, classic engine | done |
+| | 05-Q, 05-R, 05-T, 05-U, 05-V | Creative and sitcom details, batches, classic engine details, `/create/sources`, LoomLoom | in progress |
+| 06 Voice studio | 06, 06-B | Voices, characters, trends API | done |
+| 07 Media and queue | 07, 07-B, 07-C, 07-D | Library, projects, queue, history | done |
+| | 07-E, 07-F | Second look at the same screens | in progress |
+| 08 Settings and data | 08, 08-B, 08-C, 08-D | Settings screens, changed lines only in `config.toml`, backup, connection checks | done |
+| | 08-E | Presets, help texts, second look | in progress |
+| 09 Security and platform | 09-A, 09-B, 09-C, 11-A | Launcher, CI, Windows check, security review | done on the Mac; Windows UNVERIFIED |
+| 10 QA | 10-A, 10-B, 10-C, 10-D | End-to-end stack, accessibility, layout, flows with fake engines | in progress |
 
 ## Milestones
 
 | Date | Commit | Content |
 |---|---|---|
 | 2026-12-30 | `fcf93b4` … `ca5c250` | Next.js application, design system, studio API, launcher, audit documents; first screens |
-| 2026-12-30 | `00029d3`, `bc3aac0`, `d8a3bce` | Bilingual shell, library, voice trends, Creative Engine screen with storyboard editor and 3D models |
+| 2026-12-30 | `00029d3` … `d8a3bce` | Bilingual shell, library, voice trends, Creative Engine screen with storyboard editor and 3D models |
+| 2026-12-30 | `06904a7` … `92d189c` | Anime, analysis, projects, queue, history, scripts, characters, batches, videos from many sources, home page with drafts |
+| 2026-12-30 | `d0a5d47` | End-to-end stack on a throw-away home. First production run: 88 passed, 18 failed, 2 skipped |
+| 2026-12-30 | `603fdbb` | Saving a setting changes only its own line in `config.toml` |
+| 2026-12-30 | `d2dc55c` | Foreign hosts refused, start token needed on every studio route, errors without secrets |
+| 2026-12-30 | `6c1f402` … `cd61b94` | Consent for every paid call, batches for every local engine, flows with fake engines, parity table |
 
 ## Open points
 
-- Interface languages: Vietnamese and English are complete in the shell; several feature screens still have Vietnamese text in the code (sweep planned after the features are finished).
-  The twelve other languages of the old page show English (the old page translated only its classic part into them).
-
+- Interface languages: Vietnamese and English are complete. The twelve other languages of the old page have packs in `frontend/src/i18n/packs`
+  with only the texts reused from the old page; the rest shows English until the packs are translated.
 - The default UI stays Streamlit (`vn/launch.py: DEFAULT_UI = "legacy"`) until the parity table is complete.
-- Everything that needs an NVIDIA GPU, Ollama, VieNeu/F5 or a paid key is UNVERIFIED on this Mac.
+- Everything that needs an NVIDIA GPU, Ollama, VieNeu/F5, Blender or a paid key is UNVERIFIED on this Mac.
+- The desktop shell (`desktop/`) still opens the Streamlit page.

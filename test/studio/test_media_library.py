@@ -5,7 +5,7 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
 from app.controllers import studio
-from app.studio import media
+from app.studio import media, thumbs
 from app.studio.errors import StudioError
 
 
@@ -101,3 +101,18 @@ def test_library_asset_route_uses_store(roots, client, monkeypatch):
 def test_peaks_route_refuses_images(roots, client):
     (roots / "vn/outputs" / "pic.png").write_bytes(b"\x89PNG\r\n\x1a\n" + b"0" * 10)
     assert client.get("/api/v1/studio/media/peaks/vn-outputs/pic.png").status_code == 415
+
+
+def test_peaks_of_a_library_asset(roots, client, monkeypatch):
+    sound = roots / "bgm" / "sea.mp3"
+    sound.write_bytes(b"0" * 30)
+
+    class FakeStore:
+        def file(self, asset):
+            return sound if asset == "abcdef12" else None
+
+    monkeypatch.setattr(media, "library_store", lambda: FakeStore())
+    monkeypatch.setattr(thumbs, "peaks", lambda source, n: [0.5] * n if source == sound else [])
+    answer = client.get("/api/v1/studio/media/peaks/library/abcdef12?n=50")
+    assert answer.status_code == 200 and answer.json() == [0.5] * 50
+    assert client.get("/api/v1/studio/media/peaks/library/ffffffff").status_code == 404

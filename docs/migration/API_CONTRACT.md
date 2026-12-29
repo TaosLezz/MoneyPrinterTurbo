@@ -223,6 +223,7 @@ single-child batch. `idempotency_key` (optional, up to 80 characters): the same 
 batch; the same key with another body answers 409 `idempotency_conflict`. Video states: queued, starting, running, done,
 failed, cancelled. A busy Studio Việt queue leaves the video `queued` (no error). Stopping a Studio Việt video from a batch
 does not stop the engine (its queue has no stop): the item shows cancelled and the batch `hint` says so.
+`voice` (local, classic): empty means Tự động; the server picks one voice for the whole batch and stores its id. Each item has `script` (read-only, empty until the engine has written it) read with the same readers as the project page.
 
 ### characters
 

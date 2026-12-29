@@ -3,7 +3,7 @@
 * ``/{root}/{path}``: the file itself, with Range support (GET and HEAD)
 * ``/library/{asset_id}``: a file of the library, by content id (GET and HEAD)
 * ``/thumb/{root}/{path}`` and ``/thumb/library/{asset_id}``: a small jpg still
-* ``/peaks/{root}/{path}``: waveform peaks as JSON
+* ``/peaks/{root}/{path}`` and ``/peaks/library/{asset_id}``: waveform peaks as JSON
 
 The helpers live in ``app/studio/media.py`` and ``app/studio/thumbs.py``.
 """
@@ -107,14 +107,26 @@ def thumb(root: str, path: str, w: int = Query(320, ge=1, le=4096)):
                         headers={"Cache-Control": "private, max-age=3600"})
 
 
+def _peaks(source, kind: str, n: int) -> list[float]:
+    if kind not in ("audio", "video"):
+        raise StudioError(415, "media_type_refused", "File này không có sóng âm.")
+    return thumbs.peaks(source, n)
+
+
+@router.get("/peaks/library/{asset_id}", response_model=list[float], operation_id="studio_media_peaks_library",
+            summary="Waveform peaks of a library asset")
+def peaks_library(asset_id: str, n: int = Query(400, ge=50, le=800)):
+    source = media_service.library_file(asset_id)
+    kind, _ = media_service.kind_and_mime(source)
+    return _peaks(source, kind, n)
+
+
 @router.get("/peaks/{root}/{path:path}", response_model=list[float], operation_id="studio_media_peaks",
             summary="Waveform peaks, 0 to 1, for drawing")
 def peaks(root: str, path: str, n: int = Query(400, ge=50, le=800)):
     source = media_service.resolve(root, path)
     kind, _ = media_service.kind_and_mime(source, root)
-    if kind not in ("audio", "video"):
-        raise StudioError(415, "media_type_refused", "File này không có sóng âm.")
-    return thumbs.peaks(source, n)
+    return _peaks(source, kind, n)
 
 
 @router.api_route("/{root}/{path:path}", methods=["GET"], operation_id="studio_media_serve",

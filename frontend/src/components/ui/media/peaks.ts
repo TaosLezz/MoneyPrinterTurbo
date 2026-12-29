@@ -12,7 +12,7 @@ export function peaksUrl(media: Pick<MediaRef, "url">, n = 200): string | null {
   if (!media.url.startsWith(MEDIA_PREFIX)) return null;
   const rest = media.url.slice(MEDIA_PREFIX.length);
   if (rest.startsWith("peaks/")) return null;
-  return `${MEDIA_PREFIX}peaks/${rest}?n=${Math.max(10, Math.min(2000, Math.round(n)))}`;
+  return `${MEDIA_PREFIX}peaks/${rest}?n=${Math.max(50, Math.min(800, Math.round(n)))}`;
 }
 
 /** Fetches peaks. Returns null when the route is missing or the answer is not a list of numbers. */

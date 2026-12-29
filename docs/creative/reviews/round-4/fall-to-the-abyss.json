@@ -1,0 +1,134 @@
+{
+  "reviewer": "Claude Opus (independent agent)",
+  "sha256": "5e1b729be2a2b116330bc87929ed4e3f6b5a3e3cb11817e067041c9d8b2a9dbe",
+  "frames_viewed": 132,
+  "listened": false,
+  "scores": {
+    "hook": {
+      "points": 7.25,
+      "evidence": "0,0 s con tàu vàng chúi xuống qua mặt nước, câu hỏi xong ở 3,7 s, tắt tiếng vẫn hiểu. Trừ điểm: 0,7-4,2 s tàu gần như giữ một chỗ, không có gì bất ngờ ngoài câu hỏi."
+    },
+    "script_logic": {
+      "points": 12.5,
+      "evidence": "'Tới đáy' ở 24,1 s nay đã thấy đáy và tàu chạm đáy ở khoảng 25 s, trả lời đúng câu hỏi đầu bài; 'gần 5 tiếng' hiện đúng lúc đọc ở 27,1 s; Titanic và Everest nay có hình thật. Trừ điểm: số 'Xác tàu Titanic 3.800 m' còn đứng cạnh bộ đếm 4.735-5.296 m ở 19,1-19,4 s; đáp án là của tàu Trieste nhưng hình là con tàu khác."
+    },
+    "image": {
+      "points": 11,
+      "evidence": "Sứa ở 10-12,5 s, đám bùn ở 25-27 s và con giáp xác ở 30-33 s đẹp, rõ khối; sườn Everest ở 21-22 s có tầm vóc. Trừ điểm: thân Titanic ở 18-19,4 s loang lổ xanh nâu như vải ngụy trang; đầu cá nhà táng ở 16,3-17,6 s là khối xám trơn; người lái là hình tròn chồng nhau; tàu kiểu đồ chơi cạnh con vật tả thực."
+    },
+    "motion": {
+      "points": 15,
+      "evidence": "Tàu rơi, càng chạm bùn, bùn cuộn ra rồi tan ở 24-28 s; mực thoát và hàm cá khép ở 16,1-16,8 s; xác Titanic và sườn núi lướt qua trong cú lao 17,8-22,5 s. Trừ điểm: 0,7-4,2 s và 12,6-14 s ít chuyển động; người lái không có phản ứng nào; cá nhà táng tiến gần như trượt. Đánh giá qua ảnh liên tiếp, không xem phát trực tiếp."
+    },
+    "camera_composition": {
+      "points": 7.75,
+      "evidence": "Nhìn từ trên xuống lúc lao ở 17,6-20,5 s, vòng ra trước mũi ở 21-24 s, thấp sát đáy ở 24-28 s, cận con giáp xác ở 30-33 s đều có mục đích. Trừ điểm: 0,7-4,2 s một góc; 12,6-14,5 s và 24-26 s phần lớn khung là nền tối; đầu cá nhà táng chạm chân tàu ở 17,3-17,6 s."
+    },
+    "audio": {
+      "points": 4.5,
+      "evidence": "Không nghe được âm thanh, chỉ dựa vào số đo cả bài 0-33,0 s: -14,0 LUFS, đỉnh -1,5 dB, giọng cao hơn nền 15,2 dB, dải động 2,2 LU, 3 chỗ chạm đỉnh, 10 ms đầu đã ở -11,2 dBFS."
+    },
+    "pacing": {
+      "points": 7.5,
+      "evidence": "Nhịp lên xuống rõ: tắt đèn 9,5 s, cú đớp 16,7 s, Titanic 18-19,4 s, Everest 19,7-22,4 s, chạm đáy 25 s. Trừ điểm: 1-4 s, 8,3-9,4 s và 12,9-14,2 s chậm, ít thay đổi; 26,3-28,4 s tàu đứng yên dưới ba dòng chữ."
+    },
+    "originality": {
+      "points": 3.25,
+      "evidence": "Rơi xuống đáy kèm bộ đếm vẫn là dạng quen. Nét riêng hơn vòng 3: bay sát xác Titanic rồi sườn Everest trong cùng một cú lao ở 18-22,5 s, và con vật nhỏ thành nhân vật chính ở 30-33 s."
+    },
+    "ending_rewatch": {
+      "points": 4,
+      "evidence": "30,1-30,9 s con giáp xác nằm rõ dưới phụ đề đúng lúc nói 'đang sống', rồi lớn dần tới 33 s cạnh ô kính người lái. Trừ điểm: khung cuối không gợi quay lại cảnh đầu."
+    }
+  },
+  "findings": [
+    {
+      "check": "titanic-nhu-vai-nguy-trang",
+      "severity": "major",
+      "start": 17.9,
+      "end": 19.5,
+      "evidence": "Biểu tượng phẳng: đã sửa, nay là vật thể thật lướt sát tàu. Vấn đề mới: thân Titanic loang lổ xanh, nâu, kem như vải ngụy trang, boong gần như phẳng, trông như mô hình giấy; dưới đáy phải là gỉ sắt và bùn.",
+      "fix": "Cần dựng lại hình: đổi sang màu gỉ nâu cam và xám bùn, vệt chảy dọc thân, thêm lan can và lỗ thủng; chiếu bằng đèn tàu thay vì sáng đều."
+    },
+    {
+      "check": "ca-nha-tang-kho-nhan",
+      "severity": "major",
+      "start": 12.6,
+      "end": 17.6,
+      "evidence": "Sửa một phần: hàm nay nối vào đầu, thấy mắt, vây và gần cả con ở 16,8-17,6 s. Còn lại: 12,6-15 s chỉ thấy đầu cụt ở mép phải; đầu là khối xám trơn có đốm sáng bệt; ở 17,3-17,6 s lưng cá chạm chân tàu.",
+      "fix": "Cần dựng lại hình: thêm nếp nhăn và vết sẹo, giảm bóng, cho cá lướt thấp hơn con tàu khoảng nửa thân tàu."
+    },
+    {
+      "check": "dau-video-it-doi",
+      "severity": "major",
+      "start": 0.7,
+      "end": 5.0,
+      "evidence": "Vẫn còn: 0,7-4,2 s tàu cùng góc, cùng chỗ, chỉ có đàn cá nhỏ và tia nắng đổi. Từ 4,2 s góc máy đã khác. Đây là đoạn giữ người xem.",
+      "fix": "Cần dựng lại hình: cho tàu rơi qua sát ống kính ở khoảng 1,5 s rồi máy đuổi theo, hoặc hé con vật lớn phía dưới ở khoảng 2,5 s."
+    },
+    {
+      "check": "canh-san-moi-trong",
+      "severity": "minor",
+      "start": 12.6,
+      "end": 14.6,
+      "evidence": "Vẫn còn một phần: mực và mõm cá vào khung sớm hơn, nhưng tàu nhỏ ở góc trên, hơn nửa khung là nền đen và luồng đèn.",
+      "fix": "Cần dựng lại hình: đưa máy gần hơn hoặc hạ con tàu xuống khoảng 1/3 khung."
+    },
+    {
+      "check": "nguoi-lai-khong-song",
+      "severity": "minor",
+      "start": 21.5,
+      "end": 33.0,
+      "evidence": "Vấn đề mới: ô kính nay to và rõ nhưng người lái chỉ là một hình tròn đặt trên hình bầu dục, không cử động ở 24-28 s và 30-33 s.",
+      "fix": "Cần dựng lại hình: làm vai, tay và mũ rõ hơn; cho nghiêng về phía kính khi thấy con giáp xác."
+    },
+    {
+      "check": "nhan-titanic-lau-qua",
+      "severity": "minor",
+      "start": 19.0,
+      "end": 19.6,
+      "evidence": "Vấn đề mới: 'Xác tàu Titanic 3.800 m' còn hiện khi bộ đếm đã 4.735-5.296 m. Nhãn chạm tàu của vòng 3 đã hết.",
+      "fix": "Chỉ sửa chữ/âm thanh/thời gian: tắt nhãn ở khoảng 18,9 s, hoặc cho bộ đếm chậm lại ở 3.800 m."
+    },
+    {
+      "check": "sua-chong-tau",
+      "severity": "minor",
+      "start": 10.0,
+      "end": 12.6,
+      "evidence": "Sứa xuyên tàu: sửa một phần. Sứa xanh đã dời xuống dưới. Còn lại: sứa đỏ nhỏ mọc lên ngay sau lưng tàu ở 10,2-12,6 s, tua chạm nóc; sứa cam đè sau chân vịt.",
+      "fix": "Cần dựng lại hình: dời sứa đỏ nhỏ và sứa cam ra xa thân tàu."
+    },
+    {
+      "check": "den-chay-trang",
+      "severity": "minor",
+      "start": 26.2,
+      "end": 28.4,
+      "evidence": "Vẫn còn một phần: hai vệt đèn trên bùn trắng bệt, viền cứng như cái đĩa. Nay không nằm sau chữ nữa.",
+      "fix": "Cần dựng lại hình: giảm cường độ và làm mềm viền vệt đèn."
+    },
+    {
+      "check": "nui-tan-hat",
+      "severity": "minor",
+      "start": 22.2,
+      "end": 22.7,
+      "evidence": "Vấn đề mới: sườn Everest tan thành lớp hạt lấm tấm ở khoảng 22,4 s thay vì chìm vào bóng tối.",
+      "fix": "Cần dựng lại hình: cho núi trôi hẳn lên khỏi khung hoặc tối dần trước khi mất."
+    },
+    {
+      "check": "trieste-tren-tau-vang",
+      "severity": "minor",
+      "start": 26.2,
+      "end": 28.4,
+      "evidence": "Sửa phần lớn: chữ nay là 'Trieste, tàu đầu tiên, năm 1960' và 'gần 5 tiếng' hiện đúng lúc đọc. Con tàu vàng bên dưới vẫn có thể bị hiểu là Trieste.",
+      "fix": "Chỉ sửa chữ/âm thanh/thời gian: thêm chữ 'Kỷ lục của' trước Trieste."
+    },
+    {
+      "check": "tieng-vao-dot-ngot",
+      "severity": "minor",
+      "start": 0.0,
+      "end": 0.05,
+      "evidence": "Vẫn còn: 10 ms đầu đã ở -11,2 dBFS. Chưa nghe nên không chắc có gây khó chịu.",
+      "fix": "Chỉ sửa chữ/âm thanh/thời gian: nghe lại; nếu có tiếng bụp thì vào dần 10-20 ms."
+    }
+  ]
+}

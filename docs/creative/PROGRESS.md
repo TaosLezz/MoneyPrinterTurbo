@@ -19,14 +19,14 @@ Cập nhật ngày 29/12/2026. Nhánh `claude/creative-engine`.
 
 Kết quả chấm và lỗi theo từng giây: [QUALITY_REPORT.md](QUALITY_REPORT.md).
 
-Mốc cần đạt là 85/100. **Chưa video nào đạt.** Cả năm đã có bản 1080×1920 và đã sửa storyboard theo lỗi được chấm; bản sửa của video 3, 4, 2, 1 đang render lần lượt.
+Mốc cần đạt là 85/100. **Chưa video nào đạt.** Cả năm đã có bản 1080×1920 và đã sửa storyboard theo lỗi được chấm; bản sửa của video 2, 1 và 5 đang render lần lượt.
 
 | # | Storyboard | Ý tưởng | Điểm gần nhất |
 |---|---|---|---|
 | 1 | `drained_ocean.json` | Rút cạn đại dương, dùng địa hình đo thật | 74,5 (vòng 2) |
 | 2 | `what_passed_over.json` | Câu đố: con gì vừa bơi qua đầu người thợ lặn | 61,75 (vòng 2) |
-| 3 | `fall_to_the_abyss.json` | Rơi từ mặt biển xuống 10.935 m | 69 (vòng 3) |
-| 4 | `lumo_glowing_world.json` | Cá Lumo tìm thấy khu vườn phát sáng | 65 (vòng 2) |
+| 3 | `fall_to_the_abyss.json` | Rơi từ mặt biển xuống 10.935 m | 72,75 (vòng 4) |
+| 4 | `lumo_glowing_world.json` | Cá Lumo tìm thấy khu vườn phát sáng | 68,25 (vòng 3) |
 | 5 | `reef_day_loop.json` | 24 giờ dưới rạn san hô, lặp không vết nối | 69,25 (vòng 3) |
 
 Ngoài năm video trên còn phim khủng long `hunters_hunted.json`, dựng từ mẫu `.glb` miễn phí. Phim này chưa được chấm.
@@ -54,4 +54,6 @@ Toàn bộ test chạy không cần mạng và không gọi LLM thật.
 - **Núi Everest theo địa hình đo (video 1).** Bản trước là hình nón phủ vân đá. Giờ giữ nguyên các đỉnh, sống núi và thung lũng đã đo của cả khối Everest – Lhotse – Nuptse, chỉ hạ phần nền cao nguyên xuống mực nước biển.
 - **Lát cắt đất là sơ đồ (video 1).** Mặt đáy biển là số đo thật. Các tầng đá và mảng chui xuống bên dưới vẽ theo hiểu biết chung, không phải số đo.
 - **San hô ở đáy vực (video 3).** Đáy Challenger Deep là bùn mịn, nên đã bỏ hết san hô và đá.
+- **Sứa không nghiêng theo đường bơi (kit `abyss`).** Trước đây sứa đổi hướng nghiêng tới 50 độ trong 0,9 giây khi đường bơi uốn cong. Giờ thân giữ hướng, chỉ nghiêng tối đa 15 độ và đổi từ từ.
+- **Đêm nhìn từ dưới lên, trưa nhìn từ trên xuống (video 5).** Một góc ngang suốt 24 giây làm hai vòng chấm liền trừ điểm máy quay.
 - **24 mẫu thay vì 48.** Lệch trung bình 0,13/255, nhanh gần gấp đôi.

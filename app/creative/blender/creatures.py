@@ -1545,9 +1545,13 @@ class Jellyfish(Animal):
     def shape(self, state):
         return np.concatenate([p.local(state) for p in self.parts]) * self.length
 
-    def pose(self, position, heading=0.0, pitch=0.0, roll=0.0, **state):
-        # Medusae lean toward where they go but never lie flat.
-        super().pose(position, heading, -0.35 * math.cos(pitch) if state.get("amp", 1) > 0.5 else -0.1, roll, **state)
+    def pose(self, position, heading=0.0, pitch=0.0, roll=0.0, lean=None, **state):
+        """``lean`` tips the crown (forward, left) in radians, whatever the path does."""
+        if lean is not None:
+            pitch, roll, state["bend"] = -lean[0], -lean[1], 0.0
+        else:  # medusae lean toward where they go but never lie flat
+            pitch = -0.35 * math.cos(pitch) if state.get("amp", 1) > 0.5 else -0.1
+        super().pose(position, heading, pitch, roll, **state)
 
 
 class Diver(Animal):

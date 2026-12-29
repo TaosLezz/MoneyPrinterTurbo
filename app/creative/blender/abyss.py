@@ -191,6 +191,13 @@ class Actor:
                                    float(rng.uniform(-math.pi, math.pi))))
         gaps = np.cumsum(rng.uniform(1.8, 4.4, 60)) - 0.8
         self.blinks = gaps[(gaps > 0.2) & (gaps < clock.duration - 0.4)]
+        self.lean = None
+        if spec["species"] == "jellyfish" and not self.track.still:
+            # A bell has no front: it keeps its heading and tips slowly the way it drifts,
+            # so a bend in the path never swings it round like a pendulum.
+            c, s = math.cos(self.track.yaw[0]), math.sin(self.track.yaw[0])
+            to = self.track.ahead(self.track.t)[:, :2] @ np.array([[c, -s], [s, c]])
+            self.lean = 0.26 * blur(to, 0.9 / self.track.t[1], clock.loop)
 
     def where(self, t):
         """Position including the idle drift of a hovering animal."""
@@ -281,6 +288,8 @@ class Actor:
         if self.spec["crawl"] and self.ground:
             at, pitch, roll = self.walk(at, yaw, model)
             idle = 0.0
+        if self.lean is not None:
+            yaw, act = float(k.yaw[0]) + turn, {**act, "lean": k.at(when, self.lean)}
         model.pose(
             at, yaw + idle * k.still, pitch, roll + idle * 0.6, glow=self.glow(t), shown=self.shown(t),
             cycles=float(k.at(t, k.cycles)) + seed * 0.37 * (seed != self.index), amp=float(k.at(when, k.amp)),

@@ -759,7 +759,8 @@ class Seabed:
             room = bulk * size * self.scale
             if self.rocks and rng.random() < 0.72:
                 x, y, rock = self.rocks[rng.integers(len(self.rocks))]
-                r = (0.45 + 0.8 * rng.random()) * rock * self.scale
+                # Grass roots in the sand beside a rock, everything else on it.
+                r = ((1.3 if name == "grass" else 0.45) + 0.8 * rng.random()) * rock * self.scale
             else:
                 (x, y), r = self.centre, self.radius * rng.random() ** 0.62
             x, y = x + r * math.cos(a), y + r * math.sin(a)
@@ -869,7 +870,7 @@ class Seabed:
         base = self._pick("#d98a4a", "#c9577a", "#7b6bd0", "#d9c25a", "#5aa6a0")
         for line, r, u in zip(lines, radii, tone):
             col = base * (0.55 + 0.6 * u[:, None]) + 0.35 * smooth(0.85, 1.0, u)[:, None]
-            g.tubes(line[None], r, col, self._shine(at) * (0.10 + 1.7 * smooth(0.55, 1.0, u)[:, None]), 0.0, 7)
+            g.tubes(line[None], r, col, self._shine(at) * (0.03 + 1.8 * smooth(0.78, 1.0, u)[:, None]), 0.0, 7)
 
     def _fan(self, g, at, k):
         a = self.rng.uniform(-0.5, 0.5)
@@ -880,7 +881,7 @@ class Seabed:
         shine = GLOWS[self.rng.integers(4)]
         for line, r, u in zip(lines, radii, tone):
             tint = shine if glow else self._shine(at)
-            lum = tint * 1.6 * smooth(0.5, 1.0, u)[:, None]
+            lum = tint * 1.6 * smooth(0.5 if glow else 0.72, 1.0, u)[:, None]
             soft = 0.10 * ((line[:, 2] - at[2]) / k).clip(0) ** 2
             g.tubes(line[None], r * 0.42, base * (0.7 + 0.5 * u[:, None]), lum, soft, 5, at[0])
 
@@ -912,8 +913,8 @@ class Seabed:
         for _ in range(count):
             foot = at + [*rng.normal(0, 0.16 * k, 2), -0.03 * k]
             a, long = rng.uniform(0, TAU), tall * k * rng.uniform(0.5, 1.1)
-            lean = rng.normal(0, 0.18, 2)
-            line = foot + np.stack([lean[0] * x**2, lean[1] * x**2, x], 1) * long
+            lean = rng.normal(0, 0.30, 2)
+            line = foot + np.stack([lean[0] * x**2.4, lean[1] * x**2.4, x - 0.12 * x**3], 1) * long
             wide = 0.018 * k * np.sin(np.pi * (0.12 + 0.88 * x)) ** 0.7
             across = np.array([math.cos(a), math.sin(a), 0]) * wide[:, None]
             v = np.stack([line - across, line + across], 1)

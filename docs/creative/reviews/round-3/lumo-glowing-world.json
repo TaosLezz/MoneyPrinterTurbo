@@ -1,0 +1,158 @@
+{
+  "reviewer": "Claude Opus (independent agent)",
+  "sha256": "553b2f526ca8159cf5a087032d192cb879ff6f2bf04764972b2bb2dfd926c40e",
+  "frames_viewed": 125,
+  "listened": false,
+  "scores": {
+    "hook": {
+      "points": 7.25,
+      "evidence": "0,0 s mồi sáng xanh, hàm răng và Lumo cùng trong khung; lời 'đừng đi theo ánh sáng đó' ở 1,0-2,3 s tạo lo lắng. Trừ điểm: Lumo nhỏ, đuôi bị mép trái cắt ở 0-1,7 s; nửa dưới khung đen trống; hàm răng thấy ngay nên hết bí ẩn."
+    },
+    "script_logic": {
+      "points": 11.25,
+      "evidence": "Nhân quả rõ hơn: Lumo xuống tới đáy có nấm và san hô chưa sáng ở 17,7-21,3 s, rồi chính chỗ đó bừng sáng ở 21,5-23 s. Trừ điểm: đã thoát ở 16,6 s nhưng 17,7 s Lumo lại nằm ngay trước răng cá; cá bơi qua trên đầu mà không thấy; câu 'càng tối' mở bằng cảnh sáng hơn ở 9,75 s."
+    },
+    "image": {
+      "points": 11,
+      "evidence": "Rạn ở 4-5,5 s và vườn ở 26-31 s giàu lớp, màu đẹp; đáy biển xanh ở 17,7-19 s có chiều sâu. Trừ điểm: vài răng dưới vẫn đè ra ngoài môi trên ở 16,6-17,6 s; mí mắt là hai cục lồi ở 18,6-21,8 s; nền gần đen ở 11,5-17,6 s; hoa phát sáng ở 27-31 s bệt, thô góc."
+    },
+    "motion": {
+      "points": 13.5,
+      "evidence": "Lumo quay người vọt đi, hàm cá sập ngay sau đuôi ở 16,1-16,6 s; Lumo lặn xuống, xoay người rồi nhắm mắt ở 17,7-18,6 s; mắt mở trong khoảng 0,25 s ở 21,8-22,1 s. Trừ điểm: cá gần như đứng yên ở 16,75-17,6 s; Lumo xoay tại chỗ trái phải ở 23,5-25,5 s; không run rõ lúc sợ. Đánh giá qua ảnh liên tiếp, không xem phát trực tiếp."
+    },
+    "camera_composition": {
+      "points": 7,
+      "evidence": "Lumo nay ở giữa khung và đủ to ở 18,5-26 s và 28,5-31,3 s; cá cần câu lướt phía trên Lumo ở 18-19,5 s cho thấy tỷ lệ. Trừ điểm: nửa dưới khung trống ở 0-2,7 s, 11,5-17,6 s và 18-25 s; Lumo bị mép trái cắt ở 0-1,7 s, 5,7-8 s và 26,1-26,7 s."
+    },
+    "audio": {
+      "points": 4.5,
+      "evidence": "Không nghe được âm thanh, chỉ dựa vào số đo cả bài 0-31,3 s: -14,1 LUFS, đỉnh -1,2 dB, giọng cao hơn nền 16,4 dB, dải động 2,7 LU, 1 chỗ chạm đỉnh. Khoảng 20,3-21,26 s dưới -50 dBFS trùng lúc Lumo nhắm mắt nên có thể là chủ ý."
+    },
+    "pacing": {
+      "points": 7,
+      "evidence": "Ngắn hơn vòng 2 khoảng 1,2 s; cú đớp ở 16,1-16,6 s căng, khoảng lặng 20,3-21,3 s có tác dụng. Trừ điểm: 12,6-13,4 s, 14,8-16,0 s và 16,75-17,6 s ít thay đổi; 24,5-26,1 s không lời, Lumo chỉ xoay nhìn."
+    },
+    "originality": {
+      "points": 3,
+      "evidence": "Cá nhỏ gặp cá cần câu vẫn là mô-típ quen. Nét riêng: mồi mang dáng con sứa đã dụ Lumo ở 13,5-16 s và chỗ trốn hóa thành vườn sáng ở 21,5-23 s."
+    },
+    "ending_rewatch": {
+      "points": 3.75,
+      "evidence": "Lumo quay về máy, sáng lên và cười ở 29,7-31,3 s, đàn cá sáng kéo qua phía sau; đúng ý câu kết. Trừ điểm: nụ cười nhỏ, mặt sáng bệt mất vằn; không có gì nhắc lại lời cảnh báo đầu bài."
+    }
+  },
+  "findings": [
+    {
+      "check": "thoat-roi-lai-truoc-rang",
+      "severity": "major",
+      "start": 17.7,
+      "end": 18.1,
+      "evidence": "Vấn đề mới: ở 16,6 s Lumo đã vọt ra khỏi khung bên trái, nhưng cảnh sau mở ở 17,7 s với Lumo nằm ngay trước hàm răng cá, đuôi chồng lên miệng. Trông như bị ngậm hoặc hai cảnh không nối nhau.",
+      "fix": "Cần dựng lại hình: cho Lumo vào khung từ phía trên bên trái, cách miệng cá ít nhất một thân cá, rồi lặn xuống nấp. Cách nhanh: cắt bỏ khoảng 0,3 s đầu cảnh."
+    },
+    {
+      "check": "thoat-nan-chua-ro",
+      "severity": "major",
+      "start": 18.0,
+      "end": 20.0,
+      "evidence": "Sửa phần lớn ở nơi chốn: có đáy, đá, san hô, và 21,4 s là cùng nơi ấy bừng sáng. Còn lại: Lumo lơ lửng lộ thiên, sáng cam ngay dưới bụng cá mà cá không thấy.",
+      "fix": "Cần dựng lại hình: cho Lumo chui sau tảng đá hoặc dưới nấm, chỉ ló mặt."
+    },
+    {
+      "check": "rang-lo-truoc-chu",
+      "severity": "major",
+      "start": 13.4,
+      "end": 14.5,
+      "evidence": "Sửa một phần: răng nay tối và chỉ bừng sáng đúng chữ 'răng' ở 14,5 s. Còn lại: hàm răng vẫn đọc được rõ từ 13,5 s, và cảnh 0-2,7 s đã cho thấy hết.",
+      "fix": "Cần dựng lại hình: tắt hẳn răng ở 13,4-14,4 s, chỉ để mồi sáng; cảnh mở đầu chỉ để thấp thoáng vài chiếc răng."
+    },
+    {
+      "check": "rang-de-len-moi",
+      "severity": "minor",
+      "start": 16.6,
+      "end": 17.65,
+      "evidence": "Răng đâm qua mắt: sửa phần lớn, mắt đã sạch. Còn lại: hai răng dưới dài chĩa đè lên môi trên, vài răng cắt chéo hình chữ V ngược, lộ rõ vì giữ cận cảnh 1 s.",
+      "fix": "Cần dựng lại hình: rút ngắn hai răng dài và xếp răng dưới nằm trong môi."
+    },
+    {
+      "check": "ca-dung-yen-sau-cu-dop",
+      "severity": "minor",
+      "start": 16.75,
+      "end": 17.7,
+      "evidence": "Đớp vào chỗ trống: đã sửa, hàm sập ở khoảng 16,6 s khi đuôi Lumo vừa rời răng. Còn lại: sau đó con cá gần đứng yên gần 1 s.",
+      "fix": "Chỉ sửa chữ/âm thanh/thời gian: cắt còn khoảng 0,4 s."
+    },
+    {
+      "check": "sang-lai-khi-noi-cang-toi",
+      "severity": "minor",
+      "start": 9.4,
+      "end": 10.8,
+      "evidence": "Vấn đề mới: cuối cảnh trước ở 9,5 s nước đã gần đen, sang 9,75 s lại tím sáng, đúng lúc nói 'Càng xuống sâu'. Người xem thấy như bơi ngược lên.",
+      "fix": "Cần dựng lại hình: bắt đầu cảnh ở mức tối của cảnh trước rồi tối thêm; hoặc chỉnh tối 1 s đầu khi hậu kỳ."
+    },
+    {
+      "check": "san-ho-xuyen-lumo",
+      "severity": "minor",
+      "start": 23.9,
+      "end": 25.8,
+      "evidence": "Vấn đề mới: khi Lumo xoay ở 23,9-25,8 s, cành san hô tím hồng mọc ra từ đầu và lưng nó như sừng nhỏ, đuôi chồng lên hoa.",
+      "fix": "Cần dựng lại hình: dời bụi san hô phía sau ra xa, hoặc đẩy Lumo lên trước khoảng nửa thân."
+    },
+    {
+      "check": "lumo-xoay-tai-cho",
+      "severity": "minor",
+      "start": 23.4,
+      "end": 26.0,
+      "evidence": "Vườn nở, Lumo nhỏ dần: đã sửa, Lumo giữ khoảng 1/3 đến 1/2 bề ngang. Vấn đề mới: 23,5-25,5 s nó xoay trái phải tại chỗ như trên trục, thân cứng.",
+      "fix": "Cần dựng lại hình: cho Lumo bơi một vòng ngắn quanh cây nấm, dừng nhìn từng bông hoa nở."
+    },
+    {
+      "check": "mi-mat-loi",
+      "severity": "minor",
+      "start": 18.5,
+      "end": 22.0,
+      "evidence": "Sửa một phần: mắt mở nhanh hơn, tới 22,1 s đã mở to và miệng tròn ngạc nhiên. Còn lại: mí vẫn là hai cục tròn lồi khi nhắm.",
+      "fix": "Cần dựng lại hình: làm mí ôm sát mắt, bớt lồi khoảng một nửa."
+    },
+    {
+      "check": "dom-sang-chua-ra-dom-sang",
+      "severity": "minor",
+      "start": 5.7,
+      "end": 9.7,
+      "evidence": "Sửa một phần: con sứa sáng xanh và nổi hơn. Còn lại: quầng sáng yếu so với mồi ở 14,5 s; hạt sáng kéo vệt gần ống kính chói ngang nó.",
+      "fix": "Cần dựng lại hình: tăng quầng sáng con sứa, bỏ hạt sáng gần ống kính."
+    },
+    {
+      "check": "lumo-bi-cat-mep-trai",
+      "severity": "minor",
+      "start": 0.0,
+      "end": 26.7,
+      "evidence": "Sửa một phần: các cảnh 13,4 s và sau 26,75 s đã vào trong khung. Còn lại ở 0-1,7 s, 5,7-8 s và 26,1-26,7 s.",
+      "fix": "Cần dựng lại hình: dời Lumo vào trong khoảng 10% bề ngang."
+    },
+    {
+      "check": "nen-trong",
+      "severity": "minor",
+      "start": 11.5,
+      "end": 17.65,
+      "evidence": "Sửa một phần: 17,7-21,4 s nay có đáy biển. Còn lại: 11,5-17,6 s nền gần đen, nửa dưới khung trống.",
+      "fix": "Cần dựng lại hình: thêm vách đá mờ bắt ánh mồi."
+    },
+    {
+      "check": "ket-sang-bet",
+      "severity": "minor",
+      "start": 29.7,
+      "end": 31.3,
+      "evidence": "Sửa một phần: con sứa lớn nay ở mép, Lumo ở giữa và nụ cười thấy được. Còn lại: mặt sáng cam bệt, mất vằn.",
+      "fix": "Cần dựng lại hình: để vằn và vây phát sáng thay vì cả thân; cười rộng hơn."
+    },
+    {
+      "check": "phu-de-tren-nen-roi",
+      "severity": "minor",
+      "start": 21.5,
+      "end": 24.3,
+      "evidence": "Sửa phần lớn: phụ đề cảnh cuối đã lên vùng nước tối, dễ đọc. Còn lại: 21,5-24,3 s chữ nằm trên bụi san hô hồng sáng.",
+      "fix": "Chỉ sửa chữ/âm thanh/thời gian: hạ phụ đề xuống vùng cát tối bên dưới."
+    }
+  ]
+}

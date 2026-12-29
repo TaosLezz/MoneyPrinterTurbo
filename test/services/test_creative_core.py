@@ -242,6 +242,20 @@ def test_clips_are_exact_and_reused(studio, monkeypatch):
     assert render.clip(b, b.shots[0], scale=50) == first
 
 
+def test_sounds_noted_by_the_scene_outlive_the_frames(studio, monkeypatch):
+    b, real = board(flat("a", 40), flat("b", 120)), render.frames
+
+    def frames(board, shot, *args, **more):
+        files = real(board, shot, *args, **more)
+        if shot.id == "a":
+            (files[0].parent / "events.json").write_text('[{"at": 0.2, "sound": "heavy_step"}]')
+        return files
+
+    monkeypatch.setattr(render, "frames", frames)
+    found = [render.events(render.clip(b, s, scale=50)) for s in b.shots]
+    assert [[(e.at, e.sound) for e in x] for x in found] == [[(0.2, "heavy_step")], []]
+
+
 def grey(path, width=360, height=640):
     """Average brightness of each frame, from the stored luma itself."""
     raw = subprocess.check_output(

@@ -5,6 +5,7 @@ model.json with its licence, author and the animations it contains. Storyboards
 name a model by id. Models are never committed: each machine has its own library.
 
     python -m app.creative.models add trex.glb --id trex --licence CC0 --author Quaternius
+    python -m app.creative.models starter
     python -m app.creative.models list
     python -m app.creative.models trial trex --place jungle --time golden
 """
@@ -46,6 +47,17 @@ READABLE = {
     "KHR_materials_pbrSpecularGlossiness", "KHR_animation_pointer", "EXT_texture_webp",
     "EXT_mesh_gpu_instancing",
 }
+# Four dinosaurs by Quaternius, public domain (CC0), to try the library with.
+STARTER = (
+    ("trex", "T-Rex", 4.0, "UYtneO5FpF", "34eed102-48f0-43dd-bc6f-ef7a6dfddfbb",
+     "e1c9862deef89f096c7d85dacf62aa9ce48089e5867d2bf632ed1e1733013349"),
+    ("raptor", "Velociraptor", 1.6, "cnlGH2UcDd", "c1f0c4cb-c84f-415c-8323-d8cb871a2126",
+     "1d9ecad0a65c0c858a216ff25f224d02b18ce86fa0ed4df8f9ecece43f3a745c"),
+    ("trike", "Triceratops", 2.8, "IGvrUqGrRM", "6aa1f3ff-b9b3-4bb5-9d85-b2ffa514f0cc",
+     "79ade346de5e778a58ce8c253c7e6dbd505499176a616583d1a29fa4624f498c"),
+    ("stego", "Stegosaurus", 3.6, "eFcNbOlpvl", "6f8f4ac6-f9e8-488d-97a8-220b9b2fd02a",
+     "a3dff577342e98f847d1ec4985f28d594c47d2e7d9b05cab78ae8aecf2272f35"),
+)
 Licence = Literal["CC0", "CC-BY", "own", "purchased", "unknown"]
 
 
@@ -248,6 +260,25 @@ def add(
     return entry
 
 
+def starter() -> list[Entry]:
+    """Download the sample dinosaurs that are not in the library yet."""
+    import urllib.request
+
+    done, have = [], entries()
+    for id, name, height, page, file, digest in STARTER:
+        if id in have:
+            continue
+        request = urllib.request.Request(
+            f"https://static.poly.pizza/{file}.glb", headers={"User-Agent": "MoneyPrinterTurbo"})
+        with urllib.request.urlopen(request, timeout=60) as reply:
+            data = reply.read(5 * 1024**2)
+        if hashlib.sha256(data).hexdigest() != digest:
+            raise ModelError(f"File {name} trên poly.pizza đã thay đổi, hãy tải và thêm bằng tay.")
+        done.append(add(data, name, "CC0", id=id, author="Quaternius", height=height,
+                        source=f"https://poly.pizza/m/{page}"))
+    return done
+
+
 def _save(entry: Entry):
     target = entry.path.with_name("model.json")
     partial = target.with_suffix(".part")
@@ -260,7 +291,9 @@ def get(id: str) -> Entry:
         entry = Entry.model_validate_json((LIBRARY / _known(id) / "model.json").read_text("utf-8"))
     except (OSError, ValueError):
         have = ", ".join(sorted(entries())) or "chưa có mẫu nào"
-        raise ModelError(f"Thư viện không có mẫu 3D {id!r}. Đang có: {have}.") from None
+        free = id in {x[0] for x in STARTER}
+        hint = " Mẫu này miễn phí, tải bằng lệnh: python -m app.creative.models starter" if free else ""
+        raise ModelError(f"Thư viện không có mẫu 3D {id!r}. Đang có: {have}.{hint}") from None
     if not entry.path.is_file():
         raise ModelError(f"Mẫu 3D {id!r} bị mất file, hãy thêm lại.")
     return entry
@@ -311,6 +344,7 @@ def main(argv=None):
     new.add_argument("--height", type=float, help="real height in metres")
     new.add_argument("--turn", type=float, help="degrees, only if it faces the wrong way")
     commands.add_parser("list", help="show the library")
+    commands.add_parser("starter", help="download four free dinosaurs (1.4 MB)")
     gone = commands.add_parser("remove", help="delete one model")
     gone.add_argument("id")
     test = commands.add_parser("trial", help="write a short storyboard that shows one model")
@@ -327,6 +361,8 @@ def main(argv=None):
             print(entry.model_dump_json(indent=1))
         elif args.command == "remove":
             remove(args.id)
+        elif args.command == "starter":
+            print(", ".join(e.id for e in starter()) or "already in the library")
         elif args.command == "trial":
             from app.creative.director import trial
 

@@ -382,3 +382,18 @@ def herd(count, spread, gap, rng):
 def clear(point, offsets, radius):
     """Whether a point keeps ``radius`` away from every one of the offsets."""
     return not len(offsets) or np.min(np.linalg.norm(offsets - point, axis=1)) >= radius
+
+
+def footsteps(steps, duration, gap=0.15, most=24):
+    """Sounds of the heavy steps among ``(time, loudness 0..1)``. Feet that land together
+    are one thud, and steps too far away to be heard make none."""
+    heard = []
+    for t, loud in sorted(steps):
+        if loud < 0.16 or not 0 <= t < duration - 0.05:
+            continue
+        if heard and t - heard[-1][0] < gap:
+            heard[-1] = (heard[-1][0], max(heard[-1][1], loud))
+        else:
+            heard.append((t, loud))
+    keep = sorted(sorted(heard, key=lambda x: -x[1])[:most])
+    return [{"at": round(t, 3), "sound": "heavy_step", "gain_db": round(20 * math.log10(x), 1)} for t, x in keep]

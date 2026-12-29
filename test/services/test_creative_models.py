@@ -1,5 +1,7 @@
 """Library of 3D models, how their gait is read, and the stage they act on. No Blender."""
 
+import hashlib
+import io
 import json
 import math
 import struct
@@ -261,3 +263,36 @@ def test_a_herd_keeps_its_distance():
     places = gait.herd(6, (20, 20), np.array([3.0, 3.0]), np.random.default_rng(1))
     gaps = [np.linalg.norm(a - b) for i, a in enumerate(places) for b in places[:i]]
     assert len(places) == 6 and tuple(places[0]) == (0, 0) and min(gaps) > 2.4
+
+
+def test_heavy_feet_are_heard_once_per_landing():
+    found = gait.footsteps([(1.0, 0.5), (1.05, 1.0), (0.2, 0.1), (2.0, 0.25), (5.0, 1.0)], 3.0)
+    assert [(x["at"], x["gain_db"]) for x in found] == [(1.0, 0.0), (2.0, -12.0)]
+    crowd = gait.footsteps([(k * 0.2, 0.3 + 0.01 * k) for k in range(40)], 9.0, most=10)
+    assert len(crowd) == 10 and crowd == sorted(crowd, key=lambda x: x["at"])
+
+
+def test_the_starter_set_is_checked_before_it_is_kept(library, monkeypatch):
+    data, asked = glb(), []
+
+    def answer(request, timeout):
+        asked.append(request.full_url)
+        return io.BytesIO(data)
+
+    monkeypatch.setattr("urllib.request.urlopen", answer)
+    with pytest.raises(models.ModelError):
+        models.starter()
+    assert models.entries() == {}
+    good = hashlib.sha256(data).hexdigest()
+    monkeypatch.setattr(models, "STARTER", [(*x[:5], good) for x in models.STARTER[:2]])
+    assert [e.id for e in models.starter()] == ["trex", "raptor"]
+    asked.clear()
+    assert models.starter() == [] and asked == []
+
+
+def test_lightning_strikes_stay_slow_enough_to_be_safe(library):
+    actor = {"id": "a", "model": "cat", "path": [{"t": 0, "at": [0, 0, 0]}]}
+    stage = kits.kit("model_stage").Params
+    assert stage(actors=[actor], lightning=[0.2, 1.5]).lightning == [0.2, 1.5]
+    with pytest.raises(ValueError):
+        stage(actors=[actor], lightning=[0.2, 0.5])

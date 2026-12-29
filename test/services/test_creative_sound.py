@@ -9,7 +9,7 @@ from datetime import timedelta
 import numpy as np
 import pytest
 
-from app.creative.contracts import Storyboard
+from app.creative.contracts import Cue, Storyboard
 from app.creative.sound import music, synth, voice
 from app.creative.sound import mix as mixing
 from app.creative.sound.synth import SR, rms
@@ -268,3 +268,12 @@ def test_limiter_controls_peaks_between_samples():
     assert np.abs(x).max() < 0.72 and mixing.true_peaks(x).max() == pytest.approx(1, abs=0.01)
     y = x * mixing.limiter(x, 0.5, True)[:, None]
     assert mixing.true_peaks(y).max() <= 0.505
+
+
+def test_sounds_noted_by_a_scene_join_the_mix_unless_the_author_placed_them(speech, tmp_path):
+    noted = {"s1": [Cue(at=1.0, sound="heavy_step")], "s2": [Cue(at=0.5, sound="heavy_step")]}
+    b = board(shot("s1", 2), shot("s2", 2, sounds=[{"at": 1.5, "sound": "heavy_step"}]))
+    x = np.abs(read(mixing.mix(b, tmp_path / "out", events=noted).background)).max(axis=1)
+    loud = [float(x[round(t * SR) : round((t + 0.2) * SR)].max()) for t in (0.5, 1.0, 2.5, 3.5)]
+    assert loud[1] > 0.05 and loud[3] > 0.05
+    assert loud[0] < 0.1 * loud[1] and loud[2] < 0.5 * loud[1]

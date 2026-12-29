@@ -26,7 +26,7 @@ from pathlib import Path
 from filelock import FileLock
 
 from app.creative import assets, kits
-from app.creative.contracts import Shot, Storyboard, load
+from app.creative.contracts import Cue, Shot, Storyboard, load
 
 ROOT = Path(__file__).resolve().parents[2]
 HOME = Path(os.environ.get("MPT_CREATIVE_HOME", ROOT / "storage" / "creative"))
@@ -266,10 +266,19 @@ def clip(board: Storyboard, shot: Shot, *, scale=100, quality="high", workers=2,
     )
     if int(re.sub(r"\D", "", found)) != count:
         raise RenderError(f"{shot.id}: clip has {found.strip()} frames, not {count}")
+    noted = files[0].parent / "events.json"
+    if noted.exists():
+        shutil.copyfile(noted, target.with_suffix(".json"))
     partial.replace(target)
     if not keep_frames:
         shutil.rmtree(files[0].parent)
     return target
+
+
+def events(clip: Path) -> list[Cue]:
+    """Sounds that a scene noted while it was built, such as the footfalls it animated."""
+    path = Path(clip).with_suffix(".json")
+    return [Cue.model_validate(x) for x in json.loads(path.read_text("utf-8"))] if path.exists() else []
 
 
 def main(argv=None):

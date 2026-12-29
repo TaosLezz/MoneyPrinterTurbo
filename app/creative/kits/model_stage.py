@@ -124,6 +124,8 @@ class Params(Strict):
     # Direction the light comes from: -90 is behind the camera, 90 is against it.
     sun_from: Degrees = -140
     fall: Literal["none", "snow", "rain", "ash"] = "none"
+    # Seconds at which lightning strikes behind the action.
+    lightning: Annotated[list[Time], Field(max_length=4)] = []
     # Dust from the feet, and shaking of the camera by heavy steps.
     dust: Annotated[float, Field(ge=0, le=2)] = 1
     quake: Annotated[float, Field(ge=0, le=2)] = 0.5
@@ -149,6 +151,8 @@ class Params(Strict):
         if sum(a.count for a in self.actors) > 40:
             raise ValueError("At most 40 animals in one shot")
         increasing(self.camera, "camera")
+        if any(b - a < 0.7 for a, b in zip(self.lightning, self.lightning[1:])):
+            raise ValueError("lightning: strikes must be in order and at least 0.7 s apart")
         for key in self.camera:
             if sum((a - b) ** 2 for a, b in zip(key.at, key.look)) < 1e-8:
                 raise ValueError("camera: at and look must differ")

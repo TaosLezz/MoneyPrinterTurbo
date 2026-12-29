@@ -15,7 +15,7 @@ from pathlib import Path
 
 import numpy as np
 
-from app.creative.contracts import Storyboard
+from app.creative.contracts import Cue, Storyboard
 from app.creative.sound import music, synth, voice
 from app.creative.sound.synth import SR, add, db, rms
 from app.utils import utils
@@ -185,8 +185,12 @@ def _music(board: Storyboard, edges: list[int], n: int, warnings: list[str]):
     return x * _smooth(level, 0.3, wrap)[:, None], _smooth(hush, 0.12, wrap)
 
 
-def mix(board: Storyboard, folder: str | Path, *, allow_paid=False) -> Mix:
-    """Write mix.wav, voice.wav, background.wav, words.json and sound.json."""
+def mix(board: Storyboard, folder: str | Path, *, allow_paid=False,
+        events: dict[str, list[Cue]] | None = None) -> Mix:
+    """Write mix.wav, voice.wav, background.wav, words.json and sound.json.
+
+    ``events``: by shot id, sounds that the scene itself placed (render.events). A shot
+    whose storyboard already uses one of those sounds keeps only its own."""
     if problems := check(board):
         raise SoundError("\n".join(problems))
     folder, wrap, warnings = Path(folder), board.loop, []
@@ -211,7 +215,9 @@ def mix(board: Storyboard, folder: str | Path, *, allow_paid=False) -> Mix:
 
     effects = np.zeros((n, 2))
     for i, (shot, a, b) in enumerate(zip(board.shots, edges, edges[1:])):
-        for j, cue in enumerate(shot.sounds):
+        own = {cue.sound for cue in shot.sounds}
+        found = [cue for cue in (events or {}).get(shot.id, []) if cue.sound not in own]
+        for j, cue in enumerate([*shot.sounds, *found]):
             sound = synth.SOUNDS[cue.sound]
             seconds = cue.duration or (None if not sound.ambient else (b - a) / SR - cue.at)
             whole = wrap and sound.ambient and seconds and round(seconds * SR) >= n

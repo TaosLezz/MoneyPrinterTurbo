@@ -1,6 +1,8 @@
 """Draws the model_stage kit. Parameters are documented in kits/model_stage.py."""
 
+import json
 import math
+import os
 
 import bpy
 import camera as framing
@@ -11,6 +13,9 @@ from landscape import Dust, Fall, Land
 from mathutils import Matrix
 from oceanlib import TAU, linear, rgba
 from puppets import Model
+
+
+HEAVY = 2.2  # metres: only animals this tall make the ground sound
 
 
 class Beast:
@@ -198,6 +203,13 @@ class Lens:
         return jolt * [0.6, 0.6, 1.0]
 
 
+def note(ctx, sounds):
+    """Leave the sounds of what happens in the picture for the mixer (render.events)."""
+    if sounds and ctx["worker"] == 0:
+        with open(os.path.join(ctx["out"], "events.json"), "w", encoding="utf-8") as file:
+            json.dump(sounds, file)
+
+
 def build(ctx):
     scene, p, duration = bpy.context.scene, ctx["params"], ctx["duration"]
     beasts, props, models = cast(ctx)
@@ -222,17 +234,21 @@ def build(ctx):
         puppet.play([(gait.choose(puppet.model.clips(scale), 0), 0.0, 1.0)])
         puppet.stand(at + [0, 0, float(land.height(at[0], at[1]))], turn, scale)
 
-    falls = []
+    falls, steps = [], []
     for beast in beasts:
-        size = beast.height
-        for t, x, y in beast.falls(duration):
+        size, landed = beast.height, beast.falls(duration)
+        for t, x, y in landed:
             pace = float(np.interp(t, beast.track.t, beast.track.pace))
             strength = min(1.0, 0.25 + pace / (1.6 * size + 1.2))
             falls.append((t, x, y, 0.75 * size, strength))
             near = np.linalg.norm(lens(t)[0] - [x, y, 0.5 * size])
+            if size >= HEAVY:
+                loud = min(1.0, size / 4.5) * (0.5 + 0.5 * strength)
+                steps.append((t, loud * min(1.0, 2.5 * size / (near + 0.1)) ** 0.5))
             force = p["quake"] * strength * 0.035 * size * min(1.0, 3.2 * size / (near + 0.1)) * min(1, size / 2.5)
             if force > 0.002 * near / 5:
                 lens.shakes.append((t, force))
+    note(ctx, gait.footsteps(steps, duration))
     dust = None
     if falls and p["dust"] and p["place"] != "studio":
         amount = p["dust"] * {"desert": 1.0, "grassland": 0.55, "snow": 0.9, "forest": 0.4, "jungle": 0.4}[p["place"]]

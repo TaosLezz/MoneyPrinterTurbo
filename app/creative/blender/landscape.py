@@ -21,8 +21,8 @@ TIMES = {
                    soft=0.03, sky=0.8, fill=0.6, cloud=0.5, stars=0, gain=1.0),
     "night": dict(up="#0a1734", level="#2c4a7d", glow="#8fb0ee", sun="#b4caff", power=2.6, high=40,
                   soft=0.03, sky=1.0, fill=0.75, cloud=0.35, stars=1, gain=0.45),
-    "storm": dict(up="#262e38", level="#6d7a85", glow="#aab6c0", sun="#cfd9e4", power=1.5, high=58,
-                  soft=0.5, sky=0.95, fill=0.3, cloud=0.95, stars=0, gain=0.62),
+    "storm": dict(up="#262e38", level="#6d7a85", glow="#aab6c0", sun="#cfd9e4", power=2.3, high=52,
+                  soft=0.5, sky=0.95, fill=0.85, cloud=0.95, stars=0, gain=0.62),
 }
 # Two ground colours, haze distance, height of the hills and far mountains, then plants:
 # (kind, number, nearest and farthest distance, height range, dark, light, bark).
@@ -59,6 +59,14 @@ PLACES = {
 }
 
 
+def flash(t, starts):
+    """Brightness of lightning: a strike, then a weaker one that dies away. Two pulses, so
+    that it stays below the three flashes a second that can harm sensitive viewers."""
+    pulses = [(0.0, 1.0, 0.06), (0.17, 0.7, 0.2)]
+    return max((size * math.exp(-(t - s - late) / fade) for s in starts for late, size, fade in pulses
+                if t >= s + late), default=0.0)
+
+
 class Land:
     """World, light and ground. ``centre`` and ``reach`` bound where the action is;
     ``feet`` are places (x, y) of the actors, ``eyes`` points the camera looks through on
@@ -70,6 +78,7 @@ class Land:
         self.scene, self.rng = bpy.context.scene, np.random.default_rng(ctx["seed"])
         self.place, self.time = PLACES[p["place"]], TIMES[p["time"]]
         self.studio = p["place"] == "studio"
+        self.flashes = p["lightning"]
         self.centre, self.reach = np.asarray(centre, float), float(reach)
         self.feet, self.eyes, self.views, self.width = feet, eyes, views, width
         haze = p["visibility"] or self.place["haze"] * {"night": 0.9, "storm": 0.45}.get(p["time"], 1)
@@ -82,7 +91,10 @@ class Land:
         self.air = self._air(up, level, haze)
         self._world()
         self._lights()
-        self.tones = [linear(p["backdrop"] if self.studio else c) for c in self.place["ground"]]
+        # Under heavy cloud green turns cold, and rain darkens the ground.
+        self.wet = p["fall"] == "rain" and not self.studio
+        self.cast = np.array([0.66, 0.84, 0.92]) if p["time"] == "storm" and not self.studio else np.ones(3)
+        self.tones = [linear(p["backdrop"] if self.studio else c) * self.cast for c in self.place["ground"]]
         self.sway = None
         self._ground()
         for kind in self.place["plants"]:
@@ -113,7 +125,8 @@ class Land:
         broad = n.math("MULTIPLY", n.math("POWER", n.range(near, 0.0, 1.0), 3.0), 0.0 if self.studio else 0.42)
         n.put(out.inputs["Sky"], n.mix(broad, color, glow))
         side = n.math("MULTIPLY", n.math("POWER", n.range(flat, -0.2, 1.0), 2.0), 0.0 if self.studio else 0.35)
-        n.put(out.inputs["Haze"], n.mix(side, rgba(level), glow))
+        lit = n.math("ADD", 1.0, n.math("MULTIPLY", n.value("flash"), 0.9))
+        n.put(out.inputs["Haze"], n.vec("SCALE", n.mix(side, rgba(level), glow), scale=lit))
         far = n.math("DIVIDE", inp.outputs["Distance"], haze)
         fog = n.math("SUBTRACT", 1.0, n.math("EXPONENT", n.math("MULTIPLY", n.math("POWER", far, 1.25), -2.0)))
         n.put(out.inputs["Fog"], n.math("MULTIPLY", fog, 0.94))
@@ -146,13 +159,14 @@ class Land:
             near = n.vec("DOT_PRODUCT", n.vec("NORMALIZE", d), tuple(self.toward))
             disc = n.math("MULTIPLY", n.range(near, 0.99955, 0.99975), n.math("SUBTRACT", 1.0, cover))
             color = n.vec("ADD", color, n.vec("SCALE", rgba(linear(time["sun"]))[:3], scale=n.math(
-                "MULTIPLY", disc, 1.2 if time["stars"] else 5.0)))
+                "MULTIPLY", disc, 1.2 if time["stars"] else 0.0 if time["cloud"] > 0.9 else 5.0)))
             if time["stars"]:
                 stars = n.add("ShaderNodeTexVoronoi", {"Vector": d, "Scale": 95.0}, "Distance")
                 stars = n.math("MULTIPLY", n.range(stars, 0.07, 0.0), n.range(z, 0.04, 0.4))
                 stars = n.math("MULTIPLY", stars, n.math("SUBTRACT", 1.0, cover))
                 color = n.vec("ADD", color, n.vec("SCALE", (0.8, 0.9, 1.0), scale=stars))
-        back = n.add("ShaderNodeBackground", {0: color, 1: 1.0})
+        lit = n.math("ADD", 1.0, n.math("MULTIPLY", n.value("flash"), 1.5))
+        back = n.add("ShaderNodeBackground", {0: color, 1: lit})
         n.put(n.tree.nodes.new("ShaderNodeOutputWorld").inputs[0], back)
 
     def _lights(self):
@@ -171,6 +185,8 @@ class Land:
         fill = linear(time["up"]) * 0.6 + linear(time["level"]) * 0.4
         sun("fill", (-x * 0.6 + 0.2, -abs(y) - 0.5, 0.55), fill / fill.max(), time["fill"] * 1.6, 1.0, False)
         sun("rim", (-x, 0.9, 0.5), linear(time["glow"]), time["fill"] * 1.4, 0.3, False)
+        # Lightning strikes behind the action and draws the outline of an animal.
+        self.bolt = sun("bolt", (0.35, 0.85, 0.55), (0.8, 0.9, 1.0), 0.0, 0.02, True) if self.flashes else None
 
     def _finish_picture(self):
         scene = self.scene
@@ -301,7 +317,14 @@ class Land:
                 wave = n.add("ShaderNodeTexWave", {"Vector": at, "Scale": 1.1, "Distortion": 5.0,
                                                    "Detail": 2.0, "Detail Scale": 0.6}, 1)
                 relief = n.math("ADD", n.math("MULTIPLY", relief, 0.5), n.math("MULTIPLY", wave, 0.45))
-            inputs["Normal"] = n.add("ShaderNodeBump", {"Height": relief, "Strength": 0.42, "Distance": 0.16})
+            bump = {"Height": relief, "Strength": 0.42, "Distance": 0.16}
+            if self.wet:  # puddles hold the sky
+                pool = n.range(n.noise(at, 0.42, 3.0, 0.5), 0.6, 0.64)
+                base = n.vec("SCALE", base, scale=n.math("SUBTRACT", 0.8, n.math("MULTIPLY", pool, 0.45)))
+                bump["Strength"] = n.math("MULTIPLY", n.math("SUBTRACT", 1.0, pool), 0.42)
+                inputs["Roughness"] = n.math("SUBTRACT", 0.92, n.math("MULTIPLY", pool, 0.84))
+                inputs["Specular IOR Level"] = n.math("ADD", 0.08, n.math("MULTIPLY", pool, 0.42))
+            inputs["Normal"] = n.add("ShaderNodeBump", bump)
         inputs["Base Color"] = base
         shader = n.add("ShaderNodeBsdfPrincipled", inputs)
         n.put(n.tree.nodes.new("ShaderNodeOutputMaterial").inputs[0], shader)
@@ -361,6 +384,8 @@ class Land:
             return
         meshes = {k[0]: [m for m in bpy.data.meshes if m.name.split(".")[0] == k[0]] for k in kinds}
         rng, placed = self.rng, []
+        # Mostly leaves: a plain lump near the lens draws the eye away from the animal.
+        likely = np.array([{"fern": 8, "bush": 1, "rock": 1}[k[0]] for k in kinds], float)
         for eye, aim in self.views:
             level = eye[2] - float(self.height(eye[0], eye[1]))
             sight = aim - eye[:2]
@@ -378,7 +403,8 @@ class Land:
                 if tall < 0.03 or gap < 1.6 * tall or track < 0.5 * self.width + tall:
                     continue
                 placed.append((spot, tall))
-                kind = kinds[rng.integers(len(kinds))][0]
+                kind = kinds[rng.choice(len(kinds), p=likely / likely.sum())][0]
+                tall *= 1.0 if kind == "fern" else 0.6
                 obj = bpy.data.objects.new(kind, meshes[kind][rng.integers(len(meshes[kind]))])
                 obj.location = (*spot, float(self.height(*spot)) - 0.02 * tall)
                 obj.rotation_euler, obj.scale = (0, 0, rng.random() * TAU), (tall,) * 3
@@ -398,8 +424,8 @@ class Land:
         # Trampled along the path of the animals.
         if len(self.feet):
             gap = np.linalg.norm(spots[:, None] - self.feet[None], axis=2).min(axis=1)
-            size *= 0.35 + 0.65 * smooth(0.2 * self.width, 0.9 * self.width, gap)
-        tone = 0.45 * self.tone(spots[:, 0], spots[:, 1]) + 0.55 * linear(color)
+            size *= 0.6 + 0.4 * smooth(0.2 * self.width, 0.9 * self.width, gap)
+        tone = 0.45 * self.tone(spots[:, 0], spots[:, 1]) + 0.55 * linear(color) * self.cast
         v, f, c, bend = plants.blades(np.column_stack([spots, z - 0.01]), size, tone, rng)
         obj = make_mesh("grass", v, [f], [self.matte("grass", 0.8, 0.3, 0.6)], colors={"tint": c}, smooth=False)
         self.sway = (obj, v, bend)
@@ -414,6 +440,11 @@ class Land:
             move_mesh(obj, now)
         if not self.studio:
             self.scene.world.node_tree.nodes["cloud_x"].outputs[0].default_value = 0.012 * t * wind
+        if self.flashes:
+            now = flash(t, self.flashes)
+            self.bolt.data.energy = 9.0 * now
+            for tree in (self.scene.world.node_tree, self.air):
+                tree.nodes["flash"].outputs[0].default_value = now
 
 
 class Cards:
@@ -532,5 +563,5 @@ class Fall:
             move = fall * t + 0.14 * sway
         near = (self.base + move - eye + self.box / 2) % self.box - self.box / 2
         away = np.linalg.norm(near, axis=1)
-        alpha = smooth(0.5, 1.4, away) * smooth(9.0, 6.0, away)
+        alpha = smooth(*((1.6, 4.0) if self.kind == "rain" else (0.5, 1.4)), away) * smooth(9.0, 6.0, away)
         self.cards.place(near + eye, size, alpha, axes, r[:, 3], along=along, stretch=stretch)

@@ -223,6 +223,9 @@ def build(board: Storyboard, out: Path, *, scale=100, quality="high", workers=2,
             progress=lambda f, k=index: tell("shots", (k + f) / len(board.shots)),
         ))
         tell("shots", (index + 1) / len(board.shots))
+    events = {s.id: found for s, c in zip(board.shots, clips) if (found := render.events(c))}
+    if events:  # the first mix came early only to fail before the long rendering
+        mixed = sound.mix(board, out / "sound", events=events)
     words = json.loads(Path(mixed.words).read_text("utf-8"))
     name = re.sub(r"[^a-z0-9-]+", "-", board.id) + ("" if scale == 100 else f"-{scale}")
     video = out / f"{name}.mp4"

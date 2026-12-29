@@ -413,7 +413,9 @@ def test_queue_double_submission_and_topic_as_data(monkeypatch, tmp_path):
 
 
 def test_jobs_clear_failed_session_and_continue(tmp_path, monkeypatch):
-    import json, io, sys
+    import json
+    import io
+    import sys
     from vn import jobs
     from unittest.mock import Mock
 

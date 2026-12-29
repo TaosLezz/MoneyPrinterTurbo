@@ -34,7 +34,8 @@ def test_invalid_topic(bad):
 
 
 def test_other_topic_without_network(monkeypatch):
-    import io, json
+    import io
+    import json
     from unittest.mock import MagicMock
 
     transport = MagicMock()

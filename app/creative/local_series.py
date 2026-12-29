@@ -1,6 +1,10 @@
 """Local Vietnamese shorts, one validated script and one voice audition per film."""
 
-import json, os, subprocess, sys, tempfile
+import json
+import os
+import subprocess
+import sys
+import tempfile
 from pathlib import Path
 from pydantic import BaseModel
 from filelock import FileLock

@@ -46,7 +46,8 @@ def test_scene_mismatch(index, bad):
 
 
 def test_real_transport_boundary(monkeypatch):
-    import http.client, io
+    import http.client
+    import io
 
     class Local:
         def __init__(self, host, port, timeout):

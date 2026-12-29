@@ -5,7 +5,7 @@ from unittest.mock import Mock
 from io import BytesIO
 
 import pytest
-from vn import writer, plan, review, continuity
+from vn import writer, plan, continuity
 
 
 def test_api_separate_config(monkeypatch, tmp_path):

@@ -1,6 +1,10 @@
 """Procedural vertical shorts. Runs in the local speech Python environment."""
 
-import json, sys, subprocess, math, random
+import json
+import sys
+import subprocess
+import math
+import random
 from pathlib import Path
 from functools import lru_cache
 from math import sin, cos, pi
@@ -101,8 +105,8 @@ def jelly(d, x, y, s, t):
     glow(d, x, y - 25 * s, w * 1.47, (247, 139, 255))
     for j in range(11):
         pts = []
-        for l in range(48):
-            k = l / 47
+        for step in range(48):
+            k = step / 47
             pts.append(
                 (
                     x

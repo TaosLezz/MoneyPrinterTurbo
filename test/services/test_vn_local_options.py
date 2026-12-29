@@ -56,7 +56,8 @@ def test_preserve_clip_order_and_verify_before_use(tmp_path):
 
 
 def test_review_manual_queue(tmp_path, monkeypatch):
-    from webui.features import vietnamese as ui
+    # The queue lives in vn/queue.py since the Studio extraction; the behaviour is unchanged.
+    from vn import queue as ui
 
     monkeypatch.setattr(ui, "JOBS", tmp_path)
     spawn = Mock()

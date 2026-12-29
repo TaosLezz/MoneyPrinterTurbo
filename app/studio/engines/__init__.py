@@ -5,7 +5,7 @@ are registered from there; everything else uses the generic background source.
 Add an engine: see docs/migration/API_CONTRACT.md, section "Add a job type".
 """
 
-from app.studio.engines import classic, creative, vietnamese  # noqa: F401
+from app.studio.engines import classic, creative, creative_request, vietnamese  # noqa: F401
 from app.studio.engines.background import register_background
 from app.studio.jobs import register
 
@@ -14,6 +14,7 @@ _OWN_SOURCES = {
     "app.studio.cartoons.sitcom": "sitcom",
     "app.studio.cartoons.product": "product-ad",
     "app.studio.anime.service": "anime",
+    "app.studio.analysis.service": "sample-analysis",
 }
 for _module_name in _OWN_SOURCES:
     try:
@@ -29,9 +30,10 @@ for _module_name in _OWN_SOURCES:
 # (engine, label, makes a video). Only video makers become projects.
 for _name, _label, _video in (
     ("local-series", "Phim nhiều tập", True),
-    ("sample-analysis", "Phân tích video mẫu", False),
+    ("anime-plan", "Viết cảnh anime", False),
     ("voice-preview", "Nghe thử giọng", False),
     ("voice-clone", "Tạo giọng", False),
     ("trends", "Xu hướng", False),
+    ("vn-start", "Video tiếng Việt chờ đến lượt", False),
 ):
     register_background(_name, _label, makes_video=_video)

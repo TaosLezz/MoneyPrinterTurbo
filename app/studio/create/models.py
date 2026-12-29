@@ -13,7 +13,7 @@ from app.studio.contracts import MediaRef
 WriterId = Literal["ollama", "openai", "codex"]
 StyleId = Literal["standard", "review"]
 ClipMode = Literal["auto", "ordered"]
-RunState = Literal["running", "done", "failed", "unknown"]
+RunState = Literal["queued", "running", "done", "failed", "cancelled", "unknown"]
 
 
 class Readiness(BaseModel):

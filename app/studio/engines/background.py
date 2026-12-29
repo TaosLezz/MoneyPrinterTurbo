@@ -78,6 +78,8 @@ class BackgroundSource(Source):
         if current:
             stage_text = next((str(s.get("label", current)) for s in record.get("stages", [])
                                if s.get("key") == current), current)
+        if state == "queued" and record.get("wait_reason"):
+            stage_text = str(record["wait_reason"])  # why it has not started yet, in plain words
         return Job(
             id=make_id(self.engine, folder.name),
             engine=self.engine,
@@ -114,6 +116,15 @@ class BackgroundSource(Source):
     def get(self, local: str) -> Job | None:
         folder = self.folder(local)
         return self._job(folder) if folder else None
+
+    def details(self, local: str):
+        """Only the files of the run: a generic runner knows nothing about the engine's content."""
+        from app.studio.project_details import ProjectExtras, folder_files
+
+        folder = self.folder(local)
+        if folder is None:
+            return None
+        return ProjectExtras(engine_files=folder_files(folder))
 
     def log(self, local: str, lines: int):
         folder = self.folder(local)

@@ -60,14 +60,15 @@ class Queue:
             and json.loads(self.job["done"].read_text("utf8"))["ok"]
         )
 
-    def start(self, topic, voice, seconds, *, review=False, fresh=False, api=None, options=None, script="", codex=False, hermes=False):
+    def start(self, topic, voice, seconds, *, review=False, fresh=False, api=None, options=None, script="", codex=False, hermes=False, ident=None):
+        """Start one video. ``ident`` is given only when the caller already promised a run id (studio queue)."""
         with self.lock, ExitStack() as stack:
             if self.busy():
                 return False
             if self.library:
                 stack.enter_context(self.library.priority())
             JOBS.mkdir(parents=True, exist_ok=True)
-            ident = datetime.now().strftime("%Y%m%d-%H%M%S-") + uuid4().hex[:6]
+            ident = ident or datetime.now().strftime("%Y%m%d-%H%M%S-") + uuid4().hex[:6]
             path = OUTPUT / f"Video-{ident}.mp4"
             log = JOBS / f"{ident}.log"
             cmd = [

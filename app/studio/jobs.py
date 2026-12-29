@@ -23,6 +23,7 @@ from typing import Any
 from pydantic import BaseModel, Field
 
 from app.studio.contracts import Job, JobStage
+from app.studio.project_details import ProjectExtras
 
 ID_RE = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]{0,159}")
 POLL_SECONDS = 1.0
@@ -76,6 +77,10 @@ class Source:
         return None
 
     def log(self, local: str, lines: int) -> tuple[str, bool] | None:
+        return None
+
+    def details(self, local: str) -> ProjectExtras | None:
+        """What the engine wrote for this project. None when this engine says nothing about it."""
         return None
 
     def cancel(self, local: str) -> Job:

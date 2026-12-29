@@ -45,6 +45,16 @@ def jobs(tmp_path, monkeypatch):
 def queue(jobs, monkeypatch):
     fake = FakeQueue(jobs)
     monkeypatch.setattr(local, "_shared_queue", lambda: fake)
+    from app.studio import heavy
+
+    def start_now(queue, run_id, kwargs, token=""):
+        # The real heavy slot is not used here; the fake queue records the call.
+        started = queue.start(ident=run_id, **kwargs)
+        return ("running" if started else "busy"), run_id
+
+    monkeypatch.setattr(heavy, "start_vietnamese", start_now)
+    from app.studio import background
+    monkeypatch.setattr(background, "new_run_id", lambda: IDENT)
     monkeypatch.setattr(local, "_ollama_ready", lambda: False)
     monkeypatch.setattr(local.shutil, "which", lambda name: None)
     return fake

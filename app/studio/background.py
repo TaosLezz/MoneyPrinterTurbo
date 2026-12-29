@@ -16,6 +16,9 @@ process. Liveness comes from the ``alive.lock`` file lock, never from a pid.
 Secrets: ``secret_env`` goes into the supervisor's environment at start only. It is never
 written to job.json or job.log. A run that used secrets or stdin cannot be retried silently.
 Launcher internals (``MPT_STUDIO_*``) are removed from what children inherit.
+
+Heavy work: ``exclusive="gpu"`` runs wait for the studio's one heavy slot (``gpu.lock``) and for every
+foreign render lock before the child starts. See ``app/studio/heavy.py`` for the whole policy.
 """
 
 from __future__ import annotations
@@ -41,6 +44,7 @@ from app.paths import storage_root
 ROOT = Path(__file__).resolve().parents[2]
 ENGINE_RE = re.compile(r"[a-z][a-z0-9-]{1,40}")
 QUEUE_GRACE_SECONDS = 30.0
+HEAVY_ENGINES = frozenset({"creative"})  # runs that are heavy unless the caller says otherwise
 CANCEL_GRACE_SECONDS = 10.0
 MAX_STDIN_BYTES = 1024 * 1024  # a run never takes more input than this
 KILL_TIMEOUT = 30.0  # taskkill must never hang the API
@@ -188,13 +192,20 @@ def start(
 ) -> Path:
     """Start one durable run and return its folder. Returns at once; the work goes on.
 
-    ``exclusive="gpu"`` waits for the shared GPU lock instead of running beside another heavy job.
+    ``exclusive="gpu"`` (the default for ``HEAVY_ENGINES``) waits for the studio's heavy slot and for
+    foreign render locks; while it waits, ``wait_reason`` is set and the state is ``queued``.
     A repeated ``idempotency_key`` for the same engine returns the run that already exists.
     """
     if not argv or not all(isinstance(part, str) for part in argv):
         raise ValueError("argv must be a non-empty list of strings")
     if stdin is not None and len(stdin) > MAX_STDIN_BYTES:
         raise ValueError("stdin is larger than the run accepts")
+    if exclusive is None and engine in HEAVY_ENGINES:
+        exclusive = "gpu"
+    if exclusive == "gpu":
+        from app.studio import heavy
+
+        heavy.ensure_library_yield()
     _reap()
     with _START_LOCK:
         if idempotency_key:
@@ -220,6 +231,7 @@ def start(
             "has_stdin": stdin is not None,
             "created_at": time.time(),
             "state": "queued",
+            "wait_reason": "",
             "pid": None,
         })
         kwargs: dict[str, Any] = {}
@@ -342,8 +354,13 @@ def _supervise(folder: Path) -> int:
     update_record(folder, pid=os.getpid())
     gate = None
     if record.get("exclusive") == "gpu":
-        gate = FileLock(str(gpu_lock_path()))
-        gate.acquire()  # waits for the other heavy job; cancel kills us here
+        from app.studio import heavy
+
+        def waiting(reason: str) -> None:
+            update_record(folder, only_unfinished=True, wait_reason=reason)
+
+        gate = heavy.acquire_turn(on_wait=waiting)  # cancel kills us while we wait
+        update_record(folder, wait_reason="")
     update_record(folder, state="running", started_at=time.time())
     code = 1
     with open(folder / "job.log", "ab") as log:

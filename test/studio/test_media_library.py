@@ -12,7 +12,6 @@ from app.studio.errors import StudioError
 @pytest.fixture
 def roots(tmp_path, monkeypatch):
     vn_home = tmp_path / "vn"
-    work = vn_home / "work"
     monkeypatch.setitem(media.ROOTS, "vn-outputs", lambda: vn_home / "outputs")
     monkeypatch.setitem(media.ROOTS, "bgm-user", lambda: tmp_path / "bgm")
     monkeypatch.setitem(media.ROOTS, "fonts", lambda: tmp_path / "resource" / "fonts")

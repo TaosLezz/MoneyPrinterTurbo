@@ -24,6 +24,7 @@ import shutil
 import subprocess
 import sys
 import threading
+import uuid
 from pathlib import Path
 
 from loguru import logger
@@ -97,17 +98,28 @@ def _touch(path: Path) -> None:
 def trim_cache(limit: int = CACHE_LIMIT_BYTES) -> None:
     """Delete least-recently-used cache files until the folder is under ``limit`` bytes."""
     folder = cache_dir()
-    files = [p for p in folder.iterdir() if p.is_file()]
-    total = sum(p.stat().st_size for p in files)
-    for path in sorted(files, key=lambda p: p.stat().st_mtime):
+    files = []
+    for path in folder.iterdir():
+        try:  # another request may finish or remove a file while this one looks
+            info = path.stat()
+        except OSError:
+            continue
+        if path.is_file():
+            files.append((info.st_mtime, info.st_size, path))
+    total = sum(size for _, size, _ in files)
+    for _, size, path in sorted(files, key=lambda item: item[:2]):
         if total <= limit:
             break
         try:
-            size = path.stat().st_size
             path.unlink()
             total -= size
         except OSError:
             continue
+
+
+def _part(dest: Path, suffix: str = "") -> Path:
+    """A temp file of this call only: two requests may prepare the same picture at the same time."""
+    return dest.with_name(f"{dest.stem}.{uuid.uuid4().hex[:8]}.part{suffix}")
 
 
 def _store(temp: Path, final: Path) -> Path:
@@ -125,7 +137,7 @@ def _poster_from_video(source: Path, width: int, dest: Path) -> None:
     duration = facts.get("duration") or 0.0
     # Skip black openings: try about 10 % into the film, then a little later, then the start.
     seeks = [duration * 0.10, duration * 0.30, 0.0] if duration > 1 else [0.0]
-    temp = dest.with_suffix(".part.jpg")
+    temp = _part(dest, ".jpg")
     for seek in seeks:
         args = [ffmpeg, "-v", "error", "-nostdin", "-y", "-ss", f"{seek:.2f}", "-i", str(source),
                 "-frames:v", "1", "-vf", f"scale={width}:-2", "-q:v", "4", str(temp)]
@@ -149,7 +161,7 @@ def _poster_from_image(source: Path, width: int, dest: Path) -> None:
                 raise StudioError(422, "no_poster", "Ảnh quá lớn để xem trước.")
             image = ImageOps.exif_transpose(image).convert("RGB")
             image.thumbnail((width, width * 4))
-            temp = dest.with_suffix(".part.jpg")
+            temp = _part(dest, ".jpg")
             image.save(temp, "JPEG", quality=82)
     except StudioError:
         raise
@@ -197,7 +209,7 @@ def probe(path: Path) -> dict | None:
     facts = {"duration": round(duration, 3) if duration else None,
              "width": video.get("width"), "height": video.get("height")}
     dest = cache_dir() / f"probe-{_key(path)}.json"
-    temp = dest.with_suffix(".part")
+    temp = _part(dest)
     temp.write_text(json.dumps(facts), encoding="utf-8")
     _store(temp, dest)
     return facts
@@ -283,7 +295,7 @@ def peaks(path: Path, bins: int = 400) -> list[float]:
             values.append(max((abs(v) for v in chunk), default=0) / 32768)
         top = max(values) or 1.0
         values = [round(v / top, 3) for v in values]
-    temp = dest.with_suffix(".part")
+    temp = _part(dest)
     temp.write_text(json.dumps(values), encoding="utf-8")
     _store(temp, dest)
     return values

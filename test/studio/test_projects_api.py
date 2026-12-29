@@ -73,7 +73,8 @@ def test_tool_runs_are_not_projects(client, engine, jobs_home):
     pid = f"tool-demo:{folder.name}"
     listing = client.get("/api/v1/studio/projects", params={"engine": "tool-demo"}).json()
     assert listing["total"] == 0
-    assert client.get("/api/v1/studio/projects").json()["total"] == 0
+    everything = client.get("/api/v1/studio/projects").json()
+    assert not any(item["engine"] == "tool-demo" for item in everything["projects"])  # other engines may have films
     assert client.get(f"/api/v1/studio/projects/{pid}").status_code == 404
     assert client.delete(f"/api/v1/studio/projects/{pid}?confirm={pid}").status_code == 404
     assert folder.exists()

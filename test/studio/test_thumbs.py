@@ -119,3 +119,24 @@ def test_thumb_urls_and_widths():
     assert media.thumb_url("creative-videos", "a b/c.mp4", 640).endswith("?w=640")
     assert "/thumb/" in media.thumb_url("creative-videos", "a.mp4")
     assert media.library_url("abc123ef").endswith("/media/library/abc123ef")
+
+
+def test_two_requests_for_the_same_facts_do_not_collide(tmp_path, monkeypatch):
+    """The warm-up thread and a page may probe one file at the same moment."""
+    import threading
+    from concurrent.futures import ThreadPoolExecutor
+
+    source = tmp_path / "a.mp4"
+    source.write_bytes(b"x")
+    together = threading.Barrier(2, timeout=10)
+
+    def fake_run(args, **_):
+        together.wait()
+        return b'{"format": {"duration": "2.0"}, "streams": []}'
+
+    monkeypatch.setattr(thumbs, "_run", fake_run)
+    monkeypatch.setattr(thumbs, "_ffprobe", lambda: "ffprobe", raising=False)
+    with ThreadPoolExecutor(2) as pool:
+        results = list(pool.map(lambda _: thumbs.probe(source), range(2)))
+    assert results[0] == results[1]
+    assert not list(thumbs.cache_dir().glob("*.part*"))

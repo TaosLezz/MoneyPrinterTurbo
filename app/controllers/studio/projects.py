@@ -38,6 +38,19 @@ def get_project(project_id: str) -> svc.ProjectDetail:
         raise not_found("dự án này") from None
 
 
+@router.patch("/{project_id}", response_model=svc.ProjectDetail,
+              summary="Rename a project (title only; engine files are not changed)")
+def rename_project(project_id: str, body: svc.ProjectPatch) -> svc.ProjectDetail:
+    try:
+        svc.rename(project_id, body.title)
+    except svc.TitleError:  # before ValueError: a title error is a ValueError too
+        raise StudioError(422, "bad_title", "Tên dự án không hợp lệ.",
+                          f"Nhập từ 1 đến {svc.TITLE_MAX} ký tự, không có ký tự điều khiển.") from None
+    except (KeyError, ValueError):
+        raise not_found("dự án này") from None
+    return svc.detail(project_id)
+
+
 @router.delete("/{project_id}", status_code=204, summary="Delete a project (confirm=<id> required)")
 def delete_project(project_id: str, confirm: str = Query("", max_length=200)) -> Response:
     if confirm != project_id:

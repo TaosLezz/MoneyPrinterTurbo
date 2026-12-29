@@ -92,6 +92,23 @@ def _held_by_another_process(path) -> bool:
         return False
 
 
+def _start_stale_run_sweep() -> None:
+    """Remove files of classic runs killed before commit. Runs in a thread: it never delays the start."""
+    import threading
+
+    def run() -> None:
+        try:
+            from app.studio.classic import generation
+
+            removed = generation.sweep_stale_runs()
+            if removed:
+                logger.info(f"removed {removed} staged file(s) of interrupted classic runs")
+        except Exception as exc:
+            logger.warning(f"stale classic run sweep failed: {type(exc).__name__}")
+
+    threading.Thread(target=run, name="classic-stale-sweep", daemon=True).start()
+
+
 def _start_studio_background():
     """With MPT_STUDIO=1: upload clean-up, library indexer and weekly trends timer.
 
@@ -102,6 +119,7 @@ def _start_studio_background():
     if os.getenv("MPT_STUDIO") != "1":
         return []
     stops = []
+    _start_stale_run_sweep()
     try:
         from app.studio import uploads
 

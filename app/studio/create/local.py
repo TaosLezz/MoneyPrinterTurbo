@@ -326,24 +326,26 @@ def start(body: StartIn) -> RunStart:
         queue = _shared_queue()
         if queue.busy():
             raise busy()
+        from app.studio import background, heavy
+
+        run_id = background.new_run_id()
         try:
-            started = queue.start(
-                topic, body.voice, body.seconds,
+            state, run_id = heavy.start_vietnamese(queue, run_id, dict(
+                topic=topic, voice=body.voice, seconds=body.seconds,
                 review=body.style == "review", fresh=body.fresh, api=api, options=options_dict,
                 script=body.script or "", codex=codex, hermes=hermes,
-            )
+            ), token=api[2] if api else "")
         except OSError as exc:
             raise StudioError(500, "start_failed", "Không bắt đầu được video. Thử lại sau.",
                               "Kiểm tra thư mục làm việc trong Cài đặt.") from exc
-        if not started or queue.job is None:
+        if state == "busy":
             raise busy()
-        run_id = queue.job["log"].stem
         records[body.idempotency_key] = dict(
             fingerprint=fingerprint, run_id=run_id, topic=topic, voice=body.voice,
             seconds=body.seconds, review=body.style == "review", created_at=time.time(),
         )
         _idem_save(records)
-    return RunStart(run_id=run_id, state="running", topic=topic, voice=body.voice,
+    return RunStart(run_id=run_id, state=state, topic=topic, voice=body.voice,
                     seconds=body.seconds, report_url=_report_url(run_id))
 
 
@@ -361,6 +363,10 @@ def _state_of(run_id: str) -> str:
     job = getattr(queue, "job", None)
     if queue is not None and job and job["log"].stem == run_id and queue.busy():
         return "running"
+    from app.studio import heavy
+
+    if heavy.deferred_state(run_id) in ("queued", "failed", "cancelled") and not done.is_file():
+        return heavy.deferred_state(run_id) or "unknown"
     if done.is_file():
         try:
             return "done" if json.loads(done.read_text("utf-8")).get("ok") else "failed"

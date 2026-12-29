@@ -10,6 +10,9 @@ from app.models.const import TASK_STATE_COMPLETE, TASK_STATE_FAILED, TASK_STATE_
 from app.studio.contracts import Job, MediaRef, Problem
 from app.studio.jobs import Source, make_id, register
 from app.studio.media import ref as media_ref
+from app.studio.project_details import (
+    ProjectExtras, ProjectSource, ProjectVoice, as_text, file_version, folder_files, parse_srt, read_json,
+)
 
 
 def _task_dir() -> Path:
@@ -110,6 +113,39 @@ class ClassicSource(Source):
     def folder(self, local: str) -> Path | None:
         path = _task_dir() / local
         return path if path.is_dir() else None
+
+    def details(self, local: str) -> ProjectExtras | None:
+        """Script, voice and video source from script.json, timing from the subtitle file, outputs from the task."""
+        from app.services import state as sm
+
+        folder = self.folder(local)
+        if folder is None:
+            return None
+        extras = ProjectExtras()
+        saved = read_json(folder / "script.json")
+        if isinstance(saved, dict):
+            script = saved.get("script")
+            extras.script = script.strip() if isinstance(script, str) and script.strip() else None
+            params = saved.get("params") if isinstance(saved.get("params"), dict) else {}
+            voice = as_text(params.get("voice_name"))
+            extras.voices = [ProjectVoice(name=voice)] if voice else None
+            source = as_text(params.get("video_source"))
+            extras.sources = [ProjectSource(name=source)] if source else None
+        subtitles = sorted(folder.glob("*.srt"))
+        if subtitles:
+            extras.scenes = parse_srt(subtitles[0].read_text("utf-8", "replace"))
+        task = sm.state.get_task(local)
+        if task:
+            versions = []
+            for key, final in (("combined_videos", True), ("videos", False)):
+                for path in task.get(key) or []:
+                    version = file_version(Path(path), None)
+                    if version is not None:
+                        version.final = final
+                        versions.append(version)
+            extras.versions = versions
+        extras.engine_files = folder_files(folder)
+        return extras
 
     def delete(self, local: str) -> None:
         from app.services import state as sm

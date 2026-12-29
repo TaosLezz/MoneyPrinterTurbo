@@ -7,6 +7,7 @@ import { useEffect, useRef, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { MediaCard } from "@/components/ui/media";
+import { Skeleton } from "@/components/ui/skeleton";
 import type { Job } from "@/types/job";
 import { SectionBoundary } from "@/components/layout/section-boundary";
 import { useActiveJobs } from "@/hooks/use-jobs-summary";
@@ -15,11 +16,14 @@ import { rememberProject } from "@/hooks/use-recent-projects";
 import { ApiError } from "@/lib/api/errors";
 import { formatPercent, formatRelative } from "@/lib/format";
 import { writeDraft } from "@/lib/drafts";
-import { cn } from "@/lib/utils/cn";
 import { useCreateOptions, usePlan, useQuick, useRecentProjects, type ProjectPage } from "./api";
 import { NumberChips, StyleChip, VoiceChip } from "./chips";
 import { PlanLine } from "./plan-line";
 import { OTHER_WAYS } from "./other-ways";
+import { messages } from "./messages";
+import { navLabel } from "@/components/layout/nav";
+import { useT } from "@/i18n";
+import { usePreferences } from "@/stores/preferences";
 import {
   DEFAULT_INPUT,
   DRAFT_KEY,
@@ -30,9 +34,11 @@ import {
   isCreateInput,
   isStartKey,
   looksLikeScript,
+  scriptLines,
   showCounter,
   startKeyFor,
   styleLabel,
+  topicFromScript,
   type CreateInput,
 } from "./state";
 
@@ -40,6 +46,7 @@ const TOPIC_MAX = 300;
 
 export function CreatePage() {
   const router = useRouter();
+  const t = useT(messages);
   const draft = useLocalDraft<CreateInput>({
     key: DRAFT_KEY,
     version: DRAFT_VERSION,
@@ -90,12 +97,14 @@ export function CreatePage() {
       if (result.project_id) {
         rememberProject({ id: result.project_id, name: input.topic.trim().slice(0, 60) });
         router.push(`/projects/${result.project_id}`);
+      } else if (result.batch_id) {
+        router.push(`/create/batch?batch=${encodeURIComponent(result.batch_id)}`);
       } else {
         router.push(`/queue${result.job_ids[0] ? `?job=${encodeURIComponent(result.job_ids[0])}` : ""}`);
       }
     } catch (error) {
       // The key stays on the draft: a retry of the same request reuses it.
-      setStartError(error instanceof ApiError ? error.message : "Chưa tạo được video.");
+      setStartError(error instanceof ApiError ? error.message : t("startFailed"));
     } finally {
       inFlight.current = false;
       setBusy(false);
@@ -111,12 +120,12 @@ export function CreatePage() {
   return (
     <div className="mx-auto flex w-full max-w-[760px] flex-1 flex-col gap-8 px-4 pb-28 pt-8 sm:px-6 md:pt-12 2xl:max-w-[1040px]">
       <section aria-labelledby="ask" className="space-y-4">
-        <h2 id="ask" className="text-2xl font-semibold tracking-tight">Hôm nay bạn muốn làm video gì?</h2>
+        <h2 id="ask" className="text-2xl font-semibold tracking-tight">{t("ask")}</h2>
         <div className="overflow-hidden rounded-xl border border-border bg-surface shadow-sm focus-within:border-accent/60">
           <textarea
             ref={textRef}
-            aria-label="Chủ đề video"
-            placeholder="Viết chủ đề, hoặc dán kịch bản có sẵn…"
+            aria-label={t("topicLabel")}
+            placeholder={t("topicPlaceholder")}
             value={input.topic}
             onChange={(event) => patch({ topic: clampTopic(event.target.value, TOPIC_MAX) })}
             onPaste={(event) => onPaste(event.clipboardData.getData("text"))}
@@ -151,31 +160,31 @@ export function CreatePage() {
               onClick={() => void start()}
               icon={<Clapperboard aria-hidden className="size-4" />}
             >
-              Tạo video
+              {t("create")}
             </Button>
           </div>
         </div>
         {pasteOffer ? (
           <div className="flex flex-wrap items-center gap-2 text-sm">
-            <span className="text-muted-foreground">Bạn vừa dán nhiều dòng.</span>
-            <Button size="sm" variant="secondary" onClick={() => { patch({ script: pasteOffer }); setPasteOffer(null); }}>
-              Dùng làm kịch bản
+            <span className="text-muted-foreground">{t("pasteMany")}</span>
+            <Button size="sm" variant="secondary" onClick={() => { patch({ script: pasteOffer, topic: topicFromScript(pasteOffer) }); setPasteOffer(null); }}>
+              {t("useAsScript")}
             </Button>
-            <Button size="sm" variant="ghost" onClick={() => setPasteOffer(null)}>Bỏ qua</Button>
+            <Button size="sm" variant="ghost" onClick={() => setPasteOffer(null)}>{t("skip")}</Button>
           </div>
         ) : null}
         {input.script ? (
           <p className="text-sm text-muted-foreground">
-            Kịch bản đã dán: {input.script.split(/\r?\n/).filter(Boolean).length} dòng.{" "}
-            <button type="button" className="text-accent underline-offset-4 hover:underline" onClick={() => patch({ script: "" })}>Bỏ kịch bản</button>
+            {t("scriptPasted", { count: scriptLines(input.script) })}{" "}
+            <button type="button" className="text-accent underline-offset-4 hover:underline" onClick={() => patch({ script: "" })}>{t("removeScript")}</button>
           </p>
         ) : null}
-        <SectionBoundary title="Gợi ý cách dựng">
+        <SectionBoundary title={t("planTitle")}>
           <div aria-live="polite" className="min-h-6">
             <PlanLine
               plan={plan.data}
               pending={plan.isFetching}
-              error={plan.isError && input.topic.trim() ? "Chưa tính được cách dựng. Thử lại sau." : null}
+              error={plan.isError && input.topic.trim() ? t("planError") : null}
               consent={consent}
               onConsent={setConsent}
               topicEmpty={!input.topic.trim()}
@@ -184,9 +193,9 @@ export function CreatePage() {
         </SectionBoundary>
         {startError ? <p role="alert" className="text-sm text-danger">{startError}</p> : null}
         {!input.topic.trim() ? (
-          <div className="flex flex-wrap gap-2">
+          <div className="-mx-2 flex gap-1 overflow-x-auto [scrollbar-width:none] sm:flex-wrap">
             {EXAMPLE_TOPICS.map((topic) => (
-              <button key={topic} type="button" onClick={() => patch({ topic })} className="rounded-md px-2 py-1 text-sm text-muted-foreground hover:bg-elevated hover:text-foreground">
+              <button key={topic} type="button" onClick={() => patch({ topic })} className="shrink-0 rounded-md px-2 py-1 text-sm text-muted-foreground hover:bg-hover hover:text-foreground">
                 {topic}
               </button>
             ))}
@@ -194,15 +203,15 @@ export function CreatePage() {
         ) : null}
       </section>
 
-      <SectionBoundary title="Đang làm">
+      <SectionBoundary title={t("running")}>
         <RunningSection jobs={running.data ?? []} />
       </SectionBoundary>
 
-      <SectionBoundary title="Gần đây">
+      <SectionBoundary title={t("recent")}>
         <RecentSection />
       </SectionBoundary>
 
-      <SectionBoundary title="Cách làm khác">
+      <SectionBoundary title={t("otherWays")}>
         <OtherWays styles={styles} failed={options.isError} />
       </SectionBoundary>
     </div>
@@ -211,20 +220,21 @@ export function CreatePage() {
 
 /** At most three rows: title once, the stage, and a percentage only when the engine reports one. */
 function RunningSection({ jobs }: { jobs: Job[] }) {
+  const t = useT(messages);
   if (jobs.length === 0) return null;
   return (
     <section aria-labelledby="running" className="space-y-2">
       <div className="flex items-center justify-between">
-        <h3 id="running" className="text-sm font-medium">Đang làm</h3>
-        <Link href="/queue" className="text-sm text-accent underline-offset-4 hover:underline">Xem tất cả trong Hàng đợi</Link>
+        <h3 id="running" className="text-sm font-medium">{t("running")}</h3>
+        <Link href="/queue" className="text-sm text-accent underline-offset-4 hover:underline">{t("seeQueue")}</Link>
       </div>
       <ul className="divide-y divide-border rounded-lg border border-border bg-surface">
         {jobs.slice(0, 3).map((job) => (
           <li key={job.id}>
-            <Link href={`/queue?job=${encodeURIComponent(job.id)}`} className="flex items-center gap-3 px-3 py-2 text-sm hover:bg-elevated/60">
+            <Link href={`/queue?job=${encodeURIComponent(job.id)}`} className="flex items-center gap-3 px-3 py-2 text-sm hover:bg-hover">
               <span className="min-w-0 flex-1 truncate">{job.title}</span>
               <span className="hidden min-w-0 truncate text-xs text-muted-foreground sm:inline">
-                {job.stage || (job.state === "queued" ? "Đang chờ" : "Đang xử lý")}
+                {job.stage || (job.state === "queued" ? t("waiting") : t("processing"))}
               </span>
               {job.progress !== null ? (
                 <span className="shrink-0 font-mono text-xs tabular-nums text-muted-foreground">{formatPercent(job.progress)}</span>
@@ -237,38 +247,58 @@ function RunningSection({ jobs }: { jobs: Job[] }) {
   );
 }
 
+/** One row on wide screens, two by two on phones; the rest is one click away. */
+const RECENT_GRID = "grid grid-cols-2 gap-x-4 gap-y-6 md:grid-cols-3 2xl:grid-cols-4";
+const LAST_CARD = "md:max-2xl:hidden";
+
 function RecentSection() {
+  const t = useT(messages);
   const recent = useRecentProjects();
   const router = useRouter();
   const [now] = useState(() => Date.now());
-  if (recent.isPending) return null;
+  if (recent.isPending) {
+    return (
+      <section aria-busy="true" className="space-y-3">
+        <h3 className="text-sm font-medium">{t("recent")}</h3>
+        <ul aria-hidden className={RECENT_GRID}>
+          {[0, 1, 2, 3].map((n) => (
+            <li key={n} className={n === 3 ? LAST_CARD : undefined}>
+              <Skeleton className="aspect-video w-full" />
+              <Skeleton className="mt-2.5 h-4 w-2/3" />
+              <Skeleton className="mt-2 h-3 w-1/3" />
+            </li>
+          ))}
+        </ul>
+      </section>
+    );
+  }
   if (recent.isError) {
-    return <QuietLine title="Gần đây" text="Chưa đọc được danh sách dự án." />;
+    return <QuietLine title={t("recent")} text={t("recentError")} />;
   }
   const page: ProjectPage = recent.data;
   const jobs = page.projects;
   if (jobs.length === 0) {
-    return <QuietLine title="Gần đây" text="Chưa có dự án nào. Video bạn tạo sẽ hiện ở đây." />;
+    return <QuietLine title={t("recent")} text={t("recentEmpty")} />;
   }
   return (
     <section aria-labelledby="recent" className="space-y-3">
       <div className="flex items-center justify-between">
-        <h3 id="recent" className="text-sm font-medium">Gần đây</h3>
-        <Link href="/projects" className="text-sm text-accent underline-offset-4 hover:underline">Xem tất cả</Link>
+        <h3 id="recent" className="text-sm font-medium">{t("recent")}</h3>
+        <Link href="/projects" className="text-sm text-accent underline-offset-4 hover:underline">{t("seeAll")}</Link>
       </div>
-      <ul className="grid grid-cols-2 gap-3 md:grid-cols-3 2xl:grid-cols-4">
-        {jobs.slice(0, 6).map((job) => {
+      <ul className={RECENT_GRID}>
+        {jobs.slice(0, 4).map((job, n) => {
           const projectId = job.project_id ?? job.id;
           const poster = job.outputs.find((m) => m.poster)?.poster ?? null;
           return (
-            <li key={job.id}>
+            <li key={job.id} className={n === 3 ? LAST_CARD : undefined}>
               <MediaCard
                 title={job.title}
                 kind="video"
                 poster={poster}
-                state={{ label: job.created_at ? formatRelative(job.created_at, now, "s") : "" }}
+                note={job.created_at ? formatRelative(job.created_at, now, "s") : null}
                 onOpen={() => router.push(`/projects/${encodeURIComponent(projectId)}`)}
-                openLabel={`Mở ${job.title}`}
+                openLabel={t("openProject", { title: job.title })}
               />
             </li>
           );
@@ -289,21 +319,28 @@ function QuietLine({ title, text }: { title: string; text: string }) {
 
 /** Compact, secondary list. A status appears only when something is missing, with its reason. */
 function OtherWays({ styles, failed }: { styles: { style: string; state: string; reason: string }[]; failed: boolean }) {
+  const t = useT(messages);
+  const locale = usePreferences((state) => state.locale);
   return (
     <section aria-labelledby="other" className="space-y-2">
-      <h3 id="other" className="text-sm font-medium text-muted-foreground">Cách làm khác</h3>
+      <h3 id="other" className="text-sm font-medium text-muted-foreground">{t("otherWays")}</h3>
       <ul className="grid gap-x-4 gap-y-1 sm:grid-cols-2">
         {OTHER_WAYS.map((way) => {
           const state = way.style ? styles.find((s) => s.style === way.style) : undefined;
-          const note = way.style === null ? "Sắp có" : failed ? "" : state && state.state !== "ready" ? state.reason : "";
+          const note = failed ? "" : state && state.state !== "ready" ? state.reason : "";
           return (
             <li key={way.href}>
-              <Link href={way.href} className="flex items-start gap-3 rounded-md px-2 py-2 hover:bg-elevated/60">
+              <Link href={way.href} className="flex items-start gap-3 rounded-md px-2 py-2 hover:bg-hover">
                 <way.icon aria-hidden className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
                 <span className="min-w-0 flex-1">
-                  <span className="block text-sm">{way.label}</span>
-                  <span className="block text-xs text-muted-foreground">{way.line}</span>
-                  {note ? <span className={cn("mt-0.5 block text-xs", way.style === null ? "text-muted-foreground" : "text-warning")}>{note}</span> : null}
+                  <span className="block text-sm">{navLabel(way, locale)}</span>
+                  <span className="block text-xs text-muted-foreground">{locale === "vi" ? way.line : way.lineEn}</span>
+                  {note ? (
+                    <span className="mt-1 flex items-start gap-1.5 text-xs text-secondary-foreground">
+                      <span aria-hidden className="mt-1.5 size-1 shrink-0 rounded-full bg-warning" />
+                      {note}
+                    </span>
+                  ) : null}
                 </span>
                 <ArrowRight aria-hidden className="mt-1 size-3.5 shrink-0 text-muted-foreground" />
               </Link>

@@ -7,6 +7,8 @@ import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils/cn";
 import { clamp, formatDuration } from "./time";
+import { useT } from "@/i18n";
+import { uiMessages } from "../messages";
 
 export interface Region {
   /** Seconds from the start. */
@@ -44,7 +46,8 @@ const BIG = 1;
  * Picks a segment: start and length, on a waveform with two handles. Keyboard: ← → move 0.1 s (Shift 1 s);
  * the handles are sliders. Number fields give exact values. Loop preview when `onPreview` is set.
  */
-export function WaveformRegion({ peaks, duration, value, onChange, minLength, maxLength, onPreview, className, label = "Chọn đoạn" }: WaveformRegionProps) {
+export function WaveformRegion({ peaks, duration, value, onChange, minLength, maxLength, onPreview, className, label }: WaveformRegionProps) {
+  const t = useT(uiMessages);
   const region = normalizeRegion(value, duration, minLength, maxLength);
   const end = region.start + region.length;
   const [previewing, setPreviewing] = React.useState(false);
@@ -96,7 +99,7 @@ export function WaveformRegion({ peaks, duration, value, onChange, minLength, ma
       <div
         ref={trackRef}
         role="group"
-        aria-label={label}
+        aria-label={label ?? t("pickRegion")}
         onPointerDown={onTrackPointer}
         className="relative h-16 cursor-pointer touch-none rounded-sm border border-border bg-surface px-1"
       >
@@ -119,17 +122,17 @@ export function WaveformRegion({ peaks, duration, value, onChange, minLength, ma
           aria-hidden
         />
         <Handle
-          label="Điểm bắt đầu"
+          label={t("regionStartHandle")}
           valueText={formatDuration(region.start)}
           left={pct(region.start)}
           onKeyDown={onHandleKey("start")}
         />
-        <Handle label="Điểm kết thúc" valueText={formatDuration(end)} left={pct(end)} onKeyDown={onHandleKey("end")} />
+        <Handle label={t("regionEndHandle")} valueText={formatDuration(end)} left={pct(end)} onKeyDown={onHandleKey("end")} />
       </div>
-      {peaks === null ? <p className="text-xs text-muted-foreground">Chưa có sóng âm. Nhập số giây bên dưới.</p> : null}
+      {peaks === null ? <p className="text-xs text-muted-foreground">{t("regionNoWave")}</p> : null}
 
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-        <Field id="region-start" label="Bắt đầu (giây)" hint={`Từ 0 đến ${formatDuration(duration)}`}>
+        <Field id="region-start" label={t("regionStart")} hint={t("regionStartHint", { duration: formatDuration(duration) })}>
           {(p) => (
             <Input
               id={p.id}
@@ -146,7 +149,7 @@ export function WaveformRegion({ peaks, duration, value, onChange, minLength, ma
             />
           )}
         </Field>
-        <Field id="region-length" label={`Độ dài (giây)`} hint={`Từ ${minLength} đến ${maxLength} giây`}>
+        <Field id="region-length" label={t("regionLength")} hint={t("regionLengthHint", { min: minLength, max: maxLength })}>
           {(p) => (
             <Input
               id={p.id}
@@ -166,7 +169,7 @@ export function WaveformRegion({ peaks, duration, value, onChange, minLength, ma
         <div className="flex items-end">
           {onPreview ? (
             <Button variant="secondary" icon={previewing ? <Square /> : <Play />} onClick={toggle} aria-pressed={previewing}>
-              {previewing ? "Dừng nghe thử" : "Nghe thử đoạn"}
+              {previewing ? t("stopPreview") : t("previewRegion")}
             </Button>
           ) : null}
         </div>

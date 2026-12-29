@@ -41,7 +41,7 @@ function Option({ selected, disabled, onSelect, children, hint }: { selected: bo
       disabled={disabled}
       onClick={onSelect}
       className={cn(
-        "flex w-full flex-col items-start gap-0.5 rounded-md px-2.5 py-2 text-left text-sm hover:bg-background focus-visible:bg-background focus-visible:outline-none",
+        "flex w-full flex-col items-start gap-0.5 rounded-md px-2.5 py-2 text-left text-sm hover:bg-hover focus-visible:bg-background focus-visible:outline-none",
         selected && "text-accent",
         disabled && "opacity-50",
       )}

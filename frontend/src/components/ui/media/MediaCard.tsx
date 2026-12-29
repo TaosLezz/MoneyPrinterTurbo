@@ -6,6 +6,8 @@ import { cn } from "@/lib/utils/cn";
 import { formatDuration } from "./time";
 import { Thumbnail } from "./Thumbnail";
 import type { MediaKind } from "./types";
+import { useT } from "@/i18n";
+import { uiMessages } from "../messages";
 
 export const PREVIEW_DELAY_MS = 250;
 
@@ -61,12 +63,13 @@ export function MediaCard({
   onSelectedChange,
   actions,
   onOpen,
-  openLabel = "Mở",
-  selectLabel = "Chọn",
+  openLabel,
+  selectLabel,
   variant = "card",
   priority = false,
   className,
 }: MediaCardProps) {
+  const t = useT(uiMessages);
   const [previewing, setPreviewing] = React.useState(false);
   const timer = React.useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -122,7 +125,7 @@ export function MediaCard({
       onClick={onOpen}
       // The whole card opens the item; actions and the checkbox stay above this area.
       className="line-clamp-2 min-w-0 break-words text-left text-sm font-medium leading-5 text-foreground underline-offset-4 outline-none after:absolute after:inset-0 after:z-10 after:rounded-md group-hover:underline focus-visible:after:ring-2 focus-visible:after:ring-ring max-sm:min-h-0"
-      aria-label={`${openLabel}: ${title}`}
+      aria-label={`${openLabel ?? t("open")}: ${title}`}
     >
       {title}
     </button>
@@ -146,7 +149,7 @@ export function MediaCard({
             type="checkbox"
             checked={selected}
             onChange={(e) => onSelectedChange?.(e.target.checked)}
-            aria-label={`${selectLabel}: ${title}`}
+            aria-label={`${selectLabel ?? t("select")}: ${title}`}
             className="size-4 accent-[var(--accent)]"
           />
         </label>

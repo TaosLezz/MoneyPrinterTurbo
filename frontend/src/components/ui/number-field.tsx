@@ -4,6 +4,8 @@ import { Minus, Plus } from "lucide-react";
 import { cn } from "@/lib/utils/cn";
 import { IconButton } from "./icon-button";
 import { inputVariants } from "./input";
+import { useT } from "@/i18n";
+import { uiMessages } from "./messages";
 
 export type NumberFieldProps = {
   id: string;
@@ -38,7 +40,8 @@ export function parseNumber(text: string): number | null {
   return Number.isFinite(n) ? n : null;
 }
 
-export function NumberField({ id, value, onValueChange, min, max, step = 1, precision = 0, unit, disabled, invalid, incrementLabel = "Tăng", decrementLabel = "Giảm", className, ...aria }: NumberFieldProps) {
+export function NumberField({ id, value, onValueChange, min, max, step = 1, precision = 0, unit, disabled, invalid, incrementLabel, decrementLabel, className, ...aria }: NumberFieldProps) {
+  const t = useT(uiMessages);
   const [text, setText] = React.useState(value === null ? "" : value.toFixed(precision));
   const [focused, setFocused] = React.useState(false);
   // Keep the text in sync when the parent changes the value (not while typing).
@@ -68,7 +71,7 @@ export function NumberField({ id, value, onValueChange, min, max, step = 1, prec
 
   return (
     <div className={cn("flex items-stretch gap-1", className)}>
-      <IconButton label={decrementLabel} variant="secondary" size="icon" disabled={disabled || (min !== undefined && value !== null && value <= min)} onClick={() => nudge(-1)}>
+      <IconButton label={decrementLabel ?? t("decrease")} variant="secondary" size="icon" disabled={disabled || (min !== undefined && value !== null && value <= min)} onClick={() => nudge(-1)}>
         <Minus aria-hidden />
       </IconButton>
       <div className="relative min-w-0 flex-1">
@@ -102,7 +105,7 @@ export function NumberField({ id, value, onValueChange, min, max, step = 1, prec
         />
         {unit ? <span aria-hidden className="pointer-events-none absolute inset-y-0 right-3 flex items-center font-mono text-xs text-muted-foreground">{unit}</span> : null}
       </div>
-      <IconButton label={incrementLabel} variant="secondary" size="icon" disabled={disabled || (max !== undefined && value !== null && value >= max)} onClick={() => nudge(1)}>
+      <IconButton label={incrementLabel ?? t("increase")} variant="secondary" size="icon" disabled={disabled || (max !== undefined && value !== null && value >= max)} onClick={() => nudge(1)}>
         <Plus aria-hidden />
       </IconButton>
     </div>

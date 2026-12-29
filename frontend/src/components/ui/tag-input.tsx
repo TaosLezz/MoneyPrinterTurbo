@@ -2,9 +2,12 @@
 import * as React from "react";
 import { X } from "lucide-react";
 import { cn } from "@/lib/utils/cn";
+import { useT } from "@/i18n";
+import { uiMessages } from "./messages";
 
 /** Free tags. Enter or comma adds, Backspace on an empty field removes the last tag. */
-export function TagInput({ id, label, value, onValueChange, max = 20, placeholder, removeLabel = "Xóa thẻ", disabled, className }: { id: string; label: string; value: string[]; onValueChange: (v: string[]) => void; max?: number; placeholder?: string; removeLabel?: string; disabled?: boolean; className?: string }) {
+export function TagInput({ id, label, value, onValueChange, max = 20, placeholder, removeLabel, disabled, className }: { id: string; label: string; value: string[]; onValueChange: (v: string[]) => void; max?: number; placeholder?: string; removeLabel?: string; disabled?: boolean; className?: string }) {
+  const tr = useT(uiMessages);
   const [draft, setDraft] = React.useState("");
   const add = (raw: string) => {
     const t = raw.trim().replace(/,$/, "").trim();
@@ -17,7 +20,7 @@ export function TagInput({ id, label, value, onValueChange, max = 20, placeholde
       {value.map((t) => (
         <span key={t} className="inline-flex items-center gap-1 rounded-xs border border-border bg-elevated py-0.5 pr-1 pl-2 text-xs text-foreground">
           {t}
-          <button type="button" aria-label={`${removeLabel}: ${t}`} disabled={disabled} onClick={() => onValueChange(value.filter((x) => x !== t))} className="inline-flex size-5 items-center justify-center rounded-xs text-muted-foreground hover:text-foreground">
+          <button type="button" aria-label={`${removeLabel ?? tr("removeTag")}: ${t}`} disabled={disabled} onClick={() => onValueChange(value.filter((x) => x !== t))} className="inline-flex size-5 items-center justify-center rounded-xs text-muted-foreground hover:text-foreground">
             <X className="size-3" aria-hidden />
           </button>
         </span>

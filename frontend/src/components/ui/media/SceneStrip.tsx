@@ -3,6 +3,8 @@
 import * as React from "react";
 import { cn } from "@/lib/utils/cn";
 import { formatDuration } from "./time";
+import { useT } from "@/i18n";
+import { uiMessages } from "../messages";
 
 export interface Scene {
   id: string;
@@ -45,7 +47,8 @@ export interface SceneStripProps {
  * Scenes as blocks sized by duration, horizontally scrollable so 60+ scenes stay usable.
  * Each block is a real button: click or Enter seeks; ← and → move between scenes.
  */
-export function SceneStrip({ scenes, currentTime = null, onSeek, label = "Các cảnh", className }: SceneStripProps) {
+export function SceneStrip({ scenes, currentTime = null, onSeek, label, className }: SceneStripProps) {
+  const t = useT(uiMessages);
   const starts = React.useMemo(() => sceneStarts(scenes), [scenes]);
   const total = scenes.reduce((sum, s) => sum + Math.max(0, s.duration), 0);
   const current = currentTime == null ? -1 : sceneIndexAt(scenes, currentTime);
@@ -63,7 +66,7 @@ export function SceneStrip({ scenes, currentTime = null, onSeek, label = "Các c
 
   return (
     <div className={cn("flex flex-col gap-1", className)}>
-      <div role="list" aria-label={label} className="flex min-w-0 gap-1 overflow-x-auto pb-2 pt-1">
+      <div role="list" aria-label={label ?? t("scenes")} className="flex min-w-0 gap-1 overflow-x-auto pb-2 pt-1">
         {scenes.map((scene, index) => {
           const isCurrent = index === current;
           const width = total > 0 ? (Math.max(0, scene.duration) / total) * 100 : 100 / scenes.length;

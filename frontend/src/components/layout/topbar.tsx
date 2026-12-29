@@ -26,6 +26,8 @@ const openPalette = () => window.dispatchEvent(new Event("mpt:open-command-palet
 
 export function TopBar({ title }: { title: string }) {
   const t = useT(shellMessages);
+  const mounted = useHasMounted();
+  const apple = mounted && /Mac|iPhone|iPad/.test(navigator.platform);
   return (
     <header className="sticky top-0 z-30 flex h-14 shrink-0 items-center gap-2 border-b border-border bg-background/95 px-3 backdrop-blur supports-[backdrop-filter]:bg-background/80 md:px-5">
       <MobileNav />
@@ -38,7 +40,7 @@ export function TopBar({ title }: { title: string }) {
       >
         <Search aria-hidden className="size-4" />
         <span className="truncate">{t("find")}</span>
-        <kbd aria-hidden className="ml-auto shrink-0 font-mono text-xs">Ctrl K</kbd>
+        <kbd aria-hidden className="ml-auto shrink-0 font-mono text-xs">{apple ? "⌘K" : "Ctrl K"}</kbd>
       </button>
       <IconButton label={t("findCommand")} onClick={openPalette} className="lg:hidden">
         <Search aria-hidden className="size-4" />

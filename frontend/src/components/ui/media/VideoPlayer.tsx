@@ -1,7 +1,8 @@
 "use client";
 
 import * as React from "react";
-import { Captions, Download, Maximize, Minimize, Pause, PictureInPicture2, Play, RotateCcw, SkipBack, SkipForward, StepBack, StepForward, Volume2, VolumeX } from "lucide-react";
+import { Captions, Download, Maximize, Minimize, MoreHorizontal, Pause, PictureInPicture2, Play, RotateCcw, SkipBack, SkipForward, StepBack, StepForward, Volume2, VolumeX } from "lucide-react";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Button } from "@/components/ui/button";
 import { IconButton } from "@/components/ui/icon-button";
 import { cn } from "@/lib/utils/cn";
@@ -9,6 +10,8 @@ import { isEditableTarget, videoKeyAction } from "./keys";
 import { usePlaybackRegistration } from "./hooks";
 import { aspectLabel, clamp, formatDuration, percentOf, snapToFrame } from "./time";
 import type { Marker, MediaRef } from "./types";
+import { useT } from "@/i18n";
+import { uiMessages } from "../messages";
 
 function noopSubscribe() {
   return () => undefined;
@@ -45,6 +48,8 @@ export interface VideoPlayerProps {
   className?: string;
   /** Muted by default: the video never starts with sound on its own. */
   label?: string;
+  /** Shows the "Tải về" button in the bar. Pages that already list the file pass false. */
+  showDownload?: boolean;
 }
 
 const TONE_CLASS: Record<NonNullable<Marker["tone"]>, string> = {
@@ -73,7 +78,9 @@ export function VideoPlayer({
   ref,
   className,
   label = "Video",
+  showDownload = true,
 }: VideoPlayerProps) {
+  const t = useT(uiMessages);
   const video = React.useRef<HTMLVideoElement>(null);
   const wrap = React.useRef<HTMLDivElement>(null);
   const [playing, setPlaying] = React.useState(false);
@@ -84,10 +91,20 @@ export function VideoPlayer({
   const [muted, setMuted] = React.useState(false);
   const [captions, setCaptions] = React.useState(false);
   const [fullscreen, setFullscreen] = React.useState(false);
-  const [error, setError] = React.useState<string | null>(null);
+  const [error, setError] = React.useState<"videoPlayFailed" | "videoOpenFailed" | null>(null);
   const [attempt, setAttempt] = React.useState(0);
   const [onScreen, setOnScreen] = React.useState(true);
   const [pip, setPip] = React.useState(false);
+  const rootRef = React.useRef<HTMLDivElement | null>(null);
+  // Below 900 px of player width the frame, 5 s and picture-in-picture controls move into a menu.
+  const [compact, setCompact] = React.useState(false);
+  React.useEffect(() => {
+    const el = rootRef.current;
+    if (!el || typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(([entry]) => setCompact((entry?.contentRect.width ?? 9999) < 900));
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
   // Server and first client render must match, so PiP is only offered after hydration.
   const pipSupported = React.useSyncExternalStore(
     noopSubscribe,
@@ -175,7 +192,7 @@ export function VideoPlayer({
       try {
         await el.play();
       } catch {
-        setError("Không phát được video. Thử lại hoặc tải về để xem.");
+        setError("videoPlayFailed");
       }
     } else {
       el.pause();
@@ -274,6 +291,7 @@ export function VideoPlayer({
 
   return (
     <div
+      ref={rootRef}
       role="group"
       aria-label={label}
       tabIndex={0}
@@ -286,12 +304,12 @@ export function VideoPlayer({
         style={{
           aspectRatio: String(ratio),
           // Fits the viewport height without shifting the layout.
-          maxWidth: `min(100%, calc((100dvh - 16rem) * ${ratio}))`,
+          maxWidth: `min(100%, calc((100dvh - 18rem) * ${ratio}))`,
         }}
       >
         {error ? (
           <div role="alert" className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-3 bg-background p-4 text-center text-sm">
-            <p className="text-danger">{error}</p>
+            <p className="text-danger">{t(error)}</p>
             <Button
               variant="secondary"
               size="sm"
@@ -301,7 +319,7 @@ export function VideoPlayer({
                 setAttempt((a) => a + 1);
               }}
             >
-              Thử lại
+              {t("retry")}
             </Button>
           </div>
         ) : null}
@@ -334,7 +352,7 @@ export function VideoPlayer({
             const d = e.currentTarget.duration;
             setDuration(Number.isFinite(d) ? d : null);
           }}
-          onError={() => setError("Không mở được video. File có thể đã bị xóa hoặc hỏng.")}
+          onError={() => setError("videoOpenFailed")}
           onClick={() => void togglePlay()}
         >
           {tracks.map((t) => (
@@ -360,10 +378,10 @@ export function VideoPlayer({
             max={duration ?? 0}
             step={1 / fps}
             value={time}
-            aria-label="Vị trí"
-            aria-valuetext={`${formatDuration(time)} trên ${formatDuration(duration)}`}
+            aria-label={t("position")}
+            aria-valuetext={t("timeOf", { time: formatDuration(time), duration: formatDuration(duration) })}
             onChange={(e) => seekTo(Number(e.target.value))}
-            className="absolute inset-x-0 top-2 w-full accent-[var(--accent)]"
+            className="absolute inset-x-0 top-2 w-full accent-[var(--accent)] [&::-webkit-slider-runnable-track]:bg-border [&::-moz-range-track]:bg-border"
             style={{ ["--progress" as string]: `${fraction * 100}%` }}
           />
         </div>
@@ -382,21 +400,42 @@ export function VideoPlayer({
       </div>
 
       <div className="flex flex-wrap items-center gap-1">
-        <IconButton label="Lùi một khung hình" variant="ghost" size="sm" onClick={() => step(-1)}>
+        {!compact ? (
+        <IconButton label={t("frameBack")} variant="ghost" size="sm" onClick={() => step(-1)}>
           <StepBack />
         </IconButton>
-        <IconButton label={playing ? "Tạm dừng" : "Phát"} variant="secondary" size="md" onClick={() => void togglePlay()}>
+        ) : null}
+        <IconButton label={playing ? t("pause") : t("play")} variant="secondary" size="md" onClick={() => void togglePlay()}>
           {playing ? <Pause /> : <Play />}
         </IconButton>
-        <IconButton label="Tiến một khung hình" variant="ghost" size="sm" onClick={() => step(1)}>
+        {!compact ? (
+        <>
+        <IconButton label={t("frameForward")} variant="ghost" size="sm" onClick={() => step(1)}>
           <StepForward />
         </IconButton>
-        <IconButton label="Lùi 5 giây" variant="ghost" size="sm" onClick={() => seekTo(time - 5)}>
+        <IconButton label={t("back5")} variant="ghost" size="sm" onClick={() => seekTo(time - 5)}>
           <SkipBack />
         </IconButton>
-        <IconButton label="Tiến 5 giây" variant="ghost" size="sm" onClick={() => seekTo(time + 5)}>
+        <IconButton label={t("forward5")} variant="ghost" size="sm" onClick={() => seekTo(time + 5)}>
           <SkipForward />
         </IconButton>
+        </>
+        ) : (
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <IconButton label={t("moreControls")} variant="ghost" size="sm">
+              <MoreHorizontal />
+            </IconButton>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="start">
+            <DropdownMenuItem onSelect={() => step(-1)}>{t("frameBack")}</DropdownMenuItem>
+            <DropdownMenuItem onSelect={() => step(1)}>{t("frameForward")}</DropdownMenuItem>
+            <DropdownMenuItem onSelect={() => seekTo(time - 5)}>{t("back5")}</DropdownMenuItem>
+            <DropdownMenuItem onSelect={() => seekTo(time + 5)}>{t("forward5")}</DropdownMenuItem>
+            {pipSupported ? <DropdownMenuItem onSelect={() => void togglePip()}>{pip ? t("exitPip") : t("pip")}</DropdownMenuItem> : null}
+          </DropdownMenuContent>
+        </DropdownMenu>
+        )}
         <span className="font-mono text-sm tabular-nums" aria-live="off">
           {formatDuration(time)} / {formatDuration(duration)}
         </span>
@@ -407,7 +446,7 @@ export function VideoPlayer({
         ) : null}
         <div className="ml-auto flex flex-wrap items-center gap-1">
           <label className="flex items-center gap-1 text-sm">
-            <span className="sr-only">Tốc độ</span>
+            <span className="sr-only">{t("speed")}</span>
             <select
               value={rate}
               onChange={(e) => setRate(Number(e.target.value))}
@@ -420,7 +459,7 @@ export function VideoPlayer({
               ))}
             </select>
           </label>
-          <IconButton label={muted ? "Bật tiếng" : "Tắt tiếng"} variant="ghost" size="sm" onClick={toggleMute}>
+          <IconButton label={muted ? t("unmute") : t("mute")} variant="ghost" size="sm" onClick={toggleMute}>
             {muted ? <VolumeX /> : <Volume2 />}
           </IconButton>
           <input
@@ -429,31 +468,33 @@ export function VideoPlayer({
             max={1}
             step={0.05}
             value={muted ? 0 : volume}
-            aria-label="Âm lượng"
+            aria-label={t("volume")}
             onChange={(e) => setVol(Number(e.target.value))}
-            className="w-20 accent-[var(--accent)]"
+            className="w-20 accent-[var(--accent)] [&::-webkit-slider-runnable-track]:bg-border [&::-moz-range-track]:bg-border"
           />
           {hasCaptions ? (
-            <IconButton label={captions ? "Tắt phụ đề" : "Bật phụ đề"} variant="ghost" size="sm" onClick={() => setCaptions((c) => !c)} aria-pressed={captions}>
+            <IconButton label={captions ? t("captionsOff") : t("captionsOn")} variant="ghost" size="sm" onClick={() => setCaptions((c) => !c)} aria-pressed={captions}>
               <Captions />
             </IconButton>
           ) : null}
-          {pipSupported ? (
-            <IconButton label={pip ? "Thoát cửa sổ nổi" : "Cửa sổ nổi"} variant="ghost" size="sm" onClick={() => void togglePip()}>
+          {pipSupported && !compact ? (
+            <IconButton label={pip ? t("exitPip") : t("pip")} variant="ghost" size="sm" onClick={() => void togglePip()}>
               <PictureInPicture2 />
             </IconButton>
           ) : null}
-          <IconButton label={fullscreen ? "Thoát toàn màn hình" : "Toàn màn hình"} variant="ghost" size="sm" onClick={() => void toggleFullscreen()}>
+          <IconButton label={fullscreen ? t("exitFullscreen") : t("fullscreen")} variant="ghost" size="sm" onClick={() => void toggleFullscreen()}>
             {fullscreen ? <Minimize /> : <Maximize />}
           </IconButton>
+          {showDownload ? (
           <a
             href={media.download}
             download={media.name}
             className="inline-flex h-8 items-center gap-2 rounded-md border border-border bg-elevated px-3 text-sm hover:border-border-strong"
           >
             <Download className="size-4" aria-hidden />
-            Tải về
+            {t("download")}
           </a>
+          ) : null}
         </div>
       </div>
     </div>

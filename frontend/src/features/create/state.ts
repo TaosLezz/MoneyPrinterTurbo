@@ -137,3 +137,15 @@ export function showCounter(length: number, max: number): boolean {
 export function clampTopic(text: string, max = 300): string {
   return text.length > max ? text.slice(0, max) : text;
 }
+
+/** The topic of a pasted script: its first line, short enough for a title. */
+export function topicFromScript(script: string, max = 80): string {
+  const first = script.split(/\r?\n/).map((line) => line.trim()).find(Boolean) ?? "";
+  if (first.length <= max) return first;
+  const cut = first.slice(0, max);
+  return cut.slice(0, cut.lastIndexOf(" ") > 20 ? cut.lastIndexOf(" ") : max);
+}
+
+export function scriptLines(script: string): number {
+  return script.split(/\r?\n/).filter((line) => line.trim()).length;
+}

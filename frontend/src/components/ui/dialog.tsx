@@ -3,6 +3,8 @@ import * as React from "react";
 import { Dialog as DialogPrimitive } from "radix-ui";
 import { X } from "lucide-react";
 import { cn } from "@/lib/utils/cn";
+import { useT } from "@/i18n";
+import { uiMessages } from "./messages";
 
 export const Dialog = DialogPrimitive.Root;
 export const DialogTrigger = DialogPrimitive.Trigger;
@@ -12,18 +14,19 @@ export function DialogContent({
   title,
   description,
   children,
-  closeLabel = "Đóng",
+  closeLabel,
   className,
   footer,
 }: {
   title: string;
   description?: string;
   children?: React.ReactNode;
-  /** Vietnamese label of the close button. */
+  /** Label of the close button. */
   closeLabel?: string;
   className?: string;
   footer?: React.ReactNode;
 }) {
+  const t = useT(uiMessages);
   return (
     <DialogPrimitive.Portal>
       <DialogPrimitive.Overlay className="fixed inset-0 z-(--z-overlay) bg-overlay data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 duration-200" />
@@ -41,8 +44,8 @@ export function DialogContent({
             ) : null}
           </div>
           <DialogPrimitive.Close
-            aria-label={closeLabel}
-            className="inline-flex size-9 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-surface hover:text-foreground max-sm:size-10"
+            aria-label={closeLabel ?? t("close")}
+            className="inline-flex size-9 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-hover hover:text-foreground max-sm:size-10"
           >
             <X className="size-4" aria-hidden />
           </DialogPrimitive.Close>

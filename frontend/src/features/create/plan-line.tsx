@@ -5,6 +5,8 @@ import { AlertTriangle, Loader2 } from "lucide-react";
 
 import type { PlanOut } from "./api";
 import { cn } from "@/lib/utils/cn";
+import { messages } from "./messages";
+import { useT } from "@/i18n";
 
 /**
  * One live line under the box: what will be built and why, the blocking problems
@@ -25,15 +27,22 @@ export function PlanLine({
   onConsent: (value: boolean) => void;
   topicEmpty: boolean;
 }) {
-  if (topicEmpty) return <p className="text-sm text-muted-foreground">Nhập chủ đề để xem sẽ dựng thế nào.</p>;
+  const t = useT(messages);
+  if (topicEmpty) return <p className="text-sm text-muted-foreground">{t("planEmpty")}</p>;
   if (error) return <p role="status" className="text-sm text-warning">{error}</p>;
-  if (!plan) return <p className="text-sm text-muted-foreground" aria-live="polite">Đang kiểm tra…</p>;
+  if (!plan) return <p className="text-sm text-muted-foreground" aria-live="polite">{t("planChecking")}</p>;
   return (
     <div className="space-y-2" aria-live="polite">
       <p className={cn("flex items-center gap-2 text-sm", pending && "opacity-70")}>
         {pending ? <Loader2 aria-hidden className="size-3.5 animate-spin text-muted-foreground" /> : null}
         <span>{plan.reason}</span>
       </p>
+      {plan.voice_name ? (
+        <p className="text-xs text-muted-foreground">{t("voiceLine", { name: plan.voice_name })}</p>
+      ) : null}
+      {plan.script_used ? (
+        <p className="text-xs text-muted-foreground">{t("scriptUsed")}</p>
+      ) : null}
       {plan.adjustments.map((line) => (
         <p key={line} className="text-xs text-muted-foreground">{line}</p>
       ))}
@@ -45,7 +54,7 @@ export function PlanLine({
           <AlertTriangle aria-hidden className="size-3.5 shrink-0" />
           <span>{problem.message}</span>
           <Link href={problem.settings ?? "/settings"} className="text-accent underline-offset-4 hover:underline">
-            Mở cài đặt để sửa
+            {t("openSettings")}
           </Link>
         </p>
       ))}
@@ -58,7 +67,7 @@ export function PlanLine({
             onChange={(event) => onConsent(event.target.checked)}
           />
           <span>
-            Đồng ý gửi chủ đề tới {plan.consent.provider} để viết kịch bản. {plan.consent.what_is_sent}
+            {t("consentLead", { provider: plan.consent.provider })} {plan.consent.what_is_sent}
           </span>
         </label>
       ) : null}

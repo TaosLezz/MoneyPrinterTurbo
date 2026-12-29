@@ -10,6 +10,8 @@ import { usePlaybackRegistration } from "./hooks";
 import { Waveform } from "./Waveform";
 import { formatDuration, clamp } from "./time";
 import type { MediaRef } from "./types";
+import { useT } from "@/i18n";
+import { uiMessages } from "../messages";
 
 export const SPEEDS = [0.5, 0.75, 1, 1.25, 1.5, 2] as const;
 
@@ -38,28 +40,31 @@ export interface AudioLabels {
   retry: string;
 }
 
-const DEFAULT_LABELS: AudioLabels = {
-  play: "Phát",
-  pause: "Tạm dừng",
-  back: "Lùi 5 giây",
-  forward: "Tiến 5 giây",
-  speed: "Tốc độ",
-  volume: "Âm lượng",
-  mute: "Tắt tiếng",
-  unmute: "Bật tiếng",
-  download: "Tải về",
-  seek: "Tua",
-  noWave: "Chưa có sóng âm. Đang hiển thị thanh tiến trình.",
-  loadError: "Không mở được file âm thanh.",
-  retry: "Thử lại",
-};
+function defaultLabels(t: ReturnType<typeof useT<keyof typeof uiMessages.vi>>): AudioLabels {
+  return {
+    play: t("play"),
+    pause: t("pause"),
+    back: t("back5"),
+    forward: t("forward5"),
+    speed: t("speed"),
+    volume: t("volume"),
+    mute: t("mute"),
+    unmute: t("unmute"),
+    download: t("download"),
+    seek: t("seek"),
+    noWave: t("noWave"),
+    loadError: t("audioError"),
+    retry: t("retry"),
+  };
+}
 
 /**
  * Audio with native controls drawn in our tokens. `preload="none"`: nothing is fetched until play.
  * The waveform comes from the peaks route; without it a plain progress line is shown.
  */
 export function AudioPlayer({ media, variant = "row", group = null, className, labels }: AudioPlayerProps) {
-  const L = { ...DEFAULT_LABELS, ...labels };
+  const t = useT(uiMessages);
+  const L = { ...defaultLabels(t), ...labels };
   const audio = React.useRef<HTMLAudioElement>(null);
   const [playing, setPlaying] = React.useState(false);
   const [time, setTime] = React.useState(0);
@@ -243,7 +248,7 @@ export function AudioPlayer({ media, variant = "row", group = null, className, l
             step={0.1}
             value={time}
             aria-label={L.seek}
-            aria-valuetext={`${formatDuration(time)} trên ${formatDuration(duration)}`}
+            aria-valuetext={t("timeOf", { time: formatDuration(time), duration: formatDuration(duration) })}
             onChange={(e) => seekTo(Number(e.target.value))}
             className="w-full accent-[var(--accent)]"
           />

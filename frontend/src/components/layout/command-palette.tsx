@@ -54,7 +54,7 @@ export function CommandPalette() {
               <Command.Empty className="px-3 py-6 text-center text-sm text-muted-foreground">{t("paletteEmpty")}</Command.Empty>
               <Command.Group heading={t("pages")} className="text-xs text-muted-foreground [&_[cmdk-group-heading]]:px-2 [&_[cmdk-group-heading]]:py-1.5">
                 {[...PRIMARY_NAV, ...EXPLORE_NAV, SETTINGS_NAV].map((item) => (
-                  <Item key={item.href} value={`trang ${item.label} ${item.en}`} onSelect={() => go(item.href)}>
+                  <Item key={item.href} value={`${t("keywordPage")} ${item.label} ${item.en}`} onSelect={() => go(item.href)}>
                     <item.icon aria-hidden className="size-4" />
                     {navLabel(item, locale)}
                   </Item>
@@ -62,7 +62,7 @@ export function CommandPalette() {
               </Command.Group>
               <Command.Group heading={t("createModes")} className="text-xs text-muted-foreground [&_[cmdk-group-heading]]:px-2 [&_[cmdk-group-heading]]:py-1.5">
                 {CREATE_MODES.map((mode) => (
-                  <Item key={mode.href} value={`tạo ${mode.label} ${mode.en} ${mode.hint}`} onSelect={() => go(mode.href)}>
+                  <Item key={mode.href} value={`${t("keywordCreate")} ${mode.label} ${mode.en} ${mode.hint} ${mode.hintEn}`} onSelect={() => go(mode.href)}>
                     {navLabel(mode, locale)}
                     <span className="ml-auto truncate text-xs text-muted-foreground max-sm:hidden">{locale === "vi" ? mode.hint : mode.hintEn}</span>
                   </Item>
@@ -71,7 +71,7 @@ export function CommandPalette() {
               {recent.length > 0 ? (
                 <Command.Group heading={t("recentProjects")} className="text-xs text-muted-foreground [&_[cmdk-group-heading]]:px-2 [&_[cmdk-group-heading]]:py-1.5">
                   {recent.map((project) => (
-                    <Item key={project.id} value={`dự án ${project.name}`} onSelect={() => go(`/projects/${project.id}`)}>
+                    <Item key={project.id} value={`${t("keywordProject")} ${project.name}`} onSelect={() => go(`/projects/${project.id}`)}>
                       {project.name}
                     </Item>
                   ))}
@@ -79,7 +79,7 @@ export function CommandPalette() {
               ) : null}
               <Command.Group heading={t("theme")} className="text-xs text-muted-foreground [&_[cmdk-group-heading]]:px-2 [&_[cmdk-group-heading]]:py-1.5">
                 <Item
-                  value="giao diện sáng tối đổi chủ đề"
+                  value={t("keywordTheme")}
                   onSelect={() => {
                     setTheme(resolvedTheme === "dark" ? "light" : "dark");
                     setOpen(false);

@@ -2,6 +2,8 @@
 
 import * as React from "react";
 import { cn } from "@/lib/utils/cn";
+import { useT } from "@/i18n";
+import { uiMessages } from "../messages";
 
 export interface WaveformProps {
   /** Peaks 0–1. Null means "not available": the caller shows a progress line instead. */
@@ -14,7 +16,8 @@ export interface WaveformProps {
 }
 
 /** Bars drawn as SVG from measured peaks. Never invents a shape when peaks are missing. */
-export function Waveform({ peaks, progress = 0, onSeek, className, label = "Sóng âm" }: WaveformProps) {
+export function Waveform({ peaks, progress = 0, onSeek, className, label }: WaveformProps) {
+  const t = useT(uiMessages);
   const ref = React.useRef<SVGSVGElement>(null);
   const width = 1000;
   const height = 100;
@@ -34,7 +37,7 @@ export function Waveform({ peaks, progress = 0, onSeek, className, label = "Són
       viewBox={`0 0 ${width} ${height}`}
       preserveAspectRatio="none"
       role="img"
-      aria-label={label}
+      aria-label={label ?? t("waveform")}
       className={cn("h-10 w-full touch-none", onSeek && "cursor-pointer", className)}
       onPointerDown={(e) => {
         if (!onSeek) return;

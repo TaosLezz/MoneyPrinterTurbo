@@ -87,7 +87,7 @@ export function VideoDetail({ videoId, ready }: { videoId: string; ready: ReadyO
           href={`https://www.youtube.com/watch?v=${video.id}`}
           target="_blank"
           rel="noopener noreferrer"
-          className="w-fit text-sm text-accent underline-offset-4 hover:underline"
+          className="inline-flex w-fit items-center text-sm text-accent underline-offset-4 hover:underline pointer-coarse:min-h-10"
         >
           {t("watchOnYouTube")}
         </a>

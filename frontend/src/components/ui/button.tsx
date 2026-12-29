@@ -9,9 +9,9 @@ export const buttonVariants = cva(
     variants: {
       variant: {
         primary: "bg-accent-strong text-accent-foreground shadow-sm hover:bg-accent disabled:bg-foreground/8 disabled:text-muted-foreground disabled:opacity-100 disabled:shadow-none",
-        secondary: "border border-border bg-elevated text-foreground hover:border-border-strong hover:bg-surface",
-        outline: "border border-input-border text-foreground hover:border-border-strong hover:bg-surface",
-        ghost: "text-secondary-foreground hover:bg-surface hover:text-foreground",
+        secondary: "border border-border bg-elevated text-foreground hover:border-border-strong hover:bg-hover",
+        outline: "border border-input-border text-foreground hover:border-border-strong hover:bg-hover",
+        ghost: "text-secondary-foreground hover:bg-hover hover:text-foreground",
         danger: "border border-danger/40 bg-danger-soft text-danger hover:border-danger hover:bg-danger/20",
       },
       size: {

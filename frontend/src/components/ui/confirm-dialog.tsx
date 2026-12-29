@@ -2,6 +2,8 @@
 import * as React from "react";
 import { Button } from "./button";
 import { Dialog, DialogContent } from "./dialog";
+import { useT } from "@/i18n";
+import { uiMessages } from "./messages";
 
 export type ConfirmDialogProps = {
   open: boolean;
@@ -17,7 +19,8 @@ export type ConfirmDialogProps = {
   onConfirm: () => void;
 };
 
-export function ConfirmDialog({ open, onOpenChange, title, description, confirmLabel, cancelLabel = "Hủy", danger = false, loading = false, onConfirm }: ConfirmDialogProps) {
+export function ConfirmDialog({ open, onOpenChange, title, description, confirmLabel, cancelLabel, danger = false, loading = false, onConfirm }: ConfirmDialogProps) {
+  const t = useT(uiMessages);
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
@@ -26,7 +29,7 @@ export function ConfirmDialog({ open, onOpenChange, title, description, confirmL
         footer={
           <>
             <Button variant="ghost" onClick={() => onOpenChange(false)} disabled={loading}>
-              {cancelLabel}
+              {cancelLabel ?? t("cancel")}
             </Button>
             <Button variant={danger ? "danger" : "primary"} loading={loading} onClick={onConfirm}>
               {confirmLabel}

@@ -47,7 +47,7 @@ export function NavLink({
         "focus-visible:ring-2 focus-visible:ring-ring",
         active
           ? "bg-elevated text-foreground"
-          : "text-muted-foreground hover:bg-elevated/60 hover:text-foreground",
+          : "text-muted-foreground hover:bg-hover hover:text-foreground",
         collapsed && "justify-center px-0",
       )}
     >

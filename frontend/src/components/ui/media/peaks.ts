@@ -1,4 +1,5 @@
 import type { MediaRef } from "./types";
+import { uiMessages } from "../messages";
 
 const MEDIA_PREFIX = "/api/v1/studio/media/";
 
@@ -32,11 +33,11 @@ export async function fetchPeaks(media: Pick<MediaRef, "url">, n = 200, signal?:
   }
 }
 
-/** Human message for a media kind, Vietnamese. */
+/** Name of a media kind, Vietnamese (no interface language outside React). */
 export const KIND_LABEL: Record<MediaRef["kind"], string> = {
-  video: "Video",
-  audio: "Âm thanh",
-  image: "Ảnh",
-  text: "Văn bản",
-  file: "Tệp",
+  video: uiMessages.vi.kindVideo,
+  audio: uiMessages.vi.kindAudio,
+  image: uiMessages.vi.kindImage,
+  text: uiMessages.vi.kindText,
+  file: uiMessages.vi.kindFile,
 };

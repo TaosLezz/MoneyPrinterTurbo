@@ -7,6 +7,8 @@ import { formatDuration } from "./time";
 import { StageList } from "./StageList";
 import { cn } from "@/lib/utils/cn";
 import type { Job } from "./types";
+import { useT } from "@/i18n";
+import { uiMessages } from "../messages";
 
 const ACTIVE: Job["state"][] = ["queued", "running"];
 
@@ -53,6 +55,7 @@ export interface JobProgressProps {
 
 /** A job: compact for a list row, full for a page. Progress is the engine's value only; never invented. */
 export function JobProgress({ job, variant = "full", className }: JobProgressProps) {
+  const t = useT(uiMessages);
   const active = job.state === "running";
   const now = useNowSeconds(active);
   const elapsed = elapsedSeconds(job, now);
@@ -63,11 +66,11 @@ export function JobProgress({ job, variant = "full", className }: JobProgressPro
     return (
       <div className={cn("flex min-w-0 flex-col gap-1", className)}>
         <div className="flex min-w-0 items-center gap-2">
-          <StatusBadge state={job.state === "interrupted" ? "failed" : job.state} label={job.state === "interrupted" ? "Bị gián đoạn" : undefined} />
+          <StatusBadge state={job.state === "interrupted" ? "failed" : job.state} label={job.state === "interrupted" ? t("stateInterrupted") : undefined} />
           <span className="min-w-0 truncate text-sm">{job.stage || job.title}</span>
           {elapsed != null ? <span className="ml-auto shrink-0 font-mono text-xs tabular-nums text-muted-foreground">{formatDuration(elapsed)}</span> : null}
         </div>
-        {isActive ? <Progress value={job.progress ?? null} label={`Tiến độ: ${job.title}`} stage={job.stage} /> : null}
+        {isActive ? <Progress value={job.progress ?? null} label={t("progressOf", { title: job.title })} stage={job.stage} /> : null}
       </div>
     );
   }
@@ -76,16 +79,16 @@ export function JobProgress({ job, variant = "full", className }: JobProgressPro
     <section className={cn("flex flex-col gap-4", className)} aria-label={job.title}>
       <header className="flex flex-wrap items-center gap-3">
         <h2 className="min-w-0 break-words text-lg font-semibold">{job.title}</h2>
-        <StatusBadge state={job.state === "interrupted" ? "failed" : job.state} label={job.state === "interrupted" ? "Bị gián đoạn" : undefined} />
+        <StatusBadge state={job.state === "interrupted" ? "failed" : job.state} label={job.state === "interrupted" ? t("stateInterrupted") : undefined} />
         {elapsed != null ? (
-          <span className="font-mono text-sm tabular-nums text-muted-foreground" aria-label="Thời gian đã chạy">
+          <span className="font-mono text-sm tabular-nums text-muted-foreground" aria-label={t("elapsedLabel")}>
             {formatDuration(elapsed)}
           </span>
         ) : null}
         {percent != null && isActive ? <span className="font-mono text-sm tabular-nums">{percent}%</span> : null}
       </header>
       {job.stage ? <p className="text-sm text-secondary-foreground">{job.stage}</p> : null}
-      {isActive ? <Progress value={job.progress ?? null} label={`Tiến độ: ${job.title}`} stage={job.stage} /> : null}
+      {isActive ? <Progress value={job.progress ?? null} label={t("progressOf", { title: job.title })} stage={job.stage} /> : null}
       {job.stages.length > 0 ? <StageList stages={job.stages} /> : null}
       {job.problem ? (
         <div role="alert" className="rounded-sm border border-danger/40 bg-danger-soft p-3 text-sm">

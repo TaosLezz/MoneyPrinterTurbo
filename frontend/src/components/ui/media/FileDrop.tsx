@@ -6,6 +6,8 @@ import { Button } from "@/components/ui/button";
 import { formatFileSize } from "@/lib/format";
 import { cn } from "@/lib/utils/cn";
 import type { MediaRef } from "./types";
+import { translate, useT } from "@/i18n";
+import { uiMessages } from "../messages";
 
 export interface FileRules {
   /** Extensions with dot, lower case, for example [".mp4", ".wav"]. */
@@ -14,16 +16,20 @@ export interface FileRules {
   maxBytes: number;
 }
 
-/** Returns a Vietnamese message when the file breaks a rule, otherwise null. */
-export function validateFile(file: { name: string; size: number }, rules: FileRules): string | null {
+/** Returns a message (Vietnamese unless `t` is given) when the file breaks a rule, otherwise null. */
+export function validateFile(
+  file: { name: string; size: number },
+  rules: FileRules,
+  t = translate(uiMessages, "vi"),
+): string | null {
   const dot = file.name.lastIndexOf(".");
   const ext = dot >= 0 ? file.name.slice(dot).toLowerCase() : "";
   if (!ext || !rules.accept.includes(ext)) {
-    return `Định dạng «${ext || "không rõ"}» chưa được hỗ trợ. Chọn file ${rules.accept.join(", ")}.`;
+    return t("fileUnsupported", { ext: ext || t("fileUnknownExt"), accept: rules.accept.join(", ") });
   }
-  if (file.size <= 0) return "File trống. Chọn file khác.";
+  if (file.size <= 0) return t("fileEmpty");
   if (file.size > rules.maxBytes) {
-    return `File quá lớn (${formatFileSize(file.size)}). Giới hạn là ${formatFileSize(rules.maxBytes)}.`;
+    return t("fileTooBig", { size: formatFileSize(file.size), max: formatFileSize(rules.maxBytes) });
   }
   return null;
 }
@@ -58,6 +64,7 @@ type Phase =
 
 /** Drag and drop, picker and paste. Checks type and size before upload. Shows progress, cancel, and replace. */
 export function FileDrop({ label, rules, upload, value, onUploaded, onCancel, disabled = false, className, hint }: FileDropProps) {
+  const t = useT(uiMessages);
   const [phase, setPhase] = React.useState<Phase>({ type: "idle" });
   const [dragging, setDragging] = React.useState(false);
   const inputRef = React.useRef<HTMLInputElement>(null);
@@ -70,7 +77,7 @@ export function FileDrop({ label, rules, upload, value, onUploaded, onCancel, di
   const start = React.useCallback(
     async (file: File) => {
       setLastFile(file);
-      const problem = validateFile(file, rules);
+      const problem = validateFile(file, rules, t);
       if (problem) {
         setPhase({ type: "error", message: problem, name: file.name });
         return;
@@ -92,11 +99,11 @@ export function FileDrop({ label, rules, upload, value, onUploaded, onCancel, di
           setPhase({ type: "idle" });
           return;
         }
-        const message = error instanceof Error && error.message ? error.message : "Tải lên chưa thành công.";
+        const message = error instanceof Error && error.message ? error.message : t("uploadFailed");
         setPhase({ type: "error", message, name: file.name });
       }
     },
-    [rules, upload, onUploaded],
+    [rules, upload, onUploaded, t],
   );
 
   const cancel = () => {
@@ -148,7 +155,7 @@ export function FileDrop({ label, rules, upload, value, onUploaded, onCancel, di
         )}
       >
         <Upload className="size-5 text-muted-foreground" aria-hidden />
-        <p className="text-sm text-secondary-foreground">Kéo file vào đây, dán (Ctrl/⌘ + V) hoặc chọn từ máy</p>
+        <p className="text-sm text-secondary-foreground">{t("dropHere")}</p>
         {hint ? <p className="text-xs text-muted-foreground">{hint}</p> : null}
         <input
           ref={inputRef}
@@ -165,21 +172,21 @@ export function FileDrop({ label, rules, upload, value, onUploaded, onCancel, di
           disabled={disabled}
         />
         <Button variant="secondary" size="sm" disabled={disabled || busy} onClick={() => inputRef.current?.click()}>
-          {value ? "Thay file" : "Chọn file"}
+          {value ? t("replaceFile") : t("chooseFile")}
         </Button>
       </div>
 
       {phase.type === "uploading" ? (
         <div className="flex flex-col gap-1" role="status">
           <div className="flex items-center justify-between gap-2 text-sm">
-            <span className="min-w-0 truncate">Đang tải lên: {phase.name}</span>
+            <span className="min-w-0 truncate">{t("uploading", { name: phase.name })}</span>
             <Button variant="ghost" size="sm" icon={<X />} onClick={cancel}>
-              Hủy
+              {t("cancel")}
             </Button>
           </div>
           <div
             role="progressbar"
-            aria-label="Tiến độ tải lên"
+            aria-label={t("uploadProgress")}
             aria-valuemin={0}
             aria-valuemax={100}
             aria-valuenow={indeterminate ? undefined : Math.round((phase.fraction ?? 0) * 100)}
@@ -201,7 +208,7 @@ export function FileDrop({ label, rules, upload, value, onUploaded, onCancel, di
           {lastFile ? (
             <div>
               <Button variant="secondary" size="sm" icon={<RotateCcw />} onClick={() => void start(lastFile)}>
-                Thử lại
+                {t("retry")}
               </Button>
             </div>
           ) : null}
@@ -211,7 +218,7 @@ export function FileDrop({ label, rules, upload, value, onUploaded, onCancel, di
       {value && phase.type !== "uploading" ? (
         <div className="flex items-center gap-2 text-sm">
           <CheckCircle2 className="size-4 text-success" aria-hidden />
-          <span className="min-w-0 truncate">Đã tải lên: {value.name}</span>
+          <span className="min-w-0 truncate">{t("uploaded", { name: value.name })}</span>
           {value.size ? <span className="font-mono text-xs tabular-nums text-muted-foreground">{formatFileSize(value.size)}</span> : null}
         </div>
       ) : null}

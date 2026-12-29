@@ -1,7 +1,11 @@
+"use client";
+
 import * as React from "react";
 import { AlertTriangle, Info, CheckCircle2, XCircle, Inbox } from "lucide-react";
 import { cn } from "@/lib/utils/cn";
 import { Button } from "./button";
+import { useT } from "@/i18n";
+import { uiMessages } from "./messages";
 
 export function EmptyState({ icon, title, description, action, className }: { icon?: React.ReactNode; title: string; description?: string; action?: React.ReactNode; className?: string }) {
   return (
@@ -17,7 +21,8 @@ export function EmptyState({ icon, title, description, action, className }: { ic
 }
 
 /** Error with cause, what to do, and retry. Never a raw stack trace or English error text. */
-export function ErrorState({ title, cause, hint, retryLabel = "Thử lại", onRetry, className }: { title: string; cause?: string; hint?: string; retryLabel?: string; onRetry?: () => void; className?: string }) {
+export function ErrorState({ title, cause, hint, retryLabel, onRetry, className }: { title: string; cause?: string; hint?: string; retryLabel?: string; onRetry?: () => void; className?: string }) {
+  const t = useT(uiMessages);
   return (
     <div role="alert" className={cn("flex flex-col gap-3 rounded-lg border border-border border-l-2 border-l-danger bg-surface p-4", className)}>
       <div className="flex items-start gap-3">
@@ -30,7 +35,7 @@ export function ErrorState({ title, cause, hint, retryLabel = "Thử lại", onR
       </div>
       {onRetry ? (
         <div>
-          <Button size="sm" variant="secondary" onClick={onRetry}>{retryLabel}</Button>
+          <Button size="sm" variant="secondary" onClick={onRetry}>{retryLabel ?? t("retry")}</Button>
         </div>
       ) : null}
     </div>

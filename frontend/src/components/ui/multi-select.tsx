@@ -4,13 +4,16 @@ import { ChevronDown } from "lucide-react";
 import { Checkbox } from "./checkbox";
 import { Popover, PopoverContent, PopoverTrigger } from "./popover";
 import { cn } from "@/lib/utils/cn";
+import { useT } from "@/i18n";
+import { uiMessages } from "./messages";
 
 export type MultiSelectOption = { value: string; label: string; description?: string };
 
 /** Several choices from a short list, shown as a count. Use Combobox for long lists. */
-export function MultiSelect({ id, label, options, value, onValueChange, placeholder = "Chọn", summary, disabled, className }: { id: string; label: string; options: MultiSelectOption[]; value: string[]; onValueChange: (v: string[]) => void; placeholder?: string; summary?: (n: number) => string; disabled?: boolean; className?: string }) {
+export function MultiSelect({ id, label, options, value, onValueChange, placeholder, summary, disabled, className }: { id: string; label: string; options: MultiSelectOption[]; value: string[]; onValueChange: (v: string[]) => void; placeholder?: string; summary?: (n: number) => string; disabled?: boolean; className?: string }) {
+  const t = useT(uiMessages);
   const names = options.filter((o) => value.includes(o.value)).map((o) => o.label);
-  const text = value.length === 0 ? placeholder : summary ? summary(value.length) : names.join(", ");
+  const text = value.length === 0 ? (placeholder ?? t("select")) : summary ? summary(value.length) : names.join(", ");
   return (
     <Popover>
       <PopoverTrigger asChild>
@@ -23,7 +26,7 @@ export function MultiSelect({ id, label, options, value, onValueChange, placehol
         <ul role="group" aria-label={label} className="flex flex-col">
           {options.map((o) => (
             <li key={o.value}>
-              <label className="flex min-h-9 cursor-pointer items-start gap-3 rounded-sm px-2 py-2 hover:bg-surface">
+              <label className="flex min-h-9 cursor-pointer items-start gap-3 rounded-sm px-2 py-2 hover:bg-hover">
                 <Checkbox
                   className="mt-0.5"
                   checked={value.includes(o.value)}

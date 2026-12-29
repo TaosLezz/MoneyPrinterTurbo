@@ -26,5 +26,5 @@ export function DataTableHeaderCell({ children, numeric, className }: { children
 }
 
 export function DataTableRow({ children, selected, ...props }: React.ComponentProps<"tr"> & { selected?: boolean }) {
-  return <tr aria-selected={selected || undefined} className={cn("hover:bg-surface", selected && "bg-accent-soft")} {...props}>{children}</tr>;
+  return <tr aria-selected={selected || undefined} className={cn("hover:bg-hover", selected && "bg-accent-soft")} {...props}>{children}</tr>;
 }

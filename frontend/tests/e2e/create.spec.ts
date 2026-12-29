@@ -6,7 +6,7 @@ import { expect, test } from "@playwright/test";
  */
 test("home asks the question and offers one primary action", async ({ page }) => {
   await page.goto("/");
-  await expect(page.getByRole("heading", { name: "Hôm nay bạn muốn làm video gì?" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Hôm nay bạn muốn tạo video gì?" })).toBeVisible();
   await expect(page.getByRole("textbox", { name: "Chủ đề video" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Tạo video" })).toBeVisible();
 });

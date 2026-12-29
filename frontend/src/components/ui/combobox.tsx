@@ -3,6 +3,8 @@ import * as React from "react";
 import { ChevronDown, Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils/cn";
 import { matchesQuery } from "./search-text";
+import { useT } from "@/i18n";
+import { uiMessages } from "./messages";
 
 export type ComboboxOption = { value: string; label: string; group?: string; description?: string; keywords?: string; disabled?: boolean };
 
@@ -34,7 +36,12 @@ type Row = { kind: "group"; key: string; label: string } | { kind: "option"; key
  * Searchable single select. Keyboard: ArrowUp/Down, Home/End, Enter, Escape. Search ignores Vietnamese diacritics.
  * Groups are shown as headers. Lists over 80 rows are virtualised.
  */
-export function Combobox({ id, label, options, value, onValueChange, placeholder = "Chọn", searchPlaceholder = "Tìm kiếm", emptyLabel = "Không có kết quả", loadingLabel = "Đang tải", onQueryChange, loading = false, disabled, invalid, className, ...aria }: ComboboxProps) {
+export function Combobox({ id, label, options, value, onValueChange, placeholder: placeholderProp, searchPlaceholder: searchProp, emptyLabel: emptyProp, loadingLabel: loadingProp, onQueryChange, loading = false, disabled, invalid, className, ...aria }: ComboboxProps) {
+  const t = useT(uiMessages);
+  const placeholder = placeholderProp ?? t("select");
+  const searchPlaceholder = searchProp ?? t("search");
+  const emptyLabel = emptyProp ?? t("noResults");
+  const loadingLabel = loadingProp ?? t("loading");
   const [open, setOpen] = React.useState(false);
   const [query, setQuery] = React.useState("");
   const [active, setActive] = React.useState(0);

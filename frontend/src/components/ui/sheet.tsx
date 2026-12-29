@@ -3,6 +3,8 @@ import * as React from "react";
 import { Dialog as DialogPrimitive } from "radix-ui";
 import { X } from "lucide-react";
 import { cn } from "@/lib/utils/cn";
+import { useT } from "@/i18n";
+import { uiMessages } from "./messages";
 
 export const Sheet = DialogPrimitive.Root;
 export const SheetTrigger = DialogPrimitive.Trigger;
@@ -12,7 +14,7 @@ export function SheetContent({
   title,
   description,
   children,
-  closeLabel = "Đóng",
+  closeLabel,
   className,
 }: {
   title: string;
@@ -21,6 +23,7 @@ export function SheetContent({
   closeLabel?: string;
   className?: string;
 }) {
+  const t = useT(uiMessages);
   return (
     <DialogPrimitive.Portal>
       <DialogPrimitive.Overlay className="fixed inset-0 z-(--z-overlay) bg-overlay duration-200 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=closed]:animate-out data-[state=closed]:fade-out-0" />
@@ -37,7 +40,7 @@ export function SheetContent({
             <DialogPrimitive.Title className="text-lg leading-7 font-semibold">{title}</DialogPrimitive.Title>
             {description ? <DialogPrimitive.Description className="text-sm leading-6 text-muted-foreground">{description}</DialogPrimitive.Description> : null}
           </div>
-          <DialogPrimitive.Close aria-label={closeLabel} className="inline-flex size-10 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-surface hover:text-foreground">
+          <DialogPrimitive.Close aria-label={closeLabel ?? t("close")} className="inline-flex size-10 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-hover hover:text-foreground">
             <X className="size-4" aria-hidden />
           </DialogPrimitive.Close>
         </div>

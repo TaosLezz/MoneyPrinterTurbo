@@ -54,7 +54,7 @@ export function JobsIndicator() {
               ))}
             </ul>
           )}
-          <Link href="/queue" className="mt-1 block rounded-md px-2 py-1.5 text-sm text-accent hover:bg-background/60">
+          <Link href="/queue" className="mt-1 block rounded-md px-2 py-1.5 text-sm text-accent hover:bg-hover">
             {t("openQueue")}
           </Link>
         </Popover.Content>
@@ -66,7 +66,7 @@ export function JobsIndicator() {
 function JobRow({ job }: { job: Job }) {
   const t = useT(shellMessages);
   return (
-    <li className="rounded-md px-2 py-1.5 hover:bg-background/60">
+    <li className="rounded-md px-2 py-1.5 hover:bg-hover">
       <p className="truncate text-sm">{job.title}</p>
       <p className="flex items-center gap-2 text-xs text-muted-foreground">
         <span className="truncate">{job.stage || t(job.state === "queued" ? "jobWaiting" : "jobWorking")}</span>

@@ -3,6 +3,8 @@ import * as React from "react";
 import { Select as SelectPrimitive } from "radix-ui";
 import { Check, ChevronDown } from "lucide-react";
 import { cn } from "@/lib/utils/cn";
+import { useT } from "@/i18n";
+import { uiMessages } from "./messages";
 
 export type SelectOption = { value: string; label: string; description?: string; disabled?: boolean };
 export type SelectGroup = { label: string; options: SelectOption[] };
@@ -25,7 +27,8 @@ export type SelectProps = {
   size?: "sm" | "md" | "lg";
 };
 
-export function Select({ id, value, defaultValue, onValueChange, options = [], groups, placeholder = "Chọn một mục", disabled, invalid, name, className, size = "md", ...aria }: SelectProps) {
+export function Select({ id, value, defaultValue, onValueChange, options = [], groups, placeholder, disabled, invalid, name, className, size = "md", ...aria }: SelectProps) {
+  const t = useT(uiMessages);
   const all = groups ? groups.flatMap((g) => g.options) : options;
   const selected = all.find((o) => o.value === value);
   const sizeClass = { sm: "h-8 text-sm", md: "h-9 text-sm", lg: "h-11 text-base" }[size];
@@ -58,7 +61,7 @@ export function Select({ id, value, defaultValue, onValueChange, options = [], g
           className,
         )}
       >
-        <SelectPrimitive.Value placeholder={placeholder}>{selected?.label}</SelectPrimitive.Value>
+        <SelectPrimitive.Value placeholder={placeholder ?? t("selectOne")}>{selected?.label}</SelectPrimitive.Value>
         <SelectPrimitive.Icon asChild>
           <ChevronDown className="size-4 shrink-0 text-muted-foreground" aria-hidden />
         </SelectPrimitive.Icon>

@@ -6,6 +6,8 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils/cn";
 import { formatDuration, clamp } from "./time";
 import type { MediaRef } from "./types";
+import { useT } from "@/i18n";
+import { uiMessages } from "../messages";
 
 export interface CompareItem {
   id: string;
@@ -26,7 +28,8 @@ export interface CompareVideosProps {
 /**
  * 2 to 4 films side by side. Play, pause and seek act on all of them. Exactly one film is heard.
  */
-export function CompareVideos({ items, className, label = "So sánh video", driftTolerance = 0.15 }: CompareVideosProps) {
+export function CompareVideos({ items, className, label, driftTolerance = 0.15 }: CompareVideosProps) {
+  const t = useT(uiMessages);
   const count = clamp(items.length, 0, 4);
   const shown = items.slice(0, count);
   const refs = React.useRef<(HTMLVideoElement | null)[]>([]);
@@ -37,7 +40,7 @@ export function CompareVideos({ items, className, label = "So sánh video", drif
   const [error, setError] = React.useState<string | null>(null);
 
   if (shown.length < 2) {
-    return <p className="text-sm text-muted-foreground">Chọn ít nhất hai video để so sánh.</p>;
+    return <p className="text-sm text-muted-foreground">{t("compareMin")}</p>;
   }
 
   const all = () => refs.current.filter((v): v is HTMLVideoElement => v !== null);
@@ -48,7 +51,7 @@ export function CompareVideos({ items, className, label = "So sánh video", drif
       await Promise.all(all().map((v) => v.play()));
       setPlaying(true);
     } catch {
-      setError("Không phát được tất cả video. Thử lại.");
+      setError(t("comparePlayFailed"));
     }
   };
   const pauseAll = () => {
@@ -81,7 +84,7 @@ export function CompareVideos({ items, className, label = "So sánh video", drif
   };
 
   return (
-    <section aria-label={label} className={cn("flex flex-col gap-3", className)}>
+    <section aria-label={label ?? t("compare")} className={cn("flex flex-col gap-3", className)}>
       <div className="grid gap-3" style={{ gridTemplateColumns: `repeat(${shown.length}, minmax(0, 1fr))` }}>
         {shown.map((item, i) => {
           const isHeard = heard === item.id;
@@ -99,7 +102,7 @@ export function CompareVideos({ items, className, label = "So sánh video", drif
                   aria-label={item.label}
                   className="aspect-video w-full object-contain"
                   onTimeUpdate={(e) => onLeaderTime(i, e.currentTarget)}
-                  onError={() => setError(`Không mở được «${item.label}».`)}
+                  onError={() => setError(t("compareOpenFailed", { name: item.label }))}
                 />
               </div>
               <figcaption className="flex min-w-0 flex-col gap-1">
@@ -113,7 +116,7 @@ export function CompareVideos({ items, className, label = "So sánh video", drif
                 aria-pressed={isHeard}
                 onClick={() => applyHeard(item.id)}
               >
-                {isHeard ? "Đang nghe" : "Nghe bản này"}
+                {isHeard ? t("listening") : t("listenThis")}
               </Button>
             </figure>
           );
@@ -121,7 +124,7 @@ export function CompareVideos({ items, className, label = "So sánh video", drif
       </div>
       <div className="flex flex-wrap items-center gap-2">
         <Button variant="secondary" size="sm" icon={playing ? <Pause /> : <Play />} onClick={() => (playing ? pauseAll() : void playAll())}>
-          {playing ? "Tạm dừng tất cả" : "Phát tất cả"}
+          {playing ? t("pauseAll") : t("playAll")}
         </Button>
         <input
           type="range"
@@ -129,8 +132,8 @@ export function CompareVideos({ items, className, label = "So sánh video", drif
           max={duration || 0}
           step={0.05}
           value={time}
-          aria-label="Vị trí chung"
-          aria-valuetext={`${formatDuration(time)} trên ${formatDuration(duration)}`}
+          aria-label={t("sharedPosition")}
+          aria-valuetext={t("timeOf", { time: formatDuration(time), duration: formatDuration(duration) })}
           onChange={(e) => seekAll(Number(e.target.value))}
           className="min-w-40 flex-1 accent-[var(--accent)]"
         />

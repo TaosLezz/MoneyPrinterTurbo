@@ -26,6 +26,8 @@
   /* Accent as TEXT (4.5:1+ on background, surface, elevated, accent-soft). Fills keep --accent. */
   --accent-text: #a78bfa;
   --accent-soft: rgb(139 92 246 / 0.16);
+  /* Hover on any surface. A translucent layer, visible in both themes. */
+  --hover: rgb(255 255 255 / 0.06);
   --success: #34d399;
   --success-soft: rgb(52 211 153 / 0.14);
   --warning: #fbbf24;
@@ -55,6 +57,7 @@
   --accent-foreground: #ffffff;
   --accent-text: #6d28d9;
   --accent-soft: rgb(109 40 217 / 0.1);
+  --hover: rgb(9 9 11 / 0.055);
   --success: #047857;
   --success-soft: rgb(4 120 87 / 0.1);
   --warning: #92400e;
@@ -72,6 +75,7 @@
   --color-sidebar: var(--sidebar);
   --color-surface: var(--surface);
   --color-elevated: var(--elevated);
+  --color-hover: var(--hover);
   --color-border: var(--border);
   --color-border-strong: var(--border-strong);
   --color-input-border: var(--input-border);

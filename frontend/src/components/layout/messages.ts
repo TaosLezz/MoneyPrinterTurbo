@@ -3,6 +3,13 @@ import { defineMessages } from "@/i18n";
 /** Shell texts (top bar, palette, banner). Vietnamese first; English for the English UI. */
 export const shellMessages = defineMessages({
   vi: {
+    sectionFailed: "Phần {title} chưa hiện được.",
+    retry: "Thử lại",
+    placeholder: "Đang được xây dựng.",
+    keywordPage: "trang",
+    keywordCreate: "tạo",
+    keywordProject: "dự án",
+    keywordTheme: "giao diện sáng tối đổi chủ đề",
     find: "Tìm trang, dự án, lệnh",
     findCommand: "Tìm lệnh (Ctrl+K)",
     shortcuts: "Phím tắt (?)",
@@ -47,6 +54,13 @@ export const shellMessages = defineMessages({
     offlineDetail: "Các màn hình đã mở vẫn xem được. Ứng dụng sẽ tự kết nối lại khi máy chủ sẵn sàng.",
   },
   en: {
+    sectionFailed: "{title}: this section could not be shown.",
+    retry: "Try again",
+    placeholder: "Still being built.",
+    keywordPage: "page",
+    keywordCreate: "create",
+    keywordProject: "project",
+    keywordTheme: "theme light dark appearance",
     find: "Find a page, project, command",
     findCommand: "Find a command (Ctrl+K)",
     shortcuts: "Shortcuts (?)",

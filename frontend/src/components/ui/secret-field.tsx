@@ -4,6 +4,8 @@ import { Eye, EyeOff } from "lucide-react";
 import { Button } from "./button";
 import { Input } from "./input";
 import { Badge } from "./badge";
+import { translate, useT } from "@/i18n";
+import { uiMessages } from "./messages";
 
 export type SecretFieldLabels = {
   notSet: string;
@@ -17,17 +19,22 @@ export type SecretFieldLabels = {
   hide: string;
 };
 
-export const DEFAULT_SECRET_LABELS: SecretFieldLabels = {
-  notSet: "Chưa có",
-  saved: "Đã lưu",
-  replace: "Thay",
-  clear: "Xóa khóa",
-  save: "Lưu",
-  cancel: "Hủy",
-  placeholder: "Dán khóa vào đây",
-  show: "Hiện",
-  hide: "Ẩn",
-};
+/** Vietnamese defaults; the field itself follows the interface language. */
+export const DEFAULT_SECRET_LABELS: SecretFieldLabels = secretLabels(translate(uiMessages, "vi"));
+
+function secretLabels(t: ReturnType<typeof translate<keyof typeof uiMessages.vi>>): SecretFieldLabels {
+  return {
+    notSet: t("secretNotSet"),
+    saved: t("secretSaved"),
+    replace: t("secretReplace"),
+    clear: t("secretClear"),
+    save: t("secretSave"),
+    cancel: t("cancel"),
+    placeholder: t("secretPlaceholder"),
+    show: t("secretShow"),
+    hide: t("secretHide"),
+  };
+}
 
 export type SecretFieldProps = {
   id: string;
@@ -49,7 +56,8 @@ export type SecretFieldProps = {
  * Replace and clear are separate actions. The typed value is cleared from memory after save.
  */
 export function SecretField({ id, maskedValue, labels, disabled, onSave, onClear, busy = false, invalid, ...aria }: SecretFieldProps) {
-  const L = { ...DEFAULT_SECRET_LABELS, ...labels };
+  const t = useT(uiMessages);
+  const L = { ...secretLabels(t), ...labels };
   const saved = Boolean(maskedValue);
   const [replacing, setReplacing] = React.useState(false);
   const [draft, setDraft] = React.useState("");
@@ -94,7 +102,7 @@ export function SecretField({ id, maskedValue, labels, disabled, onSave, onClear
   return (
     <form onSubmit={submit} className="flex flex-col gap-2">
       <div className="flex flex-wrap items-center gap-2">
-        {!saved ? <Badge>{L.notSet}</Badge> : <Badge tone="warning">Đang thay</Badge>}
+        {!saved ? <Badge>{L.notSet}</Badge> : <Badge tone="warning">{t("secretReplacing")}</Badge>}
         <div className="relative min-w-0 flex-1">
           <Input
             id={id}

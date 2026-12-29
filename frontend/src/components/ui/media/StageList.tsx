@@ -5,22 +5,25 @@ import { Check, CircleDashed, Loader2, MinusCircle, X } from "lucide-react";
 import { formatDuration } from "./time";
 import { cn } from "@/lib/utils/cn";
 import type { JobStage } from "./types";
+import { useT } from "@/i18n";
+import { uiMessages } from "../messages";
 
-const STATE_TEXT: Record<JobStage["state"], string> = {
-  pending: "Chưa bắt đầu",
-  running: "Đang chạy",
-  done: "Xong",
-  failed: "Lỗi",
-  skipped: "Bỏ qua",
+const STATE_TEXT: Record<JobStage["state"], keyof typeof uiMessages.vi> = {
+  pending: "stagePending",
+  running: "stateRunning",
+  done: "stateDone",
+  failed: "stateFailed",
+  skipped: "stageSkipped",
 };
 
 /**
  * The steps of a job. A horizontal ruler on wide screens, a vertical list on narrow ones.
  * Percent is shown only when the engine measured it. `aria-live` announces stage changes only, never ticks.
  */
-export function StageList({ stages, className, label = "Các bước" }: { stages: JobStage[]; className?: string; label?: string }) {
+export function StageList({ stages, className, label }: { stages: JobStage[]; className?: string; label?: string }) {
+  const t = useT(uiMessages);
   const runningIndex = stages.findIndex((s) => s.state === "running");
-  const announcement = runningIndex >= 0 ? `${stages[runningIndex]?.label}: ${STATE_TEXT.running.toLowerCase()}` : "";
+  const announcement = runningIndex >= 0 ? t("stageRunning", { label: stages[runningIndex]?.label ?? "" }) : "";
   const doneCount = stages.filter((s) => s.state === "done").length;
 
   return (
@@ -28,7 +31,7 @@ export function StageList({ stages, className, label = "Các bước" }: { stage
       <p className="sr-only" aria-live="polite">
         {announcement}
       </p>
-      <ol aria-label={label} className="relative flex flex-col gap-3 md:flex-row md:gap-0">
+      <ol aria-label={label ?? t("stages")} className="relative flex flex-col gap-3 md:flex-row md:gap-0">
         {stages.map((stage, index) => {
           const running = stage.state === "running";
           const failed = stage.state === "failed";
@@ -64,20 +67,20 @@ export function StageList({ stages, className, label = "Các bước" }: { stage
                   {stage.label}
                 </span>
                 <span className="flex flex-wrap items-center gap-x-2 font-mono text-xs tabular-nums text-muted-foreground">
-                  <span className="font-sans">{STATE_TEXT[stage.state]}</span>
+                  <span className="font-sans">{t(STATE_TEXT[stage.state])}</span>
                   {running && stage.progress != null ? <span>{Math.round(stage.progress * 100)}%</span> : null}
                   {stage.seconds != null ? <span>{formatDuration(stage.seconds)}</span> : null}
                 </span>
               </div>
               <span className="sr-only">
-                Bước {index + 1} trên {stages.length}
+                {t("stageOf", { index: index + 1, total: stages.length })}
               </span>
             </li>
           );
         })}
       </ol>
       <p className="text-xs text-muted-foreground">
-        {doneCount} / {stages.length} bước xong
+        {t("stagesDone", { done: doneCount, total: stages.length })}
       </p>
     </div>
   );

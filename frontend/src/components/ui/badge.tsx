@@ -1,6 +1,10 @@
+"use client";
+
 import * as React from "react";
 import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "@/lib/utils/cn";
+import { useT } from "@/i18n";
+import { uiMessages } from "./messages";
 
 export const badgeVariants = cva(
   "inline-flex items-center gap-1.5 rounded-xs border px-1.5 py-0.5 text-xs font-medium leading-4 whitespace-nowrap",
@@ -26,21 +30,22 @@ export function Badge({ className, tone, ...props }: BadgeProps) {
 
 export type StatusBadgeState = "queued" | "running" | "done" | "failed" | "cancelled";
 
-const STATE_LABEL: Record<StatusBadgeState, { label: string; tone: NonNullable<BadgeProps["tone"]> }> = {
-  queued: { label: "Đang chờ", tone: "neutral" },
-  running: { label: "Đang chạy", tone: "accent" },
-  done: { label: "Xong", tone: "success" },
-  failed: { label: "Lỗi", tone: "danger" },
-  cancelled: { label: "Đã hủy", tone: "warning" },
+const STATE_LABEL: Record<StatusBadgeState, { label: keyof typeof uiMessages.vi; tone: NonNullable<BadgeProps["tone"]> }> = {
+  queued: { label: "stateQueued", tone: "neutral" },
+  running: { label: "stateRunning", tone: "accent" },
+  done: { label: "stateDone", tone: "success" },
+  failed: { label: "stateFailed", tone: "danger" },
+  cancelled: { label: "stateCancelled", tone: "warning" },
 };
 
 /** Job state badge with a text label, never colour alone. */
 export function StatusBadge({ state, label, className }: { state: StatusBadgeState; label?: string; className?: string }) {
+  const t = useT(uiMessages);
   const s = STATE_LABEL[state];
   return (
     <Badge tone={s.tone} className={className}>
       <span className="size-1.5 rounded-full bg-current" aria-hidden />
-      {label ?? s.label}
+      {label ?? t(s.label)}
     </Badge>
   );
 }

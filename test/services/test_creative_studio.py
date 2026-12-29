@@ -40,7 +40,7 @@ def world(tmp_path, monkeypatch):
     calls = SimpleNamespace(plan=0, direct=0, build=[], fail=set())
     review = ScriptReview(scores={"logic": 8}, accept=True)
 
-    def plan(request, *, known=(), avoid=()):
+    def plan(request, *, known=(), avoid=(), progress=None):
         calls.plan += 1
         return PlannedResult(
             request=request, ideas=[idea("one"), idea("two")],
@@ -110,6 +110,20 @@ def test_one_failure_does_not_stop_the_rest(world, tmp_path):
     assert [v.storyboard.id for v in result.videos] == ["two"]
     errors = json.loads((tmp_path / "out" / "errors.json").read_text("utf-8"))
     assert "no usable storyboard" in errors["one"]
+
+
+def test_storyboards_can_be_read_before_anything_is_rendered(world, tmp_path):
+    request, out = CreativeRequest(topic="x", duration=10), tmp_path / "out"
+    world.fail.add("two")
+    written = studio.make(request, out, build=False)
+    assert [(v.storyboard.id, v.video, v.error) for v in written.videos] == [("one", None, "")]
+    assert (out / "one" / "directed.json").is_file() and (out / "errors.json").is_file()
+    assert world.build == []
+    world.fail.clear()
+    studio.make(request, out)
+    assert world.direct == 3  # the first storyboard was kept
+    assert [name for name, *_ in world.build] == ["one", "two"]
+    assert not (out / "errors.json").exists()
 
 
 def test_a_paid_model_is_refused_before_planning(world, tmp_path, monkeypatch):

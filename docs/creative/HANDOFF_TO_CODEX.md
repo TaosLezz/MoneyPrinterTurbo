@@ -26,7 +26,7 @@ Storyboard cuối chỉ dùng 2D, nên không cần Blender hay mạng. Bản `e
 | Mẫu 3D của người dùng (`.glb`) | `models.py`, `kits/model_stage.py`, `blender/` (`model_stage`, `puppets`, `gait`, `landscape`, `plants`), `webui/features/creative_models.py` | Thử với 6 mẫu, đã dựng phim thật. Hướng dẫn: [MODELS_3D.md](MODELS_3D.md) |
 | Âm thanh | `sound/` | Đã đo; **chưa có ai nghe** |
 | Kiểm tra chất lượng | `quality/` | Chạy trên video thật |
-| Trang Studio | `webui/features/creative.py` | Đã mở trong trình duyệt trên Mac |
+| Trang Studio | `webui/features/creative*.py` | Đã mở trong trình duyệt trên Mac: từ chủ đề tới video, với LLM giả chạy qua HTTP |
 | Viết kịch bản và đạo diễn | `planner/`, `director/` | **Chỉ mới chạy với LLM giả** |
 
 ## Chưa xong hoặc chưa chắc

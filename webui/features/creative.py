@@ -3,21 +3,17 @@
 Rendering runs in its own process and keeps going when the page is closed.
 """
 
-import json
-import os
-import signal
-import subprocess
-import sys
-import time
+from datetime import datetime
 from pathlib import Path
 
 import streamlit as st
 
 from app.creative import kits, pipeline, render
 from app.creative.contracts import RUBRIC, QualityReport, Storyboard, load
-from webui.features import creative_models
+from app.creative.planner.research import is_unverified
+from webui.features import creative_models, creative_topic
+from webui.features.creative_jobs import ROOT, follow, last_line, launch, running
 
-ROOT = Path(__file__).resolve().parents[2]
 EXAMPLES = ROOT / "app" / "creative" / "examples"
 FORMATS = {
     "what_if": "Điều gì xảy ra nếu", "size_comparison": "So sánh kích thước",
@@ -25,7 +21,6 @@ FORMATS = {
     "satisfying_loop": "Vòng lặp thỏa mãn", "stick_figure": "Người que",
     "infographic": "Đồ họa thông tin", "science_explainer": "Giải thích khoa học",
 }
-STAGES = {"sound": "Âm thanh", "shots": "Dựng hình", "join": "Ghép video", "done": "Xong"}
 
 
 def videos():
@@ -33,10 +28,12 @@ def videos():
 
 
 def boards():
-    """Storyboards that load, generated and rendered ones first. Broken files are skipped."""
+    """Storyboards that load: written from topics first, newest on top, then examples.
+    Broken files are skipped."""
     found = {}
     examples = sorted(EXAMPLES.rglob("*.json"), key=lambda p: (p.parent.name != "ocean", p))
-    for path in [*sorted(videos().glob("*/directed.json")), *examples]:
+    made = {*videos().glob("*/directed.json"), *videos().glob("*/*/directed.json")}
+    for path in [*sorted(made, key=lambda p: p.stat().st_mtime, reverse=True), *examples]:
         try:
             found[path] = load(Storyboard, path)
         except (OSError, ValueError):
@@ -44,57 +41,32 @@ def boards():
     return found
 
 
-def running(folder: Path) -> bool:
-    try:
-        pid = json.loads((folder / "job.json").read_text("utf-8"))["pid"]
-    except (OSError, ValueError, KeyError):
-        return False
-    if os.name == "nt":
-        listed = subprocess.run(["tasklist", "/FI", f"PID eq {pid}", "/NH"],
-                                capture_output=True, text=True, creationflags=render.QUIET)
-        return str(pid) in listed.stdout
-    try:
-        os.waitpid(pid, os.WNOHANG)  # our own finished child would look alive
-    except (ChildProcessError, OSError):
-        pass
-    try:
-        os.kill(pid, 0)
-    except OSError:
-        return False
-    return True
+def labels(found: dict[Path, Storyboard]) -> dict[Path, str]:
+    """A different name for each: the browser sends back the name that was chosen, so
+    of two storyboards with one title the wrong one would be built."""
+    names = {}
+    for path, board in found.items():
+        made = videos() in path.parents
+        when = f"{datetime.fromtimestamp(path.stat().st_mtime):%d/%m %H:%M}" if made else "có sẵn"
+        name, number = f"{board.title} · {when}", 2
+        while name in names.values():
+            name, number = f"{board.title} · {when} ({number})", number + 1
+        names[path] = name
+    return names
 
 
-def start(path: Path, folder: Path, draft: bool):
-    folder.mkdir(parents=True, exist_ok=True)
-    command = [sys.executable, "-X", "utf8", "-m", "app.creative", str(path), "--out", str(folder)]
-    with (folder / "job.log").open("wb") as log:
-        process = subprocess.Popen(
-            command + (["--draft"] if draft else []), cwd=ROOT, stdin=subprocess.DEVNULL,
-            stdout=log, stderr=subprocess.STDOUT, creationflags=render.QUIET,
-        )
-    (folder / "job.json").write_text(json.dumps({"pid": process.pid, "at": time.time()}), "utf-8")
+def gathered(problems: list[str]) -> list[str]:
+    """One line for a problem that several shots share."""
+    shots = {}
+    for problem in problems:
+        shot, _, text = problem.partition(": ")
+        shots.setdefault(text or problem, []).append(shot if text else "")
+    return [f"Cảnh {', '.join(dict.fromkeys(ids))}: {text}" if all(ids) else text for text, ids in shots.items()]
 
 
-def stop(folder: Path):
-    """End a build and its Blender workers. Finished frames are kept for next time."""
-    if not running(folder):
-        return
-    pid = json.loads((folder / "job.json").read_text("utf-8"))["pid"]
-    if os.name == "nt":
-        subprocess.run(["taskkill", "/PID", str(pid), "/T", "/F"],
-                       capture_output=True, creationflags=render.QUIET)
-    else:
-        os.kill(pid, signal.SIGTERM)
-
-
-def last_line(folder: Path) -> str:
-    try:
-        lines = (folder / "job.log").read_text("utf-8", "replace").splitlines()
-    except OSError:
-        return ""
-    line = next((x.strip() for x in reversed(lines) if x.strip()), "")
-    stage, _, rest = line.partition(" ")
-    return f"{STAGES[stage]} {rest}" if stage in STAGES else line
+def home(path: Path, board: Storyboard) -> Path:
+    """Where a storyboard's video goes. A generated one already has its own folder."""
+    return path.parent if videos() in path.parents else videos() / board.id
 
 
 def show_review(folder: Path):
@@ -121,25 +93,26 @@ def show_review(folder: Path):
 
 
 def render_creative():
-    st.caption("Hoạt hình dựng từ storyboard, chạy trên máy này và không gọi API trả phí.")
+    st.caption("Nhập một chủ đề để AI viết kịch bản, hoặc chọn kịch bản có sẵn. "
+               "Hình, giọng và nhạc được dựng trên máy này, không gọi API trả phí.")
+    creative_topic.section(videos())
     creative_models.section(videos())
     found = boards()
     if not found:
         st.info("Chưa có storyboard nào đọc được.")
         return
-    path = st.selectbox(
-        "Storyboard", list(found), key="creative_board",
-        format_func=lambda p: found[p].title,
-    )
+    st.subheader("Dựng video")
+    names = labels(found)
+    path = st.selectbox("Kịch bản", list(found), key="creative_board", format_func=names.get)
     board = found[path]
     seconds = board.frames()[-1][1] / board.fps
     st.write(f"{FORMATS.get(board.format.value, board.format.value)} · {seconds:.0f} giây · "
              f"{len(board.shots)} cảnh · {board.width}×{board.height}")
-    folder = videos() / board.id
+    folder = home(path, board)
     busy = running(folder)
     draft = st.toggle("Bản nháp nửa cỡ, nhanh hơn", value=True, key="creative_draft")
     problems = pipeline.check(board)
-    for problem in problems:
+    for problem in gathered(problems):
         st.warning(problem)
     if st.button("Dựng video", type="primary", disabled=busy or bool(problems), key="creative_start"):
         try:
@@ -148,16 +121,10 @@ def render_creative():
             if any(s.method.value == "blender" for s in board.shots):
                 st.error(str(exc))
                 return
-        start(path, folder, draft)
+        launch(folder, str(path), *(["--draft"] if draft else []))
         st.rerun()
     if busy:
-        st.info(f"Đang dựng · {last_line(folder)}")
-        refresh, cancel, _ = st.columns([1, 1, 3])
-        refresh.button("Cập nhật tiến độ", key="creative_refresh")
-        if cancel.button("Dừng", key="creative_stop"):
-            stop(folder)
-            time.sleep(1)
-            st.rerun()
+        follow(folder, "Đang dựng", "creative_stop")
     elif (folder / "job.log").is_file() and not list(folder.glob("*.mp4")):
         st.error(f"Lượt dựng dừng giữa chừng: {last_line(folder)}")
     finished = sorted(folder.glob("*.mp4"), key=lambda p: p.stat().st_mtime, reverse=True)
@@ -177,6 +144,8 @@ def render_creative():
             )
         if board.facts or pipeline.credits(board):
             with st.expander("Số liệu và nguồn"):
+                if any(is_unverified(f) for f in board.facts):
+                    st.warning("Có số liệu do AI tự nhớ, chưa ai mở nguồn. Hãy kiểm tra trước khi đăng.")
                 for fact in board.facts:
                     st.write(f"- {fact.claim}")
                     for source in fact.sources:

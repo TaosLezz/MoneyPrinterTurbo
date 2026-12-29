@@ -5,7 +5,7 @@ from __future__ import annotations
 import hashlib
 import os
 import uuid
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from pathlib import Path
 
 from filelock import FileLock
@@ -53,6 +53,7 @@ def plan(
     known: Sequence[Fact] = (),
     avoid: Sequence[Idea] = (),
     embed: ideas.Embed | None = None,
+    progress: Callable[[str, float], None] | None = None,
 ) -> PlannedResult:
     """Ideas and reviewed scripts for one request, also saved as plan.json.
 
@@ -60,6 +61,7 @@ def plan(
     a channel does not repeat itself. Call again with the same arguments after an
     interruption: answered calls come from the cache. ``costs`` covers every run.
     """
+    tell = progress or (lambda stage, fraction: None)
     for role in ("researcher", "ideas", "critic", "writer"):
         llm.guard(role, request)  # Refuse before the first call, not halfway.
     home = folder(request)
@@ -68,10 +70,13 @@ def plan(
         spent = home / "costs.json"
         ledger = _COSTS.validate_json(spent.read_bytes()) if spent.exists() else []
         try:
+            tell("research", 0)
             found = research(request, ledger, known=known)
+            tell("ideas", 0)
             concepts = ideas.choose(request, found, ledger, avoid=avoid, embed=embed)
             scripts, reviews, errors, hooks = [], {}, {}, []
-            for concept in concepts:
+            for number, concept in enumerate(concepts):
+                tell("script", number / len(concepts))
                 try:
                     script, review = develop(
                         request, concept, found.facts, ledger, earlier_hooks=hooks

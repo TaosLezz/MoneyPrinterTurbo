@@ -14,7 +14,10 @@ Từ một chủ đề, cần LLM đã cấu hình:
 
 ```
 python -m app.creative --request request.json --out storage/creative/videos/ten-video
+python -m app.creative --request request.json --out storage/creative/videos/ten-video --write-only
 ```
+
+`--write-only` dừng ở storyboard để người đọc trước. Chạy lại không có cờ đó thì dựng tiếp từ các storyboard đã viết. Câu trả lời của LLM được giữ lại, nên lượt chạy sau không gọi lại phần đã xong.
 
 Thư viện mẫu 3D: `python -m app.creative.models --help`, hướng dẫn ở [MODELS_3D.md](MODELS_3D.md).
 
@@ -42,7 +45,18 @@ Mở Studio trên Mac hoặc Linux:
 MPT_UNIFIED=1 python -m streamlit run webui/Main.py --server.address 127.0.0.1
 ```
 
-Còn thiếu trên trang: ô nhập chủ đề (chờ có LLM thật), nút sửa từng cảnh.
+| File | Phần |
+|---|---|
+| `creative.py` | Danh sách kịch bản, dựng video, xem kết quả |
+| `creative_topic.py` | Ô nhập chủ đề, báo AI nào sẽ viết và có tính phí không, viết tiếp khi hỏng giữa chừng |
+| `creative_models.py` | Thư viện mẫu 3D |
+| `creative_jobs.py` | Tiến trình chạy nền, tiến độ tự cập nhật mỗi 3 giây |
+
+Một yêu cầu nằm ở `videos/<chủ-đề>-<mã>/`: `request.json`, `job.log`, `errors.json` và mỗi ý tưởng một thư mục con có `directed.json`. Cùng một yêu cầu luôn vào cùng thư mục.
+
+LLM trả phí cần người dùng tích đồng ý **cho từng lượt viết**. Khi đó `allow_paid_api` mới bật.
+
+Còn thiếu trên trang: sửa lời hoặc hình của từng cảnh trước khi dựng.
 
 ## Windows
 

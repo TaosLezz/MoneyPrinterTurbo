@@ -1,6 +1,7 @@
 """One topic in, several different videos out.
 
     python -m app.creative --request request.json --out folder
+    python -m app.creative --request request.json --out folder --write-only
 
 request.json is contracts.CreativeRequest. Everything is saved as it is made, so
 running the same request again continues where it stopped. A finished file is not
@@ -84,15 +85,18 @@ def direct(request: CreativeRequest, idea: Idea, script: Script, facts: Sequence
 
 
 def make(request: CreativeRequest, out: str | Path, *, known: Sequence[Fact] = (),
-         avoid: Sequence[Idea] = (),
+         avoid: Sequence[Idea] = (), build: bool = True,
          progress: Callable[[str, float], None] | None = None) -> CreativeResult:
     """Plan, direct, render and measure every video of a request, one at a time.
 
     One failed video is reported in its ``error`` and does not stop the others.
+    ``build`` False stops at the storyboards, for someone to read before the long
+    rendering; a later call with True goes on from them.
     """
     out = Path(out)
     llm.guard("director", request)
-    planned = plan(request, known=known, avoid=avoid)
+    (out / "errors.json").unlink(missing_ok=True)  # of an earlier try
+    planned = plan(request, known=known, avoid=avoid, progress=progress)
     ideas = {i.id: i for i in planned.ideas}
     result = CreativeResult(request=request, ideas=planned.ideas, costs=planned.costs)
     draft = request.quality == "preview"
@@ -114,6 +118,9 @@ def make(request: CreativeRequest, out: str | Path, *, known: Sequence[Fact] = (
                 board = direct(request, idea, script, planned.research.facts,
                                result.costs, index)
                 _save(saved, board.model_dump_json(indent=1))
+            if not build:
+                result.videos.append(VideoResult(idea=idea, script=script, storyboard=board))
+                continue
             made = pipeline.build(
                 board, folder, scale=50 if draft else 100,
                 quality="preview" if draft else "high", progress=tell)

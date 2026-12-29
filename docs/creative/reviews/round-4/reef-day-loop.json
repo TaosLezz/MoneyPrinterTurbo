@@ -1,0 +1,118 @@
+{
+  "reviewer": "Claude Opus (independent agent)",
+  "sha256": "cb60ab99b379a702b3296b608188e24c029ac0451f79f5b941ad9a3fdda9512f",
+  "frames_viewed": 96,
+  "listened": false,
+  "scores": {
+    "hook": {
+      "points": 7,
+      "evidence": "0,0 s rùa lớn vỗ vây giữa khung cam đỏ; sứa lớn đã ló ở mép trái từ khoảng 1,3 s nên không còn lúc trống hẳn. Trừ điểm: rùa ra khỏi khung ở khoảng 1,2 s; 1,3-2,3 s chỉ có nửa con sứa ở mép; không có điều lạ hay câu hỏi để chờ."
+    },
+    "script_logic": {
+      "points": 10.75,
+      "evidence": "Không lời vẫn theo được: hoàng hôn 0 s, đêm 2,7-9,5 s, bình minh 10-13 s, trưa 14,5-18 s, hoàng hôn 19,5-24 s; đàn cá cam ở 10,8-14 s thành một nhịp riêng cho buổi sáng. Trừ điểm: các con vật chỉ đi qua, không có việc gì xảy ra; đêm vẫn sập trong khoảng 1 s (1,9-2,8 s)."
+    },
+    "image": {
+      "points": 12.25,
+      "evidence": "Sứa ở 6-9,5 s, bình minh cam tím ở 11-13 s và san hô nhiều màu ở 14-20 s đẹp, rõ khối; bụi cỏ xấu trước tảng đá đã thay bằng hải quỳ. Trừ điểm: cá cam gần ống kính ở 11,5-12,5 s trơn như nhựa, vây là miếng mờ; bọt biển ống tím vẫn trơn; cát trống ở 14-24 s."
+    },
+    "motion": {
+      "points": 14.75,
+      "evidence": "Sứa nay giữ thân ổn định, bóp nhịp đều, tua kéo theo mềm ở 4-10 s; rùa lượn thành một vòng liên tục từ 19 s tới 23,9 s; đàn cá cam tràn qua ở 10,8-13,5 s. Trừ điểm: sứa tím nhỏ trượt ngang nhanh qua rạn ở 0-0,8 s; rùa nhìn thẳng máy gần như đứng một chỗ ở 20,75-22 s. Đánh giá qua ảnh liên tiếp, không xem phát trực tiếp."
+    },
+    "camera_composition": {
+      "points": 7.75,
+      "evidence": "Chân trời nay đổi rõ: thấp gần đáy khung ở 6-9 s để nhìn sứa, lên gần giữa khung ở 15-20 s; cá cam lướt gần ống kính ở 11,3-12,5 s. Trừ điểm: ban ngày rùa chỉ khoảng 1/4 bề ngang ở 15-19 s; nửa dưới là cát trống ở 14-24 s, nửa trên trống ở 2-5 s và 19,5-24 s."
+    },
+    "audio": {
+      "points": 4.5,
+      "evidence": "Không nghe được âm thanh, chỉ dựa vào số đo cả bài 0-24 s: -14,0 LUFS, đỉnh -1,9 dB, không vỡ tiếng, không có đoạn câm. Dải động 1,9 LU; đầu -19,1 dB và cuối -17,2 dB nên chỗ nối chênh khoảng 2 dB, chưa xác nhận bằng tai."
+    },
+    "pacing": {
+      "points": 7.75,
+      "evidence": "Việc mới đến đều: sứa 1,3 s; đêm 2,5 s; sứa hồng 4,3 s; sứa xanh lá 9,5 s; cá cam 10,8 s; rùa 13,3 s; hoàng hôn 19 s. Trừ điểm: 2,8-4,3 s ít thay đổi; 15-19 s rùa nhỏ trôi chậm qua cát trống."
+    },
+    "originality": {
+      "points": 3.25,
+      "evidence": "Đêm bật sáng san hô ở 2-2,8 s và cá cam tràn qua sứa lúc bình minh ở 11-12,5 s là hai hình riêng. Còn lại rùa, sứa, tia nắng ở 14-20 s vẫn là hình quen của video thư giãn."
+    },
+    "ending_rewatch": {
+      "points": 4.5,
+      "evidence": "Chỗ nối liền: 23,5-23,93 s sang 0,0-0,2 s đầu rùa, vây trước và con sứa mép trái đi tiếp đều. Chưa tối đa vì không có chi tiết nào để tìm khi xem lại."
+    }
+  },
+  "findings": [
+    {
+      "check": "ban-ngay-trong",
+      "severity": "major",
+      "start": 14.0,
+      "end": 20.0,
+      "evidence": "Khung hình đơn điệu: sửa phần lớn, chân trời và cỡ cảnh nay khác rõ giữa đêm và ngày. Còn lại: đoạn trưa có rùa nhỏ khoảng 1/4 bề ngang ở xa, nửa dưới là cát trống.",
+      "fix": "Cần dựng lại hình: cho rùa bơi gần gấp rưỡi, bóng của nó lướt qua cát giữa khung, thêm vài con vật nhỏ quanh hải quỳ ở góc phải."
+    },
+    {
+      "check": "thieu-dieu-bat-ngo",
+      "severity": "major",
+      "start": 1.2,
+      "end": 24.0,
+      "evidence": "Vấn đề ghi rõ hơn từ vòng trước: mọi con vật chỉ đi qua, không có khoảnh khắc nào để chờ hoặc tìm lại khi xem vòng hai.",
+      "fix": "Cần dựng lại hình: thêm một việc nhỏ, ví dụ rùa chạm sứa và sứa bừng sáng, hoặc một con vật ẩn trong san hô chỉ hiện lúc đêm."
+    },
+    {
+      "check": "dau-dem-trong",
+      "severity": "minor",
+      "start": 1.2,
+      "end": 4.3,
+      "evidence": "Đầu đêm trống: sửa một phần, sứa lớn vào từ 1,3 s. Còn lại: tới khoảng 2,3 s nó vẫn bị mép trái cắt nửa, giữa khung không có gì lớn.",
+      "fix": "Cần dựng lại hình: cho sứa lớn vào sâu thêm khoảng 1/4 bề ngang khi rùa vừa ra khỏi khung."
+    },
+    {
+      "check": "dem-sap-qua-gap",
+      "severity": "minor",
+      "start": 1.9,
+      "end": 2.8,
+      "evidence": "Sửa một phần: chiều kéo dài thêm khoảng 1 s, nhưng cam đỏ thành đêm vẫn chỉ mất khoảng 0,9 s.",
+      "fix": "Cần dựng lại hình: trải đoạn chuyển ra khoảng 2 s, san hô sáng dần theo từng mảng."
+    },
+    {
+      "check": "sua-truot-ngang",
+      "severity": "minor",
+      "start": 0.0,
+      "end": 0.9,
+      "evidence": "Vấn đề mới: con sứa tím nhỏ trượt ngang gần 1/3 khung sát rạn trong 0,8 s, nhanh khác hẳn nhịp của các con khác.",
+      "fix": "Cần dựng lại hình: cho nó nằm sẵn sau san hô rồi chỉ dâng lên."
+    },
+    {
+      "check": "rua-xoay-tai-cho",
+      "severity": "minor",
+      "start": 20.75,
+      "end": 22.0,
+      "evidence": "Sửa phần lớn: vòng cua nay rộng, liên tục, rùa luôn tiến gần máy. Còn lại: 20,75-22 s nhìn thẳng máy, gần như đứng một chỗ; đầu vây chạm mép trái ở khoảng 21,3 s.",
+      "fix": "Cần dựng lại hình: dịch đường bơi sang phải khoảng 10% khung và cho thân nghiêng nhiều hơn vào phía trong."
+    },
+    {
+      "check": "ca-cam-nhu-nhua",
+      "severity": "minor",
+      "start": 11.3,
+      "end": 12.6,
+      "evidence": "Vấn đề mới: cá cam gần ống kính trơn bóng, không có vảy, vây là miếng phẳng mờ.",
+      "fix": "Cần dựng lại hình: thêm vảy, viền nắp mang và làm mờ các con gần nhất."
+    },
+    {
+      "check": "san-ho-sang-bet",
+      "severity": "minor",
+      "start": 3.0,
+      "end": 9.5,
+      "evidence": "Sửa một phần: có khe tối và nhiều màu hơn; vài cành xanh nhạt và tảng san hô xanh góc phải vẫn sáng đều.",
+      "fix": "Cần dựng lại hình: giảm sáng thân cành, chỉ để đầu cành sáng mạnh."
+    },
+    {
+      "check": "tia-sang-ban-dem",
+      "severity": "minor",
+      "start": 2.8,
+      "end": 5.0,
+      "evidence": "Vẫn còn nhẹ: tia sáng mờ cùng hình dạng với tia nắng hiện tới khoảng 5 s khi đã là đêm.",
+      "fix": "Cần dựng lại hình: tắt dần tia trước 3 s."
+    }
+  ]
+}

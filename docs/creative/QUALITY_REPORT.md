@@ -19,22 +19,22 @@ Một agent độc lập xem khung hình, đo âm thanh rồi chấm chín mục
 | 1. Rút cạn đại dương | 69 | 74,5 | 77,5 |  |
 | 2. Con gì vừa bơi qua | 54,5 | 61,75 | 66,25 |  |
 | 3. Rơi xuống đáy vực | 58,25 | 65,25 | 69 | 72,75 |
-| 4. Lumo và khu vườn sáng | 55,25 | 65 | 68,25 |  |
-| 5. Một ngày ở rạn san hô | 60,25 | 66,5 | 69,25 |  |
+| 4. Lumo và khu vườn sáng | 55,25 | 65 | 68,25 | 71,5 |
+| 5. Một ngày ở rạn san hô | 60,25 | 66,5 | 69,25 | 72,5 |
 
 ## Điểm từng mục, vòng mới nhất
 
 | Mục | Tối đa | V1 | V2 | V3 | V4 | V5 |
 |---|---|---|---|---|---|---|
-| Mở đầu | 10 | 8,5 | 7,25 | 7,25 | 7,25 | 6,75 |
-| Kịch bản | 15 | 12,5 | 10,75 | 12,5 | 11,25 | 10,5 |
-| Hình ảnh | 15 | 12,75 | 9,5 | 11 | 11 | 12 |
-| Chuyển động | 20 | 15,25 | 12,75 | 15 | 13,5 | 13,75 |
-| Máy quay | 10 | 7,75 | 7,25 | 7,75 | 7 | 6,75 |
+| Mở đầu | 10 | 8,5 | 7,25 | 7,25 | 7,5 | 7 |
+| Kịch bản | 15 | 12,5 | 10,75 | 12,5 | 12 | 10,75 |
+| Hình ảnh | 15 | 12,75 | 9,5 | 11 | 11,5 | 12,25 |
+| Chuyển động | 20 | 15,25 | 12,75 | 15 | 14,25 | 14,75 |
+| Máy quay | 10 | 7,75 | 7,25 | 7,75 | 7,75 | 7,75 |
 | Âm thanh | 10 | 4,5 | 4,5 | 4,5 | 4,5 | 4,5 |
-| Nhịp | 10 | 7,75 | 7,25 | 7,5 | 7 | 7,5 |
-| Độc đáo | 5 | 4 | 3,25 | 3,25 | 3 | 3 |
-| Kết, xem lại | 5 | 4,5 | 3,75 | 4 | 3,75 | 4,5 |
+| Nhịp | 10 | 7,75 | 7,25 | 7,5 | 7,5 | 7,75 |
+| Độc đáo | 5 | 4 | 3,25 | 3,25 | 3 | 3,25 |
+| Kết, xem lại | 5 | 4,5 | 3,75 | 4 | 3,5 | 4,5 |
 
 ## Lỗi lớn còn lại
 
@@ -57,14 +57,13 @@ Lấy từ lần chấm mới nhất của từng video. Lỗi có thể đã đ
 - **12,6–17,6 s:** Sửa một phần: hàm nay nối vào đầu, thấy mắt, vây và gần cả con ở 16,8-17,6 s.
 - **17,9–19,5 s:** Biểu tượng phẳng: đã sửa, nay là vật thể thật lướt sát tàu. Vấn đề mới: thân Titanic loang lổ xanh, nâu, kem như vải ngụy trang, boong gần như phẳng, trông như mô hình giấy; dưới đáy phải là gỉ sắt và bùn.
 
-### 4. Lumo và khu vườn sáng (vòng 3, 3 lỗi lớn)
+### 4. Lumo và khu vườn sáng (vòng 4, 3 lỗi lớn)
 
-- **13,4–14,5 s:** Sửa một phần: răng nay tối và chỉ bừng sáng đúng chữ 'răng' ở 14,5 s. Còn lại: hàm răng vẫn đọc được rõ từ 13,5 s, và cảnh 0-2,7 s đã cho thấy hết.
-- **17,7–18,1 s:** Vấn đề mới: ở 16,6 s Lumo đã vọt ra khỏi khung bên trái, nhưng cảnh sau mở ở 17,7 s với Lumo nằm ngay trước hàm răng cá, đuôi chồng lên miệng.
-- **18–20 s:** Sửa phần lớn ở nơi chốn: có đáy, đá, san hô, và 21,4 s là cùng nơi ấy bừng sáng.
+- **16,4–16,9 s:** Vẫn còn và rõ hơn: khi hàm khép, cả hàng răng dưới dài đâm lên đè mặt, hai chiếc bên phải sát hoặc che mắt cá.
+- **18,2–20 s:** Sửa phần lớn: Lumo bơi vào từ góc trên trái rồi nấp cạnh đá và cây ở 17,4-18,5 s.
+- **28–30,9 s:** Kết sáng bệt: sửa một phần, vằn và vảy nay còn rõ. Mặt kém đi: vòng trước Lumo quay thẳng về máy và cười nhẹ, nay nhìn chéo, miệng hé tròn, mày chau, trái với lời kết ấm áp.
 
-### 5. Một ngày ở rạn san hô (vòng 3, 3 lỗi lớn)
+### 5. Một ngày ở rạn san hô (vòng 4, 2 lỗi lớn)
 
-- **2–22,5 s:** Vẫn còn: một góc ngang và chân trời gần như không đổi cả vòng; nửa trên trống ở 2-6 s và 13-22 s, cát trống phía trước ở 14-24 s.
-- **6,4–12,7 s:** Vòng 2 đã ghi, vẫn còn và nay thấy ở nhiều con hơn: sứa lớn đảo khoảng 50 độ trong 0,9 s (6,4-7,3 s), nghiêng lại ở 8,3-8,6 s rồi thẳng ở 8,9 s; sứa xanh lá nghiêng khoảng 45 độ ở 11,9 s và ngả ngược ở 12,6 s.
-- **20,5–23,8 s:** Rùa nhỏ và kẹt mép trái: đã sửa phần lớn, nay lớn gấp đôi và nằm trong khung ở 15,5-21 s.
+- **1,2–24 s:** Vấn đề ghi rõ hơn từ vòng trước: mọi con vật chỉ đi qua, không có khoảnh khắc nào để chờ hoặc tìm lại khi xem vòng hai.
+- **14–20 s:** Khung hình đơn điệu: sửa phần lớn, chân trời và cỡ cảnh nay khác rõ giữa đêm và ngày.

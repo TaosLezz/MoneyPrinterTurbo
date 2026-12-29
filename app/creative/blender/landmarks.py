@@ -74,16 +74,26 @@ def wreck_bow(seed):
         g.add(p, faces if side < 0 else faces[:, ::-1], col.reshape(-1, 3))
     # Decks in two levels with the step between them.
     for a, b in ((0.0, FORE - 1e-4), (FORE, 1.0)):
-        s, w = np.meshgrid(np.linspace(a, b, 160), np.linspace(-1, 1, 60), indexing="ij")
+        s, w = np.meshgrid(np.linspace(a, b, 520), np.linspace(-1, 1, 260), indexing="ij")
         p = np.stack([1 - s, w * beam(s) * 0.995, deck(s) - 0.004], -1)
-        worn = smooth(0.38, 0.68, fbm(p * [1, 3, 1], 26, 5, 8))[..., None]
-        # A century of silt lies on the planks; rust shows where it slid off.
-        col = (rust * 0.7 + (mud - rust * 0.7) * worn) * (0.55 + 0.45 * smooth(1.0, 0.90, np.abs(w)))[..., None]
-        plank = 0.80 + 0.20 * smooth(0.0, 0.18, np.abs(np.mod(w * beam(s) / 0.0065, 1) - 0.5) * 2)
-        col = col * plank[..., None]
-        hole = smooth(0.66, 0.70, fbm(p, 12, 5, 47))[..., None]
-        col = col * (1 - 0.95 * hole)
-        g.add(p, grid_faces(160, 60), col.reshape(-1, 3))
+        across = w * beam(s) / 0.0065
+        # Bare iron under rotten planks: the seams run fore and aft, and each plank has its own tone.
+        tone = 0.72 + 0.5 * np.modf(np.abs(np.sin(np.floor(across) * 12.9898 + 3.1) * 43758.5453))[0]
+        seam = smooth(0.0, 0.22, np.abs(np.mod(across, 1) - 0.5) * 2)
+        grain = fbm(p * [30, 260, 1], 1.0, 4, 8)
+        col = dark + (rust * 0.75 - dark) * (0.35 + 0.65 * smooth(0.30, 0.66, grain))[..., None]
+        col = col * (tone * (0.45 + 0.55 * seam))[..., None]
+        # A century of silt: a thin film everywhere, thicker amidships and in the lee of the rail.
+        film = 0.55 * fbm(p, 9, 6, 31) + 0.45 * fbm(p * [1, 2, 1], 40, 5, 32)
+        silt = smooth(0.34, 0.70, film + 0.10 * (1 - np.abs(w)) + 0.10 * smooth(0.90, 0.99, np.abs(w)))
+        col = col + (mud * 0.62 - col) * (0.72 * silt)[..., None]
+        run = smooth(0.56, 0.74, fbm(p * [40, 9, 1], 1.0, 5, 33)) * (1 - 0.6 * silt)
+        col = col + (orange * 0.6 - col) * (0.45 * run)[..., None]
+        field = fbm(p, 12, 6, 47)
+        rim = smooth(0.61, 0.655, field) * smooth(0.70, 0.665, field)
+        col = col + (orange * 0.8 - col) * (0.5 * rim)[..., None]
+        col = col * (1 - 0.96 * smooth(0.655, 0.675, field))[..., None]
+        g.add(p, grid_faces(520, 260), col.reshape(-1, 3))
     w, z = np.meshgrid(np.linspace(-1, 1, 30), np.linspace(0, 1, 6), indexing="ij")
     p = np.stack([0 * w + 1 - FORE, w * beam(FORE), deck(1.0) + z * (deck(FORE - 1e-3) - deck(1.0))], -1)
     g.add(p, grid_faces(30, 6), weathered(p).reshape(-1, 3))
@@ -170,6 +180,10 @@ class Landmark:
         self.obj.rotation_euler = [math.radians(d) for d in (spec["roll"], -spec["pitch"], spec["heading"])]
         self.ghost = spec["kind"] == "mountain"
         self.lamps = []
+        hull = np.empty(3 * len(self.obj.data.vertices), np.float32)
+        self.obj.data.vertices.foreach_get("co", hull)
+        hull = hull.reshape(-1, 3)[:: max(1, len(hull) // 9000)]
+        self.hull = size * hull @ np.array(self.obj.rotation_euler.to_matrix()).T
         if self.ghost:
             self.obj.data.materials[0].node_tree.nodes["bright"].outputs[0].default_value = 0.55 * spec["light"]
         elif spec["light"]:  # its own light: the lamps of a small craft would not reach
@@ -186,6 +200,8 @@ class Landmark:
                 only = bpy.data.collections.new("landmark")  # lights nothing else
                 only.objects.link(self.obj)
                 lamp.light_linking.receiver_collection = only
+                # The searchlight sits by the tail of the craft: its propellers would chop the beam.
+                lamp.light_linking.blocker_collection = only
                 self.lamps.append((lamp, np.array(at) * size if at else None))
 
     def update(self, t):
@@ -203,8 +219,8 @@ class Landmark:
             m = np.eye(4)
             m[:3, :3], m[:3, 3] = look_at(eye, to), eye
             if off is None:  # dimmed as it comes near, as an exposure would
-                near = max(8.0, float(np.linalg.norm(to - eye)) - 0.3 * self.spec["size"])
-                lamp.data.energy = 170 * self.spec["light"] * near**2
+                near = float(np.linalg.norm(self.hull + at - eye, axis=1).min())
+                lamp.data.energy = 170 * self.spec["light"] * (1.5 + near) ** 2
             lamp.matrix_world, lamp.hide_render = Matrix(m), not inside
         if self.ghost:
             ends = self.spec["path"][0]["t"], self.spec["path"][-1]["t"]

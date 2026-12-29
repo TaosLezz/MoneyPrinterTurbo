@@ -19,15 +19,15 @@ Cập nhật ngày 29/12/2026. Nhánh `claude/creative-engine`.
 
 Kết quả chấm và lỗi theo từng giây: [QUALITY_REPORT.md](QUALITY_REPORT.md).
 
-Mốc cần đạt là 85/100. **Chưa video nào đạt.** Cả năm đã có bản 1080×1920 và đã sửa storyboard theo lỗi được chấm; bản sửa của video 5, 4, 3, 2 và 1 đang render lần lượt.
+Mốc cần đạt là 85/100. **Chưa video nào đạt.** Cả năm đã có bản 1080×1920 và đã sửa storyboard theo lỗi được chấm; bản mới của video 2 và 1 đang render. Video 3 vòng 5 đã render nhưng chưa chấm: xác tàu Titanic nháy sáng ở 18,2–19,6 s, đã tìm ra nguyên nhân và phải render lại.
 
 | # | Storyboard | Ý tưởng | Điểm gần nhất |
 |---|---|---|---|
 | 1 | `drained_ocean.json` | Rút cạn đại dương, dùng địa hình đo thật | 77,5 (vòng 3) |
 | 2 | `what_passed_over.json` | Câu đố: con gì vừa bơi qua đầu người thợ lặn | 66,25 (vòng 3) |
 | 3 | `fall_to_the_abyss.json` | Rơi từ mặt biển xuống 10.935 m | 72,75 (vòng 4) |
-| 4 | `lumo_glowing_world.json` | Cá Lumo tìm thấy khu vườn phát sáng | 68,25 (vòng 3) |
-| 5 | `reef_day_loop.json` | 24 giờ dưới rạn san hô, lặp không vết nối | 69,25 (vòng 3) |
+| 4 | `lumo_glowing_world.json` | Cá Lumo tìm thấy khu vườn phát sáng | 71,5 (vòng 4) |
+| 5 | `reef_day_loop.json` | 24 giờ dưới rạn san hô, lặp không vết nối | 72,5 (vòng 4) |
 
 Ngoài năm video trên còn phim khủng long `hunters_hunted.json`, dựng từ mẫu `.glb` miễn phí. Phim này chưa được chấm.
 
@@ -56,6 +56,7 @@ Toàn bộ test chạy không cần mạng và không gọi LLM thật.
 - **San hô ở đáy vực (video 3).** Đáy Challenger Deep là bùn mịn, nên đã bỏ hết san hô và đá.
 - **Sứa không nghiêng theo đường bơi (kit `abyss`).** Trước đây sứa đổi hướng nghiêng tới 50 độ trong 0,9 giây khi đường bơi uốn cong. Giờ thân giữ hướng, chỉ nghiêng tối đa 15 độ và đổi từ từ.
 - **Đêm nhìn từ dưới lên, trưa nhìn từ trên xuống (video 5).** Một góc ngang suốt 24 giây làm hai vòng chấm liền trừ điểm máy quay.
+- **Đèn rọi vật mốc chỉ nhận bóng của chính vật mốc (video 3).** Đèn nằm sát đuôi tàu lặn, cánh quạt quay che đèn từng khung hình nên cả con tàu Titanic nháy tắt. Bộ đo `flicker` bắt được lỗi này, xem ảnh tĩnh thì không thấy.
 - **Chỉ thấy mồi sáng trước chữ "răng" (video 4).** Hai vòng chấm đều bắt lỗi hàm răng lộ sớm. Thân cá giờ tan vào nước tối, chỉ còn bóng đèn, rồi hiện ra đúng chữ.
 - **Một khu vườn cho hai cảnh (video 4).** Cây tự tránh máy quay nên mỗi cảnh một kiểu vườn. Thêm `clearings` để cảnh tối và cảnh bừng sáng là cùng một chỗ.
 - **Người lái là một nhân vật (kit `abyss`).** Bản trước chỉ là hình tròn đặt trên hình bầu dục. Giờ có mặt, mũ, tai nghe, tay đặt lên bảng điều khiển, biết thở và quay đầu về phía con vật ghi ở `gaze`.

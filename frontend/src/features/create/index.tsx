@@ -24,7 +24,7 @@ import { PlanLine } from "./plan-line";
 import { OTHER_WAYS } from "./other-ways";
 import { messages } from "./messages";
 import { navLabel } from "@/components/layout/nav";
-import { useT } from "@/i18n";
+import { pick, useT } from "@/i18n";
 import { usePreferences } from "@/stores/preferences";
 import {
   DEFAULT_INPUT,
@@ -352,7 +352,7 @@ function OtherWays({ styles, failed }: { styles: { style: string; state: string;
                 <way.icon aria-hidden className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
                 <span className="min-w-0 flex-1">
                   <span className="block text-sm">{navLabel(way, locale)}</span>
-                  <span className="block text-xs text-muted-foreground">{locale === "vi" ? way.line : way.lineEn}</span>
+                  <span className="block text-xs text-muted-foreground">{pick(way.line, way.lineEn, locale)}</span>
                   {note ? (
                     <span className="mt-1 flex items-start gap-1.5 text-xs text-secondary-foreground">
                       <span aria-hidden className="mt-1.5 size-1 shrink-0 rounded-full bg-warning" />

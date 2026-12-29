@@ -8,6 +8,7 @@
     "start": "next start -H 127.0.0.1 -p 8517",
     "lint": "eslint --max-warnings 0",
     "check:i18n": "node scripts/check-i18n.mjs",
+    "i18n:packs": "node scripts/i18n-packs.mjs",
     "check:links": "node scripts/check-links.mjs",
     "typecheck": "next typegen && tsc --noEmit",
     "test": "vitest run",

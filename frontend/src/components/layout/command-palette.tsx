@@ -7,7 +7,7 @@ import { useTheme } from "next-themes";
 import { useEffect, useState } from "react";
 
 import { useShortcut } from "@/hooks/use-shortcut";
-import { useT } from "@/i18n";
+import { pick, useT } from "@/i18n";
 import { shellMessages } from "./messages";
 import { useProjectsRecent } from "@/hooks/use-recent-projects";
 import { cn } from "@/lib/utils/cn";
@@ -64,7 +64,7 @@ export function CommandPalette() {
                 {CREATE_MODES.map((mode) => (
                   <Item key={mode.href} value={`${t("keywordCreate")} ${mode.label} ${mode.en} ${mode.hint} ${mode.hintEn}`} onSelect={() => go(mode.href)}>
                     {navLabel(mode, locale)}
-                    <span className="ml-auto truncate text-xs text-muted-foreground max-sm:hidden">{locale === "vi" ? mode.hint : mode.hintEn}</span>
+                    <span className="ml-auto truncate text-xs text-muted-foreground max-sm:hidden">{pick(mode.hint, mode.hintEn, locale)}</span>
                   </Item>
                 ))}
               </Command.Group>

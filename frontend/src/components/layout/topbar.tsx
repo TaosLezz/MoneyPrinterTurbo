@@ -1,27 +1,21 @@
 "use client";
 
 import { DropdownMenu, Dialog } from "radix-ui";
-import { Keyboard, Languages, Menu, Monitor, Moon, Search, Sun, X } from "lucide-react";
+import { Check, Keyboard, Menu, Monitor, Moon, Search, Sun, X } from "lucide-react";
 import { useTheme } from "next-themes";
 import { useState, type ReactNode } from "react";
 
 import { useHasMounted } from "@/hooks/use-has-mounted";
-import { useT } from "@/i18n";
+import { LOCALE_NAMES, LOCALES, useT, type Locale } from "@/i18n";
 import { shellMessages } from "./messages";
 
 import { IconButton } from "@/components/ui/icon-button";
 import { usePreferences } from "@/stores/preferences";
-import type { Locale } from "@/i18n";
 import { EXPLORE_NAV, PRIMARY_NAV, SETTINGS_NAV } from "./nav";
 import { NavLink } from "./nav-link";
 import { JobsIndicator } from "./jobs-indicator";
 import { ShellNotices } from "./shell-notices";
 import { BrandMark } from "./sidebar";
-
-const LOCALE_OPTIONS: { value: Locale; label: string }[] = [
-  { value: "vi", label: "Tiếng Việt" },
-  { value: "en", label: "English" },
-];
 
 const openPalette = () => window.dispatchEvent(new Event("mpt:open-command-palette"));
 
@@ -76,7 +70,7 @@ export function ThemeLocaleMenu() {
         </IconButton>
       </DropdownMenu.Trigger>
       <DropdownMenu.Portal>
-        <DropdownMenu.Content align="end" sideOffset={8} className="z-50 w-52 rounded-lg border border-border bg-elevated p-1 shadow-popover">
+        <DropdownMenu.Content align="end" sideOffset={8} className="z-50 max-h-[min(34rem,var(--radix-dropdown-menu-content-available-height))] w-52 overflow-y-auto rounded-lg border border-border bg-elevated p-1 shadow-popover">
           <DropdownMenu.Label className="px-2 py-1.5 text-xs text-muted-foreground">{t("theme")}</DropdownMenu.Label>
           <DropdownMenu.RadioGroup value={shown ?? "dark"} onValueChange={setTheme}>
             <MenuRadio value="dark" icon={<Moon className="size-4" aria-hidden />}>{t("dark")}</MenuRadio>
@@ -86,11 +80,7 @@ export function ThemeLocaleMenu() {
           <DropdownMenu.Separator className="my-1 h-px bg-border" />
           <DropdownMenu.Label className="px-2 py-1.5 text-xs text-muted-foreground">{t("language")}</DropdownMenu.Label>
           <DropdownMenu.RadioGroup value={locale} onValueChange={(value) => setLocale(value as Locale)}>
-            {LOCALE_OPTIONS.map((option) => (
-              <MenuRadio key={option.value} value={option.value} icon={<Languages className="size-4" aria-hidden />}>
-                {option.label}
-              </MenuRadio>
-            ))}
+            {LOCALES.map((value) => <MenuRadio key={value} value={value}>{LOCALE_NAMES[value]}</MenuRadio>)}
           </DropdownMenu.RadioGroup>
         </DropdownMenu.Content>
       </DropdownMenu.Portal>
@@ -98,7 +88,7 @@ export function ThemeLocaleMenu() {
   );
 }
 
-function MenuRadio({ value, icon, children }: { value: string; icon: ReactNode; children: ReactNode }) {
+function MenuRadio({ value, icon, children }: { value: string; icon?: ReactNode; children: ReactNode }) {
   return (
     <DropdownMenu.RadioItem
       value={value}
@@ -106,6 +96,7 @@ function MenuRadio({ value, icon, children }: { value: string; icon: ReactNode; 
     >
       {icon}
       {children}
+      <DropdownMenu.ItemIndicator className="ml-auto"><Check aria-hidden className="size-4" /></DropdownMenu.ItemIndicator>
     </DropdownMenu.RadioItem>
   );
 }

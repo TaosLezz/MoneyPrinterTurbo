@@ -21,7 +21,6 @@ const EXCEPT_FOLDERS = [
 
 /** Single texts that stay Vietnamese: [file, start of the text, reason]. */
 const EXCEPT_TEXTS = [
-  ["src/components/layout/topbar.tsx", "Tiếng Việt", "a language is named in itself"],
   ["src/features/voices/names.ts", "Xin chào", "sentence read aloud by a Vietnamese voice"],
   ["src/features/voices/names.ts", "Nữ", "value sent by a voice provider"],
   ["src/features/scripts/generate-panel.tsx", "Viết lại kịch bản", "instruction for the writer of a Vietnamese script"],
@@ -29,7 +28,10 @@ const EXCEPT_TEXTS = [
 ];
 
 /** Files whose Vietnamese carries its English next to it (`label` / `en`, enforced by the type). */
-const BILINGUAL = [["src/components/layout/nav.ts", "navigation data with `en` and `hintEn` fields"]];
+const BILINGUAL = [
+  ["src/components/layout/nav.ts", "navigation data with `en` and `hintEn` fields"],
+  ["src/i18n/index.ts", "each language is named in itself"],
+];
 
 const isMessagesFile = (file) => /(^|\/)messages[^/]*\.ts$/.test(file);
 const isTest = (file) => /(^|\/)__tests__\/|\.test\.tsx?$|\.d\.ts$/.test(file);

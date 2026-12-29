@@ -13,7 +13,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 
-import type { Locale } from "@/i18n";
+import { pick, type Locale } from "@/i18n";
 
 export type NavLabel = { label: string; en: string };
 
@@ -53,7 +53,7 @@ export const CREATE_MODES: (NavLabel & { href: string; hint: string; hintEn: str
 ];
 
 export function navLabel(item: NavLabel, locale: Locale): string {
-  return locale === "vi" ? item.label : item.en;
+  return pick(item.label, item.en, locale);
 }
 
 /** Title shown in the top bar for a path. Longest prefix wins. */

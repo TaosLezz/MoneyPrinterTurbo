@@ -10,6 +10,7 @@ import { makeQueryClient } from "@/lib/query-client";
 import { useJobsStream } from "@/hooks/use-jobs-stream";
 import { usePreferences } from "@/stores/preferences";
 import { TooltipProvider } from "@/components/ui/tooltip";
+import { loadPack } from "@/i18n/packs";
 import { localizeText } from "@/lib/messages";
 
 /** Shows one toast per failed user action. Background refetches never reach this. */
@@ -26,6 +27,7 @@ function PreferencesBoot() {
   }, []);
   useEffect(() => {
     document.documentElement.lang = locale;
+    void loadPack(locale);
   }, [locale]);
   return null;
 }

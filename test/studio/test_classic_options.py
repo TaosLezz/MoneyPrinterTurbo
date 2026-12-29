@@ -167,7 +167,6 @@ def _alternative(field):
 
 def test_every_shown_option_round_trips_through_restore(monkeypatch, tmp_path):
     """Save a run with a non-default value for every shown option, restore it, and get the same value back."""
-    from app.models.schema import TaskVideoRequest
     from app.services import task as task_service
     from app.studio.classic import restore as classic_restore
     from app.studio.classic.catalogue import build_catalogue
@@ -221,7 +220,6 @@ def test_kling_emotion_is_a_config_only_option():
 
 def test_every_source_clip_length_round_trips_through_restore(monkeypatch, tmp_path):
     """Each clip length a source offers (per model) is a valid run value and comes back from restore."""
-    from app.models.schema import TaskVideoRequest
     from app.services import task as task_service
     from app.studio.classic import restore as classic_restore
     from app.utils import utils
@@ -229,7 +227,9 @@ def test_every_source_clip_length_round_trips_through_restore(monkeypatch, tmp_p
     monkeypatch.setattr(utils, "task_dir", lambda sub_dir="": str(tmp_path / "tasks" / sub_dir)
                         if sub_dir else str(tmp_path / "tasks"))
     catalogue = _catalogue()
-    cap = TaskVideoRequest.model_fields["video_clip_duration"].metadata
+    from app.studio.classic.models import ClassicVideoRequest
+
+    cap = ClassicVideoRequest.model_fields["video_clip_duration"].metadata
     api_max = next(m.le for m in cap if hasattr(m, "le"))
     checked = 0
     above_api_cap: set[tuple[str, int]] = set()
@@ -237,17 +237,13 @@ def test_every_source_clip_length_round_trips_through_restore(monkeypatch, tmp_p
         for model, options in source.clip_durations.items():
             assert source.clip_duration_default[model] in options, f"{source.id}/{model}: default not offered"
             for seconds in options[:2] + options[-1:]:
-                if seconds > api_max:
-                    # The old page offers these (useapi.net Kling and Seedance up to 30 s); the API request model
-                    # caps the length at api_max, so /generate refuses them. Reported as a gap, not hidden.
-                    above_api_cap.add((source.id, seconds))
-                    continue
+                assert seconds <= api_max, f"{source.id}/{model}: offered {seconds} s, above the classic cap {api_max}"
                 tid = f"rt{source.id.replace('_', '')[:6]}{checked:04d}"[:16].ljust(12, "x")
                 (tmp_path / "tasks" / tid).mkdir(parents=True, exist_ok=True)
-                params = TaskVideoRequest(video_subject="Đại dương", video_source=source.id,
-                                          video_clip_duration=seconds)
+                params = ClassicVideoRequest(video_subject="Đại dương", video_source=source.id,
+                                             video_clip_duration=seconds)
                 task_service.save_script_data(tid, "Đại dương rộng lớn.", ["ocean"], params)
                 assert classic_restore.restore(tid).params["video_clip_duration"] == seconds
                 checked += 1
     assert checked > 60
-    print("\nGAP clip lengths offered but refused by TaskVideoRequest (le=%d):" % api_max, sorted(above_api_cap))
+    assert not above_api_cap

@@ -105,11 +105,18 @@ describe("sources grouping", () => {
 });
 
 describe("summary", () => {
-  it("speaks in people words", () => {
+  it("fills the texts the page passes in, in order", () => {
     const catalogue = { sources } as unknown as CatalogueOut;
-    const lines = summaryLines({ ...DEFAULT_PARAMS, video_subject: "Mèo", video_aspect: "16:9" }, catalogue);
-    expect(lines[0]).toBe("Chủ đề: Mèo");
-    expect(lines[1]).toBe("Nguồn hình: Pexels");
-    expect(lines[2]).toContain("Ngang 16:9");
+    const texts = {
+      noSubject: "none",
+      subject: (v: string) => `S:${v}`,
+      source: (v: string) => `R:${v}`,
+      aspect: (v: string) => `A:${v}`,
+      subtitleOn: "on",
+      subtitleOff: "off",
+    };
+    const lines = summaryLines({ ...DEFAULT_PARAMS, video_subject: "Mèo", video_aspect: "16:9" }, catalogue, texts, { "16:9": "Ngang" });
+    expect(lines).toEqual(["S:Mèo", "R:Pexels", "A:Ngang", "on"]);
+    expect(summaryLines({ ...DEFAULT_PARAMS, subtitle_enabled: false }, catalogue, texts, {})[0]).toBe("none");
   });
 });

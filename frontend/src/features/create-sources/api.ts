@@ -30,8 +30,23 @@ export function useCatalogue() {
 /** Admission check. Never calls a provider. The result carries the signature a consent is bound to. */
 export function useCheck() {
   return useMutation({
+    mutationFn: ({ form, quoteId }: { form: Params; quoteId: string | null }) =>
+      unwrap(
+        api.POST("/api/v1/studio/classic/check", {
+          body: buildParams(form) as never /* the generated body type requires every confirm flag; the server validates the form, see TaskVideoRequest */,
+          params: { query: { lang: "vi", quote_id: quoteId } },
+        }),
+      ) as Promise<CheckOut>,
+  });
+}
+
+export type QuoteOut = components["schemas"]["QuoteOut"];
+
+/** "Xem giá": a free call for the live price of a paid source. The answer is valid for a few minutes (expires_at, unix seconds). */
+export function useQuote() {
+  return useMutation({
     mutationFn: (form: Params) =>
-      unwrap(api.POST("/api/v1/studio/classic/check", { body: buildParams(form) as TaskVideoRequest, params: { query: { lang: "vi" } } })) as Promise<CheckOut>,
+      unwrap(api.POST("/api/v1/studio/classic/quote", { body: buildParams(form) as never /* the generated body type requires every confirm flag; the server validates the form, see TaskVideoRequest */ })) as Promise<QuoteOut>,
   });
 }
 
@@ -80,5 +95,35 @@ export function useScriptRun(jobId: string | null) {
     queryFn: ({ signal }) =>
       unwrap(api.GET("/api/v1/studio/scripts/generate/{job_id}", { params: { path: { job_id: jobId ?? "" } }, signal })) as Promise<GenerateRun>,
     refetchInterval: (q) => (q.state.data && ["queued", "running"].includes(q.state.data.state) ? 1500 : false),
+  });
+}
+
+export type ScriptPromptOut = components["schemas"]["ScriptPromptOut"];
+
+/** The default system prompt of the script step (the real text the server uses when the field is empty). */
+export function useDefaultPrompt() {
+  return useQuery({
+    queryKey: ["create-sources", "default-prompt"],
+    queryFn: ({ signal }) =>
+      unwrap(api.GET("/api/v1/studio/classic/script-prompt/default", { signal })) as Promise<components["schemas"]["DefaultPromptOut"]>,
+    staleTime: Infinity,
+  });
+}
+
+/** The full prompt the script step sends to the language model. Reads only; nothing is saved. */
+export function usePromptPreview() {
+  return useMutation({
+    mutationFn: (body: components["schemas"]["ScriptPromptIn"]) =>
+      unwrap(api.POST("/api/v1/studio/classic/script-prompt/preview", { body })) as Promise<ScriptPromptOut>,
+  });
+}
+
+export type KeywordsOut = components["schemas"]["KeywordsOut"];
+
+/** "Lấy từ khóa": keywords for the script (English, or Chinese for Aigei). Notice only: no tick, nothing is charged by this call. */
+export function useKeywords() {
+  return useMutation({
+    mutationFn: (body: components["schemas"]["KeywordsIn"]) =>
+      unwrap(api.POST("/api/v1/studio/classic/keywords", { body })) as Promise<KeywordsOut>,
   });
 }

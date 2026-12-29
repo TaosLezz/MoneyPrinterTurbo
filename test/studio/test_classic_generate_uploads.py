@@ -37,6 +37,17 @@ class Queue:
         return task_id in self.active
 
 
+@pytest.fixture(autouse=True)
+def _consent_record_in_tmp(tmp_path, monkeypatch):
+    """Bought runs are recorded per test folder, never in the real studio storage."""
+    from app.studio.classic import consent_record
+
+    monkeypatch.setattr(consent_record, "record_path", lambda: tmp_path / "consent-record" / "classic-consents.json")
+    consent_record.reset_cache()
+    yield
+    consent_record.reset_cache()
+
+
 @pytest.fixture
 def env(tmp_path, monkeypatch):
     storage = tmp_path / "storage"

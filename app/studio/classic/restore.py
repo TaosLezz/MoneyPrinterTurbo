@@ -14,7 +14,7 @@ from typing import Any
 
 from pydantic import BaseModel, Field, ValidationError
 
-from app.models.schema import TaskVideoRequest
+from app.studio.classic.models import ClassicVideoRequest
 from app.studio.errors import StudioError
 from app.utils import utils
 
@@ -91,7 +91,7 @@ def restore(task_id: str) -> RestoreOut:
     terms = [str(item) for item in terms_raw] if isinstance(terms_raw, list) else []
 
     try:
-        params = TaskVideoRequest.model_validate(raw)
+        params = ClassicVideoRequest.model_validate(raw)
     except ValidationError as exc:
         fields = sorted({str(err["loc"][0]) for err in exc.errors() if err.get("loc")})
         raise StudioError(

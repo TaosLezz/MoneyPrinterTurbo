@@ -7,7 +7,7 @@ import shutil
 from pathlib import Path
 
 from app.models.const import TASK_STATE_COMPLETE, TASK_STATE_FAILED, TASK_STATE_PROCESSING
-from app.studio.contracts import Job, MediaRef, Problem
+from app.studio.contracts import Job, MediaRef, Problem, Publishing, PublishResult, RemoteId
 from app.studio.jobs import Source, make_id, register
 from app.studio.media import ref as media_ref
 from app.studio.project_details import (
@@ -45,6 +45,53 @@ def _ref_for(path: str) -> MediaRef | None:
         return media_ref("classic-tasks", rel.replace(os.sep, "/"))
     except Exception:
         return None
+
+
+# Ids that outside services return while a paid job runs. Stored as top-level task keys.
+_REMOTE_ID_KEYS = (
+    ("volcengine_seedance_task_id", "Volcengine Seedance"),
+    ("ofox_task_id", "Ofox"),
+    ("metaso_minimax_task_id", "Metaso MiniMax"),
+    ("infistar_task_id", "Infistar"),
+    ("muapi_task_id", "MuAPI"),
+    ("useapi_job_id", "useapi.net"),
+)
+
+
+def _publishing(task: dict) -> Publishing | None:
+    """Automatic publishing state of a finished video, or None when it was never asked for."""
+    state = task.get("cross_post_state")
+    if state not in ("pending", "processing", "complete", "failed"):
+        return None
+    results = []
+    for index, item in enumerate(task.get("cross_post_results") or []):
+        if not isinstance(item, dict):
+            continue
+        if item.get("status") == "processing":
+            status = "processing"
+        elif item.get("success"):
+            status = "success"
+        else:
+            status = "failed"
+        number = item.get("video_index")
+        results.append(
+            PublishResult(
+                video_index=int(number) if isinstance(number, int) else index + 1,
+                status=status,
+                error=str(item.get("error") or item.get("message") or "") or None,
+                request_id=str(item.get("request_id") or "") or None,
+            )
+        )
+    return Publishing(state=state, error=task.get("cross_post_error") or None, results=results)
+
+
+def _remote_ids(task: dict) -> list[RemoteId]:
+    ids = []
+    for key, label in _REMOTE_ID_KEYS:
+        value = str(task.get(key) or "").strip()
+        if value:
+            ids.append(RemoteId(label=label, value=value))
+    return ids
 
 
 class ClassicSource(Source):
@@ -99,6 +146,8 @@ class ClassicSource(Source):
             outputs=outputs,
             can_delete=not busy,
             has_log=False,
+            publishing=_publishing(task),
+            remote_ids=_remote_ids(task),
         )
 
     def list(self) -> list[Job]:

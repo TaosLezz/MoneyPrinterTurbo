@@ -14,10 +14,21 @@ import { CreateSummary } from "@/components/layout/create-frame";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
 import { useLocalDraft } from "@/hooks/use-local-draft";
 import { asApiError, type ApiError } from "@/lib/api/errors";
+import type { RestoreOut } from "./api";
 import { api, unwrap } from "@/lib/api/client";
 import { cn } from "@/lib/utils/cn";
-import { useCatalogue, useCheck, useGenerateVideo, useRestore, type TaskVideoRequest } from "./api";
-import { StepExport, StepImage, StepMusic, StepScript, StepSubtitle, StepVoice, type StepCommon } from "./steps";
+import { useCatalogue, useCheck, useGenerateVideo, useQuote, useRestore, type QuoteOut } from "./api";
+import { useT } from "@/i18n";
+import { messages } from "./messages";
+import { StepExport } from "./steps/export";
+import { StepImage } from "./steps/image";
+import { StepMusic } from "./steps/music";
+import { StepScript } from "./steps/script";
+import { StepSubtitle } from "./steps/subtitle";
+import { StepVoice } from "./steps/voice";
+import type { StepCommon } from "./steps/shared";
+import { parseItemIds, preloadLibraryItems } from "./library-items";
+import { FILES_KEY, FILES_VERSION, isFileMap, type FileMeta, type FileMetaMap } from "./state";
 import {
   CONSENT_FLAG,
   DEFAULT_PARAMS,
@@ -27,20 +38,21 @@ import {
   mergeDraft,
   missingByStep,
   stepOfProblem,
+  presetToDraftPatch,
   summaryLines,
   type CheckOut,
   type Params,
   type StepId,
 } from "./state";
 
-const STEP_LABEL: Record<StepId, string> = {
-  script: "Kịch bản",
-  image: "Hình ảnh",
-  voice: "Giọng đọc",
-  music: "Nhạc",
-  subtitle: "Phụ đề",
-  export: "Xuất video",
-};
+const STEP_MESSAGE = {
+  script: "stepScript",
+  image: "stepImage",
+  voice: "stepVoice",
+  music: "stepMusic",
+  subtitle: "stepSubtitle",
+  export: "stepExport",
+} as const satisfies Record<StepId, keyof typeof messages.vi>;
 
 // The named paid-voice consent (useapi_voice) is a consent too: a tick is bound to the inputs it was given for.
 const STEP_TO_URL: Record<StepId, string> = {
@@ -65,11 +77,14 @@ export function CreateSourcesPage() {
 }
 
 function SourcesPage() {
+  const t = useT(messages);
   const router = useRouter();
   const search = useSearchParams();
   const restoreId = search.get("restore");
   const scriptId = search.get("script");
   const topicParam = search.get("topic");
+  const itemsParam = search.get("items");
+  const [itemsNote, setItemsNote] = useState<{ added: number; skipped: number } | null>(null);
 
   const draft = useLocalDraft<Params>({
     key: "create-sources.draft",
@@ -91,8 +106,63 @@ function SourcesPage() {
     [draft],
   );
 
+  const files = useLocalDraft<FileMetaMap>({ key: FILES_KEY, version: FILES_VERSION, initial: {}, validate: isFileMap });
   const catalogue = useCatalogue();
   const check = useCheck();
+  const quoteCall = useQuote();
+  // The live price of a paid source. Kept in memory only: a quote expires in minutes, so it is never part of the draft.
+  const [quote, setQuote] = useState<{ out: QuoteOut; at: number } | null>(null);
+  const [quoteNote, setQuoteNote] = useState<string | null>(null);
+  const [quoteProblem, setQuoteProblem] = useState<string | null>(null);
+  const quoteId = quote?.out.quote_id ?? null;
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const id = window.setInterval(() => setNow(Date.now()), 30_000);
+    return () => window.clearInterval(id);
+  }, []);
+  // A tick is bound to the price it was given at: any new quote, a quote that expired or a changed source/ratio clears the ticks.
+  const clearTicks = useCallback(
+    () =>
+      draft.set((current): Params => {
+        const next = { ...mergeDraft(current) };
+        for (const key of Object.keys(next)) if (CONSENT_FLAG.test(key)) delete next[key];
+        return next;
+      }),
+    [draft],
+  );
+  const sourceSig = `${String(form.video_source)}|${String(form.video_aspect)}`;
+  const lastSource = useRef(sourceSig);
+  useEffect(() => {
+    if (lastSource.current === sourceSig) return;
+    lastSource.current = sourceSig;
+    // A quote is for one source and ratio: a change of either asks for the price again.
+    setQuote(null);
+    setQuoteNote(null);
+  }, [sourceSig]);
+  useEffect(() => {
+    if (!quote) return;
+    const wait = Math.max(0, quote.out.expires_at * 1000 - Date.now());
+    const timer = window.setTimeout(() => {
+      setQuote(null);
+      setQuoteNote(t("quoteExpired"));
+      clearTicks();
+    }, wait);
+    return () => window.clearTimeout(timer);
+    // The timer belongs to the quote on screen; t and clearTicks are stable for the page.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [quote]);
+  const getQuote = () => {
+    setQuoteProblem(null);
+    const previous = quote?.out;
+    quoteCall.mutate(form, {
+      onSuccess: (out) => {
+        setQuote({ out, at: Date.now() });
+        clearTicks();
+        setQuoteNote(previous && previous.usd_per_image !== out.usd_per_image ? t("priceChanged", { from: previous.text, to: out.text }) : null);
+      },
+      onError: (error) => setQuoteProblem(asApiError(error).message),
+    });
+  };
   const generate = useGenerateVideo();
   // The current step lives in the URL (?step=script|visual|voice|music|subtitle|export): a reload keeps it and links can open it.
   const stepParam = search.get("step");
@@ -112,22 +182,26 @@ function SourcesPage() {
   // Restore a finished run's settings once, when the link asks for it.
   const restored = useRestore(restoreId);
   const appliedRestore = useRef<string | null>(null);
+  // A restore that would replace a draft with content asks first (an inline line, no dialog).
+  const [pendingRestore, setPendingRestore] = useState<RestoreOut | null>(null);
+  const applyRestore = useCallback((data: RestoreOut) => {
+    const picked = presetToDraftPatch(data.params as Record<string, unknown>);
+    picked.video_subject = data.subject;
+    picked.video_script = data.script;
+    picked.video_terms = (data.terms ?? []).join(", ");
+    draft.set((current): Params => ({ ...mergeDraft(current), ...picked }) as Params);
+    setRestoreNote((data.cannot_restore ?? []).map((g: { reason: string }) => g.reason));
+  }, [draft]);
   useEffect(() => {
     if (!restored.data || appliedRestore.current === restored.data.task_id) return;
     appliedRestore.current = restored.data.task_id;
-    const p = restored.data.params as Record<string, unknown>;
-    const picked: Partial<Params> = {};
-    for (const key of Object.keys(DEFAULT_PARAMS)) {
-      if (p[key] !== undefined && p[key] !== null && !["custom_audio_file", "bgm_file", "video_materials"].includes(key)) {
-        picked[key] = p[key] as Params[string];
-      }
-    }
-    picked.video_subject = restored.data.subject;
-    picked.video_script = restored.data.script;
-    picked.video_terms = (restored.data.terms ?? []).join(", ");
-    draft.set((current): Params => ({ ...mergeDraft(current), ...picked }) as Params);
-    setRestoreNote((restored.data.cannot_restore ?? []).map((g: { reason: string }) => g.reason));
-  }, [restored.data, draft]);
+    const current = mergeDraft(draft.value);
+    const hasContent = String(current.video_subject ?? "").trim() !== "" || String(current.video_script ?? "").trim() !== "";
+    // The restore answer is external (server) state: it is written once, here, when it arrives.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    if (hasContent) setPendingRestore(restored.data);
+    else applyRestore(restored.data);
+  }, [restored.data, draft.value, applyRestore]);
 
   // A script handed over from the scripts page, and a topic in the link.
   const loadedScript = useRef<string | null>(null);
@@ -143,6 +217,32 @@ function SourcesPage() {
       .catch((error: unknown) => setProblem(asApiError(error)));
     return () => controller.abort();
   }, [scriptId, set]);
+  // Library files chosen on the library page: copied in as own files (materials), unknown ids are skipped with one line.
+  useEffect(() => {
+    const ids = parseItemIds(itemsParam);
+    // No ref guard here: StrictMode runs the effect twice and the cleanup aborts the first run, so the second must start again.
+    if (ids.length === 0) return;
+    const controller = new AbortController();
+    preloadLibraryItems(ids, controller.signal).then(({ uploads, skipped }) => {
+      if (controller.signal.aborted) return;
+      if (uploads.length > 0) {
+        files.set((current) => {
+          const next = { ...current };
+          for (const r of uploads) next[r.id] = { name: r.original_name, url: r.media?.url ?? "", kind: (r.media?.kind ?? "file") as FileMeta["kind"] };
+          return next;
+        });
+        draft.set((current): Params => {
+          const merged = mergeDraft(current);
+          const existing = Array.isArray(merged.video_materials) ? (merged.video_materials as string[]) : [];
+          return { ...merged, video_source: "local", video_materials: [...existing, ...uploads.map((r) => r.id)] };
+        });
+      }
+      setItemsNote({ added: uploads.length, skipped });
+    });
+    return () => controller.abort();
+    // The link decides what is copied; the draft and files setters are stable for the page.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [itemsParam]);
   const topicApplied = useRef(false);
   useEffect(() => {
     if (!topicParam || topicApplied.current) return;
@@ -150,13 +250,14 @@ function SourcesPage() {
     set({ video_subject: topicParam.slice(0, 500) });
   }, [topicParam, set]);
 
-  // Check the inputs (debounced). A stale answer is ignored: the signature must match the current inputs.
+  // Check the inputs (debounced). A stale answer is ignored: the signature must match the current inputs and the quote.
   const debounced = useDebouncedValue(form, 500);
-  const debouncedKey = JSON.stringify(debounced);
+  const debouncedKey = JSON.stringify({ form: debounced, quoteId });
   useEffect(() => {
     if (!catalogue.data) return;
     const key = debouncedKey;
-    check.mutate(JSON.parse(key) as Params, {
+    const input = JSON.parse(key) as { form: Params; quoteId: string | null };
+    check.mutate(input, {
       onSuccess: (out) => setChecked({ out, key }),
       onError: () => setChecked(null),
     });
@@ -170,7 +271,7 @@ function SourcesPage() {
   const ticked = (flag: string) => form[flag] === true;
   const consents = checkedOut?.consents ?? [];
   // The answer must be for the inputs on screen now (the debounce may still be running).
-  const fresh = checked !== null && checked.key === JSON.stringify(form);
+  const fresh = checked !== null && checked.key === JSON.stringify({ form, quoteId });
   const canStart = Boolean(checkedOut?.ok) && fresh && consents.every((c) => ticked(c.flag));
 
   // First visit: if the default source is not set up, start on the first one that is (the list says what is missing).
@@ -184,7 +285,13 @@ function SourcesPage() {
     if (firstReady) set({ video_source: firstReady.id });
   }, [catalogue.data, form.video_source, set]);
 
-  const common: StepCommon = { form, set, catalogue: catalogue.data, idPrefix: "src", consents: consents.map((c) => ({ flag: c.flag, label: c.label, cost: c.cost, signature: c.signature })) };
+  const setOwnFile = (id: string | null, media: { name: string; url: string; kind: string } | null) => {
+    if (id === null || media === null) return;
+    files.set((current) => ({ ...current, [id]: { name: media.name, url: media.url, kind: media.kind as FileMeta["kind"] } }));
+  };
+
+  const common: StepCommon = {
+    files, form, set, catalogue: catalogue.data, idPrefix: "src", consents: consents.map((c) => ({ flag: c.flag, label: c.label, cost: c.cost, signature: c.signature, provider: c.provider, part: c.part, estimate: c.estimate })) };
 
   const jumpTo = (field: string, target: StepId) => {
     setStep(target);
@@ -198,12 +305,14 @@ function SourcesPage() {
     const body = {
       params: Object.fromEntries(
         Object.entries(form).filter(([k, v]) => v !== null && v !== "" && !CONSENT_FLAG.test(k)),
-      ) as TaskVideoRequest,
+      ) as never /* the generated type requires every confirm flag; the server validates the form */,
       signature: checkedOut.signature,
+      quote_id: quoteId,
       consents: consents.filter((c) => ticked(c.flag)).map((c) => ({ id: c.flag, signature: c.signature })),
     };
     generate.mutate(body, {
       onSuccess: (out) => {
+        setQuote(null);
         draft.discard();
         router.push(`/queue?job=${encodeURIComponent(out.task_id)}`);
       },
@@ -211,7 +320,19 @@ function SourcesPage() {
     });
   };
 
-  const summary = summaryLines(form, catalogue.data);
+  const summary = summaryLines(
+    form,
+    catalogue.data,
+    {
+      noSubject: t("summaryNoSubject"),
+      subject: (value) => t("summarySubject", { value }),
+      source: (value) => t("summarySource", { value }),
+      aspect: (value) => t("summaryAspect", { value }),
+      subtitleOn: t("summarySubtitleOn"),
+      subtitleOff: t("summarySubtitleOff"),
+    },
+    { "9:16": t("aspect916"), "16:9": t("aspect169"), "1:1": t("aspect11") },
+  );
   const sourceLabel = catalogue.data?.sources.find((s) => s.id === form.video_source)?.label;
   const missing = (checkedOut?.problems ?? []).map((p) => ({
     id: p.field,
@@ -223,7 +344,7 @@ function SourcesPage() {
   // Notices: paid parts the old page used without a tick. Quiet text, no checkbox, never blocking.
   const notices = checkedOut?.notices ?? [];
   const noticeBlock = notices.length > 0 ? (
-    <ul className="flex flex-col gap-1.5 text-xs text-muted-foreground" aria-label="Chi phí có thể phát sinh">
+    <ul className="flex flex-col gap-1.5 text-xs text-muted-foreground" aria-label={t("noticesAria")}>
       {notices.map((n) => (
         <li key={`${n.provider}-${n.part}`}>
           <span className="font-medium text-secondary-foreground">{n.label}.</span> {n.sent} {n.cost}{n.estimate?.text ? ` ${n.estimate.text}` : ""}
@@ -232,8 +353,31 @@ function SourcesPage() {
     </ul>
   ) : null;
 
-  const consentBlock = consents.length > 0 || noticeBlock ? (
+  // The price sits above the button, bound to the quote: the consents below are signed for it.
+  const sourceReady = catalogue.data?.sources.find((s) => s.id === form.video_source)?.ready === true;
+  const needsQuote = consents.some((c) => c.part === "material" && c.provider === form.video_source) || ((checkedOut?.problems ?? []).some((p) => p.field === "video_source") && sourceReady);
+  const quoteBlock = needsQuote ? (
+    <div className="flex flex-col gap-2 text-sm">
+      {quote ? (
+        <span>
+          {t("quoteLine", { price: quote.out.text, time: new Date(quote.at).toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" }), minutes: Math.floor((now - quote.at) / 60_000) })}
+        </span>
+      ) : (
+        <span className="text-muted-foreground">{t("quoteNone")}</span>
+      )}
+      <div>
+        <Button variant="secondary" size="sm" loading={quoteCall.isPending} onClick={getQuote}>
+          {quote ? t("quoteAgain") : t("quoteGet")}
+        </Button>
+      </div>
+      {quoteNote ? <span className="text-xs text-warning">{quoteNote}</span> : null}
+      {quoteProblem ? <InlineAlert tone="danger" title={t("quoteFailed")}>{quoteProblem}</InlineAlert> : null}
+    </div>
+  ) : null;
+
+  const consentBlock = consents.length > 0 || noticeBlock || quoteBlock ? (
     <div className="flex flex-col gap-3">
+      {quoteBlock}
       {noticeBlock}
       {consents.map((c) => (
         <label key={c.flag} className="flex items-start gap-2">
@@ -255,16 +399,16 @@ function SourcesPage() {
   ) : null;
 
   const problemBlock = problem ? (
-    <InlineAlert tone="danger" title={problem.status === 402 ? "Cần xác nhận lại" : "Chưa tạo được video"}>
+    <InlineAlert tone="danger" title={problem.status === 402 ? t("paymentAgain") : t("startFailed")}>
       {problem.message}
       {problem.hint ? <span className="block text-muted-foreground">{problem.hint}</span> : null}
     </InlineAlert>
   ) : generate.isPending ? (
     <p className="flex items-center gap-2 text-xs text-muted-foreground" aria-live="polite">
-      <Loader2 aria-hidden className="size-3.5 animate-spin" /> Đang đưa video vào hàng chờ…
+      <Loader2 aria-hidden className="size-3.5 animate-spin" /> {t("queueing")}
     </p>
   ) : catalogue.isError ? (
-    <p className="flex items-center gap-2 text-xs text-danger"><AlertTriangle aria-hidden className="size-3.5" /> Không tải được danh sách tùy chọn.</p>
+    <p className="flex items-center gap-2 text-xs text-danger"><AlertTriangle aria-hidden className="size-3.5" /> {t("catalogueFailed")}</p>
   ) : null;
 
   const summaryProps = {
@@ -274,7 +418,7 @@ function SourcesPage() {
     note: restoreNote.length > 0 || problemBlock ? (
       <span className="flex flex-col gap-3">
         {restoreNote.length > 0 ? (
-          <InlineAlert tone="info" title="Có vài thứ cần làm lại">
+          <InlineAlert tone="info" title={t("restoreNoteTitle")}>
             <ul className="list-disc pl-4">{restoreNote.map((n) => <li key={n}>{n}</li>)}</ul>
           </InlineAlert>
         ) : null}
@@ -290,7 +434,7 @@ function SourcesPage() {
         onClick={submit}
         icon={<Clapperboard aria-hidden className="size-4" />}
       >
-        Tạo video
+        {t("createVideo")}
       </Button>
     ),
   };
@@ -302,9 +446,9 @@ function SourcesPage() {
       case "image":
         return <StepImage common={common} sources={sourcesList} />;
       case "voice":
-        return <StepVoice common={common} />;
+        return <StepVoice common={common} onOwnFile={setOwnFile} />;
       case "music":
-        return <StepMusic common={common} />;
+        return <StepMusic common={common} onOwnFile={setOwnFile} />;
       case "subtitle":
         return <StepSubtitle common={common} />;
       case "export":
@@ -317,7 +461,7 @@ function SourcesPage() {
   return (
     <PageWorkspace>
       <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
-        <nav aria-label="Các bước" className="shrink-0 border-b border-border lg:w-56 lg:border-b-0 lg:border-r lg:py-6">
+        <nav aria-label={t("stepsAria")} className="shrink-0 border-b border-border lg:w-56 lg:border-b-0 lg:border-r lg:py-6">
           <ol className="flex gap-1 overflow-x-auto px-4 py-3 lg:flex-col lg:gap-0.5 lg:px-3 lg:py-0">
             {STEPS.map((id, index) => {
               const current = id === step;
@@ -334,8 +478,8 @@ function SourcesPage() {
                     )}
                   >
                     <span className={cn("font-mono text-xs", current ? "text-accent" : "text-muted-foreground")}>{index + 1}</span>
-                    <span className="flex-1 whitespace-nowrap">{STEP_LABEL[id]}</span>
-                    {gaps > 0 ? <span aria-label={`Còn ${gaps} mục`} className="size-1.5 rounded-full bg-warning" /> : null}
+                    <span className="flex-1 whitespace-nowrap">{t(STEP_MESSAGE[id])}</span>
+                    {gaps > 0 ? <span aria-label={t("stepMissing", { count: gaps })} className="size-1.5 rounded-full bg-warning" /> : null}
                   </button>
                 </li>
               );
@@ -344,26 +488,41 @@ function SourcesPage() {
         </nav>
 
         <div className="min-h-0 min-w-0 flex-1 overflow-y-auto px-4 pb-32 pt-6 sm:px-8 lg:pb-16">
-          <div className="mx-auto flex w-full max-w-3xl flex-col gap-6">
-            <h2 className="text-lg font-semibold">{STEP_LABEL[step]}</h2>
+          <div className={cn("mx-auto flex w-full flex-col gap-6", step === "subtitle" || step === "image" ? "max-w-6xl" : "max-w-3xl")}>
+            <h2 className="text-lg font-semibold">{t(STEP_MESSAGE[step])}</h2>
+            {pendingRestore ? (
+              <InlineAlert tone="info" title={t("restoreAsk")}>
+                <span className="flex flex-wrap gap-2">
+                  <Button variant="secondary" size="sm" onClick={() => { applyRestore(pendingRestore); setPendingRestore(null); }}>{t("restoreReplace")}</Button>
+                  <Button variant="ghost" size="sm" onClick={() => setPendingRestore(null)}>{t("restoreKeep")}</Button>
+                </span>
+              </InlineAlert>
+            ) : null}
+            {itemsNote ? (
+              <p className="text-xs text-muted-foreground" aria-live="polite">
+                {itemsNote.added > 0 ? t("itemsAdded", { count: itemsNote.added }) : null}
+                {itemsNote.added > 0 && itemsNote.skipped > 0 ? " " : null}
+                {itemsNote.skipped > 0 ? t("itemsSkipped", { count: itemsNote.skipped }) : null}
+              </p>
+            ) : null}
             {draft.recovered ? (
-              <InlineAlert tone="info" title="Đã khôi phục bản nháp">
-                <Button variant="ghost" size="sm" onClick={draft.discard}>Bỏ bản nháp</Button>
+              <InlineAlert tone="info" title={t("draftRecovered")}>
+                <Button variant="ghost" size="sm" onClick={draft.discard}>{t("draftDiscard")}</Button>
               </InlineAlert>
             ) : null}
             {problem && !generate.isPending && checked === null ? (
-              <InlineAlert tone="danger" title="Có lỗi">{problem.message}</InlineAlert>
+              <InlineAlert tone="danger" title={t("errorTitle")}>{problem.message}</InlineAlert>
             ) : null}
             {stepBody}
           </div>
         </div>
 
-        <aside className="min-w-0 border-t border-border px-4 pb-32 pt-6 sm:px-6 lg:w-80 lg:shrink-0 lg:overflow-y-auto lg:border-l lg:border-t-0 lg:py-6 lg:pb-6" aria-label="Tóm tắt và tạo video">
+        <aside className="min-w-0 border-t border-border px-4 pb-32 pt-6 sm:px-6 lg:w-80 lg:shrink-0 lg:overflow-y-auto lg:border-l lg:border-t-0 lg:py-6 lg:pb-6" aria-label={t("summaryAria")}>
           <CreateSummary {...summaryProps} />
         </aside>
       </div>
       <span className="sr-only">
-        <Link href="/queue">Hàng chờ</Link>
+        <Link href="/queue">{t("stepQueue")}</Link>
       </span>
     </PageWorkspace>
   );

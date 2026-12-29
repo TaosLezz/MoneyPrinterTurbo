@@ -17,7 +17,8 @@ from pydantic import BaseModel, Field
 from app.models.schema import TaskVideoRequest
 from app.providers.material.registry import MATERIAL_PROVIDERS
 from app.config import config
-from app.studio.classic import charges
+from app.providers.tts.registry import qualified_provider_id
+from app.studio.classic import charges, consent_record
 from app.studio.classic.catalogue import _material_ready, _tts_ready, translator
 from app.studio.settings.links import settings_link
 
@@ -86,9 +87,24 @@ def charge_settings() -> dict:
     return config.snapshot_config_with_pending(config.app)
 
 
+CLASSIC_ONLY_FIELDS = (
+    "voice_mode", "voxcpm_reference_upload", "voxcpm_prompt_upload", "voxcpm_high_fidelity",
+    "voxcpm_separate_prompt", "voxcpm_prompt_text",
+)
+
+
 def input_signature(params: TaskVideoRequest) -> str:
     """Hash of the exact inputs. A consent is valid only for this signature."""
-    payload = json.dumps(params.model_dump(mode="json", warnings=False), sort_keys=True, default=str)
+    # voice_mode is folded into voice_name by apply_voice_mode, so it is left out: the signature then matches a
+    # restored request that does not carry the field.
+    dumped = params.model_dump(mode="json", warnings=False)
+    # Classic-only fields are signed only when set (voice_mode is folded into voice_name), so a request
+    # without them signs exactly as the public request does.
+    dumped.pop("voice_mode", None)
+    for key in CLASSIC_ONLY_FIELDS:
+        if not dumped.get(key):
+            dumped.pop(key, None)
+    payload = json.dumps(dumped, sort_keys=True, default=str)
     return hashlib.sha256(payload.encode()).hexdigest()
 
 
@@ -115,6 +131,72 @@ def _upload_problem(value: str, purpose: str, field: str, t) -> ProblemOut | Non
     except errors.StudioError as exc:
         return ProblemOut(field=field, message=exc.message)
     return None
+
+
+def _voxcpm_problems(params: TaskVideoRequest, t) -> list[ProblemOut]:
+    """The old page's VoxCPM rules: a reference clip, and for high fidelity a prompt transcript (and a prompt clip
+    when the separate prompt is on). Uploads are checked for type and size; nothing is sent by the check."""
+    from app.studio import errors
+    from app.studio.classic import voxcpm_inputs
+
+    out: list[ProblemOut] = []
+    if params.voxcpm_reference_upload:
+        problem = _upload_problem(params.voxcpm_reference_upload, voxcpm_inputs.UPLOAD_PURPOSE,
+                                  "voxcpm_reference_upload", t)
+        if problem is None:
+            try:
+                voxcpm_inputs.upload_path(params.voxcpm_reference_upload)
+            except errors.StudioError as exc:
+                problem = ProblemOut(field="voxcpm_reference_upload", message=exc.message)
+        if problem:
+            out.append(problem)
+    if params.voxcpm_high_fidelity:
+        if not params.voxcpm_reference_upload:
+            out.append(ProblemOut(field="voxcpm_reference_upload", message=t(
+                "Upload a VoxCPM reference clip.", "Tải lên mẫu giọng VoxCPM.")))
+        if params.voxcpm_separate_prompt and not params.voxcpm_prompt_upload:
+            out.append(ProblemOut(field="voxcpm_prompt_upload", message=t(
+                "Upload the prompt audio.", "Tải lên âm thanh mẫu.")))
+        if not params.voxcpm_prompt_text.strip():
+            out.append(ProblemOut(field="voxcpm_prompt_text", message=t(
+                "Write or transcribe the prompt text.", "Viết hoặc phiên âm lời mẫu.")))
+    return out
+
+
+def apply_voice_mode(params: TaskVideoRequest) -> TaskVideoRequest:
+    """A copy of the request with the voice of its mode: "none" and "upload" run without a TTS voice."""
+    from app.services.voice import NO_VOICE_NAME
+
+    mode = getattr(params, "voice_mode", "tts")
+    if mode == "tts":
+        return params
+    out = params.model_copy(deep=True)
+    out.voice_name = NO_VOICE_NAME
+    if mode == "none":
+        out.custom_audio_file = ""
+    return out
+
+
+def voice_known(voice_name: str) -> bool | None:
+    """Is the voice id in the provider's voice list? True / False, or None when that list is not known here.
+
+    Only a list that has been read is used (the bundled Edge list today): a provider whose directory was never
+    fetched gives None, and the id is not refused on a guess.
+    """
+    from app.providers.tts.voices import parse_voice_name
+    from app.studio.voices import providers
+
+    name = str(voice_name or "").strip()
+    if not name:
+        return None
+    spec = _tts_spec(qualified_provider_id(name) or "azure-tts-v1")  # unprefixed ids are Edge voices
+    if spec is None:
+        return None
+    rows = [row for row in providers.cloud_rows() if row.engine == spec.label]
+    if not rows:
+        return None
+    wanted = {name, parse_voice_name(name)}
+    return any(row.id in wanted for row in rows)
 
 
 def _tts_spec(provider_id: str):
@@ -154,9 +236,21 @@ def live_quote(quote_id: str | None, provider: str) -> dict | None:
     return dict(entry["facts"])
 
 
-def check(params: TaskVideoRequest, lang: str = "vi", quote_id: str | None = None) -> CheckOut:
-    from app.providers.tts.registry import qualified_provider_id
+def _clip_options(source: str) -> set[int]:
+    """Every clip length the source offers on the old page, over all its models."""
+    from app.studio.classic import sources
 
+    out: set[int] = set()
+    for options, _default in sources.clip_durations(source).values():
+        out.update(int(value) for value in options)
+    return out
+
+
+def check(params: TaskVideoRequest, lang: str = "vi", quote_id: str | None = None) -> CheckOut:
+
+    from app.services.voice import NO_VOICE_NAME
+
+    params = apply_voice_mode(params)
     t = translator(lang)
     problems: list[ProblemOut] = []
     consents: list[ConsentOut] = []
@@ -181,6 +275,11 @@ def check(params: TaskVideoRequest, lang: str = "vi", quote_id: str | None = Non
                 field="video_source", message=missing,
                 link=settings_link("video", source) if spec.group != "local" else "",
             ))
+    # Clip length: only the lengths the chosen source really has (the old page's "Clip Duration" options).
+    if spec is not None and params.video_clip_duration not in _clip_options(source):
+        problems.append(ProblemOut(field="video_clip_duration", message=t(
+            "Choose a clip length from the list for this source.",
+            "Chọn độ dài clip trong danh sách của nguồn này.")))
     for item in params.video_materials or []:
         value = getattr(item, "url", item)
         if value:
@@ -189,9 +288,14 @@ def check(params: TaskVideoRequest, lang: str = "vi", quote_id: str | None = Non
                 problems.append(problem)
 
     # Voice. A voice without a provider prefix belongs to the default (Edge) provider.
+
     provider_id = qualified_provider_id(params.voice_name) or "edge"
     voice_spec = _tts_spec(provider_id)
-    if not (params.voice_name or "").strip():
+    if params.voice_name == NO_VOICE_NAME:
+        if getattr(params, "voice_mode", "tts") == "upload" and not params.custom_audio_file:
+            problems.append(ProblemOut(field="custom_audio_file", message=t(
+                "Upload the voiceover file.", "Tải lên tệp giọng đọc.")))
+    elif not (params.voice_name or "").strip():
         problems.append(ProblemOut(field="voice_name", message=t("Choose a voice.", "Chọn giọng đọc.")))
     elif voice_spec is not None:
         ready, missing = _tts_ready(voice_spec, t)
@@ -200,6 +304,13 @@ def check(params: TaskVideoRequest, lang: str = "vi", quote_id: str | None = Non
                 field="voice_name", message=missing,
                 link=settings_link("voice", provider_id),
             ))
+    if ((params.voice_name or "").strip() and params.voice_name != NO_VOICE_NAME
+            and voice_known(params.voice_name) is False):
+        problems.append(ProblemOut(field="voice_name", message=t(
+            "This voice is not in the voice list. Choose another voice.",
+            "Giọng này không có trong danh sách giọng. Chọn giọng khác.")))
+    if qualified_provider_id(params.voice_name) == "voxcpm" and getattr(params, "voice_mode", "tts") == "tts":
+        problems.extend(_voxcpm_problems(params, t))
     if params.custom_audio_file:
         problem = _upload_problem(params.custom_audio_file, UPLOAD_PURPOSE["custom_audio_file"],
                                   "custom_audio_file", t)
@@ -306,19 +417,16 @@ def claim(signature: str, new_task_id: str) -> tuple[str, bool]:
         return new_task_id, False
 
 
-# Consent signatures of runs already submitted. The engine keeps no per-task purchase record it could resume
-# from, so a retry must be confirmed again: the old signature is spent. Process-local, like the salt.
-_spent: set[str] = set()
+# Consent signatures of runs already submitted. Kept in the studio storage (consent_record), so a restart does not
+# make a bought run buyable again. A retry must be confirmed again: the old signature is spent.
 
 
 def spent(signatures: list[str]) -> bool:
-    with _lock:
-        return any(sig in _spent for sig in signatures)
+    return consent_record.is_spent(signatures)
 
 
 def spend(signatures: list[str]) -> None:
-    with _lock:
-        _spent.update(sig for sig in signatures if sig)
+    consent_record.mark_spent(signatures)
 
 
 def release(signature: str, task_id: str) -> None:

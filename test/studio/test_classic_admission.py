@@ -117,3 +117,14 @@ def test_settings_link_rejects_unknown_section():
     assert settings_link("voice", "azure-tts-v2") == "/settings/tts?provider=azure-tts-v2"
     with pytest.raises(ValueError):
         settings_link("nope")
+
+
+@pytest.fixture(autouse=True)
+def _consent_record_in_tmp(tmp_path, monkeypatch):
+    """Bought runs are recorded per test folder, never in the real studio storage (shared between runs)."""
+    from app.studio.classic import consent_record
+
+    monkeypatch.setattr(consent_record, "record_path", lambda: tmp_path / "consent-record" / "classic-consents.json")
+    consent_record.reset_cache()
+    yield
+    consent_record.reset_cache()

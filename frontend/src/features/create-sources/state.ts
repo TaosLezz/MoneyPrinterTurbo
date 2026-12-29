@@ -30,6 +30,7 @@ export const DEFAULT_PARAMS: Params = {
   video_clip_duration: 5,
   video_count: 1,
   voice_name: "",
+  voice_mode: "tts",
   voice_volume: 1,
   voice_rate: 1,
   custom_audio_file: null,
@@ -37,6 +38,9 @@ export const DEFAULT_PARAMS: Params = {
   bgm_type: "random",
   bgm_volume: 0.2,
   bgm_file: null,
+  preset_song: null,
+  sonilo_bgm_prompt: "",
+  video_music_prompt: "",
   subtitle_enabled: true,
   subtitle_position: "bottom",
   font_name: "STHeitiMedium.ttc",
@@ -116,36 +120,51 @@ export function missingByStep(problems: ProblemOut[] | undefined): Record<StepId
   return counts;
 }
 
-/** The sources group label in people words, in the order of the old select. */
+/** The sources of one group, in the order of the old select. Labels are the step's own texts (messages). */
 export const GROUP_ORDER = ["stock_video", "ai_video", "ai_image", "local"] as const;
-export const GROUP_LABEL: Record<string, string> = {
-  stock_video: "Video kho",
-  ai_video: "Video AI",
-  ai_image: "Ảnh AI",
-  local: "Tệp của bạn",
-};
 
-export function sourcesByGroup(sources: SourceOut[]): Array<{ group: string; label: string; items: SourceOut[] }> {
-  return GROUP_ORDER.map((group) => ({
-    group,
-    label: GROUP_LABEL[group],
-    items: sources.filter((s) => s.group === group),
-  })).filter((g) => g.items.length > 0);
+export function sourcesByGroup(sources: SourceOut[]): Array<{ group: string; items: SourceOut[] }> {
+  return GROUP_ORDER.map((group) => ({ group, items: sources.filter((s) => s.group === group) })).filter((g) => g.items.length > 0);
 }
 
-/** Plain Vietnamese for the aspect choices shown to people. */
-export const ASPECT_LABEL: Record<string, string> = {
-  "9:16": "Dọc 9:16 (TikTok, Reels, Shorts)",
-  "16:9": "Ngang 16:9 (YouTube)",
-  "1:1": "Vuông 1:1",
+/** The summary lines in people words. The caller passes its texts, so this file holds no Vietnamese. */
+export type SummaryTexts = {
+  noSubject: string;
+  subject: (value: string) => string;
+  source: (value: string) => string;
+  aspect: (value: string) => string;
+  subtitleOn: string;
+  subtitleOff: string;
 };
 
-export function summaryLines(form: Params, catalogue: CatalogueOut | undefined): string[] {
-  const lines: string[] = [];
+export function summaryLines(form: Params, catalogue: CatalogueOut | undefined, texts: SummaryTexts, aspectLabel: Record<string, string>): string[] {
   const source = catalogue?.sources.find((s) => s.id === form.video_source);
-  lines.push(form.video_subject ? `Chủ đề: ${String(form.video_subject)}` : "Chưa có chủ đề");
-  lines.push(`Nguồn hình: ${source?.label ?? String(form.video_source)}`);
-  lines.push(`Khung hình: ${ASPECT_LABEL[String(form.video_aspect)] ?? String(form.video_aspect)}`);
-  lines.push(form.subtitle_enabled ? "Có phụ đề" : "Không có phụ đề");
-  return lines;
+  return [
+    form.video_subject ? texts.subject(String(form.video_subject)) : texts.noSubject,
+    texts.source(source?.label ?? String(form.video_source)),
+    texts.aspect(aspectLabel[String(form.video_aspect)] ?? String(form.video_aspect)),
+    form.subtitle_enabled ? texts.subtitleOn : texts.subtitleOff,
+  ];
+}
+
+/** What the page remembers about an upload to show it: the id is what the form keeps, this is only for the thumbnail and the name. */
+export type FileMeta = { name: string; url: string; kind: "video" | "image" | "audio" | "text" | "file" };
+export type FileMetaMap = Record<string, FileMeta>;
+export const FILES_KEY = "create-sources.files";
+export const FILES_VERSION = 1;
+export function isFileMap(value: unknown): value is FileMetaMap {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+/** Keys a saved settings dump may not carry into the form: uploads are ids of this session's files, never restored from a dump. */
+const NOT_FROM_A_DUMP = ["custom_audio_file", "bgm_file", "video_materials"];
+
+/** A settings dump (a VideoParams-like object, from a finished run or a preset) as a draft patch. Pure: no state, no I/O. */
+export function presetToDraftPatch(params: Record<string, unknown>): Partial<Params> {
+  const picked: Partial<Params> = {};
+  for (const key of Object.keys(DEFAULT_PARAMS)) {
+    if (NOT_FROM_A_DUMP.includes(key)) continue;
+    if (params[key] !== undefined && params[key] !== null) picked[key] = params[key] as Params[string];
+  }
+  return picked;
 }

@@ -106,3 +106,14 @@ def test_crash_through_generate_leaves_no_manifest(client, env, monkeypatch):  #
     manifests = list((env["storage"] / "classic_staging").glob("*.json"))
     assert manifests == []
     assert all(json.loads(m.read_text())["entries"] == [] for m in manifests)
+
+
+@pytest.fixture(autouse=True)
+def _consent_record_in_tmp(tmp_path, monkeypatch):
+    """Bought runs are recorded per test folder, never in the real studio storage (shared between runs)."""
+    from app.studio.classic import consent_record
+
+    monkeypatch.setattr(consent_record, "record_path", lambda: tmp_path / "consent-record" / "classic-consents.json")
+    consent_record.reset_cache()
+    yield
+    consent_record.reset_cache()

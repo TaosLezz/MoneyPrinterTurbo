@@ -20,6 +20,7 @@ from typing import Any, Callable, Mapping
 
 from app.config import config
 from app.models.schema import TaskVideoRequest
+from app.studio.classic import consent_record
 from app.services import (
     aigei, beatapi_video, codex_image, hiapi_video, hotapi_video, imagineart_video, infistar_video,
     jalapeno_video, martllm_video, material_billing, modelflare_video, pixelrouter_video, studiorouter_video, useapi, useapi_audio_billing, yir_video,
@@ -43,13 +44,10 @@ PART_LABEL = {
 # top-level input signature; every other consent needs its own signature.
 LEGACY_CONSENTS = frozenset({"useapi_voice", "useapi_music"})
 
-_SALT = os.urandom(32)
-
-
 def _mac(*parts: Any) -> str:
-    """Salted digest. Process-local: a restart asks for consent again, which is the safe side."""
+    """Salted digest. The salt is kept in the studio storage (consent_record), so it survives a restart."""
     payload = json.dumps(parts, sort_keys=True, default=str).encode("utf-8")
-    return hmac.new(_SALT, payload, hashlib.sha256).hexdigest()
+    return hmac.new(consent_record.salt(), payload, hashlib.sha256).hexdigest()
 
 
 def _snapshot() -> Mapping[str, Any]:

@@ -119,7 +119,158 @@ test("a paid voice shows its consent and notice; the tick is cleared by a change
   await expect(tick).toBeVisible({ timeout: 10_000 });
   await tick.click();
   await expect(tick).toBeChecked();
+  await page.getByRole("button", { name: /^\d+\s*Kịch bản/ }).click();
   await page.getByRole("textbox", { name: "Chủ đề video" }).fill("Cà phê buổi sáng");
   await page.getByRole("button", { name: /^\d+\s*Giọng đọc/ }).click();
   await expect(page.getByRole("checkbox", { name: consent.label })).not.toBeChecked({ timeout: 10_000 });
+});
+
+test("preset music shows the song list and a preview served by the API", async ({ page }) => {
+  await page.goto("/create/sources?step=music");
+  await page.getByRole("radio", { name: "Bài có sẵn" }).or(page.getByRole("button", { name: "Bài có sẵn" })).first().click();
+  const song = page.getByRole("combobox", { name: /Bài có sẵn/ });
+  await expect(song).toBeVisible({ timeout: 10_000 });
+  // The option values come from the catalogue (the custom select does not put them in the DOM until it opens).
+  const catalogue = await (await page.request.get("/api/v1/studio/classic/catalogue?lang=vi")).json();
+  const music = catalogue.groups.find((g: { id: string }) => g.id === "music");
+  const first: string | undefined = music?.fields.find((f: { param: string }) => f.param === "preset_song")?.options?.[0]?.value;
+  test.skip(!first, "no preset songs in this install");
+  const response = await page.request.get(`/api/v1/studio/songs/${encodeURIComponent(first ?? "")}`);
+  expect(response.status()).toBe(200);
+  expect(response.headers()["content-type"]).toContain("audio");
+});
+
+
+/** The ClipCloud source is shown as set up (its key is not on this Mac): the price is asked only for a source that is ready. */
+async function readyClipCloud(page: import("@playwright/test").Page) {
+  await page.route("**/api/v1/studio/classic/catalogue**", async (route) => {
+    const response = await route.fetch();
+    const body = await response.json();
+    body.sources = body.sources.map((s: { id: string; ready: boolean }) => (s.id === "clipcloud_image" ? { ...s, ready: true, missing: "" } : s));
+    return route.fulfill({ response, json: body });
+  });
+}
+
+/** The price flow: "Xem giá" gives a quote; the check answers with a consent only for that quote (route mocks, nothing is charged). */
+test("the price is looked up, the consent is bound to it, a changed price asks again", async ({ page }) => {
+  const prices = [0.02, 0.03];
+  let quoted = 0;
+  const consent = { provider: "clipcloud_image", flag: "confirm_clipcloud_charge", kind: "field", label: "ClipCloud · ảnh AI", sent: "Chủ đề gửi tới ClipCloud.", cost: "Trừ số dư theo giá đã xem.", part: "material", signature: "", estimate: { sure: "quoted", amount: 0, currency: "USD", text: "" } };
+  await page.route("**/api/v1/studio/classic/quote", (route) => {
+    const usd = prices[Math.min(quoted, prices.length - 1)];
+    quoted += 1;
+    return route.fulfill({
+      json: { provider: "clipcloud_image", quote_id: "e".repeat(32), usd_per_image: usd, has_paid_balance: true, free_images_left: 0, expires_at: Date.now() / 1000 + 300, text: `${usd} USD mỗi ảnh` },
+    });
+  });
+  await page.route("**/api/v1/studio/classic/check**", (route) => {
+    const url = new URL(route.request().url());
+    if (!url.searchParams.get("quote_id")) {
+      return route.fulfill({ json: { ...OK_CHECK, ok: false, problems: [{ field: "video_source", message: "Xem giá lại: báo giá chưa có hoặc đã hết hạn.", link: "" }] } });
+    }
+    return route.fulfill({ json: { ...OK_CHECK, ok: true, consents: [{ ...consent, signature: `${quoted}`.padEnd(64, "f") }] } });
+  });
+  await readyClipCloud(page);
+  await page.goto("/create/sources?step=visual");
+  await page.getByRole("combobox", { name: "Nguồn hình" }).click();
+  await page.getByRole("option", { name: /ClipCloud/ }).click();
+  await page.getByRole("button", { name: "Xem giá", exact: true }).click();
+  await expect(page.getByText(/Giá: 0\.02 USD mỗi ảnh/)).toBeVisible({ timeout: 10_000 });
+  const tick = page.getByRole("checkbox", { name: consent.label });
+  await expect(tick).toBeVisible({ timeout: 10_000 });
+  await tick.click();
+  await expect(tick).toBeChecked();
+  // The price changes: the tick is cleared and the person is told why.
+  await page.getByRole("button", { name: "Xem giá lại", exact: true }).click();
+  await expect(page.getByText(/Giá đã đổi từ 0\.02 USD mỗi ảnh thành 0\.03 USD mỗi ảnh/)).toBeVisible({ timeout: 10_000 });
+  await expect(page.getByRole("checkbox", { name: consent.label })).not.toBeChecked({ timeout: 10_000 });
+});
+
+test("an expired quote is said so and its tick is cleared", async ({ page }) => {
+  const consent = { provider: "clipcloud_image", flag: "confirm_clipcloud_charge", kind: "field", label: "ClipCloud · ảnh AI", sent: "Chủ đề gửi tới ClipCloud.", cost: "Trừ số dư.", part: "material", signature: "", estimate: { sure: "quoted", amount: 0, currency: "USD", text: "" } };
+  await page.route("**/api/v1/studio/classic/quote", (route) =>
+    route.fulfill({ json: { provider: "clipcloud_image", quote_id: "f".repeat(32), usd_per_image: 0.02, has_paid_balance: true, free_images_left: 0, expires_at: Date.now() / 1000 + 3, text: "0.02 USD mỗi ảnh" } }),
+  );
+  await page.route("**/api/v1/studio/classic/check**", (route) => {
+    if (!new URL(route.request().url()).searchParams.get("quote_id")) {
+      return route.fulfill({ json: { ...OK_CHECK, ok: false, problems: [{ field: "video_source", message: "Xem giá lại: báo giá chưa có hoặc đã hết hạn.", link: "" }] } });
+    }
+    return route.fulfill({ json: { ...OK_CHECK, ok: true, consents: [{ ...consent, signature: "9".repeat(64) }] } });
+  });
+  await readyClipCloud(page);
+  await page.goto("/create/sources?step=visual");
+  await page.getByRole("combobox", { name: "Nguồn hình" }).click();
+  await page.getByRole("option", { name: /ClipCloud/ }).click();
+  await page.getByRole("button", { name: "Xem giá", exact: true }).click();
+  const tick = page.getByRole("checkbox", { name: consent.label });
+  await tick.click();
+  await expect(tick).toBeChecked();
+  await expect(page.getByText("Báo giá đã hết hạn. Xem giá lại trước khi tạo video.")).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByRole("checkbox", { name: consent.label })).toHaveCount(0);
+});
+
+/** ?items= from the library: a known picture is copied in as an own file; an unknown id is skipped with one line. */
+test("library items in the link are copied in as own files; unknown ids are skipped", async ({ page }) => {
+  const good = "a1b2c3good";
+  await page.route(`**/api/v1/studio/library/items/${good}`, (route) =>
+    route.fulfill({
+      json: { id: good, kind: "image", kind_label: "Ảnh", title: "ok", topic: "", voice: "", duration: null, width: null, height: null, ratio: null, style: null, tags: [], state: "ready", state_label: "", runs: 0, created_at: "", seen_at: "", copies: 1, online_copies: 0, online: false, body: "", error: "", locations: [], credits: [], exports: [], used_in: [], media: { url: `/api/v1/studio/media/library/${good}`, download: `/api/v1/studio/media/library/${good}`, kind: "image", name: "ok.png", mime: "image/png" } },
+    }),
+  );
+  await page.route(`**/api/v1/studio/media/library/${good}`, (route) => route.fulfill({ status: 200, contentType: "image/png", body: TINY_PNG }));
+  await page.route("**/api/v1/studio/library/items/unknownid", (route) => route.fulfill({ status: 404, json: { detail: "not found" } }));
+  await page.route("**/api/v1/studio/uploads/material", (route) =>
+    route.fulfill({ json: { id: "c".repeat(32), purpose: "material", original_name: "ok.png", media: { url: `/api/v1/studio/media/library/${good}`, download: `/api/v1/studio/media/library/${good}`, kind: "image", name: "ok.png", mime: "image/png" } } }),
+  );
+  await page.goto(`/create/sources?items=${good},unknownid,bad$id`);
+  await expect(page.getByText("Đã thêm 1 tệp từ thư viện.")).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByText("1 mục không dùng được nên đã bỏ qua.")).toBeVisible();
+  await page.getByRole("button", { name: /^\d+\s*Hình ảnh/ }).click();
+  await expect(page.getByText("ok.png")).toBeVisible();
+});
+
+/** The final prompt is read from the server and shown inline (not in a dialog); nothing is saved. */
+test("the final script prompt is shown inline from the server's preview", async ({ page }) => {
+  let body: Record<string, unknown> = {};
+  await page.route("**/api/v1/studio/classic/script-prompt/preview", (route) => {
+    body = route.request().postDataJSON() as Record<string, unknown>;
+    return route.fulfill({ json: { prompt: "PROMPT CUỐI CÙNG: viết về cà phê" } });
+  });
+  await page.goto("/create/sources?topic=C%C3%A0%20ph%C3%AA");
+  await page.getByText("Tùy chỉnh thêm").first().click();
+  await page.getByRole("button", { name: "Xem prompt cuối cùng", exact: true }).click();
+  await expect(page.getByText("PROMPT CUỐI CÙNG: viết về cà phê")).toBeVisible({ timeout: 10_000 });
+  expect(body.video_subject).toBe("Cà phê");
+  await page.getByRole("button", { name: "Ẩn prompt cuối cùng", exact: true }).click();
+  await expect(page.getByText("PROMPT CUỐI CÙNG: viết về cà phê")).toHaveCount(0);
+});
+
+/** Own files: thumbnails in the order chosen; move and remove work; the list survives a reload (the draft keeps the ids). */
+test("uploaded files keep their order and removal across a reload", async ({ page }) => {
+  let n = 0;
+  await page.route("**/api/v1/studio/uploads/material", (route) => {
+    n += 1;
+    const names = ["mot.png", "hai.png"];
+    return route.fulfill({
+      json: { id: String(n).padStart(32, "d"), purpose: "material", original_name: names[n - 1], media: { url: "/api/v1/studio/media/fonts/none.ttf", download: "/x", kind: "image", name: names[n - 1], mime: "image/png" } },
+    });
+  });
+  await page.goto("/create/sources?step=visual");
+  await page.getByRole("combobox", { name: "Nguồn hình" }).click();
+  await page.getByRole("option", { name: /Tệp cục bộ/ }).click();
+  const input = page.locator('input[type="file"][accept^="video"]');
+  await input.setInputFiles([
+    { name: "mot.png", mimeType: "image/png", buffer: TINY_PNG },
+    { name: "hai.png", mimeType: "image/png", buffer: TINY_PNG },
+  ]);
+  await expect(page.getByText("Đã chọn 2 tệp.")).toBeVisible({ timeout: 20_000 });
+  // Move "hai.png" before "mot.png", then remove the second row (now "mot.png").
+  await page.getByRole("button", { name: "Đưa hai.png lên trước" }).click();
+  await expect(page.getByRole("listitem").filter({ hasText: "hai.png" }).first()).toBeVisible();
+  await page.getByRole("button", { name: "Bỏ mot.png" }).click();
+  await expect(page.getByText("Đã chọn 1 tệp.")).toBeVisible();
+  await expect.poll(() => page.evaluate(() => Object.values(window.localStorage).some((v) => String(v).includes("hai.png")))).toBe(true);
+  await page.reload();
+  await expect(page.getByText("Đã chọn 1 tệp.")).toBeVisible({ timeout: 10_000 });
+  await expect(page.getByRole("button", { name: "Bỏ hai.png" })).toBeVisible();
 });

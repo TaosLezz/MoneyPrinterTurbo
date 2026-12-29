@@ -474,6 +474,76 @@
     "title": "AnalysisStart",
     "type": "object"
    },
+   "AnglesIn": {
+    "properties": {
+     "aspect_ratio": {
+      "default": "9:16",
+      "pattern": "^(9:16|16:9|1:1)$",
+      "title": "Aspect Ratio",
+      "type": "string"
+     },
+     "consent": {
+      "default": false,
+      "description": "Paid writer: consent for this one call",
+      "title": "Consent",
+      "type": "boolean"
+     },
+     "count": {
+      "default": 3,
+      "maximum": 10.0,
+      "minimum": 1.0,
+      "title": "Count",
+      "type": "integer"
+     },
+     "seconds": {
+      "default": 30,
+      "maximum": 90.0,
+      "minimum": 15.0,
+      "title": "Seconds",
+      "type": "integer"
+     },
+     "topic": {
+      "maxLength": 300,
+      "minLength": 1,
+      "title": "Topic",
+      "type": "string"
+     }
+    },
+    "required": [
+     "topic"
+    ],
+    "title": "AnglesIn",
+    "type": "object"
+   },
+   "AnglesOut": {
+    "properties": {
+     "angles": {
+      "description": "Different angles, equal ones removed; may be fewer than asked",
+      "items": {
+       "type": "string"
+      },
+      "title": "Angles",
+      "type": "array"
+     },
+     "paid": {
+      "description": "True when the writer may bill; consent was needed",
+      "title": "Paid",
+      "type": "boolean"
+     },
+     "writer": {
+      "description": "Which configured writer answered, people words",
+      "title": "Writer",
+      "type": "string"
+     }
+    },
+    "required": [
+     "angles",
+     "writer",
+     "paid"
+    ],
+    "title": "AnglesOut",
+    "type": "object"
+   },
    "AnimeOptions": {
     "properties": {
      "blocked_reason": {
@@ -633,6 +703,26 @@
      "genre"
     ],
     "title": "Approved",
+    "type": "object"
+   },
+   "ArchiveOut": {
+    "properties": {
+     "expires": {
+      "description": "Unix time when the link stops working",
+      "title": "Expires",
+      "type": "number"
+     },
+     "url": {
+      "description": "Relative link; the browser navigates to it once",
+      "title": "Url",
+      "type": "string"
+     }
+    },
+    "required": [
+     "url",
+     "expires"
+    ],
+    "title": "ArchiveOut",
     "type": "object"
    },
    "AudioRequest": {
@@ -799,6 +889,7 @@
     "type": "object"
    },
    "BackupApplyIn": {
+    "additionalProperties": false,
     "properties": {
      "file_text": {
       "description": "The same file content that was previewed",
@@ -922,8 +1013,25 @@
      },
      "engine": {
       "default": "creative",
-      "pattern": "^(creative|series)$",
+      "pattern": "^(creative|series|local|sitcom|classic)$",
       "title": "Engine",
+      "type": "string"
+     },
+     "ideas": {
+      "default": [],
+      "description": "local and sitcom: one idea per video, typed by the person",
+      "items": {
+       "type": "string"
+      },
+      "maxItems": 10,
+      "title": "Ideas",
+      "type": "array"
+     },
+     "idempotency_key": {
+      "default": "",
+      "description": "Same key, same batch: a double click creates one",
+      "maxLength": 80,
+      "title": "Idempotency Key",
       "type": "string"
      },
      "options": {
@@ -948,6 +1056,19 @@
       "minLength": 1,
       "title": "Topic",
       "type": "string"
+     },
+     "voice": {
+      "default": "",
+      "description": "Studio Việt only: the voice of every video",
+      "maxLength": 120,
+      "title": "Voice",
+      "type": "string"
+     },
+     "write_ideas": {
+      "default": false,
+      "description": "local and sitcom: the writer of the app writes the angles first",
+      "title": "Write Ideas",
+      "type": "boolean"
      }
     },
     "required": [
@@ -1551,6 +1672,7 @@
     "type": "object"
    },
    "CacheClearIn": {
+    "additionalProperties": false,
     "properties": {
      "confirm": {
       "default": false,
@@ -2284,6 +2406,498 @@
     "title": "ChoiceOption",
     "type": "object"
    },
+   "ClassicVideoRequest": {
+    "description": "The request of the classic page. Clip lengths go up to 30 s because the old page offers them (useapi.net\nKling and Seedance); the public REST request (``TaskVideoRequest``, up to 15 s) keeps its own limit.\nWhich lengths a source really has is checked in ``admission.check`` against the catalogue.",
+    "properties": {
+     "bgm_file": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": "",
+      "title": "Bgm File"
+     },
+     "bgm_type": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": "random",
+      "title": "Bgm Type"
+     },
+     "bgm_volume": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": 0.2,
+      "title": "Bgm Volume"
+     },
+     "confirm_aigei_charge": {
+      "default": false,
+      "description": "Allow Aigei to charge copper coins for this task's video downloads.",
+      "title": "Confirm Aigei Charge",
+      "type": "boolean"
+     },
+     "confirm_beatapi_charge": {
+      "default": false,
+      "description": "Allow BeatAPI to create paid video generation tasks for this request.",
+      "title": "Confirm Beatapi Charge",
+      "type": "boolean"
+     },
+     "confirm_clipcloud_charge": {
+      "default": false,
+      "description": "Allow ClipCloud to create paid images for this request.",
+      "title": "Confirm Clipcloud Charge",
+      "type": "boolean"
+     },
+     "confirm_hiapi_charge": {
+      "default": false,
+      "description": "Allow HiAPI to create paid video generation tasks for this request.",
+      "title": "Confirm Hiapi Charge",
+      "type": "boolean"
+     },
+     "confirm_hotapi_charge": {
+      "default": false,
+      "description": "Allow HotAPI to create paid video generation tasks for this request.",
+      "title": "Confirm Hotapi Charge",
+      "type": "boolean"
+     },
+     "confirm_imagineart_charge": {
+      "default": false,
+      "description": "Allow ImagineArt to create paid video generations for this request.",
+      "title": "Confirm Imagineart Charge",
+      "type": "boolean"
+     },
+     "confirm_loopling_charge": {
+      "default": false,
+      "description": "Allow loopling to create paid video generations for this request.",
+      "title": "Confirm Loopling Charge",
+      "type": "boolean"
+     },
+     "confirm_martllm_charge": {
+      "default": false,
+      "description": "Allow MartLLM to create paid video generation jobs for this request.",
+      "title": "Confirm Martllm Charge",
+      "type": "boolean"
+     },
+     "confirm_modelflare_charge": {
+      "default": false,
+      "description": "Allow Modelflare to create paid video generation tasks for this request.",
+      "title": "Confirm Modelflare Charge",
+      "type": "boolean"
+     },
+     "confirm_pixelrouter_charge": {
+      "default": false,
+      "description": "Allow Pixel Router to create paid video generation jobs for this request.",
+      "title": "Confirm Pixelrouter Charge",
+      "type": "boolean"
+     },
+     "confirm_studiorouter_charge": {
+      "default": false,
+      "description": "Allow Studio Router to create paid video generations for this request.",
+      "title": "Confirm Studiorouter Charge",
+      "type": "boolean"
+     },
+     "confirm_yir_charge": {
+      "default": false,
+      "description": "Allow Yir to create paid video generation jobs for this request.",
+      "title": "Confirm Yir Charge",
+      "type": "boolean"
+     },
+     "custom_audio_file": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Custom Audio File"
+     },
+     "custom_position": {
+      "default": 70.0,
+      "maximum": 100.0,
+      "minimum": 0.0,
+      "title": "Custom Position",
+      "type": "number"
+     },
+     "custom_system_prompt": {
+      "default": "",
+      "maxLength": 8000,
+      "title": "Custom System Prompt",
+      "type": "string"
+     },
+     "font_name": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": "STHeitiMedium.ttc",
+      "title": "Font Name"
+     },
+     "font_size": {
+      "default": 60,
+      "minimum": 1.0,
+      "title": "Font Size",
+      "type": "integer"
+     },
+     "image_motion": {
+      "$ref": "#/components/schemas/ImageMotion",
+      "default": "zoom"
+     },
+     "match_materials_to_script": {
+      "default": false,
+      "title": "Match Materials To Script",
+      "type": "boolean"
+     },
+     "n_threads": {
+      "anyOf": [
+       {
+        "maximum": 16.0,
+        "minimum": 1.0,
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": 2,
+      "title": "N Threads"
+     },
+     "paragraph_number": {
+      "default": 1,
+      "maximum": 10.0,
+      "minimum": 1.0,
+      "title": "Paragraph Number",
+      "type": "integer"
+     },
+     "rounded_subtitle_background": {
+      "default": false,
+      "title": "Rounded Subtitle Background",
+      "type": "boolean"
+     },
+     "sonilo_bgm_prompt": {
+      "default": "",
+      "maxLength": 2000,
+      "title": "Sonilo Bgm Prompt",
+      "type": "string"
+     },
+     "stroke_color": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": "#000000",
+      "title": "Stroke Color"
+     },
+     "stroke_width": {
+      "default": 1.5,
+      "minimum": 0.0,
+      "title": "Stroke Width",
+      "type": "number"
+     },
+     "subtitle_animation": {
+      "default": "none",
+      "enum": [
+       "none",
+       "pop_spring"
+      ],
+      "title": "Subtitle Animation",
+      "type": "string"
+     },
+     "subtitle_display_mode": {
+      "default": "sentence",
+      "enum": [
+       "sentence",
+       "word_by_word"
+      ],
+      "title": "Subtitle Display Mode",
+      "type": "string"
+     },
+     "subtitle_enabled": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": true,
+      "title": "Subtitle Enabled"
+     },
+     "subtitle_position": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": "bottom",
+      "title": "Subtitle Position"
+     },
+     "text_background_color": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "string"
+       }
+      ],
+      "default": false,
+      "title": "Text Background Color"
+     },
+     "text_fore_color": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": "#FFFFFF",
+      "title": "Text Fore Color"
+     },
+     "video_aspect": {
+      "$ref": "#/components/schemas/VideoAspect",
+      "default": "9:16"
+     },
+     "video_clip_duration": {
+      "default": 5,
+      "maximum": 30.0,
+      "minimum": 1.0,
+      "title": "Video Clip Duration",
+      "type": "integer"
+     },
+     "video_clip_speed": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": 1.0,
+      "title": "Video Clip Speed"
+     },
+     "video_concat_mode": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/VideoConcatMode"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": "random"
+     },
+     "video_count": {
+      "default": 1,
+      "maximum": 5.0,
+      "minimum": 1.0,
+      "title": "Video Count",
+      "type": "integer"
+     },
+     "video_fit_mode": {
+      "$ref": "#/components/schemas/VideoFitMode",
+      "default": "cover"
+     },
+     "video_language": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": "",
+      "title": "Video Language"
+     },
+     "video_materials": {
+      "anyOf": [
+       {
+        "items": {
+         "$ref": "#/components/schemas/MaterialInfo"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Video Materials"
+     },
+     "video_music_prompt": {
+      "default": "",
+      "maxLength": 2000,
+      "title": "Video Music Prompt",
+      "type": "string"
+     },
+     "video_script": {
+      "default": "",
+      "title": "Video Script",
+      "type": "string"
+     },
+     "video_script_prompt": {
+      "default": "",
+      "maxLength": 2000,
+      "title": "Video Script Prompt",
+      "type": "string"
+     },
+     "video_source": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": "pexels",
+      "title": "Video Source"
+     },
+     "video_subject": {
+      "title": "Video Subject",
+      "type": "string"
+     },
+     "video_terms": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "items": {
+         "type": "string"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Video Terms"
+     },
+     "video_transition_mode": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/VideoTransitionMode"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "voice_mode": {
+      "default": "tts",
+      "enum": [
+       "tts",
+       "upload",
+       "none"
+      ],
+      "title": "Voice Mode",
+      "type": "string"
+     },
+     "voice_name": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": "zh-CN-XiaoxiaoNeural-Female",
+      "title": "Voice Name"
+     },
+     "voice_rate": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": 1.0,
+      "title": "Voice Rate"
+     },
+     "voice_volume": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": 1.0,
+      "title": "Voice Volume"
+     },
+     "voxcpm_high_fidelity": {
+      "default": false,
+      "title": "Voxcpm High Fidelity",
+      "type": "boolean"
+     },
+     "voxcpm_prompt_text": {
+      "default": "",
+      "maxLength": 2000,
+      "title": "Voxcpm Prompt Text",
+      "type": "string"
+     },
+     "voxcpm_prompt_upload": {
+      "default": "",
+      "maxLength": 32,
+      "pattern": "^([0-9a-f]{32})?$",
+      "title": "Voxcpm Prompt Upload",
+      "type": "string"
+     },
+     "voxcpm_reference_upload": {
+      "default": "",
+      "maxLength": 32,
+      "pattern": "^([0-9a-f]{32})?$",
+      "title": "Voxcpm Reference Upload",
+      "type": "string"
+     },
+     "voxcpm_separate_prompt": {
+      "default": false,
+      "title": "Voxcpm Separate Prompt",
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "video_subject"
+    ],
+    "title": "ClassicVideoRequest",
+    "type": "object"
+   },
    "CompareIn": {
     "properties": {
      "consent": {
@@ -2616,6 +3230,7 @@
     "type": "object"
    },
    "ConnectionIn": {
+    "additionalProperties": false,
     "properties": {
      "confirm_paid": {
       "default": false,
@@ -2836,6 +3451,18 @@
     "title": "Consents",
     "type": "object"
    },
+   "ContinueIn": {
+    "properties": {
+     "consent": {
+      "default": false,
+      "description": "Consent for a paid writer, for this continue only",
+      "title": "Consent",
+      "type": "boolean"
+     }
+    },
+    "title": "ContinueIn",
+    "type": "object"
+   },
    "DefaultPromptOut": {
     "properties": {
      "max_length": {
@@ -2852,6 +3479,60 @@
      "max_length"
     ],
     "title": "DefaultPromptOut",
+    "type": "object"
+   },
+   "DesktopStorageIn": {
+    "additionalProperties": false,
+    "properties": {
+     "path": {
+      "maxLength": 1024,
+      "minLength": 1,
+      "title": "Path",
+      "type": "string"
+     }
+    },
+    "required": [
+     "path"
+    ],
+    "title": "DesktopStorageIn",
+    "type": "object"
+   },
+   "DesktopStorageOut": {
+    "properties": {
+     "available": {
+      "title": "Available",
+      "type": "boolean"
+     },
+     "busy": {
+      "title": "Busy",
+      "type": "boolean"
+     },
+     "can_pick": {
+      "title": "Can Pick",
+      "type": "boolean"
+     },
+     "configured": {
+      "title": "Configured",
+      "type": "string"
+     },
+     "current": {
+      "title": "Current",
+      "type": "string"
+     },
+     "restart_needed": {
+      "title": "Restart Needed",
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "available",
+     "current",
+     "configured",
+     "can_pick",
+     "busy",
+     "restart_needed"
+    ],
+    "title": "DesktopStorageOut",
     "type": "object"
    },
    "DialogueLine": {
@@ -4383,6 +5064,12 @@
       ],
       "title": "Score"
      },
+     "script": {
+      "default": "",
+      "description": "The script the engine wrote for this video (read-only); empty until it exists",
+      "title": "Script",
+      "type": "string"
+     },
      "stage": {
       "default": "",
       "title": "Stage",
@@ -4832,6 +5519,30 @@
       ],
       "title": "Project Id"
      },
+     "publishing": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Publishing"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "remote_ids": {
+      "anyOf": [
+       {
+        "items": {
+         "$ref": "#/components/schemas/RemoteId"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Remote Ids"
+     },
      "stage": {
       "default": "",
       "description": "What is happening now, in Vietnamese",
@@ -5080,6 +5791,55 @@
      "relisten"
     ],
     "title": "JoinSummary",
+    "type": "object"
+   },
+   "KeywordsIn": {
+    "description": "The inputs of the old page's \"Generate Video Keywords\" (and the Aigei Chinese regenerate).",
+    "properties": {
+     "keyword_language": {
+      "default": "en",
+      "enum": [
+       "zh",
+       "en"
+      ],
+      "title": "Keyword Language",
+      "type": "string"
+     },
+     "match_script_order": {
+      "default": false,
+      "title": "Match Script Order",
+      "type": "boolean"
+     },
+     "video_script": {
+      "default": "",
+      "maxLength": 20000,
+      "title": "Video Script",
+      "type": "string"
+     },
+     "video_subject": {
+      "default": "",
+      "maxLength": 2000,
+      "title": "Video Subject",
+      "type": "string"
+     }
+    },
+    "title": "KeywordsIn",
+    "type": "object"
+   },
+   "KeywordsOut": {
+    "properties": {
+     "terms": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Terms",
+      "type": "array"
+     }
+    },
+    "required": [
+     "terms"
+    ],
+    "title": "KeywordsOut",
     "type": "object"
    },
    "LibraryItem": {
@@ -5520,6 +6280,7 @@
     "type": "object"
    },
    "LoginStartIn": {
+    "additionalProperties": false,
     "properties": {
      "region": {
       "default": "",
@@ -5822,6 +6583,450 @@
      "status"
     ],
     "title": "LoomRunOut",
+    "type": "object"
+   },
+   "LoomVideoCandidateOut": {
+    "properties": {
+     "chosen": {
+      "default": false,
+      "title": "Chosen",
+      "type": "boolean"
+     },
+     "download": {
+      "title": "Download",
+      "type": "string"
+     },
+     "index": {
+      "title": "Index",
+      "type": "integer"
+     },
+     "scene": {
+      "title": "Scene",
+      "type": "string"
+     },
+     "url": {
+      "title": "Url",
+      "type": "string"
+     }
+    },
+    "required": [
+     "index",
+     "scene",
+     "url",
+     "download"
+    ],
+    "title": "LoomVideoCandidateOut",
+    "type": "object"
+   },
+   "LoomVideoChoiceIn": {
+    "properties": {
+     "chosen": {
+      "items": {
+       "type": "integer"
+      },
+      "maxItems": 5,
+      "title": "Chosen",
+      "type": "array"
+     }
+    },
+    "title": "LoomVideoChoiceIn",
+    "type": "object"
+   },
+   "LoomVideoConsentOut": {
+    "properties": {
+     "signature": {
+      "title": "Signature",
+      "type": "string"
+     },
+     "text": {
+      "title": "Text",
+      "type": "string"
+     }
+    },
+    "required": [
+     "signature",
+     "text"
+    ],
+    "title": "LoomVideoConsentOut",
+    "type": "object"
+   },
+   "LoomVideoModelOut": {
+    "properties": {
+     "id": {
+      "title": "Id",
+      "type": "string"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "price_detail": {
+      "default": "",
+      "title": "Price Detail",
+      "type": "string"
+     },
+     "price_short": {
+      "default": "",
+      "title": "Price Short",
+      "type": "string"
+     }
+    },
+    "required": [
+     "id",
+     "name"
+    ],
+    "title": "LoomVideoModelOut",
+    "type": "object"
+   },
+   "LoomVideoOptionsOut": {
+    "properties": {
+     "aspect_ratios": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Aspect Ratios",
+      "type": "array"
+     },
+     "default_model": {
+      "default": "",
+      "title": "Default Model",
+      "type": "string"
+     },
+     "hint": {
+      "default": "",
+      "title": "Hint",
+      "type": "string"
+     },
+     "loaded_at": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Loaded At"
+     },
+     "max_scenes": {
+      "default": 5,
+      "title": "Max Scenes",
+      "type": "integer"
+     },
+     "message": {
+      "default": "",
+      "title": "Message",
+      "type": "string"
+     },
+     "models": {
+      "items": {
+       "$ref": "#/components/schemas/LoomVideoModelOut"
+      },
+      "title": "Models",
+      "type": "array"
+     },
+     "state": {
+      "enum": [
+       "ready",
+       "no_key",
+       "error"
+      ],
+      "title": "State",
+      "type": "string"
+     }
+    },
+    "required": [
+     "state"
+    ],
+    "title": "LoomVideoOptionsOut",
+    "type": "object"
+   },
+   "LoomVideoQuoteIn": {
+    "properties": {
+     "aspect": {
+      "default": "9:16",
+      "enum": [
+       "9:16",
+       "16:9"
+      ],
+      "title": "Aspect",
+      "type": "string"
+     },
+     "clip_seconds": {
+      "default": 5.0,
+      "exclusiveMinimum": 0.0,
+      "maximum": 60.0,
+      "title": "Clip Seconds",
+      "type": "number"
+     },
+     "model": {
+      "maxLength": 200,
+      "minLength": 1,
+      "title": "Model",
+      "type": "string"
+     },
+     "narration_seconds": {
+      "anyOf": [
+       {
+        "maximum": 3600.0,
+        "minimum": 0.0,
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Narration Seconds"
+     },
+     "scenes": {
+      "default": 1,
+      "maximum": 5.0,
+      "minimum": 1.0,
+      "title": "Scenes",
+      "type": "integer"
+     },
+     "subject": {
+      "maxLength": 400,
+      "minLength": 1,
+      "title": "Subject",
+      "type": "string"
+     },
+     "terms": {
+      "items": {
+       "type": "string"
+      },
+      "maxItems": 40,
+      "title": "Terms",
+      "type": "array"
+     }
+    },
+    "required": [
+     "subject",
+     "model"
+    ],
+    "title": "LoomVideoQuoteIn",
+    "type": "object"
+   },
+   "LoomVideoQuoteOut": {
+    "properties": {
+     "amount_text": {
+      "title": "Amount Text",
+      "type": "string"
+     },
+     "aspect": {
+      "title": "Aspect",
+      "type": "string"
+     },
+     "consent": {
+      "$ref": "#/components/schemas/LoomVideoConsentOut"
+     },
+     "coverage": {
+      "anyOf": [
+       {
+        "additionalProperties": true,
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Coverage"
+     },
+     "currency": {
+      "title": "Currency",
+      "type": "string"
+     },
+     "estimated": {
+      "title": "Estimated",
+      "type": "boolean"
+     },
+     "expires_at": {
+      "title": "Expires At",
+      "type": "number"
+     },
+     "model": {
+      "title": "Model",
+      "type": "string"
+     },
+     "prompts": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Prompts",
+      "type": "array"
+     },
+     "quote_token": {
+      "title": "Quote Token",
+      "type": "string"
+     },
+     "scenes": {
+      "title": "Scenes",
+      "type": "integer"
+     },
+     "task_count": {
+      "title": "Task Count",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "quote_token",
+     "scenes",
+     "model",
+     "aspect",
+     "task_count",
+     "currency",
+     "amount_text",
+     "estimated",
+     "expires_at",
+     "consent"
+    ],
+    "title": "LoomVideoQuoteOut",
+    "type": "object"
+   },
+   "LoomVideoRunOut": {
+    "properties": {
+     "can_cancel": {
+      "default": false,
+      "title": "Can Cancel",
+      "type": "boolean"
+     },
+     "can_resume": {
+      "default": false,
+      "title": "Can Resume",
+      "type": "boolean"
+     },
+     "candidates": {
+      "items": {
+       "$ref": "#/components/schemas/LoomVideoCandidateOut"
+      },
+      "title": "Candidates",
+      "type": "array"
+     },
+     "chosen": {
+      "items": {
+       "type": "integer"
+      },
+      "title": "Chosen",
+      "type": "array"
+     },
+     "created_at": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Created At"
+     },
+     "hint": {
+      "default": "",
+      "title": "Hint",
+      "type": "string"
+     },
+     "id": {
+      "title": "Id",
+      "type": "string"
+     },
+     "message": {
+      "default": "",
+      "title": "Message",
+      "type": "string"
+     },
+     "progress": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Progress"
+     },
+     "stage": {
+      "title": "Stage",
+      "type": "string"
+     },
+     "state": {
+      "title": "State",
+      "type": "string"
+     },
+     "title": {
+      "title": "Title",
+      "type": "string"
+     }
+    },
+    "required": [
+     "id",
+     "title",
+     "state",
+     "stage"
+    ],
+    "title": "LoomVideoRunOut",
+    "type": "object"
+   },
+   "LoomVideoRunsOut": {
+    "properties": {
+     "items": {
+      "items": {
+       "$ref": "#/components/schemas/LoomVideoRunOut"
+      },
+      "title": "Items",
+      "type": "array"
+     }
+    },
+    "required": [
+     "items"
+    ],
+    "title": "LoomVideoRunsOut",
+    "type": "object"
+   },
+   "LoomVideoStartIn": {
+    "properties": {
+     "confirm": {
+      "default": false,
+      "title": "Confirm",
+      "type": "boolean"
+     },
+     "quote_token": {
+      "maxLength": 32,
+      "minLength": 32,
+      "pattern": "^[0-9a-f]+$",
+      "title": "Quote Token",
+      "type": "string"
+     },
+     "signature": {
+      "maxLength": 64,
+      "minLength": 64,
+      "pattern": "^[0-9a-f]+$",
+      "title": "Signature",
+      "type": "string"
+     }
+    },
+    "required": [
+     "quote_token",
+     "signature"
+    ],
+    "title": "LoomVideoStartIn",
+    "type": "object"
+   },
+   "LoomVideoStartOut": {
+    "properties": {
+     "joined": {
+      "title": "Joined",
+      "type": "boolean"
+     },
+     "run": {
+      "$ref": "#/components/schemas/LoomVideoRunOut"
+     }
+    },
+    "required": [
+     "run",
+     "joined"
+    ],
+    "title": "LoomVideoStartOut",
     "type": "object"
    },
    "MaterialInfo": {
@@ -6355,6 +7560,35 @@
     "title": "NoticeOut",
     "type": "object"
    },
+   "Notices": {
+    "description": "What the shell shows on every page. Data only: the words are the interface's.",
+    "properties": {
+     "low_disks": {
+      "description": "Disks under the warning limit of the old page (30 GB)",
+      "items": {
+       "$ref": "#/components/schemas/DiskStatus"
+      },
+      "title": "Low Disks",
+      "type": "array"
+     },
+     "update": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/UpdateNotice"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "A newer release; None while the check runs, fails or finds none"
+     }
+    },
+    "required": [
+     "low_disks"
+    ],
+    "title": "Notices",
+    "type": "object"
+   },
    "Offsets": {
     "properties": {
      "duration": {
@@ -6476,6 +7710,7 @@
     "type": "object"
    },
    "PatchIn": {
+    "additionalProperties": false,
     "properties": {
      "changes": {
       "additionalProperties": true,
@@ -6489,6 +7724,14 @@
        "type": "string"
       },
       "title": "Clear",
+      "type": "array"
+     },
+     "confirm_hosts": {
+      "description": "Hosts the person confirmed for a stored key (key_to_new_host)",
+      "items": {
+       "type": "string"
+      },
+      "title": "Confirm Hosts",
       "type": "array"
      },
      "remove": {
@@ -6870,11 +8113,45 @@
     "title": "PrefsOut",
     "type": "object"
    },
+   "PresetInvalidOut": {
+    "properties": {
+     "field": {
+      "title": "Field",
+      "type": "string"
+     },
+     "reason": {
+      "title": "Reason",
+      "type": "string"
+     }
+    },
+    "required": [
+     "field",
+     "reason"
+    ],
+    "title": "PresetInvalidOut",
+    "type": "object"
+   },
    "PresetPreviewOut": {
     "properties": {
      "count": {
       "title": "Count",
       "type": "integer"
+     },
+     "excluded": {
+      "description": "Local file fields; never applied",
+      "items": {
+       "type": "string"
+      },
+      "title": "Excluded",
+      "type": "array"
+     },
+     "invalid": {
+      "description": "Values out of range; not applied",
+      "items": {
+       "$ref": "#/components/schemas/PresetInvalidOut"
+      },
+      "title": "Invalid",
+      "type": "array"
      },
      "note": {
       "default": "Thiết lập này dùng trên trang Tạo video, không thay đổi cài đặt.",
@@ -6886,6 +8163,14 @@
       "description": "Generation settings of the old preset; not written to configuration",
       "title": "Params",
       "type": "object"
+     },
+     "unknown": {
+      "description": "Names the Studio does not know; not applied",
+      "items": {
+       "type": "string"
+      },
+      "title": "Unknown",
+      "type": "array"
      }
     },
     "required": [
@@ -7889,12 +9174,30 @@
       "title": "Has Fields",
       "type": "boolean"
      },
+     "help": {
+      "default": "",
+      "description": "One plain sentence on what the provider is, from the old guide text",
+      "title": "Help",
+      "type": "string"
+     },
      "id": {
       "title": "Id",
       "type": "string"
      },
+     "key_url": {
+      "default": "",
+      "description": "Where to get a key (Lấy khóa ở đâu); empty when unknown",
+      "title": "Key Url",
+      "type": "string"
+     },
      "label": {
       "title": "Label",
+      "type": "string"
+     },
+     "lane": {
+      "default": "",
+      "description": "free: free or on this machine | recommended: suggested first | '' otherwise",
+      "title": "Lane",
       "type": "string"
      },
      "section": {
@@ -7926,6 +9229,98 @@
      "items"
     ],
     "title": "ProvidersOut",
+    "type": "object"
+   },
+   "PublishResult": {
+    "description": "One video sent to the automatic publishing service (cross-post).",
+    "properties": {
+     "error": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Error"
+     },
+     "request_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Ticket of the publishing service, for checking it there",
+      "title": "Request Id"
+     },
+     "status": {
+      "enum": [
+       "processing",
+       "success",
+       "failed"
+      ],
+      "title": "Status",
+      "type": "string"
+     },
+     "video_index": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Video Index"
+     }
+    },
+    "required": [
+     "status"
+    ],
+    "title": "PublishResult",
+    "type": "object"
+   },
+   "Publishing": {
+    "description": "Automatic publishing of a finished video, after the render.",
+    "properties": {
+     "error": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Error"
+     },
+     "results": {
+      "default": [],
+      "items": {
+       "$ref": "#/components/schemas/PublishResult"
+      },
+      "title": "Results",
+      "type": "array"
+     },
+     "state": {
+      "enum": [
+       "pending",
+       "processing",
+       "complete",
+       "failed"
+      ],
+      "title": "State",
+      "type": "string"
+     }
+    },
+    "required": [
+     "state"
+    ],
+    "title": "Publishing",
     "type": "object"
    },
    "QuickIn": {
@@ -8028,6 +9423,68 @@
      "batch_id"
     ],
     "title": "QuickOut",
+    "type": "object"
+   },
+   "QuoteOut": {
+    "description": "A live price, asked for only when the person presses \"Xem giá\". Valid for five minutes.",
+    "properties": {
+     "expires_at": {
+      "title": "Expires At",
+      "type": "number"
+     },
+     "free_images_left": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Free Images Left"
+     },
+     "has_paid_balance": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Has Paid Balance"
+     },
+     "provider": {
+      "title": "Provider",
+      "type": "string"
+     },
+     "quote_id": {
+      "title": "Quote Id",
+      "type": "string"
+     },
+     "text": {
+      "title": "Text",
+      "type": "string"
+     },
+     "usd_per_image": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Usd Per Image"
+     }
+    },
+    "required": [
+     "provider",
+     "quote_id",
+     "expires_at",
+     "text"
+    ],
+    "title": "QuoteOut",
     "type": "object"
    },
    "ReadyOut": {
@@ -8181,6 +9638,25 @@
      "refreshed_at"
     ],
     "title": "RefreshOut",
+    "type": "object"
+   },
+   "RemoteId": {
+    "description": "An id the outside service gave for this work, so it can be found there. Not secret.",
+    "properties": {
+     "label": {
+      "title": "Label",
+      "type": "string"
+     },
+     "value": {
+      "title": "Value",
+      "type": "string"
+     }
+    },
+    "required": [
+     "label",
+     "value"
+    ],
+    "title": "RemoteId",
     "type": "object"
    },
    "RequestDetail": {
@@ -8363,7 +9839,7 @@
      },
      "count": {
       "default": 1,
-      "maximum": 10.0,
+      "maximum": 50.0,
       "minimum": 1.0,
       "title": "Count",
       "type": "integer"
@@ -12064,6 +13540,100 @@
     "title": "TrendSettingsOut",
     "type": "object"
    },
+   "TrialIn": {
+    "properties": {
+     "place": {
+      "maxLength": 20,
+      "title": "Place",
+      "type": "string"
+     },
+     "time": {
+      "maxLength": 20,
+      "title": "Time",
+      "type": "string"
+     }
+    },
+    "required": [
+     "place",
+     "time"
+    ],
+    "title": "TrialIn",
+    "type": "object"
+   },
+   "TrialOption": {
+    "properties": {
+     "key": {
+      "title": "Key",
+      "type": "string"
+     },
+     "label": {
+      "title": "Label",
+      "type": "string"
+     }
+    },
+    "required": [
+     "key",
+     "label"
+    ],
+    "title": "TrialOption",
+    "type": "object"
+   },
+   "TrialOptions": {
+    "properties": {
+     "places": {
+      "items": {
+       "$ref": "#/components/schemas/TrialOption"
+      },
+      "title": "Places",
+      "type": "array"
+     },
+     "times": {
+      "items": {
+       "$ref": "#/components/schemas/TrialOption"
+      },
+      "title": "Times",
+      "type": "array"
+     }
+    },
+    "required": [
+     "places",
+     "times"
+    ],
+    "title": "TrialOptions",
+    "type": "object"
+   },
+   "TrialOut": {
+    "properties": {
+     "token": {
+      "description": "Storyboard token for /creative/storyboards/{token} and the scenes tab",
+      "title": "Token",
+      "type": "string"
+     }
+    },
+    "required": [
+     "token"
+    ],
+    "title": "TrialOut",
+    "type": "object"
+   },
+   "UpdateNotice": {
+    "properties": {
+     "url": {
+      "title": "Url",
+      "type": "string"
+     },
+     "version": {
+      "title": "Version",
+      "type": "string"
+     }
+    },
+    "required": [
+     "version",
+     "url"
+    ],
+    "title": "UpdateNotice",
+    "type": "object"
+   },
    "UploadResult": {
     "properties": {
      "id": {
@@ -13250,6 +14820,35 @@
     "title": "VoiceParam",
     "type": "object"
    },
+   "VoxcpmTranscriptIn": {
+    "properties": {
+     "upload_id": {
+      "maxLength": 32,
+      "minLength": 32,
+      "pattern": "^[0-9a-f]{32}$",
+      "title": "Upload Id",
+      "type": "string"
+     }
+    },
+    "required": [
+     "upload_id"
+    ],
+    "title": "VoxcpmTranscriptIn",
+    "type": "object"
+   },
+   "VoxcpmTranscriptOut": {
+    "properties": {
+     "text": {
+      "title": "Text",
+      "type": "string"
+     }
+    },
+    "required": [
+     "text"
+    ],
+    "title": "VoxcpmTranscriptOut",
+    "type": "object"
+   },
    "WorkerIn": {
     "properties": {
      "action": {
@@ -13386,7 +14985,21 @@
       "type": "array"
      },
      "params": {
-      "$ref": "#/components/schemas/TaskVideoRequest"
+      "$ref": "#/components/schemas/ClassicVideoRequest"
+     },
+     "quote_id": {
+      "anyOf": [
+       {
+        "maxLength": 32,
+        "minLength": 32,
+        "pattern": "^[0-9a-f]+$",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Quote Id"
      },
      "signature": {
       "maxLength": 64,
@@ -13480,6 +15093,24 @@
      "sections"
     ],
     "title": "CatalogueOut",
+    "type": "object"
+   },
+   "app__controllers__studio__settings__CheckOut": {
+    "properties": {
+     "message": {
+      "title": "Message",
+      "type": "string"
+     },
+     "ok": {
+      "title": "Ok",
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "ok",
+     "message"
+    ],
+    "title": "CheckOut",
     "type": "object"
    },
    "app__controllers__studio__settings__FieldOut": {
@@ -16280,6 +17911,47 @@
     ]
    }
   },
+  "/api/v1/studio/batches/angles": {
+   "post": {
+    "operationId": "angles_api_v1_studio_batches_angles_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/AnglesIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/AnglesOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Different angles for one topic, written by the configured writer (409 when none is ready)",
+    "tags": [
+     "Studio · batches"
+    ]
+   }
+  },
   "/api/v1/studio/batches/{batch_id}": {
    "get": {
     "operationId": "get_api_v1_studio_batches__batch_id__get",
@@ -16987,13 +18659,32 @@
        "title": "Lang",
        "type": "string"
       }
+     },
+     {
+      "in": "query",
+      "name": "quote_id",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "maxLength": 32,
+         "minLength": 32,
+         "pattern": "^[0-9a-f]+$",
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Quote Id"
+      }
      }
     ],
     "requestBody": {
      "content": {
       "application/json": {
        "schema": {
-        "$ref": "#/components/schemas/TaskVideoRequest"
+        "$ref": "#/components/schemas/ClassicVideoRequest"
        }
       }
      },
@@ -17063,6 +18754,48 @@
      }
     },
     "summary": "Generate",
+    "tags": [
+     "Studio · classic"
+    ]
+   }
+  },
+  "/api/v1/studio/classic/keywords": {
+   "post": {
+    "description": "Video keywords from the script, as the old page writes them (same call, same settings snapshot).\n\nA writing call of the language model: shown as a notice on the check, not a tick, like the script step.",
+    "operationId": "studio_classic_keywords",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/KeywordsIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/KeywordsOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Keywords",
     "tags": [
      "Studio · classic"
     ]
@@ -17244,6 +18977,48 @@
     ]
    }
   },
+  "/api/v1/studio/classic/quote": {
+   "post": {
+    "description": "A free call to the provider's price list. Only for sources whose old page shows a live price.",
+    "operationId": "quote_api_v1_studio_classic_quote_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ClassicVideoRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/QuoteOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Quote",
+    "tags": [
+     "Studio · classic"
+    ]
+   }
+  },
   "/api/v1/studio/classic/script-prompt/default": {
    "get": {
     "description": "The default system prompt of the script step (the text the old page's \"Restore default\" puts back).",
@@ -17347,6 +19122,48 @@
      }
     },
     "summary": "Restore Task",
+    "tags": [
+     "Studio · classic"
+    ]
+   }
+  },
+  "/api/v1/studio/classic/voxcpm/transcript": {
+   "post": {
+    "description": "The prompt transcript of a VoxCPM audio sample, recognised on this machine (the old page's button).",
+    "operationId": "studio_classic_voxcpm_transcript",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/VoxcpmTranscriptIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/VoxcpmTranscriptOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Voxcpm Transcript",
     "tags": [
      "Studio · classic"
     ]
@@ -17912,6 +19729,27 @@
     ]
    }
   },
+  "/api/v1/studio/creative/models/trial-options": {
+   "get": {
+    "operationId": "model_trial_options_api_v1_studio_creative_models_trial_options_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/TrialOptions"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Places and times of day for a trial storyboard",
+    "tags": [
+     "Studio · creative"
+    ]
+   }
+  },
   "/api/v1/studio/creative/models/{id}": {
    "delete": {
     "operationId": "model_delete_api_v1_studio_creative_models__id__delete",
@@ -17942,6 +19780,58 @@
      }
     },
     "summary": "Delete one model's own files",
+    "tags": [
+     "Studio · creative"
+    ]
+   }
+  },
+  "/api/v1/studio/creative/models/{id}/trial": {
+   "post": {
+    "operationId": "model_trial_api_v1_studio_creative_models__id__trial_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "id",
+      "required": true,
+      "schema": {
+       "title": "Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/TrialIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/TrialOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Write a trial storyboard with one model (no render)",
     "tags": [
      "Studio · creative"
     ]
@@ -18067,6 +19957,23 @@
       }
      }
     ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "anyOf": [
+         {
+          "$ref": "#/components/schemas/ContinueIn"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "title": "Body"
+       }
+      }
+     }
+    },
     "responses": {
      "200": {
       "content": {
@@ -18753,6 +20660,88 @@
     ]
    }
   },
+  "/api/v1/studio/library/archive": {
+   "post": {
+    "operationId": "archive_link_api_v1_studio_library_archive_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/DownloadIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ArchiveOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "A one-time link to a ZIP of these items, streamed by the browser",
+    "tags": [
+     "Studio · library"
+    ]
+   }
+  },
+  "/api/v1/studio/library/archive/{ticket}": {
+   "get": {
+    "operationId": "archive_by_ticket_api_v1_studio_library_archive__ticket__get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "ticket",
+      "required": true,
+      "schema": {
+       "maxLength": 96,
+       "minLength": 20,
+       "pattern": "^[A-Za-z0-9_-]+$",
+       "title": "Ticket",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/zip": {}
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "The ZIP behind a one-time link (60 s, one use)",
+    "tags": [
+     "Studio · library"
+    ]
+   }
+  },
   "/api/v1/studio/library/backup": {
    "post": {
     "operationId": "backup_api_v1_studio_library_backup_post",
@@ -19146,7 +21135,8 @@
         "title_desc",
         "duration_asc",
         "duration_desc",
-        "runs_desc"
+        "runs_desc",
+        "topic_asc"
        ],
        "title": "Sort",
        "type": "string"
@@ -19951,6 +21941,344 @@
     "summary": "Topic ideas from the B-roll catalogue",
     "tags": [
      "Studio · local"
+    ]
+   }
+  },
+  "/api/v1/studio/loomloom/options": {
+   "get": {
+    "operationId": "get_options_api_v1_studio_loomloom_options_get",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "refresh",
+      "required": false,
+      "schema": {
+       "default": false,
+       "title": "Refresh",
+       "type": "boolean"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/LoomVideoOptionsOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Video models with prices (no charge)",
+    "tags": [
+     "Studio · loomloom"
+    ]
+   }
+  },
+  "/api/v1/studio/loomloom/quote": {
+   "post": {
+    "operationId": "post_quote_api_v1_studio_loomloom_quote_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/LoomVideoQuoteIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/LoomVideoQuoteOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Quote the clips (no charge)",
+    "tags": [
+     "Studio · loomloom"
+    ]
+   }
+  },
+  "/api/v1/studio/loomloom/runs": {
+   "get": {
+    "operationId": "get_runs_api_v1_studio_loomloom_runs_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/LoomVideoRunsOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Recent LoomLoom video runs",
+    "tags": [
+     "Studio · loomloom"
+    ]
+   },
+   "post": {
+    "operationId": "post_run_api_v1_studio_loomloom_runs_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/LoomVideoStartIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/LoomVideoStartOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Start a quoted run (charges, once per quote)",
+    "tags": [
+     "Studio · loomloom"
+    ]
+   }
+  },
+  "/api/v1/studio/loomloom/runs/{run_id}": {
+   "get": {
+    "operationId": "get_run_api_v1_studio_loomloom_runs__run_id__get",
+    "parameters": [
+     {
+      "description": "Run id of the LoomLoom video run",
+      "in": "path",
+      "name": "run_id",
+      "required": true,
+      "schema": {
+       "description": "Run id of the LoomLoom video run",
+       "maxLength": 160,
+       "minLength": 1,
+       "title": "Run Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/LoomVideoRunOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "One run: stage, candidates, choice",
+    "tags": [
+     "Studio · loomloom"
+    ]
+   }
+  },
+  "/api/v1/studio/loomloom/runs/{run_id}/cancel": {
+   "post": {
+    "operationId": "post_cancel_api_v1_studio_loomloom_runs__run_id__cancel_post",
+    "parameters": [
+     {
+      "description": "Run id of the LoomLoom video run",
+      "in": "path",
+      "name": "run_id",
+      "required": true,
+      "schema": {
+       "description": "Run id of the LoomLoom video run",
+       "maxLength": 160,
+       "minLength": 1,
+       "title": "Run Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/LoomVideoRunOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Stop this run here (the remote run is not cancelled)",
+    "tags": [
+     "Studio · loomloom"
+    ]
+   }
+  },
+  "/api/v1/studio/loomloom/runs/{run_id}/choice": {
+   "put": {
+    "operationId": "put_choice_api_v1_studio_loomloom_runs__run_id__choice_put",
+    "parameters": [
+     {
+      "description": "Run id of the LoomLoom video run",
+      "in": "path",
+      "name": "run_id",
+      "required": true,
+      "schema": {
+       "description": "Run id of the LoomLoom video run",
+       "maxLength": 160,
+       "minLength": 1,
+       "title": "Run Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/LoomVideoChoiceIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/LoomVideoRunOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Choose the clips to keep",
+    "tags": [
+     "Studio · loomloom"
+    ]
+   }
+  },
+  "/api/v1/studio/loomloom/runs/{run_id}/resume": {
+   "post": {
+    "operationId": "post_resume_api_v1_studio_loomloom_runs__run_id__resume_post",
+    "parameters": [
+     {
+      "description": "Run id of the LoomLoom video run",
+      "in": "path",
+      "name": "run_id",
+      "required": true,
+      "schema": {
+       "description": "Run id of the LoomLoom video run",
+       "maxLength": 160,
+       "minLength": 1,
+       "title": "Run Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/LoomVideoStartOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Wait for the same remote run again (never charges twice)",
+    "tags": [
+     "Studio · loomloom"
     ]
    }
   },
@@ -21921,6 +24249,48 @@
     ]
    }
   },
+  "/api/v1/studio/settings/checks/{check_id}": {
+   "post": {
+    "operationId": "settings_run_music_check",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "check_id",
+      "required": true,
+      "schema": {
+       "title": "Check Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/app__controllers__studio__settings__CheckOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Free connection check of a background-music service (no credits, no music made)",
+    "tags": [
+     "Studio · settings"
+    ]
+   }
+  },
   "/api/v1/studio/settings/connection/llm": {
    "post": {
     "operationId": "settings_start_llm_test",
@@ -22041,6 +24411,66 @@
      }
     },
     "summary": "Cancel Llm Test",
+    "tags": [
+     "Studio · settings"
+    ]
+   }
+  },
+  "/api/v1/studio/settings/desktop-storage": {
+   "get": {
+    "operationId": "settings_desktop_storage",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/DesktopStorageOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Storage folder of the desktop app (read only outside the desktop app)",
+    "tags": [
+     "Studio · settings"
+    ]
+   },
+   "put": {
+    "operationId": "settings_save_desktop_storage",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/DesktopStorageIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/DesktopStorageOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Save the storage folder of the desktop app (refused while a video runs)",
     "tags": [
      "Studio · settings"
     ]
@@ -22320,7 +24750,7 @@
       "description": "Validation Error"
      }
     },
-    "summary": "Models of a provider: kind = llm | tts | video. Free input always stays possible.",
+    "summary": "Models of a provider: kind = llm | tts | video | image. Free input always stays possible.",
     "tags": [
      "Studio · settings"
     ]
@@ -22643,6 +25073,49 @@
     ]
    }
   },
+  "/api/v1/studio/songs/{name}": {
+   "get": {
+    "description": "The mp3 of one preset song, for the preview in the music step.",
+    "operationId": "preset_song_api_v1_studio_songs__name__get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "name",
+      "required": true,
+      "schema": {
+       "maxLength": 255,
+       "minLength": 1,
+       "title": "Name",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Preset Song",
+    "tags": [
+     "Studio · songs"
+    ]
+   }
+  },
   "/api/v1/studio/system/capabilities": {
    "get": {
     "operationId": "studio_system_capabilities",
@@ -22704,6 +25177,27 @@
      }
     },
     "summary": "Backend health",
+    "tags": [
+     "Studio · system"
+    ]
+   }
+  },
+  "/api/v1/studio/system/notices": {
+   "get": {
+    "operationId": "studio_system_notices",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Notices"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Low disk space and a newer release",
     "tags": [
      "Studio · system"
     ]

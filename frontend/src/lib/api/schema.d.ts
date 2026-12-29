@@ -567,6 +567,23 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/studio/batches/angles": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Different angles for one topic, written by the configured writer (409 when none is ready) */
+    post: operations["angles_api_v1_studio_batches_angles_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/studio/batches/{batch_id}": {
     parameters: {
       query?: never;
@@ -808,6 +825,28 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/studio/classic/keywords": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Keywords
+     * @description Video keywords from the script, as the old page writes them (same call, same settings snapshot).
+     *
+     *     A writing call of the language model: shown as a notice on the check, not a tick, like the script step.
+     */
+    post: operations["studio_classic_keywords"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/studio/classic/narration": {
     parameters: {
       query?: never;
@@ -882,6 +921,26 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/studio/classic/quote": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Quote
+     * @description A free call to the provider's price list. Only for sources whose old page shows a live price.
+     */
+    post: operations["quote_api_v1_studio_classic_quote_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/studio/classic/script-prompt/default": {
     parameters: {
       query?: never;
@@ -933,6 +992,26 @@ export interface paths {
     get: operations["restore_task_api_v1_studio_classic_tasks__task_id__restore_get"];
     put?: never;
     post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/studio/classic/voxcpm/transcript": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Voxcpm Transcript
+     * @description The prompt transcript of a VoxCPM audio sample, recognised on this machine (the old page's button).
+     */
+    post: operations["studio_classic_voxcpm_transcript"];
     delete?: never;
     options?: never;
     head?: never;
@@ -1179,6 +1258,23 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/studio/creative/models/trial-options": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Places and times of day for a trial storyboard */
+    get: operations["model_trial_options_api_v1_studio_creative_models_trial_options_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/studio/creative/models/{id}": {
     parameters: {
       query?: never;
@@ -1191,6 +1287,23 @@ export interface paths {
     post?: never;
     /** Delete one model's own files */
     delete: operations["model_delete_api_v1_studio_creative_models__id__delete"];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/studio/creative/models/{id}/trial": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Write a trial storyboard with one model (no render) */
+    post: operations["model_trial_api_v1_studio_creative_models__id__trial_post"];
+    delete?: never;
     options?: never;
     head?: never;
     patch?: never;
@@ -1449,6 +1562,40 @@ export interface paths {
     put?: never;
     /** Run the same request again */
     post: operations["retry_job_api_v1_studio_jobs__job_id__retry_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/studio/library/archive": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** A one-time link to a ZIP of these items, streamed by the browser */
+    post: operations["archive_link_api_v1_studio_library_archive_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/studio/library/archive/{ticket}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** The ZIP behind a one-time link (60 s, one use) */
+    get: operations["archive_by_ticket_api_v1_studio_library_archive__ticket__get"];
+    put?: never;
+    post?: never;
     delete?: never;
     options?: never;
     head?: never;
@@ -1740,6 +1887,126 @@ export interface paths {
     get: operations["get_suggestions_api_v1_studio_local_suggestions_get"];
     put?: never;
     post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/studio/loomloom/options": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Video models with prices (no charge) */
+    get: operations["get_options_api_v1_studio_loomloom_options_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/studio/loomloom/quote": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Quote the clips (no charge) */
+    post: operations["post_quote_api_v1_studio_loomloom_quote_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/studio/loomloom/runs": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Recent LoomLoom video runs */
+    get: operations["get_runs_api_v1_studio_loomloom_runs_get"];
+    put?: never;
+    /** Start a quoted run (charges, once per quote) */
+    post: operations["post_run_api_v1_studio_loomloom_runs_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/studio/loomloom/runs/{run_id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** One run: stage, candidates, choice */
+    get: operations["get_run_api_v1_studio_loomloom_runs__run_id__get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/studio/loomloom/runs/{run_id}/cancel": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Stop this run here (the remote run is not cancelled) */
+    post: operations["post_cancel_api_v1_studio_loomloom_runs__run_id__cancel_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/studio/loomloom/runs/{run_id}/choice": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    /** Choose the clips to keep */
+    put: operations["put_choice_api_v1_studio_loomloom_runs__run_id__choice_put"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/studio/loomloom/runs/{run_id}/resume": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Wait for the same remote run again (never charges twice) */
+    post: operations["post_resume_api_v1_studio_loomloom_runs__run_id__resume_post"];
     delete?: never;
     options?: never;
     head?: never;
@@ -2383,6 +2650,23 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/studio/settings/checks/{check_id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Free connection check of a background-music service (no credits, no music made) */
+    post: operations["settings_run_music_check"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/studio/settings/connection/llm": {
     parameters: {
       query?: never;
@@ -2428,6 +2712,24 @@ export interface paths {
     put?: never;
     /** Cancel Llm Test */
     post: operations["settings_cancel_llm_test"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/studio/settings/desktop-storage": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Storage folder of the desktop app (read only outside the desktop app) */
+    get: operations["settings_desktop_storage"];
+    /** Save the storage folder of the desktop app (refused while a video runs) */
+    put: operations["settings_save_desktop_storage"];
+    post?: never;
     delete?: never;
     options?: never;
     head?: never;
@@ -2526,7 +2828,7 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /** Models of a provider: kind = llm | tts | video. Free input always stays possible. */
+    /** Models of a provider: kind = llm | tts | video | image. Free input always stays possible. */
     get: operations["settings_model_list"];
     put?: never;
     post?: never;
@@ -2689,6 +2991,26 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/studio/songs/{name}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Preset Song
+     * @description The mp3 of one preset song, for the preview in the music step.
+     */
+    get: operations["preset_song_api_v1_studio_songs__name__get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/studio/system/capabilities": {
     parameters: {
       query?: never;
@@ -2715,6 +3037,23 @@ export interface paths {
     };
     /** Backend health */
     get: operations["health_api_v1_studio_system_health_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/studio/system/notices": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Low disk space and a newer release */
+    get: operations["studio_system_notices"];
     put?: never;
     post?: never;
     delete?: never;
@@ -3510,6 +3849,50 @@ export interface components {
        */
       upload_id?: string | null;
     };
+    /** AnglesIn */
+    AnglesIn: {
+      /**
+       * Aspect Ratio
+       * @default 9:16
+       */
+      aspect_ratio: string;
+      /**
+       * Consent
+       * @description Paid writer: consent for this one call
+       * @default false
+       */
+      consent: boolean;
+      /**
+       * Count
+       * @default 3
+       */
+      count: number;
+      /**
+       * Seconds
+       * @default 30
+       */
+      seconds: number;
+      /** Topic */
+      topic: string;
+    };
+    /** AnglesOut */
+    AnglesOut: {
+      /**
+       * Angles
+       * @description Different angles, equal ones removed; may be fewer than asked
+       */
+      angles: string[];
+      /**
+       * Paid
+       * @description True when the writer may bill; consent was needed
+       */
+      paid: boolean;
+      /**
+       * Writer
+       * @description Which configured writer answered, people words
+       */
+      writer: string;
+    };
     /** AnimeOptions */
     AnimeOptions: {
       /**
@@ -3568,6 +3951,19 @@ export interface components {
       similarity?: number | null;
       /** Voice Id */
       voice_id: string;
+    };
+    /** ArchiveOut */
+    ArchiveOut: {
+      /**
+       * Expires
+       * @description Unix time when the link stops working
+       */
+      expires: number;
+      /**
+       * Url
+       * @description Relative link; the browser navigates to it once
+       */
+      url: string;
     };
     /** AudioRequest */
     AudioRequest: {
@@ -3717,6 +4113,18 @@ export interface components {
        */
       engine: string;
       /**
+       * Ideas
+       * @description local and sitcom: one idea per video, typed by the person
+       * @default []
+       */
+      ideas: string[];
+      /**
+       * Idempotency Key
+       * @description Same key, same batch: a double click creates one
+       * @default
+       */
+      idempotency_key: string;
+      /**
        * @default {
        *       "aspect_ratio": "9:16",
        *       "count": 1,
@@ -3734,6 +4142,18 @@ export interface components {
       };
       /** Topic */
       topic: string;
+      /**
+       * Voice
+       * @description Studio Việt only: the voice of every video
+       * @default
+       */
+      voice: string;
+      /**
+       * Write Ideas
+       * @description local and sitcom: the writer of the app writes the angles first
+       * @default false
+       */
+      write_ideas: boolean;
     };
     /** BatchItem */
     BatchItem: {
@@ -4393,6 +4813,291 @@ export interface components {
        */
       reason: string;
     };
+    /**
+     * ClassicVideoRequest
+     * @description The request of the classic page. Clip lengths go up to 30 s because the old page offers them (useapi.net
+     *     Kling and Seedance); the public REST request (``TaskVideoRequest``, up to 15 s) keeps its own limit.
+     *     Which lengths a source really has is checked in ``admission.check`` against the catalogue.
+     */
+    ClassicVideoRequest: {
+      /**
+       * Bgm File
+       * @default
+       */
+      bgm_file: string | null;
+      /**
+       * Bgm Type
+       * @default random
+       */
+      bgm_type: string | null;
+      /**
+       * Bgm Volume
+       * @default 0.2
+       */
+      bgm_volume: number | null;
+      /**
+       * Confirm Aigei Charge
+       * @description Allow Aigei to charge copper coins for this task's video downloads.
+       * @default false
+       */
+      confirm_aigei_charge: boolean;
+      /**
+       * Confirm Beatapi Charge
+       * @description Allow BeatAPI to create paid video generation tasks for this request.
+       * @default false
+       */
+      confirm_beatapi_charge: boolean;
+      /**
+       * Confirm Clipcloud Charge
+       * @description Allow ClipCloud to create paid images for this request.
+       * @default false
+       */
+      confirm_clipcloud_charge: boolean;
+      /**
+       * Confirm Hiapi Charge
+       * @description Allow HiAPI to create paid video generation tasks for this request.
+       * @default false
+       */
+      confirm_hiapi_charge: boolean;
+      /**
+       * Confirm Hotapi Charge
+       * @description Allow HotAPI to create paid video generation tasks for this request.
+       * @default false
+       */
+      confirm_hotapi_charge: boolean;
+      /**
+       * Confirm Imagineart Charge
+       * @description Allow ImagineArt to create paid video generations for this request.
+       * @default false
+       */
+      confirm_imagineart_charge: boolean;
+      /**
+       * Confirm Loopling Charge
+       * @description Allow loopling to create paid video generations for this request.
+       * @default false
+       */
+      confirm_loopling_charge: boolean;
+      /**
+       * Confirm Martllm Charge
+       * @description Allow MartLLM to create paid video generation jobs for this request.
+       * @default false
+       */
+      confirm_martllm_charge: boolean;
+      /**
+       * Confirm Modelflare Charge
+       * @description Allow Modelflare to create paid video generation tasks for this request.
+       * @default false
+       */
+      confirm_modelflare_charge: boolean;
+      /**
+       * Confirm Pixelrouter Charge
+       * @description Allow Pixel Router to create paid video generation jobs for this request.
+       * @default false
+       */
+      confirm_pixelrouter_charge: boolean;
+      /**
+       * Confirm Studiorouter Charge
+       * @description Allow Studio Router to create paid video generations for this request.
+       * @default false
+       */
+      confirm_studiorouter_charge: boolean;
+      /**
+       * Confirm Yir Charge
+       * @description Allow Yir to create paid video generation jobs for this request.
+       * @default false
+       */
+      confirm_yir_charge: boolean;
+      /** Custom Audio File */
+      custom_audio_file?: string | null;
+      /**
+       * Custom Position
+       * @default 70
+       */
+      custom_position: number;
+      /**
+       * Custom System Prompt
+       * @default
+       */
+      custom_system_prompt: string;
+      /**
+       * Font Name
+       * @default STHeitiMedium.ttc
+       */
+      font_name: string | null;
+      /**
+       * Font Size
+       * @default 60
+       */
+      font_size: number;
+      /** @default zoom */
+      image_motion: components["schemas"]["ImageMotion"];
+      /**
+       * Match Materials To Script
+       * @default false
+       */
+      match_materials_to_script: boolean;
+      /**
+       * N Threads
+       * @default 2
+       */
+      n_threads: number | null;
+      /**
+       * Paragraph Number
+       * @default 1
+       */
+      paragraph_number: number;
+      /**
+       * Rounded Subtitle Background
+       * @default false
+       */
+      rounded_subtitle_background: boolean;
+      /**
+       * Sonilo Bgm Prompt
+       * @default
+       */
+      sonilo_bgm_prompt: string;
+      /**
+       * Stroke Color
+       * @default #000000
+       */
+      stroke_color: string | null;
+      /**
+       * Stroke Width
+       * @default 1.5
+       */
+      stroke_width: number;
+      /**
+       * Subtitle Animation
+       * @default none
+       * @enum {string}
+       */
+      subtitle_animation: "none" | "pop_spring";
+      /**
+       * Subtitle Display Mode
+       * @default sentence
+       * @enum {string}
+       */
+      subtitle_display_mode: "sentence" | "word_by_word";
+      /**
+       * Subtitle Enabled
+       * @default true
+       */
+      subtitle_enabled: boolean | null;
+      /**
+       * Subtitle Position
+       * @default bottom
+       */
+      subtitle_position: string | null;
+      /**
+       * Text Background Color
+       * @default false
+       */
+      text_background_color: boolean | string;
+      /**
+       * Text Fore Color
+       * @default #FFFFFF
+       */
+      text_fore_color: string | null;
+      /** @default 9:16 */
+      video_aspect: components["schemas"]["VideoAspect"];
+      /**
+       * Video Clip Duration
+       * @default 5
+       */
+      video_clip_duration: number;
+      /**
+       * Video Clip Speed
+       * @default 1
+       */
+      video_clip_speed: number | null;
+      /** @default random */
+      video_concat_mode: components["schemas"]["VideoConcatMode"] | null;
+      /**
+       * Video Count
+       * @default 1
+       */
+      video_count: number;
+      /** @default cover */
+      video_fit_mode: components["schemas"]["VideoFitMode"];
+      /**
+       * Video Language
+       * @default
+       */
+      video_language: string | null;
+      /** Video Materials */
+      video_materials?: components["schemas"]["MaterialInfo"][] | null;
+      /**
+       * Video Music Prompt
+       * @default
+       */
+      video_music_prompt: string;
+      /**
+       * Video Script
+       * @default
+       */
+      video_script: string;
+      /**
+       * Video Script Prompt
+       * @default
+       */
+      video_script_prompt: string;
+      /**
+       * Video Source
+       * @default pexels
+       */
+      video_source: string | null;
+      /** Video Subject */
+      video_subject: string;
+      /** Video Terms */
+      video_terms?: string | string[] | null;
+      video_transition_mode?: components["schemas"]["VideoTransitionMode"] | null;
+      /**
+       * Voice Mode
+       * @default tts
+       * @enum {string}
+       */
+      voice_mode: "tts" | "upload" | "none";
+      /**
+       * Voice Name
+       * @default zh-CN-XiaoxiaoNeural-Female
+       */
+      voice_name: string | null;
+      /**
+       * Voice Rate
+       * @default 1
+       */
+      voice_rate: number | null;
+      /**
+       * Voice Volume
+       * @default 1
+       */
+      voice_volume: number | null;
+      /**
+       * Voxcpm High Fidelity
+       * @default false
+       */
+      voxcpm_high_fidelity: boolean;
+      /**
+       * Voxcpm Prompt Text
+       * @default
+       */
+      voxcpm_prompt_text: string;
+      /**
+       * Voxcpm Prompt Upload
+       * @default
+       */
+      voxcpm_prompt_upload: string;
+      /**
+       * Voxcpm Reference Upload
+       * @default
+       */
+      voxcpm_reference_upload: string;
+      /**
+       * Voxcpm Separate Prompt
+       * @default false
+       */
+      voxcpm_separate_prompt: boolean;
+    };
     /** CompareIn */
     CompareIn: {
       /**
@@ -4640,12 +5345,41 @@ export interface components {
        */
       codex: boolean;
     };
+    /** ContinueIn */
+    ContinueIn: {
+      /**
+       * Consent
+       * @description Consent for a paid writer, for this continue only
+       * @default false
+       */
+      consent: boolean;
+    };
     /** DefaultPromptOut */
     DefaultPromptOut: {
       /** Max Length */
       max_length: number;
       /** System Prompt */
       system_prompt: string;
+    };
+    /** DesktopStorageIn */
+    DesktopStorageIn: {
+      /** Path */
+      path: string;
+    };
+    /** DesktopStorageOut */
+    DesktopStorageOut: {
+      /** Available */
+      available: boolean;
+      /** Busy */
+      busy: boolean;
+      /** Can Pick */
+      can_pick: boolean;
+      /** Configured */
+      configured: string;
+      /** Current */
+      current: string;
+      /** Restart Needed */
+      restart_needed: boolean;
     };
     /** DialogueLine */
     DialogueLine: {
@@ -5353,6 +6087,12 @@ export interface components {
       /** Score */
       score?: number | null;
       /**
+       * Script
+       * @description The script the engine wrote for this video (read-only); empty until it exists
+       * @default
+       */
+      script: string;
+      /**
        * Stage
        * @default
        */
@@ -5551,6 +6291,9 @@ export interface components {
       progress?: number | null;
       /** Project Id */
       project_id?: string | null;
+      publishing?: components["schemas"]["Publishing"] | null;
+      /** Remote Ids */
+      remote_ids?: components["schemas"]["RemoteId"][] | null;
       /**
        * Stage
        * @description What is happening now, in Vietnamese
@@ -5647,6 +6390,38 @@ export interface components {
       relisten: number;
       /** Total */
       total: number;
+    };
+    /**
+     * KeywordsIn
+     * @description The inputs of the old page's "Generate Video Keywords" (and the Aigei Chinese regenerate).
+     */
+    KeywordsIn: {
+      /**
+       * Keyword Language
+       * @default en
+       * @enum {string}
+       */
+      keyword_language: "zh" | "en";
+      /**
+       * Match Script Order
+       * @default false
+       */
+      match_script_order: boolean;
+      /**
+       * Video Script
+       * @default
+       */
+      video_script: string;
+      /**
+       * Video Subject
+       * @default
+       */
+      video_subject: string;
+    };
+    /** KeywordsOut */
+    KeywordsOut: {
+      /** Terms */
+      terms: string[];
     };
     /** LibraryItem */
     LibraryItem: {
@@ -6001,6 +6776,202 @@ export interface components {
       /** Total Tasks */
       total_tasks?: number | null;
     };
+    /** LoomVideoCandidateOut */
+    LoomVideoCandidateOut: {
+      /**
+       * Chosen
+       * @default false
+       */
+      chosen: boolean;
+      /** Download */
+      download: string;
+      /** Index */
+      index: number;
+      /** Scene */
+      scene: string;
+      /** Url */
+      url: string;
+    };
+    /** LoomVideoChoiceIn */
+    LoomVideoChoiceIn: {
+      /** Chosen */
+      chosen?: number[];
+    };
+    /** LoomVideoConsentOut */
+    LoomVideoConsentOut: {
+      /** Signature */
+      signature: string;
+      /** Text */
+      text: string;
+    };
+    /** LoomVideoModelOut */
+    LoomVideoModelOut: {
+      /** Id */
+      id: string;
+      /** Name */
+      name: string;
+      /**
+       * Price Detail
+       * @default
+       */
+      price_detail: string;
+      /**
+       * Price Short
+       * @default
+       */
+      price_short: string;
+    };
+    /** LoomVideoOptionsOut */
+    LoomVideoOptionsOut: {
+      /** Aspect Ratios */
+      aspect_ratios?: string[];
+      /**
+       * Default Model
+       * @default
+       */
+      default_model: string;
+      /**
+       * Hint
+       * @default
+       */
+      hint: string;
+      /** Loaded At */
+      loaded_at?: number | null;
+      /**
+       * Max Scenes
+       * @default 5
+       */
+      max_scenes: number;
+      /**
+       * Message
+       * @default
+       */
+      message: string;
+      /** Models */
+      models?: components["schemas"]["LoomVideoModelOut"][];
+      /**
+       * State
+       * @enum {string}
+       */
+      state: "ready" | "no_key" | "error";
+    };
+    /** LoomVideoQuoteIn */
+    LoomVideoQuoteIn: {
+      /**
+       * Aspect
+       * @default 9:16
+       * @enum {string}
+       */
+      aspect: "9:16" | "16:9";
+      /**
+       * Clip Seconds
+       * @default 5
+       */
+      clip_seconds: number;
+      /** Model */
+      model: string;
+      /** Narration Seconds */
+      narration_seconds?: number | null;
+      /**
+       * Scenes
+       * @default 1
+       */
+      scenes: number;
+      /** Subject */
+      subject: string;
+      /** Terms */
+      terms?: string[];
+    };
+    /** LoomVideoQuoteOut */
+    LoomVideoQuoteOut: {
+      /** Amount Text */
+      amount_text: string;
+      /** Aspect */
+      aspect: string;
+      consent: components["schemas"]["LoomVideoConsentOut"];
+      /** Coverage */
+      coverage?: {
+        [key: string]: unknown;
+      } | null;
+      /** Currency */
+      currency: string;
+      /** Estimated */
+      estimated: boolean;
+      /** Expires At */
+      expires_at: number;
+      /** Model */
+      model: string;
+      /** Prompts */
+      prompts?: string[];
+      /** Quote Token */
+      quote_token: string;
+      /** Scenes */
+      scenes: number;
+      /** Task Count */
+      task_count: number;
+    };
+    /** LoomVideoRunOut */
+    LoomVideoRunOut: {
+      /**
+       * Can Cancel
+       * @default false
+       */
+      can_cancel: boolean;
+      /**
+       * Can Resume
+       * @default false
+       */
+      can_resume: boolean;
+      /** Candidates */
+      candidates?: components["schemas"]["LoomVideoCandidateOut"][];
+      /** Chosen */
+      chosen?: number[];
+      /** Created At */
+      created_at?: number | null;
+      /**
+       * Hint
+       * @default
+       */
+      hint: string;
+      /** Id */
+      id: string;
+      /**
+       * Message
+       * @default
+       */
+      message: string;
+      /** Progress */
+      progress?: number | null;
+      /** Stage */
+      stage: string;
+      /** State */
+      state: string;
+      /** Title */
+      title: string;
+    };
+    /** LoomVideoRunsOut */
+    LoomVideoRunsOut: {
+      /** Items */
+      items: components["schemas"]["LoomVideoRunOut"][];
+    };
+    /** LoomVideoStartIn */
+    LoomVideoStartIn: {
+      /**
+       * Confirm
+       * @default false
+       */
+      confirm: boolean;
+      /** Quote Token */
+      quote_token: string;
+      /** Signature */
+      signature: string;
+    };
+    /** LoomVideoStartOut */
+    LoomVideoStartOut: {
+      /** Joined */
+      joined: boolean;
+      run: components["schemas"]["LoomVideoRunOut"];
+    };
     /** MaterialInfo */
     MaterialInfo: {
       /**
@@ -6249,6 +7220,19 @@ export interface components {
       /** Sent */
       sent: string;
     };
+    /**
+     * Notices
+     * @description What the shell shows on every page. Data only: the words are the interface's.
+     */
+    Notices: {
+      /**
+       * Low Disks
+       * @description Disks under the warning limit of the old page (30 GB)
+       */
+      low_disks: components["schemas"]["DiskStatus"][];
+      /** @description A newer release; None while the check runs, fails or finds none */
+      update?: components["schemas"]["UpdateNotice"] | null;
+    };
     /** Offsets */
     Offsets: {
       /** Duration */
@@ -6307,6 +7291,11 @@ export interface components {
        * @description Explicitly emptied secrets or text
        */
       clear?: string[];
+      /**
+       * Confirm Hosts
+       * @description Hosts the person confirmed for a stored key (key_to_new_host)
+       */
+      confirm_hosts?: string[];
       /**
        * Remove
        * @description Single items to delete from a key list, by position
@@ -6515,10 +7504,27 @@ export interface components {
       /** Recents */
       recents: string[];
     };
+    /** PresetInvalidOut */
+    PresetInvalidOut: {
+      /** Field */
+      field: string;
+      /** Reason */
+      reason: string;
+    };
     /** PresetPreviewOut */
     PresetPreviewOut: {
       /** Count */
       count: number;
+      /**
+       * Excluded
+       * @description Local file fields; never applied
+       */
+      excluded?: string[];
+      /**
+       * Invalid
+       * @description Values out of range; not applied
+       */
+      invalid?: components["schemas"]["PresetInvalidOut"][];
       /**
        * Note
        * @default Thiết lập này dùng trên trang Tạo video, không thay đổi cài đặt.
@@ -6531,6 +7537,11 @@ export interface components {
       params: {
         [key: string]: unknown;
       };
+      /**
+       * Unknown
+       * @description Names the Studio does not know; not applied
+       */
+      unknown?: string[];
     };
     /** PreviewIn */
     PreviewIn: {
@@ -6936,10 +7947,28 @@ export interface components {
        * @description False: nothing to fill in on this screen; the row still selects it
        */
       has_fields: boolean;
+      /**
+       * Help
+       * @description One plain sentence on what the provider is, from the old guide text
+       * @default
+       */
+      help: string;
       /** Id */
       id: string;
+      /**
+       * Key Url
+       * @description Where to get a key (Lấy khóa ở đâu); empty when unknown
+       * @default
+       */
+      key_url: string;
       /** Label */
       label: string;
+      /**
+       * Lane
+       * @description free: free or on this machine | recommended: suggested first | '' otherwise
+       * @default
+       */
+      lane: string;
       /**
        * Section
        * @description Section that lists it: llm | tts | material
@@ -6950,6 +7979,44 @@ export interface components {
     ProvidersOut: {
       /** Items */
       items: components["schemas"]["app__controllers__studio__voices__ProviderOut"][];
+    };
+    /**
+     * PublishResult
+     * @description One video sent to the automatic publishing service (cross-post).
+     */
+    PublishResult: {
+      /** Error */
+      error?: string | null;
+      /**
+       * Request Id
+       * @description Ticket of the publishing service, for checking it there
+       */
+      request_id?: string | null;
+      /**
+       * Status
+       * @enum {string}
+       */
+      status: "processing" | "success" | "failed";
+      /** Video Index */
+      video_index?: number | null;
+    };
+    /**
+     * Publishing
+     * @description Automatic publishing of a finished video, after the render.
+     */
+    Publishing: {
+      /** Error */
+      error?: string | null;
+      /**
+       * Results
+       * @default []
+       */
+      results: components["schemas"]["PublishResult"][];
+      /**
+       * State
+       * @enum {string}
+       */
+      state: "pending" | "processing" | "complete" | "failed";
     };
     /** QuickIn */
     QuickIn: {
@@ -7004,6 +8071,26 @@ export interface components {
       job_ids: string[];
       /** Project Id */
       project_id: string | null;
+    };
+    /**
+     * QuoteOut
+     * @description A live price, asked for only when the person presses "Xem giá". Valid for five minutes.
+     */
+    QuoteOut: {
+      /** Expires At */
+      expires_at: number;
+      /** Free Images Left */
+      free_images_left?: number | null;
+      /** Has Paid Balance */
+      has_paid_balance?: boolean | null;
+      /** Provider */
+      provider: string;
+      /** Quote Id */
+      quote_id: string;
+      /** Text */
+      text: string;
+      /** Usd Per Image */
+      usd_per_image?: number | null;
     };
     /** ReadyOut */
     ReadyOut: {
@@ -7077,6 +8164,16 @@ export interface components {
       provider: string;
       /** Refreshed At */
       refreshed_at: string | null;
+    };
+    /**
+     * RemoteId
+     * @description An id the outside service gave for this work, so it can be found there. Not secret.
+     */
+    RemoteId: {
+      /** Label */
+      label: string;
+      /** Value */
+      value: string;
     };
     /** RequestDetail */
     RequestDetail: {
@@ -8948,6 +10045,42 @@ export interface components {
        */
       weekly: boolean;
     };
+    /** TrialIn */
+    TrialIn: {
+      /** Place */
+      place: string;
+      /** Time */
+      time: string;
+    };
+    /** TrialOption */
+    TrialOption: {
+      /** Key */
+      key: string;
+      /** Label */
+      label: string;
+    };
+    /** TrialOptions */
+    TrialOptions: {
+      /** Places */
+      places: components["schemas"]["TrialOption"][];
+      /** Times */
+      times: components["schemas"]["TrialOption"][];
+    };
+    /** TrialOut */
+    TrialOut: {
+      /**
+       * Token
+       * @description Storyboard token for /creative/storyboards/{token} and the scenes tab
+       */
+      token: string;
+    };
+    /** UpdateNotice */
+    UpdateNotice: {
+      /** Url */
+      url: string;
+      /** Version */
+      version: string;
+    };
     /** UploadResult */
     UploadResult: {
       /** Id */
@@ -9490,6 +10623,16 @@ export interface components {
       /** Min */
       min?: number | null;
     };
+    /** VoxcpmTranscriptIn */
+    VoxcpmTranscriptIn: {
+      /** Upload Id */
+      upload_id: string;
+    };
+    /** VoxcpmTranscriptOut */
+    VoxcpmTranscriptOut: {
+      /** Text */
+      text: string;
+    };
     /** WorkerIn */
     WorkerIn: {
       /**
@@ -9556,7 +10699,9 @@ export interface components {
     app__controllers__studio__classic__GenerateIn: {
       /** Consents */
       consents?: (components["schemas"]["ConsentIn"] | string)[];
-      params: components["schemas"]["TaskVideoRequest"];
+      params: components["schemas"]["ClassicVideoRequest"];
+      /** Quote Id */
+      quote_id?: string | null;
       /** Signature */
       signature: string;
     };
@@ -9592,6 +10737,13 @@ export interface components {
       providers: components["schemas"]["ProviderEntryOut"][];
       /** Sections */
       sections: components["schemas"]["SectionOut"][];
+    };
+    /** CheckOut */
+    app__controllers__studio__settings__CheckOut: {
+      /** Message */
+      message: string;
+      /** Ok */
+      ok: boolean;
     };
     /** FieldOut */
     app__controllers__studio__settings__FieldOut: {
@@ -10237,9 +11389,12 @@ export type AnalysisRhythm = components["schemas"]["AnalysisRhythm"];
 export type AnalysisRun = components["schemas"]["AnalysisRun"];
 export type AnalysisShot = components["schemas"]["AnalysisShot"];
 export type AnalysisStart = components["schemas"]["AnalysisStart"];
+export type AnglesIn = components["schemas"]["AnglesIn"];
+export type AnglesOut = components["schemas"]["AnglesOut"];
 export type AnimeOptions = components["schemas"]["AnimeOptions"];
 export type AnimeRun = components["schemas"]["AnimeRun"];
 export type Approved = components["schemas"]["Approved"];
+export type ArchiveOut = components["schemas"]["ArchiveOut"];
 export type AudioRequest = components["schemas"]["AudioRequest"];
 export type AuditionReady = components["schemas"]["AuditionReady"];
 export type AuditionStatusOut = components["schemas"]["AuditionStatusOut"];
@@ -10284,6 +11439,7 @@ export type CharacterPatch = components["schemas"]["CharacterPatch"];
 export type Check = components["schemas"]["Check"];
 export type CheckIn = components["schemas"]["CheckIn"];
 export type ChoiceOption = components["schemas"]["ChoiceOption"];
+export type ClassicVideoRequest = components["schemas"]["ClassicVideoRequest"];
 export type CompareIn = components["schemas"]["CompareIn"];
 export type CompareResultsOut = components["schemas"]["CompareResultsOut"];
 export type Comparison = components["schemas"]["Comparison"];
@@ -10295,7 +11451,10 @@ export type ConsentIn = components["schemas"]["ConsentIn"];
 export type ConsentNeeded = components["schemas"]["ConsentNeeded"];
 export type ConsentOut = components["schemas"]["ConsentOut"];
 export type Consents = components["schemas"]["Consents"];
+export type ContinueIn = components["schemas"]["ContinueIn"];
 export type DefaultPromptOut = components["schemas"]["DefaultPromptOut"];
+export type DesktopStorageIn = components["schemas"]["DesktopStorageIn"];
+export type DesktopStorageOut = components["schemas"]["DesktopStorageOut"];
 export type DialogueLine = components["schemas"]["DialogueLine"];
 export type Difference = components["schemas"]["Difference"];
 export type DirectionView = components["schemas"]["DirectionView"];
@@ -10347,6 +11506,8 @@ export type JobRef = components["schemas"]["JobRef"];
 export type JobStage = components["schemas"]["JobStage"];
 export type JoinMeasure = components["schemas"]["JoinMeasure"];
 export type JoinSummary = components["schemas"]["JoinSummary"];
+export type KeywordsIn = components["schemas"]["KeywordsIn"];
+export type KeywordsOut = components["schemas"]["KeywordsOut"];
 export type LibraryItem = components["schemas"]["LibraryItem"];
 export type LibraryStatus = components["schemas"]["LibraryStatus"];
 export type Limits = components["schemas"]["Limits"];
@@ -10364,6 +11525,17 @@ export type LoomQuoteIn = components["schemas"]["LoomQuoteIn"];
 export type LoomQuoteOut = components["schemas"]["LoomQuoteOut"];
 export type LoomRunIn = components["schemas"]["LoomRunIn"];
 export type LoomRunOut = components["schemas"]["LoomRunOut"];
+export type LoomVideoCandidateOut = components["schemas"]["LoomVideoCandidateOut"];
+export type LoomVideoChoiceIn = components["schemas"]["LoomVideoChoiceIn"];
+export type LoomVideoConsentOut = components["schemas"]["LoomVideoConsentOut"];
+export type LoomVideoModelOut = components["schemas"]["LoomVideoModelOut"];
+export type LoomVideoOptionsOut = components["schemas"]["LoomVideoOptionsOut"];
+export type LoomVideoQuoteIn = components["schemas"]["LoomVideoQuoteIn"];
+export type LoomVideoQuoteOut = components["schemas"]["LoomVideoQuoteOut"];
+export type LoomVideoRunOut = components["schemas"]["LoomVideoRunOut"];
+export type LoomVideoRunsOut = components["schemas"]["LoomVideoRunsOut"];
+export type LoomVideoStartIn = components["schemas"]["LoomVideoStartIn"];
+export type LoomVideoStartOut = components["schemas"]["LoomVideoStartOut"];
 export type MaterialInfo = components["schemas"]["MaterialInfo"];
 export type MediaRef = components["schemas"]["MediaRef"];
 export type Metrics = components["schemas"]["Metrics"];
@@ -10373,6 +11545,7 @@ export type NarrationConsentIn = components["schemas"]["NarrationConsentIn"];
 export type NarrationIn = components["schemas"]["NarrationIn"];
 export type NarrationOut = components["schemas"]["NarrationOut"];
 export type NoticeOut = components["schemas"]["NoticeOut"];
+export type Notices = components["schemas"]["Notices"];
 export type Offsets = components["schemas"]["Offsets"];
 export type Option = components["schemas"]["Option"];
 export type OptionOut = components["schemas"]["OptionOut"];
@@ -10387,6 +11560,7 @@ export type PlanOut = components["schemas"]["PlanOut"];
 export type PlanRow = components["schemas"]["PlanRow"];
 export type Planner = components["schemas"]["Planner"];
 export type PrefsOut = components["schemas"]["PrefsOut"];
+export type PresetInvalidOut = components["schemas"]["PresetInvalidOut"];
 export type PresetPreviewOut = components["schemas"]["PresetPreviewOut"];
 export type PreviewIn = components["schemas"]["PreviewIn"];
 export type PreviewJobOut = components["schemas"]["PreviewJobOut"];
@@ -10412,13 +11586,17 @@ export type ProjectVersion = components["schemas"]["ProjectVersion"];
 export type ProjectVoice = components["schemas"]["ProjectVoice"];
 export type ProviderEntryOut = components["schemas"]["ProviderEntryOut"];
 export type ProvidersOut = components["schemas"]["ProvidersOut"];
+export type PublishResult = components["schemas"]["PublishResult"];
+export type Publishing = components["schemas"]["Publishing"];
 export type QuickIn = components["schemas"]["QuickIn"];
 export type QuickOut = components["schemas"]["QuickOut"];
+export type QuoteOut = components["schemas"]["QuoteOut"];
 export type ReadyOut = components["schemas"]["ReadyOut"];
 export type ReferenceOut = components["schemas"]["ReferenceOut"];
 export type ReferencesOut = components["schemas"]["ReferencesOut"];
 export type RefreshIn = components["schemas"]["RefreshIn"];
 export type RefreshOut = components["schemas"]["RefreshOut"];
+export type RemoteId = components["schemas"]["RemoteId"];
 export type RequestDetail = components["schemas"]["RequestDetail"];
 export type RequestIn = components["schemas"]["RequestIn"];
 export type RequestSummary = components["schemas"]["RequestSummary"];
@@ -10496,6 +11674,11 @@ export type Timings = components["schemas"]["Timings"];
 export type TrashItem = components["schemas"]["TrashItem"];
 export type TrashPage = components["schemas"]["TrashPage"];
 export type TrendSettingsOut = components["schemas"]["TrendSettingsOut"];
+export type TrialIn = components["schemas"]["TrialIn"];
+export type TrialOption = components["schemas"]["TrialOption"];
+export type TrialOptions = components["schemas"]["TrialOptions"];
+export type TrialOut = components["schemas"]["TrialOut"];
+export type UpdateNotice = components["schemas"]["UpdateNotice"];
 export type UploadResult = components["schemas"]["UploadResult"];
 export type UseOut = components["schemas"]["UseOut"];
 export type ValidationError = components["schemas"]["ValidationError"];
@@ -10525,6 +11708,8 @@ export type VoiceChoice = components["schemas"]["VoiceChoice"];
 export type VoiceOut = components["schemas"]["VoiceOut"];
 export type VoicePage = components["schemas"]["VoicePage"];
 export type VoiceParam = components["schemas"]["VoiceParam"];
+export type VoxcpmTranscriptIn = components["schemas"]["VoxcpmTranscriptIn"];
+export type VoxcpmTranscriptOut = components["schemas"]["VoxcpmTranscriptOut"];
 export type WorkerIn = components["schemas"]["WorkerIn"];
 export type Writer = components["schemas"]["Writer"];
 export type WriterOption = components["schemas"]["WriterOption"];
@@ -10536,6 +11721,8 @@ export type AppControllersStudioCreateProblemOut =
   components["schemas"]["app__controllers__studio__create__ProblemOut"];
 export type AppControllersStudioSettingsCatalogueOut =
   components["schemas"]["app__controllers__studio__settings__CatalogueOut"];
+export type AppControllersStudioSettingsCheckOut =
+  components["schemas"]["app__controllers__studio__settings__CheckOut"];
 export type AppControllersStudioSettingsFieldOut =
   components["schemas"]["app__controllers__studio__settings__FieldOut"];
 export type AppControllersStudioSettingsProviderOut =
@@ -11666,6 +12853,39 @@ export interface operations {
       };
     };
   };
+  angles_api_v1_studio_batches_angles_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["AnglesIn"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["AnglesOut"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
   get_api_v1_studio_batches__batch_id__get: {
     parameters: {
       query?: never;
@@ -12149,6 +13369,7 @@ export interface operations {
     parameters: {
       query?: {
         lang?: string;
+        quote_id?: string | null;
       };
       header?: never;
       path?: never;
@@ -12156,7 +13377,7 @@ export interface operations {
     };
     requestBody: {
       content: {
-        "application/json": components["schemas"]["TaskVideoRequest"];
+        "application/json": components["schemas"]["ClassicVideoRequest"];
       };
     };
     responses: {
@@ -12200,6 +13421,39 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["app__controllers__studio__classic__GenerateOut"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  studio_classic_keywords: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["KeywordsIn"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["KeywordsOut"];
         };
       };
       /** @description Validation Error */
@@ -12341,6 +13595,39 @@ export interface operations {
       };
     };
   };
+  quote_api_v1_studio_classic_quote_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ClassicVideoRequest"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["QuoteOut"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
   studio_classic_default_prompt: {
     parameters: {
       query?: never;
@@ -12412,6 +13699,39 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["RestoreOut"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  studio_classic_voxcpm_transcript: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["VoxcpmTranscriptIn"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["VoxcpmTranscriptOut"];
         };
       };
       /** @description Validation Error */
@@ -12862,6 +14182,26 @@ export interface operations {
       };
     };
   };
+  model_trial_options_api_v1_studio_creative_models_trial_options_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["TrialOptions"];
+        };
+      };
+    };
+  };
   model_delete_api_v1_studio_creative_models__id__delete: {
     parameters: {
       query?: never;
@@ -12879,6 +14219,41 @@ export interface operations {
           [name: string]: unknown;
         };
         content?: never;
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  model_trial_api_v1_studio_creative_models__id__trial_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["TrialIn"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["TrialOut"];
+        };
       };
       /** @description Validation Error */
       422: {
@@ -12984,7 +14359,11 @@ export interface operations {
       };
       cookie?: never;
     };
-    requestBody?: never;
+    requestBody?: {
+      content: {
+        "application/json": components["schemas"]["ContinueIn"] | null;
+      };
+    };
     responses: {
       /** @description Successful Response */
       200: {
@@ -13438,6 +14817,70 @@ export interface operations {
       };
     };
   };
+  archive_link_api_v1_studio_library_archive_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["DownloadIn"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ArchiveOut"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  archive_by_ticket_api_v1_studio_library_archive__ticket__get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        ticket: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/zip": unknown;
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
   backup_api_v1_studio_library_backup_post: {
     parameters: {
       query?: never;
@@ -13576,7 +15019,8 @@ export interface operations {
           | "title_desc"
           | "duration_asc"
           | "duration_desc"
-          | "runs_desc";
+          | "runs_desc"
+          | "topic_asc";
         limit?: number;
         cursor?: string | null;
         q?: string;
@@ -14020,6 +15464,255 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["SuggestionsOut"];
+        };
+      };
+    };
+  };
+  get_options_api_v1_studio_loomloom_options_get: {
+    parameters: {
+      query?: {
+        refresh?: boolean;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["LoomVideoOptionsOut"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  post_quote_api_v1_studio_loomloom_quote_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["LoomVideoQuoteIn"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["LoomVideoQuoteOut"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  get_runs_api_v1_studio_loomloom_runs_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["LoomVideoRunsOut"];
+        };
+      };
+    };
+  };
+  post_run_api_v1_studio_loomloom_runs_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["LoomVideoStartIn"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["LoomVideoStartOut"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  get_run_api_v1_studio_loomloom_runs__run_id__get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description Run id of the LoomLoom video run */
+        run_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["LoomVideoRunOut"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  post_cancel_api_v1_studio_loomloom_runs__run_id__cancel_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description Run id of the LoomLoom video run */
+        run_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["LoomVideoRunOut"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  put_choice_api_v1_studio_loomloom_runs__run_id__choice_put: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description Run id of the LoomLoom video run */
+        run_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["LoomVideoChoiceIn"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["LoomVideoRunOut"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  post_resume_api_v1_studio_loomloom_runs__run_id__resume_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description Run id of the LoomLoom video run */
+        run_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["LoomVideoStartOut"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
         };
       };
     };
@@ -15386,6 +17079,37 @@ export interface operations {
       };
     };
   };
+  settings_run_music_check: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        check_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["app__controllers__studio__settings__CheckOut"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
   settings_start_llm_test: {
     parameters: {
       query?: never;
@@ -15468,6 +17192,59 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["ConnectionOut"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  settings_desktop_storage: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["DesktopStorageOut"];
+        };
+      };
+    };
+  };
+  settings_save_desktop_storage: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["DesktopStorageIn"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["DesktopStorageOut"];
         };
       };
       /** @description Validation Error */
@@ -15923,6 +17700,37 @@ export interface operations {
       };
     };
   };
+  preset_song_api_v1_studio_songs__name__get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        name: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": unknown;
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
   studio_system_capabilities: {
     parameters: {
       query?: {
@@ -15970,6 +17778,26 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["Health"];
+        };
+      };
+    };
+  };
+  studio_system_notices: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Notices"];
         };
       };
     };

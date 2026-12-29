@@ -274,6 +274,12 @@ def _argv(out: Path, meta: Path) -> list[str]:
             "--out", str(out), "--meta", str(meta)]
 
 
+def _voice_unknown(voice_name: str) -> bool:
+    from app.studio.classic import admission
+
+    return admission.voice_known(voice_name) is False
+
+
 def start(body: NarrationIn) -> NarrationOut:
     # The full text is sent exactly as the video run sends its script (stripped, nothing else changed).
     text = sample_text(body.text) if body.sample else str(body.text or "").strip()
@@ -283,6 +289,9 @@ def start(body: NarrationIn) -> NarrationOut:
     ready, missing = _voice_ready(body.voice_name)
     if not ready:
         raise errors.StudioError(409, "not_ready", missing, "Mở Cài đặt để hoàn tất cấu hình giọng đọc.")
+    if _voice_unknown(body.voice_name):
+        raise errors.StudioError(422, "voice_unknown", "Giọng này không có trong danh sách giọng.",
+                                 "Chọn giọng khác rồi nghe thử lại.")
     given = {item.id: item.signature for item in body.consents}
     for item in consents_for(body):
         if item.flag not in given:

@@ -46,19 +46,17 @@ KNOWN_GAPS = {
     "voxcpm_reference_audio_uploader": "Mẫu giọng VoxCPM: cần trường trong VideoParams và bước chạy; chưa có.",
     "voxcpm_prompt_audio_uploader": "Âm thanh mẫu VoxCPM (chế độ chất lượng cao): cần trường trong VideoParams; chưa có.",
     "transcribe_voxcpm_prompt_audio_button": "Phiên âm âm thanh mẫu VoxCPM: chưa có.",
-    "preview_final_script_prompt": "Xem prompt kịch bản cuối: endpoint chỉ đọc chưa có.",
-    "restore_default_system_prompt": "Khôi phục prompt hệ thống mặc định: endpoint chưa có.",
-    "auto_generate_script": "Tự tạo kịch bản: thuộc bước kịch bản (LLM), chưa có trong danh mục.",
-    "auto_generate_terms": "Tự tạo từ khóa: thuộc bước kịch bản (LLM), chưa có trong danh mục.",
     "script_generation_backend_select": "Nguồn tạo kịch bản: thuộc bước kịch bản (LLM), chưa có trong danh mục.",
     "aigei_regenerate_chinese_keywords": "Từ khóa tiếng Trung: thuộc bước kịch bản, chưa có trong danh mục.",
 }
-KNOWN_GAP_PREFIXES = {
-    "loomloom_": "LoomLoom: nguồn video chưa có trong danh mục (model, số cảnh, báo giá).",
-}
+KNOWN_GAP_PREFIXES: dict[str, str] = {}
 
 # Reasoned exclusions: not a form field of this page (other page, consent, settings, secret, performance, action).
 EXCLUDED = {
+    "preview_final_script_prompt": "Xem prompt cuối: đã có POST /classic/script-prompt/preview (chỉ đọc).",
+    "restore_default_system_prompt": "Khôi phục prompt mặc định: đã có GET /classic/script-prompt/default (chỉ đọc).",
+    "auto_generate_script": "Tự viết kịch bản: đã có POST /studio/scripts/generate (job); nút nằm ở bước kịch bản.",
+    "auto_generate_terms": "Tự tạo từ khóa: cùng job viết kịch bản (trả về từ khóa); nút nằm ở bước kịch bản.",
     "top_language_code_selector": "Ngôn ngữ giao diện: vỏ ứng dụng, không thuộc form.",
     "video_encoder_select": "Bộ mã hóa: cài đặt hiệu năng trong Cài đặt.",
     "clip_rendering_concurrency_select": "Số luồng dựng clip: cài đặt hiệu năng trong Cài đặt.",
@@ -100,6 +98,8 @@ OTHER_PAGE_PREFIXES = {
     "series_history": "Lịch sử loạt phim.", "cancel_": "Lịch sử tác vụ.", "confirm_task_": "Lịch sử tác vụ.",
     "load_": "Bộ chọn giọng dùng chung.", "refresh_": "Bộ chọn giọng dùng chung.",
     "creative_model_": "Trang phim sáng tạo.",
+    # LoomLoom video source: its own panel on /create/sources with the API /studio/loomloom/* (quote, consent, runs).
+    "loomloom_": "Panel LoomLoom (model, số cảnh, báo giá, xác nhận): /create/sources + /studio/loomloom/*.",
 }
 
 

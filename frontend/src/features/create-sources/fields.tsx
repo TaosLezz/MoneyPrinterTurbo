@@ -129,7 +129,7 @@ export function CatalogueField({
                 onChange={(e) => onChange(e.target.value.toUpperCase())}
                 className="h-9 w-12 cursor-pointer rounded-md border border-border bg-transparent p-1"
               />
-              <span className="font-mono text-sm text-muted-foreground">{current}</span>
+              <span className="text-sm text-muted-foreground">{current}</span>
             </div>
           )}
         </Field>

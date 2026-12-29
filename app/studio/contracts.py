@@ -38,6 +38,30 @@ class JobStage(BaseModel):
     seconds: float | None = Field(None, description="Time spent in this stage, when known")
 
 
+class PublishResult(BaseModel):
+    """One video sent to the automatic publishing service (cross-post)."""
+
+    video_index: int | None = None
+    status: Literal["processing", "success", "failed"]
+    error: str | None = None
+    request_id: str | None = Field(None, description="Ticket of the publishing service, for checking it there")
+
+
+class Publishing(BaseModel):
+    """Automatic publishing of a finished video, after the render."""
+
+    state: Literal["pending", "processing", "complete", "failed"]
+    error: str | None = None
+    results: list[PublishResult] = []
+
+
+class RemoteId(BaseModel):
+    """An id the outside service gave for this work, so it can be found there. Not secret."""
+
+    label: str
+    value: str
+
+
 class Job(BaseModel):
     """One piece of work, whichever engine does it. ``interrupted``: its process is gone
     and it left no result, for example after the computer was switched off."""
@@ -62,3 +86,5 @@ class Job(BaseModel):
     can_retry: bool = False
     can_delete: bool = False
     has_log: bool = False
+    publishing: Publishing | None = None
+    remote_ids: list[RemoteId] | None = None

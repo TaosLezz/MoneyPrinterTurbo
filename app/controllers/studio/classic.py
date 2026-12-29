@@ -2,17 +2,20 @@
 
 import uuid
 
+from typing import Literal
+
 from fastapi import Path, Query
 from pydantic import BaseModel, Field
 
 from app.controllers.studio import new_router
-from app.models.schema import TaskVideoRequest
 from app.services import webui_task
 from app.studio import errors
 from app.studio import media as studio_media
 from app.studio.classic import admission, charges, generation, narration
 from app.studio.classic import restore as classic_restore
 from app.studio.classic.catalogue import CatalogueOut, build_catalogue
+from app.providers.tts.registry import qualified_provider_id
+from app.studio.classic.models import ClassicVideoRequest
 from app.services import llm
 
 router = new_router("classic")
@@ -26,7 +29,7 @@ class ConsentIn(BaseModel):
 
 
 class GenerateIn(BaseModel):
-    params: TaskVideoRequest
+    params: ClassicVideoRequest
     signature: str = Field(min_length=64, max_length=64, pattern=r"^[0-9a-f]+$")
     quote_id: str | None = Field(default=None, min_length=32, max_length=32, pattern=r"^[0-9a-f]+$")
     # Transitional: a bare id is still accepted for the consents that existed before (confirm fields and the
@@ -57,13 +60,13 @@ def get_catalogue(lang: str = Query("vi", min_length=2, max_length=16, pattern=r
 
 
 @router.post("/check", response_model=admission.CheckOut)
-def check(params: TaskVideoRequest, lang: str = Query("vi", min_length=2, max_length=16, pattern=r"^[A-Za-z-]+$"),
+def check(params: ClassicVideoRequest, lang: str = Query("vi", min_length=2, max_length=16, pattern=r"^[A-Za-z-]+$"),
           quote_id: str | None = Query(None, min_length=32, max_length=32, pattern=r"^[0-9a-f]+$")):
     return admission.check(params, lang, quote_id=quote_id)
 
 
 @router.post("/quote", response_model=QuoteOut)
-def quote(params: TaskVideoRequest) -> QuoteOut:
+def quote(params: ClassicVideoRequest) -> QuoteOut:
     """A free call to the provider's price list. Only for sources whose old page shows a live price."""
     from app.services import clipcloud
 
@@ -114,7 +117,9 @@ def generate(body: GenerateIn) -> GenerateOut:
                 "Xác nhận chi phí rồi thử lại.",
             )
         sent = given[consent.flag]
-        legacy = consent.kind == "field" or consent.flag in charges.LEGACY_CONSENTS
+        # Only the named useapi consents may travel as a bare id (the old REST contract). A confirm_* field
+        # must carry the signature of the price the person saw, on this route.
+        legacy = consent.kind == "named" and consent.flag in charges.LEGACY_CONSENTS
         if sent is None and not legacy:
             raise errors.StudioError(
                 402, "consent_required", f"Thiếu xác nhận chi phí cho {consent.label}.",
@@ -142,18 +147,26 @@ def generate(body: GenerateIn) -> GenerateOut:
     joined_id = task_id
     try:
         with run:
-            params = body.params.model_copy(deep=True)
+            params = admission.apply_voice_mode(body.params)
             # confirm_* fields are excluded from JSON, so the tick travels as the consent itself: a valid
             # signature for that consent is the tick. The queue reads the field exactly as the old page set it.
             for consent in result.consents:
                 if consent.kind == "field":
                     setattr(params, consent.flag, True)
             digests = generation.stage_uploads(run, task_id, params)
+            voxcpm_kwargs = _stage_voxcpm(run, task_id, params)
+            # The full narration the person already listened to (same script, voice, rate, provider settings) is
+            # handed to the run, so the run does not buy the same voice a second time. Copied into this run's folder.
+            voice_preview = narration.stage_for_task(
+                task_id, params.video_script, params.voice_name, params.voice_rate, params.voice_volume,
+            )
+            if voice_preview:
+                run.track("preview-audio", voice_preview["audio_file"])
             # Raw charge signatures go to the queue, which compares them again when the run starts.
             kwargs = admission.worker_charge_kwargs(params)
             submitted = webui_task.submit_generation(
-                task_id=task_id, params=params, capture_logs=True,
-                uploaded_audio_digests=digests or None, **kwargs,
+                task_id=task_id, params=params, capture_logs=True, voice_preview=voice_preview,
+                uploaded_audio_digests=digests or None, **voxcpm_kwargs, **kwargs,
             )
             if isinstance(submitted, str) and submitted != task_id:
                 joined_id = submitted  # the queue already runs this request: drop our copies
@@ -239,3 +252,77 @@ def preview_script_prompt(body: ScriptPromptIn) -> ScriptPromptOut:
         raise errors.StudioError(422, "prompt_too_long", "Nội dung prompt quá dài.",
                                  "Rút ngắn phần hướng dẫn rồi thử lại.") from exc
     return ScriptPromptOut(prompt=prompt)
+
+
+class KeywordsIn(BaseModel):
+    """The inputs of the old page's "Generate Video Keywords" (and the Aigei Chinese regenerate)."""
+    video_subject: str = Field(default="", max_length=2000)
+    video_script: str = Field(default="", max_length=20000)
+    match_script_order: bool = False
+    keyword_language: Literal["zh", "en"] = "en"
+
+
+class KeywordsOut(BaseModel):
+    terms: list[str]
+
+
+@router.post("/keywords", response_model=KeywordsOut, operation_id="studio_classic_keywords")
+def keywords(body: KeywordsIn) -> KeywordsOut:
+    """Video keywords from the script, as the old page writes them (same call, same settings snapshot).
+
+    A writing call of the language model: shown as a notice on the check, not a tick, like the script step.
+    """
+    from app.utils import utils
+
+    if not utils.remove_pause_tags(body.video_script or "").strip():
+        raise errors.StudioError(422, "keywords_need_script", "Cần có kịch bản để tạo từ khóa.",
+                                 "Viết hoặc dán kịch bản trước.")
+    try:
+        terms = llm.generate_terms(
+            body.video_subject, body.video_script, amount=8 if body.match_script_order else 5,
+            match_script_order=body.match_script_order, app_config=admission.charge_settings(),
+            keyword_language=body.keyword_language, split_commas=True,
+        )
+    except ValueError as exc:
+        raise errors.StudioError(502, "keywords_failed", "Không tạo được từ khóa.",
+                                 "Kiểm tra mô hình ngôn ngữ trong Cài đặt rồi thử lại.") from exc
+    if not terms:
+        raise errors.StudioError(502, "keywords_failed", "Không tạo được từ khóa.",
+                                 "Kiểm tra mô hình ngôn ngữ trong Cài đặt rồi thử lại.")
+    return KeywordsOut(terms=[str(t) for t in terms])
+
+
+def _stage_voxcpm(run, task_id: str, params) -> dict:
+    """VoxCPM audio for the run: normalised WAV copies in the run folder, handed over as bytes like the old page."""
+    from app.studio.classic import voxcpm_inputs
+
+    if qualified_provider_id(params.voice_name) != "voxcpm" or getattr(params, "voice_mode", "tts") != "tts":
+        return {}
+    reference = (voxcpm_inputs.stage_into_run(run, task_id, params.voxcpm_reference_upload, "reference")
+                 if params.voxcpm_reference_upload else None)
+    prompt = (voxcpm_inputs.stage_into_run(run, task_id, params.voxcpm_prompt_upload, "prompt")
+              if params.voxcpm_high_fidelity and params.voxcpm_separate_prompt and params.voxcpm_prompt_upload
+              else None)
+    effective = voxcpm_inputs.effective_prompt(params.voxcpm_high_fidelity, params.voxcpm_separate_prompt,
+                                               reference, prompt)
+    return {
+        "voxcpm_reference_audio": reference,
+        "voxcpm_prompt_audio": effective,
+        "voxcpm_prompt_text": params.voxcpm_prompt_text.strip() if effective is not None else "",
+    }
+
+
+class VoxcpmTranscriptIn(BaseModel):
+    upload_id: str = Field(min_length=32, max_length=32, pattern=r"^[0-9a-f]{32}$")
+
+
+class VoxcpmTranscriptOut(BaseModel):
+    text: str
+
+
+@router.post("/voxcpm/transcript", response_model=VoxcpmTranscriptOut, operation_id="studio_classic_voxcpm_transcript")
+def voxcpm_transcript(body: VoxcpmTranscriptIn) -> VoxcpmTranscriptOut:
+    """The prompt transcript of a VoxCPM audio sample, recognised on this machine (the old page's button)."""
+    from app.studio.classic import voxcpm_inputs
+
+    return VoxcpmTranscriptOut(text=voxcpm_inputs.transcribe(voxcpm_inputs.normalised_bytes(body.upload_id)))

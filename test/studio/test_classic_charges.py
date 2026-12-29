@@ -4,18 +4,19 @@ import pytest
 
 from app.models.schema import TaskVideoRequest
 from app.services import webui_task
-from app.studio.classic import admission, charges
+from app.studio.classic import admission, charges, consent_record
 from test.studio.test_classic_admission import FakeQueue, _body  # noqa: F401  (shared fake queue)
 
 
 @pytest.fixture(autouse=True)
-def _fresh_admission_state():
-    """Consents spent or joined in one test must not leak into the next (the signatures are deterministic)."""
+def _fresh_admission_state(tmp_path, monkeypatch):
+    """Consents spent or joined in one test must not leak into the next: the record lives in a temporary folder."""
+    monkeypatch.setattr(consent_record, "record_path", lambda: tmp_path / "studio" / "classic-consents.json")
+    consent_record.reset_cache()
     admission._active.clear()
-    admission._spent.clear()
     yield
     admission._active.clear()
-    admission._spent.clear()
+    consent_record.reset_cache()
 
 
 @pytest.fixture
@@ -146,6 +147,10 @@ def _consent_for(client, params, provider):
 
 
 def _material_params(provider, **extra):
+    # The old page offers only the source's own clip lengths (one fixed length for hiapi and the like): use one.
+    from app.studio.classic import admission as adm
+
+    extra.setdefault("video_clip_duration", min(adm._clip_options(provider)))
     return TaskVideoRequest(video_subject="Đại dương", video_source=provider, **extra)
 
 

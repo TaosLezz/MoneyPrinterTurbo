@@ -54,7 +54,7 @@ export function BulkBar({ selection, loadedCount, onSelectAll, onClear }: BulkBa
     <div
       role="region"
       aria-label={t("selected", { count })}
-      className="max-sm:fixed max-sm:inset-x-0 max-sm:bottom-0 max-sm:z-30 max-sm:border-t max-sm:px-3 max-sm:pb-[max(0.5rem,env(safe-area-inset-bottom))] sticky top-0 z-10 flex flex-wrap items-center gap-2 border-b border-border bg-background/95 py-2 backdrop-blur supports-[backdrop-filter]:bg-background/80"
+      className="max-sm:fixed max-sm:inset-x-0 max-sm:bottom-0 max-sm:z-30 max-sm:max-h-[40vh] max-sm:overflow-y-auto max-sm:border-t max-sm:bg-background max-sm:px-3 max-sm:pb-[max(0.5rem,env(safe-area-inset-bottom))] sticky top-0 z-10 flex flex-wrap items-center gap-2 border-b border-border bg-background/95 py-2 backdrop-blur supports-[backdrop-filter]:bg-background/80"
     >
       <p className="mr-1 text-sm font-medium text-foreground">{t("selected", { count })}</p>
       {loadedCount > count ? (

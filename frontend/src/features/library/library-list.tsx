@@ -31,17 +31,14 @@ export function aspectOf(item: LibraryItem): number {
  */
 function AudioThumb({ item, className }: { item: LibraryItem; className?: string }) {
   const ref = React.useRef<HTMLDivElement | null>(null);
-  const [visible, setVisible] = React.useState(false);
+  // Without IntersectionObserver the tile counts as visible from the start.
+  const [visible, setVisible] = React.useState(() => typeof IntersectionObserver === "undefined");
   const [peaks, setPeaks] = React.useState<number[] | null>(null);
   const media = item.media;
 
   React.useEffect(() => {
     const node = ref.current;
     if (!node || visible) return;
-    if (typeof IntersectionObserver === "undefined") {
-      setVisible(true);
-      return;
-    }
     const observer = new IntersectionObserver((entries) => {
       if (entries.some((e) => e.isIntersecting)) {
         setVisible(true);
@@ -53,14 +50,13 @@ function AudioThumb({ item, className }: { item: LibraryItem; className?: string
   }, [visible]);
 
   React.useEffect(() => {
-    // Only finished items: the peaks route does not answer for library files that are still pending.
-    if (!visible || !media || item.state !== "done") return;
+    if (!visible || !media) return;
     const controller = new AbortController();
     void fetchPeaks(media, 120, controller.signal).then((value) => {
       if (!controller.signal.aborted) setPeaks(value);
     });
     return () => controller.abort();
-  }, [visible, media, item.state]);
+  }, [visible, media]);
 
   return (
     <div ref={ref} className={cn("relative flex aspect-[3/1] w-full items-center justify-center overflow-hidden rounded-sm bg-surface text-muted-foreground", className)}>
@@ -108,13 +104,51 @@ export interface LibraryListProps {
   /** Click without modifiers opens the item in the details pane. */
   onOpen: (id: string) => void;
   openId: string | null;
+  /** When set, a heading row starts each run of items with the same topic ("Chưa có chủ đề" last). */
+  groupByTopic?: boolean;
+}
+
+/** One virtual row: a heading, or a run of up to `columns` items of one group. */
+type DisplayRow =
+  | { kind: "header"; key: string; label: string }
+  | { kind: "items"; key: string; start: number; end: number };
+
+const HEADER_ROW = 40;
+
+/**
+ * Chunks items into display rows. Without grouping every `columns` items form a row. With grouping each
+ * topic starts a new heading and its own rows, so a grid never mixes two topics in one row.
+ */
+export function buildDisplayRows(items: LibraryItem[], columns: number, groupByTopic: boolean, noTopic: string): { rows: DisplayRow[]; rowOfIndex: number[] } {
+  const rows: DisplayRow[] = [];
+  const rowOfIndex: number[] = new Array(items.length);
+  const topicOf = (item: LibraryItem) => (item.topic ?? "").trim();
+  let i = 0;
+  while (i < items.length) {
+    let end = i + 1;
+    if (groupByTopic) {
+      const topic = topicOf(items[i]);
+      while (end < items.length && topicOf(items[end]) === topic) end += 1;
+      rows.push({ kind: "header", key: `h-${i}`, label: topic || noTopic });
+    } else {
+      end = items.length;
+    }
+    for (let start = i; start < end; start += columns) {
+      const stop = Math.min(start + columns, end);
+      const rowIndex = rows.length;
+      rows.push({ kind: "items", key: `r-${start}`, start, end: stop });
+      for (let k = start; k < stop; k += 1) rowOfIndex[k] = rowIndex;
+    }
+    i = end;
+  }
+  return { rows, rowOfIndex };
 }
 
 /**
  * Virtualised grid or list. Keyboard: arrows move, Shift extends, Space toggles, Enter opens, Escape clears,
  * Ctrl or Cmd with A selects everything loaded. Keyset paging: the next page loads near the end.
  */
-export function LibraryList({ items, view, hasNext, loadingMore, onLoadMore, selection, onSelection, onOpen, openId }: LibraryListProps) {
+export function LibraryList({ items, view, hasNext, loadingMore, onLoadMore, selection, onSelection, onOpen, openId, groupByTopic = false }: LibraryListProps) {
   const t = useT(messages);
   const scroller = React.useRef<HTMLDivElement | null>(null);
   const [width, setWidth] = React.useState(0);
@@ -131,16 +165,20 @@ export function LibraryList({ items, view, hasNext, loadingMore, onLoadMore, sel
 
   const columns = view === "grid" ? Math.max(1, Math.floor((width + GAP) / (CARD_MIN + GAP))) : 1;
   const ids = React.useMemo(() => items.map((i) => i.id), [items]);
-  const rowCount = Math.ceil(items.length / columns);
+  const { rows: displayRows, rowOfIndex } = React.useMemo(
+    () => buildDisplayRows(items, columns, groupByTopic, t("noTopic")),
+    [items, columns, groupByTopic, t],
+  );
+  const rowCount = displayRows.length;
 
   // TanStack Virtual returns functions the React Compiler cannot memoise; the list is correct without it.
   // eslint-disable-next-line react-hooks/incompatible-library
   const virtualizer = useVirtualizer({
     count: rowCount,
     getScrollElement: () => scroller.current,
-    estimateSize: () => (view === "grid" ? GRID_ROW : LIST_ROW),
+    estimateSize: (index) => (displayRows[index]?.kind === "header" ? HEADER_ROW : view === "grid" ? GRID_ROW : LIST_ROW),
     overscan: 4,
-    getItemKey: (index) => `${view}-${columns}-${index}`,
+    getItemKey: (index) => `${view}-${columns}-${displayRows[index]?.key ?? index}`,
   });
 
   const virtualRows = virtualizer.getVirtualItems();
@@ -152,7 +190,8 @@ export function LibraryList({ items, view, hasNext, loadingMore, onLoadMore, sel
   const focusIndex = selection.focus ? ids.indexOf(selection.focus) : -1;
   const scrollToFocus = (index: number) => {
     if (index < 0) return;
-    virtualizer.scrollToIndex(Math.floor(index / columns), { align: "auto" });
+    const row = rowOfIndex[index];
+    if (row !== undefined) virtualizer.scrollToIndex(row, { align: "auto" });
   };
 
   const pick = (id: string, mods: Modifiers) => {
@@ -216,7 +255,8 @@ export function LibraryList({ items, view, hasNext, loadingMore, onLoadMore, sel
   const activeId = focusIndex >= 0 ? `lib-item-${ids[focusIndex]}` : undefined;
 
   return (
-    <div ref={scroller} className="relative min-h-0 flex-1 overflow-y-auto overscroll-contain">
+    // On phones the selection bar is fixed to the bottom: leave room so the last row stays reachable.
+    <div ref={scroller} className={cn("relative min-h-0 flex-1 overflow-y-auto overscroll-contain", selection.ids.length > 0 && "max-sm:pb-[40vh]")}>
       {/* Only options may be inside the listbox; paging controls sit outside it. */}
       <div
         role="listbox"
@@ -229,8 +269,24 @@ export function LibraryList({ items, view, hasNext, loadingMore, onLoadMore, sel
         style={{ height: virtualizer.getTotalSize() }}
       >
         {virtualRows.map((row) => {
-          const start = row.index * columns;
-          const rowItems = items.slice(start, start + columns);
+          const display = displayRows[row.index];
+          if (!display) return null;
+          if (display.kind === "header") {
+            return (
+              <div
+                key={row.key}
+                role="presentation"
+                data-index={row.index}
+                ref={virtualizer.measureElement}
+                className="absolute left-0 top-0 w-full pb-1 pt-3"
+                style={{ transform: `translateY(${row.start}px)` }}
+              >
+                <p className="text-sm font-medium text-muted-foreground">{display.label}</p>
+              </div>
+            );
+          }
+          const start = display.start;
+          const rowItems = items.slice(display.start, display.end);
           return (
             <div
               key={row.key}

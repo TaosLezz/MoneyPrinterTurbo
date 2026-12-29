@@ -1,18 +1,7 @@
-import { execFileSync } from "node:child_process";
-import path from "node:path";
 import { expect, realProblems, test } from "./fixtures";
 
-// Runs against the shared servers (web 8617, API 8618). The data is written by trends_seed.py through the
-// engine's own files in the isolated home, so no YouTube, GPU or model is used. No scan is clicked:
-// "Quét ngay" would send a request to YouTube.
-const worktree = path.resolve(__dirname, "../../..");
-const seedPython = path.join(worktree, ".venv/bin/python");
-const seed = path.join(__dirname, "trends_seed.py");
-const isolated = path.resolve(worktree, "../ui/env.sh");
-
-test.beforeAll(() => {
-  execFileSync("bash", ["-c", `. "${isolated}" >/dev/null 2>&1; "${seedPython}" "${seed}"`], { stdio: "pipe" });
-});
+// Runs against the throw-away home of scripts/studio_e2e.py, which seeds the trends files (scripts/studio_e2e_seed.py).
+// No YouTube, GPU or model is used. No scan is clicked: "Quét ngay" would send a request to YouTube.
 
 test("trends: list, next step with the GPU reason, rights gate, takes, and no problems", async ({ page, problems }) => {
   await page.goto("/trends");

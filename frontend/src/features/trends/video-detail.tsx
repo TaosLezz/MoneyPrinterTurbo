@@ -1,9 +1,11 @@
 "use client";
 import { useEffect, useState } from "react";
+import { Check } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { AudioPlayer, Badge, Button, Checkbox, Field, InlineAlert, Label, NumberField, Select, Skeleton, Textarea, ErrorState } from "@/components/ui";
 import { useT } from "@/i18n";
 import { useLocalDraft } from "@/hooks/use-local-draft";
+import { cn } from "@/lib/utils/cn";
 import { messages } from "./messages";
 import { JobLine } from "./job-line";
 import {
@@ -74,6 +76,13 @@ export function VideoDetail({ videoId, ready }: { videoId: string; ready: ReadyO
     separate: t("stepSeparateHint"), evaluate: t("stepEvaluateHint"), enroll: t("stepEnrollHint"), use: t("stepUseHint"),
   };
   const needsGpu = step === "separate" || step === "evaluate";
+  const idx = ["separate", "evaluate", "enroll", "use"].indexOf(step);
+  const flow = [
+    { key: "pick", n: 1, title: t("stepPick"), state: "done" as const },
+    { key: "separate", n: 2, title: t("stepSeparate"), state: idx > 0 ? "done" as const : idx === 0 ? "current" as const : "todo" as const },
+    { key: "evaluate", n: 3, title: t("stepEvaluate"), state: idx > 1 ? "done" as const : idx === 1 ? "current" as const : "todo" as const },
+    { key: "save", n: 4, title: t("stepSave"), state: idx >= 2 ? "current" as const : "todo" as const },
+  ];
   const stepDisabled = busy || !rights || (needsGpu && gpuOff) || (step === "evaluate" && (rangeError || overlap));
 
   return (
@@ -95,6 +104,16 @@ export function VideoDetail({ videoId, ready }: { videoId: string; ready: ReadyO
 
       <section aria-labelledby="trend-next" className="flex flex-col gap-3 border-t border-border pt-6">
         <h3 id="trend-next" className="text-sm font-medium text-foreground">{t("nextTitle")}</h3>
+        {/* Four steps: finished steps collapse to one line, the current one shows its controls below. */}
+        <ol aria-label={t("nextTitle")} className="flex flex-col gap-1.5">
+          {flow.map((f) => (
+            <li key={f.key} aria-current={f.state === "current" ? "step" : undefined} className={cn("flex items-center gap-2 text-sm", f.state === "current" ? "font-medium text-foreground" : f.state === "done" ? "text-secondary-foreground" : "text-muted-foreground")}>
+              {f.state === "done" ? <Check className="size-4 text-success" aria-hidden /> : <span className="w-4 text-center font-mono text-xs tabular-nums" aria-hidden>{f.n}</span>}
+              <span>{f.title}</span>
+              {f.state === "done" ? <span className="text-xs text-muted-foreground">{t("stepFinished")}</span> : null}
+            </li>
+          ))}
+        </ol>
         {step === "use" && detail.data.approved ? (
           <div className="flex flex-col gap-2 text-sm">
             <p className="text-foreground">{t("savedAs", { genre: detail.data.approved.genre })}</p>

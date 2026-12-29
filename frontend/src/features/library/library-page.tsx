@@ -57,6 +57,14 @@ const STATE_LABEL_KEYS = {
   missing: "stateMissing",
 } as const;
 
+/** After the details close: the open tile is scrolled into view and the list gets focus again. */
+function focusListAfterClose(id: string | null) {
+  window.requestAnimationFrame(() => {
+    if (id) document.getElementById(`lib-item-${id}`)?.scrollIntoView({ block: "nearest" });
+    document.querySelector<HTMLElement>('[role="listbox"]')?.focus();
+  });
+}
+
 export function LibraryPage() {
   return (
     <React.Suspense fallback={<LibraryFallback />}>
@@ -152,8 +160,24 @@ function LibraryScreen() {
   const offline = items.error instanceof ApiError && items.error.status === 0;
 
   const selectedRow = url.item;
+  // Back returns focus to the list, on the tile that was open.
+  const closeDetails = React.useCallback(() => {
+    openItem(null);
+    setDetailsSheet(false);
+    focusListAfterClose(selectedRow);
+  }, [openItem, selectedRow]);
+  // Escape on desktop closes the details column (the sheet closes on Escape by itself).
+  React.useEffect(() => {
+    if (!selectedRow) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== "Escape" || document.querySelector('[role="dialog"]')) return;
+      closeDetails();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [selectedRow, closeDetails]);
   const detailsNode = (
-    <DetailsPane id={selectedRow} onClose={() => openItem(null)} onNavigate={(id) => openItem(id)} showClose={false} />
+    <DetailsPane id={selectedRow} onClose={closeDetails} onNavigate={(id) => openItem(id)} />
   );
 
   return (
@@ -163,7 +187,7 @@ function LibraryScreen() {
           <header className="flex flex-col gap-3">
             {/* Phone: two rows. Row 1 search and sources; row 2 type, filters, sort. From sm: one row. */}
             <div className="flex flex-wrap items-center gap-2">
-              <div className="relative min-w-0 flex-1 lg:basis-64 lg:flex-none">
+              <div className="relative min-w-0 flex-1">
                 <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
                 <Input
                   ref={searchRef}
@@ -180,7 +204,7 @@ function LibraryScreen() {
               <Button variant="secondary" size="md" className="hidden shrink-0 sm:inline-flex" icon={<FolderPlus className="size-4" aria-hidden />} onClick={() => setSourcesOpen(true)}>
                 {t("sources")}
               </Button>
-              <div className="flex min-w-0 flex-1 flex-wrap items-center gap-1.5 max-lg:basis-full sm:gap-2 lg:flex-initial lg:flex-nowrap">
+              <div className="flex min-w-0 flex-1 flex-wrap items-center gap-1.5 max-lg:basis-full sm:gap-2 lg:flex-none lg:flex-nowrap">
                 <label htmlFor="lib-kind-bar" className="sr-only">{t("kind")}</label>
                 <Select
                   id="lib-kind-bar"
@@ -279,6 +303,7 @@ function LibraryScreen() {
                   setDetailsSheet(!window.matchMedia("(min-width: 1280px)").matches);
                 }}
                 openId={selectedRow}
+                groupByTopic={url.sort === "topic_asc"}
               />
             )}
           </div>

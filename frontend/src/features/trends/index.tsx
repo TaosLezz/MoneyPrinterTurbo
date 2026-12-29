@@ -52,9 +52,12 @@ export function TrendsPage() {
             />
             <span>{t("weekly")}</span>
           </label>
-          <Button variant="primary" loading={scanning} disabled={scanning} onClick={startScan}>
-            {scanning ? t("scanning") : t("scan")}
-          </Button>
+          {/* One main action: with an empty list the empty state carries the only scan button. */}
+          {videos.data && list.length === 0 ? null : (
+            <Button variant="primary" loading={scanning} disabled={scanning} onClick={startScan}>
+              {scanning ? t("scanning") : t("scan")}
+            </Button>
+          )}
         </div>
       }
     >

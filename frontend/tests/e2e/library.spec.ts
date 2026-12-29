@@ -44,7 +44,11 @@ test.describe("Thư viện", () => {
     await expect(page).toHaveURL(/item=/);
     await expect(page.getByRole("heading", { name: "Chi tiết" }).first()).toBeVisible().catch(() => undefined);
     // Below xl the first click opens details in a modal sheet; close it before multi-selecting.
-    if (await page.getByRole("dialog").count()) await page.keyboard.press("Escape");
+    // The sheet renders after the click: wait for it (a short wait), then close it.
+    if (await page.getByRole("dialog").first().isVisible({ timeout: 1500 }).catch(() => false)) {
+      await page.keyboard.press("Escape");
+      await expect(page.getByRole("dialog")).toHaveCount(0);
+    }
     await second.click({ modifiers: ["ControlOrMeta"] });
     await expect(page.getByRole("region", { name: "Đã chọn 2" })).toBeVisible();
     await page.getByRole("listbox", { name: "Thư viện" }).press("Escape");

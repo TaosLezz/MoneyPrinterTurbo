@@ -1,6 +1,6 @@
 "use client";
 import * as React from "react";
-import { Download, RotateCcw, X } from "lucide-react";
+import { ArrowLeft, Download, RotateCcw, X } from "lucide-react";
 import { Button, buttonVariants, EmptyState, ErrorState, Input, Skeleton } from "@/components/ui";
 import { Badge } from "@/components/ui/badge";
 import { AudioPlayer, VideoPlayer } from "@/components/ui/media";
@@ -89,7 +89,9 @@ function DetailsBody({ item, onClose, onNavigate, showClose }: { item: ItemDetai
           <h2 className="break-words text-base font-medium leading-6 text-foreground">{item.title}</h2>
         </div>
         {showClose ? (
-          <Button size="icon" variant="ghost" onClick={onClose} aria-label={t("detailClose")} icon={<X className="size-4" aria-hidden />} />
+          <Button size="sm" variant="ghost" className="shrink-0" onClick={onClose} icon={<ArrowLeft className="size-4" aria-hidden />}>
+            {t("detailBack")}
+          </Button>
         ) : null}
       </div>
 

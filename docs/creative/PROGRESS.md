@@ -19,13 +19,17 @@ Cập nhật ngày 29/12/2026. Nhánh `claude/creative-engine`.
 
 Kết quả chấm và lỗi theo từng giây: [QUALITY_REPORT.md](QUALITY_REPORT.md).
 
-| # | Storyboard | Ý tưởng | Trạng thái |
+Mốc cần đạt là 85/100. **Chưa video nào đạt.** Cả năm đã có bản 1080×1920 và đã sửa storyboard theo lỗi được chấm; bản sửa đang render lần lượt theo thứ tự 3, 4, 2, 1, 5 và chưa được chấm.
+
+| # | Storyboard | Ý tưởng | Điểm gần nhất |
 |---|---|---|---|
-| 1 | `drained_ocean.json` | Rút cạn đại dương, dùng địa hình đo thật | Đang render 1080×1920 |
-| 2 | `what_passed_over.json` | Câu đố: con gì vừa bơi qua đầu người thợ lặn | Đang duyệt khung hình |
-| 3 | `fall_to_the_abyss.json` | Rơi từ mặt biển xuống 10.935 m | Đang duyệt khung hình |
-| 4 | `lumo_glowing_world.json` | Cá Lumo tìm thấy khu vườn phát sáng | Đang duyệt khung hình |
-| 5 | `reef_day_loop.json` | 24 giờ dưới rạn san hô, lặp không vết nối | Đang duyệt khung hình |
+| 1 | `drained_ocean.json` | Rút cạn đại dương, dùng địa hình đo thật | 69 (vòng 1) |
+| 2 | `what_passed_over.json` | Câu đố: con gì vừa bơi qua đầu người thợ lặn | 54,5 (vòng 1) |
+| 3 | `fall_to_the_abyss.json` | Rơi từ mặt biển xuống 10.935 m | 65,25 (vòng 2) |
+| 4 | `lumo_glowing_world.json` | Cá Lumo tìm thấy khu vườn phát sáng | 55,25 (vòng 1) |
+| 5 | `reef_day_loop.json` | 24 giờ dưới rạn san hô, lặp không vết nối | 66,5 (vòng 2) |
+
+Ngoài năm video trên còn phim khủng long `hunters_hunted.json`, dựng từ mẫu `.glb` miễn phí. Phim này chưa được chấm.
 
 ## Kiểm thử gần nhất
 
@@ -33,9 +37,9 @@ Máy Mac, 29/12/2026:
 
 | Nhóm | Kết quả |
 |---|---|
-| planner, director, motion2d | 44, 247, 45 qua |
-| core, studio, page, sea | 46, 5, 5, 23 qua |
-| sound, quality | 52, 49 qua |
+| planner, director, motion2d | 44, 247, 54 qua |
+| core, studio, page, sea | 64, 6, 13, 24 qua (sea bỏ qua 1) |
+| sound, quality, models | 63, 51, 34 qua |
 | `ruff check app cli.py main.py webui test docs/skill` | 3 lỗi có từ trước, không thuộc Creative Engine |
 
 Toàn bộ test chạy không cần mạng và không gọi LLM thật.

@@ -211,6 +211,18 @@ The tables below are generated from `frontend/openapi.json`. Regenerate with
 | GET | `/api/v1/studio/batches/{batch_id}` | One batch, item by item | 200, 422 |
 | POST | `/api/v1/studio/batches/{batch_id}/cancel` | Stop the rest of the batch | 200, 422 |
 | POST | `/api/v1/studio/batches/{batch_id}/items/{n}/retry` | Write or build again one item | 200, 422 |
+| POST | `/api/v1/studio/batches/angles` | Different angles for one topic from the configured writer (no batch made) | 200, 409, 422, 502 |
+
+`write_ideas: true` (local, sitcom, classic) makes the batch write its ideas first with the same writer (phase `ideas`); a
+writer error hands the batch to the person (phase `ready`, no videos, the reason in `error`). A paid writer needs `consent`.
+Classic (stock) batches use only a free source with its key set and no paid writer; a paid source refuses that video.
+
+Batch engines: `creative` (ideas written by the Creative engine), `local` (Studio Việt) and `sitcom` (phim hoạt hình AI) take
+`ideas` typed by the person (1 to 10, one per video; `local` also needs `voice`, length 15–60 s). `series` keeps the old
+single-child batch. `idempotency_key` (optional, up to 80 characters): the same key with the same body returns the same
+batch; the same key with another body answers 409 `idempotency_conflict`. Video states: queued, starting, running, done,
+failed, cancelled. A busy Studio Việt queue leaves the video `queued` (no error). Stopping a Studio Việt video from a batch
+does not stop the engine (its queue has no stop): the item shows cancelled and the batch `hint` says so.
 
 ### characters
 

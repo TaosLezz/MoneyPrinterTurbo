@@ -671,13 +671,13 @@ Routes asked for: `/` (quick create), `/create/{local,creative,batch,sitcom,prod
 | S-002 | Navigation | /create/local | planned |
 | S-003 | Navigation | / (banner on all pages) | planned |
 | S-004 | Navigation | / (status bar) | planned |
-| S-005 | Navigation | /create/local | planned |
+| S-005 | Navigation | /create/local | NOT NEEDED — Replaced by two screens: /create/local (Studio Việt) and /create/sources (original pipeline). Both screens reach the options of the old selector. |
 | S-006 | Navigation | /create/local (draft store, no keys persisted) | planned |
-| S-007 | Overview | / | planned |
-| S-008 | Overview | / | planned |
-| S-009 | Overview | / | planned |
-| S-010 | Overview | / | planned |
-| S-011 | Overview | / | planned |
+| S-007 | Overview | / | NOT NEEDED — No home dashboard by product brief. Library counts are on /library (studio/library/summary). |
+| S-008 | Overview | / | DONE — Settings → Studio shows GPU name and load (frontend/src/features/settings/MaintenancePanels.tsx:100-106). |
+| S-009 | Overview | / | MISSING — Disk free space is not shown in Settings → Studio (only folder paths: MaintenancePanels.tsx:120-130). Needed by the brief. |
+| S-010 | Overview | / | NOT NEEDED — Content counts are on /library by product brief. |
+| S-011 | Overview | / | NOT NEEDED — Latest videos are on /history by product brief. |
 | S-012 | Tasks | /queue | planned |
 | S-013 | Tasks | /queue | planned |
 | S-014 | Settings | /settings/studio | planned |
@@ -686,30 +686,30 @@ Routes asked for: `/` (quick create), `/create/{local,creative,batch,sitcom,prod
 | S-022 | Quick create | /create/local | built · UNVERIFIED (no GPU/Hermes here) |
 | S-023 | Quick create | /create/local | built · UNVERIFIED (Codex not run) |
 | S-024 | Advanced | /create/local | built (suggestions list; empty until library catalog is read) |
-| S-025 | Quick create | /create/local | built |
-| S-026 | Quick create | /create/local | built |
-| S-027 | Quick create | /create/local (picker from /voices) | built · UNVERIFIED (no VieNeu voices here) |
-| S-028 | Quick create | /create/local | built · UNVERIFIED |
-| S-029 | Quick create | /create/local | built |
-| S-030 | Quick create | /create/local | built |
-| S-031 | Quick create | /create/local | built |
+| S-025 | Quick create | /create/local | DONE — TOPIC_LIMIT 200 (create-local/state.ts:32); topic field in form.tsx. |
+| S-026 | Quick create | /create/local | DONE — Style Tiêu chuẩn / Review phim (state.ts:10, messages styleLabel/styleReviewHelp). |
+| S-027 | Quick create | /create/local (picker from /voices) | UNVERIFIED — Voice list built from /studio/voices; VieNeu bundle needed to run (form.tsx:104-111). |
+| S-028 | Quick create | /create/local | DONE — Auto voice uses trends.recommend with fallback (app/studio/create/quick.py:92-104). |
+| S-029 | Quick create | /create/local | PARTIAL — Backend sends the F5 licence string (app/studio/voices/catalog.py:19,95); create page does not show it. |
+| S-030 | Quick create | /create/local | DONE — Seconds 10-60 step 5, default 20 (app/studio/create/local.py:161; models.py:80; state.ts:35; form.tsx:288). |
+| S-031 | Quick create | /create/local | DONE — Fresh run flag (state.ts:25,50; index.tsx:123 retry with fresh). |
 | S-032 | Script | /scripts | built (script validated against seconds//5 lines) |
 | S-033 | B-roll | /create/local | partial: 'Thư viện local' option disabled until library API (agent 07) |
-| S-034 | Render | /create/local | built |
-| S-035 | Render | /create/local | built |
-| S-036 | Render | /create/local | built |
+| S-034 | Render | /create/local | DONE — Dissolve switch default on (models.py:54; state.ts:28,53; messages dissolve). |
+| S-035 | Render | /create/local | DONE — Captions switch default on (models.py:53; state.ts:27,52). |
+| S-036 | Render | /create/local | DONE — Music volume slider 0-40, default 21 (form.tsx:207; models.py:88). |
 | S-037 | Render | /create/local | built · start path tested with fake queue; real queue run UNVERIFIED |
-| S-038 | Render | /queue | planned |
-| S-039 | Render | /queue | planned |
-| S-040 | Render | /projects/[id] | planned |
-| S-041 | Render | /projects/[id] | planned |
-| S-042 | Render | /projects/[id] | planned |
-| S-043 | Render | /projects/[id] | planned |
-| S-044 | Render | /projects/[id] | planned |
-| S-045 | Render | /projects/[id] | planned |
+| S-038 | Render | /queue | DONE — Progress with stage and elapsed (local-report.tsx:79-85). |
+| S-039 | Render | /queue | DONE — Failure details with last 1600 characters (app/studio/create/local.py:435; local-report.tsx:105-111). |
+| S-040 | Render | /projects/[id] | DONE — Report lists rewritten and original lines (local-report.tsx:199-215). |
+| S-041 | Render | /projects/[id] | PARTIAL — Player of the job result exists (local-report.tsx:36). Fallback to newest output and sample video not found. |
+| S-042 | Render | /projects/[id] | DONE — Hermes brief panel (local-report.tsx:66-69). |
+| S-043 | Render | /projects/[id] | DONE — Rewritten-line review rows (local-report.tsx:204-215). |
+| S-044 | Render | /projects/[id] | DONE — Match status Khớp / Cần nghe lại and similarity (messages.ts:103-104; local-report.tsx:199-201). |
+| S-045 | Render | /projects/[id] | DONE — Timings table per stage (local-report.tsx:130-143). |
 | S-046 | Layout | /library | planned |
 | S-047 | Layout | /analysis | built · report, shots, player and exports; live run UNVERIFIED on this Mac (no GPU-free fake engine on shared servers; checked once on a private server with fake engines) |
-| S-048 | Layout | /settings/studio | planned |
+| S-048 | Layout | /settings/studio | UNVERIFIED — Needs the VieNeu voice bundle to show or hide the warning. |
 | S-050 | Voice | /voices | Xong (nghe thử, có xác nhận trước khi gửi ra dịch vụ ngoài) |
 | S-051 | Voice | /voices | Xong |
 | S-052 | Voice | /voices | Một phần (qua job API; UNVERIFIED trên Windows CUDA) |
@@ -720,9 +720,9 @@ Routes asked for: `/` (quick create), `/create/{local,creative,batch,sitcom,prod
 | S-057 | Voice trends | /trends | planned |
 | S-058 | Voice trends | /trends | planned |
 | S-060 | Script | /scripts | built on /scripts (list, trash, editor, undo, autosave) · LoomLoom UNVERIFIED |
-| S-062 | Script | /scripts (per-scene regenerate: not built) | Not in the old UI either: grep of webui/features/vietnamese.py and webui/features/sitcom.py finds no per-scene regenerate. Not offered in the new UI. Trash has no purge endpoint: test trash entries stay until one is added. |
+| S-062 | Script | /scripts (per-scene regenerate: not built) | UNVERIFIED — Conflicting rows under one ID in studio.md (see S-062b). |
 | S-061 | Script | /scripts | partial: generate runs as background job; real writers UNVERIFIED |
-| S-062 | Script | /create/batch | Một phần: lô có ý tưởng riêng cho từng video, dựng lần lượt. Kịch bản từng video chưa sửa được trước khi dựng (API chưa đưa kịch bản ra). Giọng do máy chọn, chưa có ô chọn giọng. Local series: giữ nguyên, không trong lô. UNVERIFIED với AI viết thật |
+| S-062 | Script | /create/batch | UNVERIFIED — Conflicting rows under one ID in studio.md (see S-062b). |
 | S-063 | Script | /create/creative | Một phần |
 | S-064 | Script | /create/creative | Một phần |
 | S-065 | Voices | /voices | Xong |
@@ -737,8 +737,8 @@ Routes asked for: `/` (quick create), `/create/{local,creative,batch,sitcom,prod
 | S-076 | Creative | /create/creative | planned |
 | S-080 | 3D models | /create/creative | Xong |
 | S-081 | 3D models | /settings/studio | planned |
-| S-090 | Batch | /create/batch | Một phần, máy kiểm tra bằng API thật: lô được tạo, dừng, thử lại video lỗi. Video dựng xong chỉ đã kiểm tra bằng bản giả (pytest). Hàng đợi chưa gom lô theo id cha (07-D) |
-| S-091 | Batch | /create/batch | Một phần: số video, độ dài, khung hình, phong cách, tự làm luôn, đồng ý trả phí, giới hạn chi phí cho mỗi video. Đồng ý dùng chung cho cả lô, không lưu lại. UNVERIFIED với AI trả phí thật |
+| S-090 | Batch | /create/batch | Một phần. Đã kiểm tra bằng fake engine ở biên (pytest và Playwright với API giả, không dựng video): tạo lô Studio Việt, phim hoạt hình AI, sitcom và kho mạng miễn phí; chạy lần lượt; tiếp tục sau khi dừng giữa chừng không chạy lại video đã có; video lỗi không dừng các video khác; thử lại tạo lượt mới; dừng lô (sitcom dừng thật, Studio Việt và kho mạng không dừng được, lô nói rõ). Trang lô 1920, 1440, 1280, 768, 390 px, sáng và tối: đã xem ảnh. Chưa kiểm tra bằng máy dựng thật. Hàng đợi chưa gom lô theo id cha (07-D)
+| S-091 | Batch | /create/batch | Một phần: số video, độ dài, khung hình, phong cách, tự làm luôn, đồng ý trả phí, giới hạn chi phí cho mỗi video. Đồng ý dùng chung cho cả lô, không lưu lại. Khóa chống gửi lặp (idempotency_key) trên POST /studio/batches: cùng khóa cho cùng một lô, khác nội dung bị từ chối (409). UNVERIFIED với AI trả phí thật |
 | S-092 | Sitcom | /create/sitcom | planned |
 | S-093 | Sitcom | /characters | Một phần (danh sách, sửa, tự chọn giọng theo quy tắc. Khóa giọng chưa tới bản dựng sitcom: chờ 05-D) |
 | S-100 | Done in UI | `/create/product` | Photo: jpg, png, webp, avif, bmp up to 32 MB (`product_photo`), decoded by the ad's own decoder. Progress, history, "Tạo bản khác". Render UNVERIFIED (needs Ollama and FFmpeg run). |
@@ -749,7 +749,7 @@ Routes asked for: `/` (quick create), `/create/{local,creative,batch,sitcom,prod
 | S-105 | Done in UI, render UNVERIFIED | `/create/anime?mode=duel` | Light choice, durable render with the frame progress of `vn.duel.render`, player, download, history. Worker tested with a stub; no full render run. |
 | S-106 | Not built, never existed | `/analysis` | The old UI had no comparison with an own video; the analysis page covers library or upload, report and exports. |
 | S-110 | Library | /library | planned |
-| S-111 | Library | /library | planned |
+| S-111 | Library | /library | MISSING — No group-by-topic view found (label 'Theo chủ đề' absent from frontend library). |
 | S-112 | Library | /library | planned |
 | S-113 | Library | /library | planned |
 | S-114 | Library | /library | planned |
@@ -757,7 +757,7 @@ Routes asked for: `/` (quick create), `/create/{local,creative,batch,sitcom,prod
 | S-116 | Library | /projects/[id] | planned |
 | S-117 | Library | /settings/storage | planned |
 | S-118 | Library | /queue | planned |
-| S-120 | Quick create | / | planned |
+| S-120 | Quick create | / | MISSING — No sample video fallback ('VIDEO MẪU') found in frontend or app/studio. |
 | S-121 | Process | /settings/studio | planned |
 | S-122 | Process | /queue | planned |
 
@@ -827,3 +827,27 @@ Vị trí mới: `/trends`. Backend: `app/studio/trends/**`, `app/controllers/st
 | S-065 | Xong | Danh sách gộp từ mọi nguồn qua `/voices`. |
 | S-066 | Xong (hiển thị trạng thái) | Giọng V3 hiện “Chưa dùng được” kèm lý do khi thiếu mô hình. |
 | S-067 | Xong | Ghi chú giấy phép lấy từ `licence`; hồ sơ tự tạo ghi trên máy. |
+
+## 9. 05-Q: creative, series and sitcom (status with proof)
+
+Checked in this round against the old code (`webui/features/creative*.py`, `local_series.py`, `sitcom.py`) and the new code. "Browser" = Playwright or screenshot in this round; "pytest" = test files run here. Anything else is UNVERIFIED.
+
+| ID | Status | New UI location | Proof and what is missing |
+| --- | --- | --- | --- |
+| S-060 | Done (creative part) | `/create/creative` tab "Phim từ chủ đề" | Topic box on the shared frame; missing topic and writer shown once. Browser 1440/390 dark and light. |
+| S-063 | Một phần | `/create/creative` | Consent sits above the one button (paid writers only). Browser: free writer shown. Paid writer UNVERIFIED (no paid source here). |
+| S-064 | Một phần | `/create/creative` | Budget and prices shown when paid. Server refuses without prices: pytest `test_creative_write.py`, `test_security_paid_more.py` (5 passed). |
+| S-070 | Một phần | `/create/creative?tab=scenes`, `/projects/creative:<film>` | Film panel is a full-width row below the player. Browser: click on a shot moves the player (`frontend/tests/e2e/creative-film.spec.ts`, passed). Scene editor: UNVERIFIED this round. |
+| S-071 | Một phần | `/create/creative` | Draft/full choice ("Dựng ngay"), not built here (no render): UNVERIFIED. |
+| S-072 | Một phần | `/create/creative`, queue | Topic run is its own queue entry `creative-request:<folder>` with stages, log, cancel, retry = continue (`test_creative_request_queue.py`, 4 passed). Build itself UNVERIFIED (no render). |
+| S-073 | Done | `/queue?job=creative-request:…`, film page | Stage labels come from the engine's STAGES table (`engines/creative_jobs.py`); moods and stage names in `messages.ts`. pytest `test_creative_request_queue.py`. |
+| S-075 | Một phần | film page panel "Chất lượng" | Score table and findings timeline: code only, UNVERIFIED in browser this round. |
+| S-076 | Một phần | `/create/creative` models tab | Unchanged this round: UNVERIFIED. |
+| S-090 | Một phần | `/create/creative` "Loạt 5 phim ngắn" | Series section: topic, "Tạo 5 phim", list, state, episodes with video and download (`features/creative/series.tsx`). Read side pytest: `test_creative_series.py` (2 passed). Browser of the section UNVERIFIED. Start runs the local writer and renders: not run here. |
+| S-090 continue | Not in old UI | none | The old page (`webui/features/local_series.py`) has no continue for a series: left out on purpose. Topic requests have their own "Làm tiếp phần còn thiếu" (S-093) and it now asks consent again when a paid writer is needed (P-4). |
+| S-091 | Một phần | `/create/creative` | Count 1–10 on the page (the engine accepts up to 50): the page keeps the old form limit. |
+| S-092 | Một phần | `/create/sitcom` | Topic, characters with voices, dialogue, render button on `CreateFrame`; missing list says why render is off. Browser 1440/768/390 dark and light (screens saved in `ui/shots/05-Q/r1` and `r2`). Render UNVERIFIED (no render). |
+| S-093 | Một phần | `/create/sitcom` cast strip | One line says which characters have no V3 voice; character lock and voice picker both shown; aria labels contain the visible text. Tests: `test_sitcom_engine.py`, `test_sitcom_service.py`, `test_creative_voice_lock.py` (98 passed with the creative set). |
+| P-4 | Done | `/create/creative` "Làm tiếp phần còn thiếu" | A continue that makes a paid call needs consent again (422 `consent_required` without it). Continue with nothing to write starts without a question. `test_security_paid_more.py`: the strict xfail is now a normal test (5 passed). Queue retry of a paid request also needs the continue route with consent. |
+
+Not done in this round: scene editor and models tab review, series browser check, sitcom render, paid writer checks. Languages: `features/creative/messages.ts`, `features/sitcom/messages.ts` (vi and en); `features/creative/scenes`, `features/projects/creative` moods and stage names moved to messages.

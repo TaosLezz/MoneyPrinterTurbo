@@ -35,3 +35,18 @@ Result: 12 passed, 14 failed. All 14 failures are the same two rules on the serv
 - Production build and `studio_e2e.py` production run: waiting for the Orchestrator's OK.
 - Ctrl+C path of `studio_e2e.py`: not checked.
 - Windows, Linux runs: not done.
+
+## QA round 3 (10-D), 2026-12-30
+Machine: macOS, 16 GB. Only throw-away homes; no renders; no paid or external calls.
+
+| Item | Status | Evidence |
+|---|---|---|
+| 1. Fake engines at the outer edge behind an env switch | NOT DONE | Not built in this round. Needs fakes for the classic task, the creative subprocess and the sitcom voices. |
+| 2. Flows 02/03/04 simulated (`flow-*.spec.ts`) | NOT DONE | Depends on item 1. |
+| 3. Reload during a job, failed render, missing FFmpeg, port in use | NOT DONE | Not run in this round. |
+| 4. Test 06 byte for byte | FAIL | `studio_e2e.py --dev --keep -- tests/e2e/config-safety.spec.ts --project=mutating`: both Playwright tests passed, then "config changed by start/stop: ['config.toml']". Diff in `ui/shots/10-D/config-diff.txt`: comments lost, default keys and empty sections added. Cause: `app/config/config.py save_config` (unchanged from HEAD), reached through `app/studio/settings/service.py save()`. Owner 08-B confirms the full rewrite is documented in CONFIGURATION.md and that a fix needs a decision by main. |
+| 5. `scripts/studio_real_check.py` | DONE, logic verified against a stub | `--dry-run` exit 0; unreachable API exit 3; no `--yes` with no terminal exit 2; paid provider without `--allow-paid` exit 2; stub pass exit 0 with 02/03/04 ĐẠT; stub fail (edited line missing, 4 of 5 built) exit 1. Stub = throw-away server in scratchpad, not Studio. The real run is UNVERIFIED. |
+| 6. Ctrl+C on `studio_e2e.py` | PASS | SIGINT during start: "stopped with Ctrl+C", exit 130, no launcher, next or uvicorn process left. SIGINT during Playwright: same result, ports free. Fix: `KeyboardInterrupt` handled in `main()` (it used to exit -2 with a traceback). |
+| Production build run of `studio_e2e.py` | UNVERIFIED | Not run: needs main's OK for the build. |
+
+Stop note: an earlier `studio_e2e.py --dev` run without a spec ran the whole suite. Its processes were stopped by hand.

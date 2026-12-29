@@ -160,15 +160,11 @@ export function useBackup() {
   });
 }
 
-/** Streams the ZIP from the server; the browser saves it under a plain name. */
+/**
+ * Asks the server for a one-time link to the ZIP (nothing is read here), then lets the browser
+ * navigate to it so the file streams to disk. The link works once and for 60 s.
+ */
 export async function downloadZip(ids: string[]): Promise<void> {
-  const data = await unwrap(api.POST("/api/v1/studio/library/download", { body: { ids }, parseAs: "blob" }));
-  const url = URL.createObjectURL(data as Blob);
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = `thu-vien-${ids.length}-muc.zip`;
-  document.body.appendChild(link);
-  link.click();
-  link.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 10_000);
+  const data = await unwrap(api.POST("/api/v1/studio/library/archive", { body: { ids } }));
+  window.location.assign(data.url);
 }

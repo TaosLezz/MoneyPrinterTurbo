@@ -113,6 +113,8 @@ export function MediaCard({
         src={poster}
         kind={kind}
         alt={title}
+        // Sound files have no picture: a wide, low box keeps them denser than videos.
+        aspect={kind === "audio" ? 3 : 16 / 9}
         priority={priority}
         className={variant === "row" ? "w-28 shrink-0" : undefined}
       />

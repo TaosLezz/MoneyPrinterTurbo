@@ -150,10 +150,6 @@ function LibraryScreen() {
   const noResult = !items.isPending && !items.isError && rows.length === 0 && !libraryEmpty;
   const offline = items.error instanceof ApiError && items.error.status === 0;
 
-  const filterPanel = (
-    <FiltersPanel filters={url.filters} facets={facets.data} onChange={setFilters} onClear={clearFilters} />
-  );
-
   const selectedRow = url.item;
   const detailsNode = (
     <DetailsPane id={selectedRow} onClose={() => openItem(null)} onNavigate={(id) => openItem(id)} showClose={false} />
@@ -162,15 +158,11 @@ function LibraryScreen() {
   return (
     <PageWorkspace>
       <div className="flex min-h-0 flex-1 flex-col gap-4 px-4 pb-4 pt-4 sm:px-6 lg:flex-row lg:gap-0 lg:px-0 lg:pb-0 lg:pt-0">
-        {/* Filters: side column from lg, sheet below */}
-        <aside aria-label={t("filters")} className="hidden min-h-0 w-60 shrink-0 overflow-y-auto border-r border-border px-5 py-5 lg:block">
-          {filterPanel}
-        </aside>
-
-        <section className="flex min-h-0 min-w-0 flex-1 flex-col gap-3 px-0 lg:px-5 lg:py-5">
+        <section className="flex min-h-0 min-w-0 flex-1 flex-col gap-3 px-0 lg:px-6 lg:py-5">
           <header className="flex flex-col gap-3">
+            {/* Phone: two rows. Row 1 search and sources; row 2 type, filters, sort. From sm: one row. */}
             <div className="flex flex-wrap items-center gap-2">
-              <div className="relative min-w-0 flex-1 basis-64">
+              <div className="relative min-w-0 flex-1 basis-full sm:basis-64">
                 <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
                 <Input
                   ref={searchRef}
@@ -183,31 +175,45 @@ function LibraryScreen() {
                   onChange={(e) => setText(e.target.value)}
                 />
               </div>
-              <Button size="md" variant="secondary" className="lg:hidden" icon={<Filter className="size-4" aria-hidden />} onClick={() => setFiltersOpen(true)}>
-                {activeCount ? t("filtersCount", { count: activeCount }) : t("filters")}
-              </Button>
-              <label htmlFor="lib-sort" className="sr-only">{t("sort")}</label>
-              <Select
-                id="lib-sort"
-                size="md"
-                className="w-48"
-                value={url.sort}
-                onValueChange={(value) => setSort(value as LibrarySort)}
-                options={SORTS.map((s) => ({ value: s, label: t(SORT_KEYS[s]) }))}
-              />
-              <SegmentedControl
-                label={t("view")}
-                size="md"
-                value={url.view}
-                onValueChange={(value) => setView(value as "grid" | "list")}
-                options={[
-                  { value: "grid", label: t("viewGrid") },
-                  { value: "list", label: t("viewList") },
-                ]}
-              />
-              <Button variant="secondary" size="md" icon={<FolderPlus className="size-4" aria-hidden />} onClick={() => setSourcesOpen(true)}>
-                {t("sources")}
-              </Button>
+              <Button variant="secondary" size="md" icon={<FolderPlus className="size-4" aria-hidden />} onClick={() => setSourcesOpen(true)} aria-label={t("sources")} className="shrink-0 sm:hidden" />
+              <div className="flex min-w-0 flex-1 items-center gap-2 max-sm:flex-none sm:flex-initial">
+                <label htmlFor="lib-kind-bar" className="sr-only">{t("kind")}</label>
+                <Select
+                  id="lib-kind-bar"
+                  size="md"
+                  className="w-28 sm:w-40"
+                  value={url.filters.kind ?? "all"}
+                  onValueChange={(value) => setFilters({ ...url.filters, kind: value === "all" ? null : value })}
+                  options={[{ value: "all", label: t("any") }, ...(facets.data?.kinds ?? []).map((o) => ({ value: o.value, label: `${o.label} · ${o.count}` }))]}
+                />
+                <Button size="md" variant="secondary" className="shrink-0" icon={<Filter className="size-4" aria-hidden />} aria-haspopup="dialog" onClick={() => setFiltersOpen(true)}>
+                  {activeCount ? t("filtersCount", { count: activeCount }) : t("filters")}
+                </Button>
+                <label htmlFor="lib-sort" className="sr-only">{t("sort")}</label>
+                <Select
+                  id="lib-sort"
+                  size="md"
+                  className="w-32 min-w-0 sm:w-48"
+                  value={url.sort}
+                  onValueChange={(value) => setSort(value as LibrarySort)}
+                  options={SORTS.map((s) => ({ value: s, label: t(SORT_KEYS[s]) }))}
+                />
+                <div className="hidden sm:block">
+                  <SegmentedControl
+                    label={t("view")}
+                    size="md"
+                    value={url.view}
+                    onValueChange={(value) => setView(value as "grid" | "list")}
+                    options={[
+                      { value: "grid", label: t("viewGrid") },
+                      { value: "list", label: t("viewList") },
+                    ]}
+                  />
+                </div>
+                <Button variant="secondary" size="md" className="hidden shrink-0 sm:inline-flex" icon={<FolderPlus className="size-4" aria-hidden />} onClick={() => setSourcesOpen(true)}>
+                  {t("sources")}
+                </Button>
+              </div>
             </div>
 
             <div className="flex min-h-7 flex-wrap items-center gap-2">
@@ -285,14 +291,14 @@ function LibraryScreen() {
         ) : null}
       </div>
 
-      <Sheet open={filtersOpen} onOpenChange={setFiltersOpen}>
-        <SheetContent title={t("filters")}>
-          <FiltersPanel filters={url.filters} facets={facets.data} onChange={setFilters} onClear={clearFilters} inSheet />
-        </SheetContent>
-      </Sheet>
       <Sheet open={detailsSheet && !!selectedRow} onOpenChange={(open) => { setDetailsSheet(open); if (!open) openItem(null); }}>
         <SheetContent title={t("detailTitle")} className="xl:hidden">
           {detailsNode}
+        </SheetContent>
+      </Sheet>
+      <Sheet open={filtersOpen} onOpenChange={setFiltersOpen}>
+        <SheetContent title={t("filters")}>
+          <FiltersPanel hideKind filters={url.filters} facets={facets.data} onChange={setFilters} onClear={clearFilters} inSheet />
         </SheetContent>
       </Sheet>
       <SourcesSheet open={sourcesOpen} onOpenChange={setSourcesOpen} />

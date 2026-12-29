@@ -10,12 +10,13 @@ import re
 from datetime import datetime
 from typing import Literal
 
-from fastapi import Depends, Query, Request
+from fastapi import Depends, Path, Query, Request
 from fastapi.responses import StreamingResponse
+from pydantic import BaseModel, Field
 
 from app.controllers.studio import new_router
 from app.studio.errors import StudioError
-from app.studio.library import archive, details, query, service, sources
+from app.studio.library import archive, details, query, service, sources, tickets
 from app.studio.library.models import (
     BackupOut,
     BulkTagIn,
@@ -233,6 +234,66 @@ def bulk_tags(body: BulkTagIn) -> BulkTagOut:
 @router.get("/compare", response_model=CompareOut, summary="2 to 4 items side by side")
 def compare(ids: list[str] = Query(..., max_length=4)) -> CompareOut:
     return details.compare(ids)
+
+
+class ArchiveOut(BaseModel):
+    url: str = Field(description="Relative link; the browser navigates to it once")
+    expires: float = Field(description="Unix time when the link stops working")
+
+
+@router.post(
+    "/archive",
+    response_model=ArchiveOut,
+    summary="A one-time link to a ZIP of these items, streamed by the browser",
+)
+def archive_link(body: DownloadIn) -> ArchiveOut:
+    ids = list(dict.fromkeys(body.ids))
+    for asset_id in ids:
+        service.require(asset_id)  # every id must exist now; the file is read when the link is used
+    ticket, expires = tickets.issue(ids)
+    return ArchiveOut(url=f"/api/v1/studio/library/archive/{ticket}", expires=expires)
+
+
+@router.get(
+    "/archive/{ticket}",
+    response_class=StreamingResponse,
+    summary="The ZIP behind a one-time link (60 s, one use)",
+    responses={200: {"content": {"application/zip": {}}}},
+)
+def archive_by_ticket(ticket: str = Path(..., min_length=20, max_length=96, pattern=r"^[A-Za-z0-9_-]+$")) -> StreamingResponse:
+    ids = tickets.take(ticket)
+    if ids is None:
+        raise StudioError(404, "library_link_expired", "Liên kết tải đã hết hạn hoặc đã dùng.",
+                          "Bấm Tải ZIP lại để lấy liên kết mới.")
+    plan_rows = _archive_plan(ids)
+    stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
+    return StreamingResponse(
+        archive.stream(*plan_rows),
+        media_type="application/zip",
+        headers={
+            "Content-Disposition": f'attachment; filename="thu-vien-{stamp}.zip"',
+            "Cache-Control": "no-store",
+            "X-Content-Type-Options": "nosniff",
+        },
+    )
+
+
+def _archive_plan(ids: list[str]) -> tuple[list[tuple[str, object]], list[str]]:
+    """The (name, path) pairs and the manifest lines for these ids; the same rules as /download."""
+    found, manifest = [], []
+    for asset_id in ids:
+        row = service.require(asset_id)
+        path = service.readable_path(row)
+        if path is None:
+            manifest.append(f"{row.title or row.id} · thiếu tệp hoặc nguồn đang ngoại tuyến")
+            continue
+        found.append((row, path))
+    names = archive.unique_names([(row.title or row.id, path.suffix) for row, path in found])
+    plan = [(stem + suffix, path) for (stem, suffix), (_, path) in zip(names, found)]
+    if not plan:
+        raise StudioError(409, "library_nothing_to_download", "Không có tệp nào đọc được để tải.",
+                          "Kết nối lại nguồn rồi quét lại thư viện.")
+    return plan, manifest
 
 
 @router.post(

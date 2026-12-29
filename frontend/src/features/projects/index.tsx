@@ -203,7 +203,7 @@ function ProjectsScreen() {
             icon={<FolderKanban className="size-5" aria-hidden />}
             title={t("emptyTitle")}
             description={t("emptyDescription")}
-            action={<Link href="/create" className={buttonVariants({ size: "sm" })}>{t("emptyAction")}</Link>}
+            action={<Link href="/" className={buttonVariants({ size: "sm" })}>{t("emptyAction")}</Link>}
           />
         )
       ) : (

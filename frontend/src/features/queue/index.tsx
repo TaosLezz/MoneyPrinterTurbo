@@ -111,7 +111,7 @@ function EndedRow({ job, onOpen, onRetry, selected }: { job: Job; onOpen: () => 
             {engineLabel(job.engine, locale)}
             {job.finished_at ? ` · ${formatDateTime(job.finished_at * 1000)}` : ""}
           </p>
-          {job.problem && (job.state === "failed" || job.state === "interrupted") ? (
+          {job.problem && job.state === "failed" ? (
             <p className="mt-1 text-xs text-danger">{job.problem.message}</p>
           ) : null}
         </div>
@@ -127,7 +127,8 @@ function EndedRow({ job, onOpen, onRetry, selected }: { job: Job; onOpen: () => 
 }
 
 function cnRow(selected: boolean) {
-  return cn("rounded-md px-2", selected && "bg-surface");
+  // Only the selected row gets rounded corners; a plain row keeps straight dividers.
+  return cn("px-2", selected && "rounded-md bg-surface");
 }
 
 function Section({ title, count, children }: { title: string; count: number; children: React.ReactNode }) {
@@ -216,7 +217,7 @@ function QueueScreen() {
           icon={<Clock className="size-5" aria-hidden />}
           title={t("emptyTitle")}
           description={t("emptyDescription")}
-          action={<Link href="/create" className={buttonVariants({ size: "sm" })}>{t("emptyAction")}</Link>}
+          action={<Link href="/" className={buttonVariants({ size: "sm" })}>{t("emptyAction")}</Link>}
         />
       ) : null}
 

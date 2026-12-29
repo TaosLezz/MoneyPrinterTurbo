@@ -38,9 +38,9 @@ function stateTone(item: LibraryItem): "neutral" | "warning" | "danger" {
   return "neutral";
 }
 
-/** Shows a state only when it differs from normal. A finished item shows nothing. */
+/** Shows a state only when the person must act: a finished or waiting item shows nothing. */
 function StateBadge({ item }: { item: LibraryItem }) {
-  if (item.state === "done") return null;
+  if (item.state === "done" || item.state === "pending" || item.state === "processing") return null;
   return <Badge tone={stateTone(item)}>{item.state_label}</Badge>;
 }
 
@@ -322,9 +322,9 @@ const LibraryCard = React.memo(function LibraryCard({ item, view, selected, focu
   );
 
   const shell = cn(
-    "group relative flex min-w-0 cursor-pointer rounded-md border bg-surface outline-none transition-colors",
-    view === "grid" ? "flex-col gap-2 p-2" : "flex-row items-center gap-3 p-2",
-    selected ? "border-accent bg-accent-soft" : "border-border hover:border-border-strong",
+    "group relative flex min-w-0 cursor-pointer rounded-md border outline-none transition-colors",
+    view === "grid" ? "flex-col gap-2 border-transparent p-1" : "flex-row items-center gap-3 border-border bg-surface p-2",
+    selected ? "border-accent bg-accent-soft" : view === "grid" ? "hover:bg-surface" : "hover:border-border-strong",
     open && !selected && "border-accent",
     focused && "ring-2 ring-ring ring-offset-1 ring-offset-background",
   );

@@ -47,10 +47,12 @@ export interface FiltersPanelProps {
   onClear: () => void;
   /** Hides the heading when the panel is inside a sheet that already has one. */
   inSheet?: boolean;
+  /** The type filter sits in the toolbar, so the panel leaves it out. */
+  hideKind?: boolean;
 }
 
 /** The side column (desktop) or the sheet (small screens). Each control writes the URL through `onChange`. */
-export function FiltersPanel({ filters: f, facets, onChange, onClear, inSheet = false }: FiltersPanelProps) {
+export function FiltersPanel({ filters: f, facets, onChange, onClear, inSheet = false, hideKind = false }: FiltersPanelProps) {
   const t = useT(messages);
   const set = (patch: Partial<LibraryFilters>) => onChange({ ...f, ...patch });
   const anyLabel = t("any");
@@ -81,15 +83,17 @@ export function FiltersPanel({ filters: f, facets, onChange, onClear, inSheet = 
         </div>
       )}
 
-      <Field id="lib-kind" label={t("kind")}>
-        <Select
-          id="lib-kind"
-          size="sm"
-          value={f.kind ?? ANY}
-          onValueChange={(value) => set({ kind: value === ANY ? null : value })}
-          options={optionsOf(facets?.kinds, anyLabel)}
-        />
-      </Field>
+      {hideKind ? null : (
+        <Field id="lib-kind" label={t("kind")}>
+          <Select
+            id="lib-kind"
+            size="sm"
+            value={f.kind ?? ANY}
+            onValueChange={(value) => set({ kind: value === ANY ? null : value })}
+            options={optionsOf(facets?.kinds, anyLabel)}
+          />
+        </Field>
+      )}
 
       <Field id="lib-topic" label={t("topic")}>
         <Select id="lib-topic" size="sm" value={f.topic ?? ANY} onValueChange={(value) => set({ topic: value === ANY ? null : value })} options={optionsOf(facets?.topics, anyLabel)} />

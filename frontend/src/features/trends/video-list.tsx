@@ -15,7 +15,7 @@ export function VideoList({ videos, selected, onSelect }: { videos: VideoRow[]; 
     saved: t("stateSaved"),
   };
   return (
-    <ul aria-label={t("listTitle")} className="flex flex-col divide-y divide-border rounded-md border border-border">
+    <ul aria-label={t("listTitle")} className="flex flex-col divide-y divide-border">
       {videos.map((video) => {
         const isSelected = video.id === selected;
         return (

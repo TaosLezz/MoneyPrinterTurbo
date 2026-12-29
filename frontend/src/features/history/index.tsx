@@ -49,7 +49,7 @@ function HistoryRow({ job, selected, onOpen, onRerun }: { job: Job; selected: bo
   const canRerun = job.can_retry && job.state !== "done";
   const time = new Date((job.finished_at ?? job.created_at ?? 0) * 1000);
   return (
-    <li data-job-id={job.id} aria-current={selected ? "true" : undefined} className={`flex items-center gap-4 rounded-md py-3 ${selected ? "bg-surface px-2" : ""}`}>
+    <li data-job-id={job.id} aria-current={selected ? "true" : undefined} className={`flex items-center gap-4 py-3 ${selected ? "rounded-md bg-surface px-2" : ""}`}>
       <div className="w-28 shrink-0 sm:w-36">
         <Thumbnail src={poster?.poster ?? null} kind={poster?.kind ?? "video"} alt={job.title} aspect={16 / 9} />
       </div>
@@ -62,7 +62,7 @@ function HistoryRow({ job, selected, onOpen, onRerun }: { job: Job; selected: bo
           {job.finished_at || job.created_at ? ` · ${new Intl.DateTimeFormat("vi-VN", { hour: "2-digit", minute: "2-digit" }).format(time)}` : ""}
           {job.elapsed !== null && job.elapsed !== undefined ? ` · ${t("duration", { time: formatDuration(job.elapsed) })}` : ""}
         </p>
-        {job.problem && (job.state === "failed" || job.state === "interrupted") ? (
+        {job.problem && job.state === "failed" ? (
           <p className="mt-1 truncate text-xs text-danger">{t("failureNote", { message: job.problem.message })}</p>
         ) : null}
       </div>
@@ -205,7 +205,7 @@ function HistoryScreen() {
       </div>
 
       {history.length === 0 ? (
-        <EmptyState icon={<HistoryIcon className="size-5" aria-hidden />} title={t("emptyTitle")} description={t("emptyDescription")} action={<Link href="/create" className={buttonVariants({ size: "sm" })}>{t("createAction")}</Link>} />
+        <EmptyState icon={<HistoryIcon className="size-5" aria-hidden />} title={t("emptyTitle")} description={t("emptyDescription")} action={<Link href="/" className={buttonVariants({ size: "sm" })}>{t("createAction")}</Link>} />
       ) : filtered.length === 0 ? (
         <EmptyState title={t("emptyFilterTitle")} description={t("emptyFilterDescription")} action={<Button variant="outline" size="sm" onClick={clearFilters}>{t("clearFilters")}</Button>} />
       ) : (

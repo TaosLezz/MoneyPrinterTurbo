@@ -1,5 +1,217 @@
-import { FeaturePlaceholder } from "@/components/layout/feature-placeholder";
+"use client";
+
+import { Suspense, useEffect, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { Copy, Plus, RotateCcw, Trash2 } from "lucide-react";
+
+import { Page } from "@/components/layout/page";
+import { Button, ConfirmDialog, EmptyState, ErrorState, IconButton, InlineAlert, Panel, SegmentedControl, Skeleton, Input } from "@/components/ui";
+import { useDebouncedValue } from "@/hooks/use-debounced-value";
+import { asApiError } from "@/lib/api/errors";
+import { useT } from "@/i18n";
+import { useDeleteScript, useDuplicateScript, useRestoreScript, useSaveScript, useScript, useScriptList, useScriptOptions, useTrash, type ScriptSummary, type TrashItem, type ScriptOptions } from "./api";
+import { ScriptEditor, formatSeconds } from "./editor";
+import { EMPTY_DOC } from "./editor-model";
+import { messages } from "./messages";
 
 export function ScriptsPage() {
-  return <FeaturePlaceholder title="Kịch bản" />;
+  return (
+    <Suspense fallback={<Skeleton className="h-96 w-full" />}>
+      <ScriptsScreen />
+    </Suspense>
+  );
+}
+
+function ScriptsScreen() {
+  const t = useT(messages);
+  const router = useRouter();
+  const params = useSearchParams();
+  const selected = params.get("id");
+  const [tab, setTab] = useState<"scripts" | "trash">("scripts");
+  const [query, setQuery] = useState("");
+  const debounced = useDebouncedValue(query, 250);
+  const list = useScriptList(debounced.trim());
+  const trash = useTrash();
+  const options = useScriptOptions();
+  const create = useSaveScript();
+  const [problem, setProblem] = useState<string | null>(null);
+
+  const open = (id: string) => router.replace(`/scripts?id=${encodeURIComponent(id)}`, { scroll: false });
+
+  const newest = list.data?.items[0]?.id;
+  useEffect(() => {
+    // On wide screens the editor is never empty: open the newest script once when nothing is selected.
+    if (selected || !newest || tab !== "scripts") return;
+    if (!window.matchMedia("(min-width: 1024px)").matches) return;
+    router.replace(`/scripts?id=${encodeURIComponent(newest)}`, { scroll: false });
+  }, [selected, newest, tab, router]);
+
+  const newScript = async () => {
+    setProblem(null);
+    try {
+      const record = await create.mutateAsync({ id: null, doc: { ...EMPTY_DOC, title: t("untitled") }, baseRevision: null });
+      open(record.id);
+    } catch (error) {
+      setProblem(asApiError(error).message);
+    }
+  };
+
+  return (
+    <Page width="wide" intro={t("description")} actions={
+      <Button variant="primary" icon={<Plus aria-hidden className="size-4" />} loading={create.isPending} onClick={() => void newScript()}>
+        {t("newScript")}
+      </Button>
+    }>
+      {problem ? <InlineAlert tone="danger">{problem}</InlineAlert> : null}
+      <div className="grid gap-6 lg:grid-cols-[320px_minmax(0,1fr)]">
+        <aside className={`${selected ? "hidden" : "flex"} flex-col gap-3 lg:flex`} aria-label={t("tabScripts")}>
+          <SegmentedControl
+            label={t("tabScripts")}
+            value={tab}
+            onValueChange={(value) => setTab(value as "scripts" | "trash")}
+            options={[
+              { value: "scripts", label: t("tabScripts") },
+              { value: "trash", label: t("tabTrash") },
+            ]}
+            fullWidth
+          />
+          {tab === "scripts" ? (
+            <>
+              <Input aria-label={t("search")} placeholder={t("search")} value={query} onChange={(event) => setQuery(event.target.value)} type="search" />
+              <ScriptList
+                summaries={list.data?.items}
+                loading={list.isPending}
+                error={list.isError ? asApiError(list.error) : null}
+                retry={() => void list.refetch()}
+                searching={debounced.trim() !== ""}
+                selected={selected}
+                onOpen={open}
+              />
+            </>
+          ) : (
+            <TrashList items={trash.data?.items} loading={trash.isPending} error={trash.isError ? asApiError(trash.error) : null} retry={() => void trash.refetch()} />
+          )}
+        </aside>
+        <section className={`${selected ? "flex" : "hidden"} min-w-0 flex-col gap-4 lg:flex`} aria-label={t("title")}>
+          {selected ? (
+            <Opened key={selected} id={selected} options={options.data} onBack={() => router.replace("/scripts", { scroll: false })} />
+          ) : (
+            <EmptyState title={t("chooseOne")} description={t("emptyHint")} />
+          )}
+        </section>
+      </div>
+    </Page>
+  );
+}
+
+function Opened({ id, options, onBack }: { id: string; options: ScriptOptions | undefined; onBack: () => void }) {
+  const t = useT(messages);
+  const record = useScript(id);
+  if (record.isPending) return <Skeleton className="h-96 w-full" />;
+  if (record.isError) {
+    const error = asApiError(record.error);
+    return <ErrorState title={t("loadFailed")} cause={error.message} hint={error.hint} onRetry={() => void record.refetch()} retryLabel={t("tryAgain")} />;
+  }
+  return (
+    <>
+      <button type="button" onClick={onBack} className="self-start text-sm text-accent underline underline-offset-4 lg:hidden">{t("tabScripts")}</button>
+      <ScriptEditor record={record.data} options={options} />
+    </>
+  );
+}
+
+function ScriptList({
+  summaries,
+  loading,
+  error,
+  retry,
+  searching,
+  selected,
+  onOpen,
+}: {
+  summaries: ScriptSummary[] | undefined;
+  loading: boolean;
+  error: ReturnType<typeof asApiError> | null;
+  retry: () => void;
+  searching: boolean;
+  selected: string | null;
+  onOpen: (id: string) => void;
+}) {
+  const t = useT(messages);
+  const duplicate = useDuplicateScript();
+  const remove = useDeleteScript();
+  const [pendingDelete, setPendingDelete] = useState<ScriptSummary | null>(null);
+  if (loading) return <Skeleton className="h-64 w-full" />;
+  if (error) return <ErrorState title={error.message} cause={error.hint} onRetry={retry} retryLabel={t("tryAgain")} />;
+  if (!summaries || summaries.length === 0) {
+    return <EmptyState title={searching ? t("noMatch") : t("empty")} description={searching ? undefined : t("emptyHint")} />;
+  }
+  return (
+    <>
+      <ul className="flex flex-col divide-y divide-border border-y border-border" aria-label={t("tabScripts")}>
+        {summaries.map((item) => (
+          <li key={item.id} className="group flex items-center gap-2 py-2.5">
+            <button type="button" onClick={() => onOpen(item.id)} aria-current={selected === item.id ? "true" : undefined}
+              className={`min-w-0 flex-1 rounded-md px-2 py-1 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring/50 ${selected === item.id ? "bg-surface-muted" : "hover:bg-surface-muted"}`}>
+              <span className="block truncate text-sm font-medium text-foreground">{item.title || t("untitled")}</span>
+              <span className="block truncate text-xs text-muted-foreground">
+                {[item.topic || null, t("scenes", { count: item.line_count }), t("estimate", { time: formatSeconds(item.reading_seconds) })].filter(Boolean).join(" · ")}
+              </span>
+            </button>
+            {/* Hidden until hover or keyboard focus on pointer devices; always visible on touch screens. */}
+            <div className="flex shrink-0 gap-1 md:opacity-0 md:transition-opacity md:group-hover:opacity-100 md:group-focus-within:opacity-100">
+              <IconButton label={t("duplicate")} onClick={() => duplicate.mutate(item.id, { onSuccess: (copy) => onOpen(copy.id) })}>
+                <Copy aria-hidden className="size-4" />
+              </IconButton>
+              <IconButton label={t("delete")} onClick={() => setPendingDelete(item)}>
+                <Trash2 aria-hidden className="size-4" />
+              </IconButton>
+            </div>
+          </li>
+        ))}
+      </ul>
+      <ConfirmDialog
+        open={pendingDelete !== null}
+        onOpenChange={(open) => !open && setPendingDelete(null)}
+        title={t("deleteTitle")}
+        description={t("deleteDescription")}
+        confirmLabel={t("confirmDelete")}
+        cancelLabel={t("cancel")}
+        danger
+        loading={remove.isPending}
+        onConfirm={() => {
+          if (!pendingDelete) return;
+          remove.mutate(pendingDelete.id, { onSuccess: () => setPendingDelete(null) });
+        }}
+      />
+    </>
+  );
+}
+
+function TrashList({ items, loading, error, retry }: { items: TrashItem[] | undefined; loading: boolean; error: ReturnType<typeof asApiError> | null; retry: () => void }) {
+  const t = useT(messages);
+  const restore = useRestoreScript();
+  const [problem, setProblem] = useState<string | null>(null);
+  if (loading) return <Skeleton className="h-40 w-full" />;
+  if (error) return <ErrorState title={error.message} cause={error.hint} onRetry={retry} retryLabel={t("tryAgain")} />;
+  if (!items || items.length === 0) return <EmptyState title={t("trashEmpty")} />;
+  return (
+    <ul className="flex flex-col gap-1.5">
+      {problem ? <li><InlineAlert tone="danger">{problem}</InlineAlert></li> : null}
+      {items.map((item) => (
+        <li key={item.trash_id}>
+          <Panel className="flex items-center gap-2 p-2">
+            <span className="min-w-0 flex-1">
+              <span className="block truncate text-sm font-medium text-foreground">{item.title || t("untitled")}</span>
+              <span className="block text-xs text-muted-foreground">{t("scenes", { count: item.line_count })}</span>
+            </span>
+            <Button variant="secondary" size="sm" icon={<RotateCcw aria-hidden className="size-4" />} loading={restore.isPending}
+              onClick={() => restore.mutate(item.trash_id, { onError: (e) => setProblem(asApiError(e).message) })}>
+              {t("restore")}
+            </Button>
+          </Panel>
+        </li>
+      ))}
+    </ul>
+  );
 }

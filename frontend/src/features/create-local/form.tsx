@@ -1,6 +1,7 @@
 "use client";
 
 import { Disclosure, Field, Input, Label, RadioCards, SegmentedControl, Select, Slider, Switch, Textarea } from "@/components/ui";
+import { useState } from "react";
 import { useT } from "@/i18n";
 import type { LocalOptions, LocalForm, ScriptCheck, WriterOption } from "./state";
 import { AUTO_VOICE, LINE_LIMIT, SECONDS_PER_LINE, TOPIC_LIMIT, checkScript } from "./state";
@@ -21,7 +22,8 @@ export type FormProps = {
 };
 
 export function LocalFormFields(props: FormProps) {
-  const { value, patch, options, voices, suggestions, consent, onConsent, apiKey, onApiKey, disabled } = props;
+  const [showApi, setShowApi] = useState(false);
+  const { value, patch, options, voices, suggestions, apiKey, onApiKey, disabled } = props;
   const t = useT(messages);
   const check = checkScript(value.script, value.seconds);
   const scenes = Math.floor(value.seconds / SECONDS_PER_LINE);
@@ -51,13 +53,13 @@ export function LocalFormFields(props: FormProps) {
               onChange={(event) => patch({ topic: event.target.value })}
               placeholder={t("topicPlaceholder")}
               maxLength={TOPIC_LIMIT}
-              counterLabel={`${value.topic.length}/${TOPIC_LIMIT}`}
+              counterLabel={(count, max) => `${count}/${max}`}
               rows={3}
               disabled={disabled}
             />
           )}
         </Field>
-        {value.mode === "ai" ? (
+        {value.mode === "ai" && suggestions && suggestions.items.length > 0 ? (
           <Field id="suggest" label={t("suggestions")} hint={suggestions?.message ?? undefined}>
             {({ id }) => (
               <Select
@@ -97,70 +99,7 @@ export function LocalFormFields(props: FormProps) {
         {value.mode === "script" ? <LineList check={check} /> : null}
       </section>
 
-      {value.mode === "ai" ? (
-        <section aria-labelledby="sec-writer" className="flex flex-col gap-3">
-          <h2 id="sec-writer" className="text-sm font-medium text-foreground">{t("writerLabel")}</h2>
-          <RadioCards
-            label={t("writerLabel")}
-            value={value.writer}
-            onValueChange={(writer) => {
-              onConsent(false);
-              patch({ writer: writer as LocalForm["writer"] });
-            }}
-            columns={3}
-            options={writerCards(options?.writers ?? [], t)}
-          />
-          {value.writer === "openai" ? (
-            <div className="grid gap-3 sm:grid-cols-2">
-              <Field id="base" label={t("baseUrl")} required>
-                {({ id, describedBy, invalid }) => (
-                  <Input id={id} aria-describedby={describedBy} invalid={invalid} value={value.baseUrl} disabled={disabled}
-                    onChange={(event) => patch({ baseUrl: event.target.value })} autoComplete="off" />
-                )}
-              </Field>
-              <Field id="model" label={t("model")} required>
-                {({ id, describedBy, invalid }) => (
-                  <Input id={id} aria-describedby={describedBy} invalid={invalid} value={value.model} disabled={disabled}
-                    onChange={(event) => patch({ model: event.target.value })} autoComplete="off" />
-                )}
-              </Field>
-              <Field id="apikey" label={t("apiKey")} hint={t("apiKeyHelp")}>
-                {({ id, describedBy }) => (
-                  <Input id={id} aria-describedby={describedBy} type="password" value={apiKey} disabled={disabled}
-                    onChange={(event) => onApiKey(event.target.value)} autoComplete="off" spellCheck={false} />
-                )}
-              </Field>
-            </div>
-          ) : null}
-          {consentFor(value.writer, options?.writers) ? (
-            <label className="flex items-start gap-3 rounded-lg border border-border bg-surface p-3 text-sm text-secondary-foreground">
-              <input
-                type="checkbox"
-                className="mt-0.5 size-4 accent-[var(--accent)]"
-                checked={consent}
-                disabled={disabled}
-                onChange={(event) => onConsent(event.target.checked)}
-              />
-              <span>{consentFor(value.writer, options?.writers)}</span>
-            </label>
-          ) : null}
-        </section>
-      ) : null}
-
-      <section aria-labelledby="sec-style" className="flex flex-col gap-4">
-        <h2 id="sec-style" className="text-sm font-medium text-foreground">{t("styleLabel")}</h2>
-        <SegmentedControl
-          label={t("styleLabel")}
-          value={value.style}
-          onValueChange={(style) => patch({ style: style as LocalForm["style"] })}
-          options={[
-            { value: "standard", label: t("styleStandard") },
-            { value: "review", label: t("styleReview") },
-          ]}
-          disabled={disabled}
-          fullWidth
-        />
-        {value.style === "review" ? <p className="text-sm text-muted-foreground">{t("styleReviewHelp")}</p> : null}
+      <section aria-label={t("secondsLabel")} className="flex flex-col gap-4">
         <div className="grid gap-4 sm:grid-cols-2">
           <Field id="voice" label={t("voiceLabel")}>
             {({ id }) => (
@@ -187,6 +126,69 @@ export function LocalFormFields(props: FormProps) {
         </div>
         <p className="text-xs text-muted-foreground">{t("format")}</p>
       </section>
+
+      <section aria-labelledby="sec-style" className="flex flex-col gap-4">
+        <h2 id="sec-style" className="text-sm font-medium text-foreground">{t("styleLabel")}</h2>
+        <SegmentedControl
+          label={t("styleLabel")}
+          value={value.style}
+          onValueChange={(style) => patch({ style: style as LocalForm["style"] })}
+          options={[
+            { value: "standard", label: t("styleStandard") },
+            { value: "review", label: t("styleReview") },
+          ]}
+          disabled={disabled}
+          fullWidth
+        />
+        {value.style === "review" ? <p className="text-sm text-muted-foreground">{t("styleReviewHelp")}</p> : null}
+      </section>
+
+      {value.mode === "ai" ? (
+        <section aria-labelledby="sec-writer" className="flex flex-col gap-3">
+          <h2 id="sec-writer" className="text-sm font-medium text-foreground">{t("writerLabel")}</h2>
+          <RadioCards
+            label={t("writerLabel")}
+            value={value.writer}
+            onValueChange={(writer) => {
+              onConsent(false);
+              patch({ writer: writer as LocalForm["writer"] });
+            }}
+            columns={3}
+            options={writerCards(options?.writers ?? [], t)}
+          />
+          {value.writer === "openai" ? (
+            <div className="flex flex-col gap-3">
+              <p className="text-sm text-secondary-foreground">
+                {t("writtenBy", { source: t("writerOpenai"), model: value.model })}{" "}
+                <button type="button" className="text-accent underline underline-offset-4" aria-expanded={showApi}
+                  onClick={() => setShowApi((open) => !open)}>{t("change")}</button>
+              </p>
+              {showApi || !value.baseUrl.trim() || !value.model.trim() ? (
+                <div className="grid gap-3 sm:grid-cols-2">
+              <Field id="base" label={t("baseUrl")} required>
+                {({ id, describedBy, invalid }) => (
+                  <Input id={id} aria-describedby={describedBy} invalid={invalid} value={value.baseUrl} disabled={disabled}
+                    onChange={(event) => patch({ baseUrl: event.target.value })} autoComplete="off" />
+                )}
+              </Field>
+              <Field id="model" label={t("model")} required>
+                {({ id, describedBy, invalid }) => (
+                  <Input id={id} aria-describedby={describedBy} invalid={invalid} value={value.model} disabled={disabled}
+                    onChange={(event) => patch({ model: event.target.value })} autoComplete="off" />
+                )}
+              </Field>
+              <Field id="apikey" label={t("apiKey")} hint={t("apiKeyHelp")}>
+                {({ id, describedBy }) => (
+                  <Input id={id} aria-describedby={describedBy} type="password" value={apiKey} disabled={disabled}
+                    onChange={(event) => onApiKey(event.target.value)} autoComplete="off" spellCheck={false} />
+                )}
+              </Field>
+            </div>
+              ) : null}
+            </div>
+          ) : null}
+        </section>
+      ) : null}
 
       <Disclosure title={t("moreOptions")} description={t("moreOptionsHelp")}>
         <div className="flex flex-col gap-5">
@@ -248,7 +250,7 @@ function ToggleRow({ id, label, help, checked, disabled, onChange }: { id: strin
   );
 }
 
-function consentFor(writer: LocalForm["writer"], writers: WriterOption[] | undefined): string | null {
+export function consentFor(writer: LocalForm["writer"], writers: WriterOption[] | undefined): string | null {
   const found = writers?.find((w) => w.id === writer);
   return found?.consent_text ?? null;
 }

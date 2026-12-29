@@ -75,11 +75,11 @@ export function LocalReport({ runId, onRerun }: { runId: string; onRerun?: () =>
 
 function StateCard({ report, onRerun }: { report: RunReport; onRerun?: () => void }) {
   const t = useT(messages);
-  if (report.state === "running") {
+  if (report.state === "running" || report.state === "queued") {
     const label = report.stage_label || t("stageRunning");
     return (
       <Panel>
-        <Progress value={report.progress} stage={report.stage_label || undefined} label={label} />
+        <Progress value={report.progress ?? null} stage={report.stage_label || undefined} label={label} />
         <p className="mt-2 text-sm text-muted-foreground">
           {report.topic}
           {report.elapsed != null ? ` · ${t("elapsed", { time: formatTimecode(report.elapsed) })}` : ""}

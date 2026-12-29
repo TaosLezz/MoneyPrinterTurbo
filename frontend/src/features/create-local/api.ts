@@ -60,6 +60,6 @@ export function useLocalReport(runId: string | null) {
     queryKey: localKeys.report(runId ?? ""),
     queryFn: ({ signal }) =>
       unwrap(api.GET("/api/v1/studio/local/runs/{run_id}/report", { params: { path: { run_id: runId ?? "" } }, signal })),
-    refetchInterval: (query) => (query.state.data?.state === "running" ? 2000 : false),
+    refetchInterval: (query) => (["queued", "running"].includes(query.state.data?.state ?? "") ? 2000 : false),
   });
 }

@@ -1,0 +1,182 @@
+{
+  "reviewer": "Claude Opus (independent agent)",
+  "sha256": "bfe7592e019e4e779f9af4563c5b9c00131ca59af4357a4a32115acf7e6e699e",
+  "frames_viewed": 85,
+  "listened": false,
+  "scores": {
+    "hook": {
+      "points": 7.25,
+      "evidence": "Ở 0.0 s con tàu trọn vẹn, đủ đuôi và chân vịt, đang chúi xuống; câu hỏi nghe xong ở 3.7 s và tắt tiếng vẫn hiểu. Trừ điểm vì từ 0.7 đến 4.2 s tàu gần như giữ một chỗ, không có gì bất ngờ ngoài câu hỏi."
+    },
+    "script_logic": {
+      "points": 11.75,
+      "evidence": "Lời và hình khớp hơn: đèn tắt hẳn ở 9.5 s đúng chữ 'Tắt', cá đớp hụt ở 16.7 s đúng chữ 'săn', 3.800 m ở 18.6 s, 8.849 m ở 21.3 s, tên Trieste ở 26.4 s. Trừ điểm vì 'Tới đáy' ở 24.1-24.6 s mà chưa thấy đáy, và tàu không bao giờ chạm đáy dù câu hỏi là 'bao lâu nó mới chạm đáy'."
+    },
+    "image": {
+      "points": 10.25,
+      "evidence": "Tàu ở 2.2 s, sứa ở 11-12.5 s và con giáp xác ở 32 s đẹp, rõ khối. Trừ điểm vì đầu cá nhà táng ở 15.4-17.5 s là khối trụ xám trơn có đốm sáng bệt, không thấy mắt; biểu tượng Titanic và Everest ở 18-22 s là hình trắng phẳng khác hẳn phong cách; tàu kiểu đồ chơi cạnh con vật tả thực."
+    },
+    "motion": {
+      "points": 14.25,
+      "evidence": "Mực phóng thoát và hàm cá sập lại ở 16.4-16.8 s là hành động có nguyên nhân rõ; tàu quay và chúi trong cú lao 17.6-24 s, sứa co bóp, chân giáp xác bước. Trừ điểm vì hàm sập từ há rộng tới khép trong khoảng 0,15 s, con giáp xác dựng nghiêng ở 29.3-30.2 s, và tàu gần đứng yên ở 26-28.4 s."
+    },
+    "camera_composition": {
+      "points": 7.25,
+      "evidence": "Máy vòng ra trước mũi ở 5-7.7 s, vòng từ sau ra trước tàu trong cú lao ở 20-23 s, và nhìn từ thấp ở 24-28 s đều có mục đích. Trừ điểm vì 0.7-5 s vẫn một góc, 12.6-14 s tàu nhỏ trên nền đen gần trống, và đầu cá che gần hết con tàu ở 17-17.6 s."
+    },
+    "audio": {
+      "points": 4.5,
+      "evidence": "Không nghe được, chỉ xét số đo trong 0-33.0 s: -14 LUFS, đỉnh -1,5 dB, giọng cao hơn nền 15,2 dB. Dải động 2,2 LU, 3 đoạn chạm trần (vòng 2 có 2), tiếng vào ngay ở -11,2 dB tại 0.00 s. Chưa xác nhận được hiệu ứng khớp hình."
+    },
+    "pacing": {
+      "points": 7,
+      "evidence": "Nhịp có lên có xuống: tắt đèn ở 9.5 s, cú đớp ở 16.7 s, cú lao từ 17.6 s. Chùng ở 12.6-14.2 s (chờ mực và cá), 22.1-22.5 s, và 26.4-28.4 s khi hình gần đứng yên dưới dòng chữ Trieste."
+    },
+    "originality": {
+      "points": 3,
+      "evidence": "Rơi xuống đáy kèm bộ đếm độ sâu vẫn là dạng quen. Nét riêng là người lái trong ô kính và con vật nhỏ thành khổng lồ ở 31-33 s; cảnh tắt đèn 9.5-10.3 s nay có ý hơn. Sứa, cá nhám voi, cá nhà táng dùng chung với các video khác."
+    },
+    "ending_rewatch": {
+      "points": 3.75,
+      "evidence": "Con giáp xác có mặt từ 28.4 s và chiếm tiền cảnh ở 31.5-33 s, ô kính người lái không còn bị số che. Trừ điểm vì đúng lúc nói 'đang sống' (30-30.9 s) nó chui sau phụ đề, và khung cuối không gợi quay lại cảnh đầu."
+    }
+  },
+  "findings": [
+    {
+      "check": "toi-day-ma-chua-thay-day",
+      "severity": "major",
+      "start": 24.0,
+      "end": 25.4,
+      "evidence": "Mới ở vòng 3. Lời và chữ 'Tới đáy.' ở 24.1-24.6 s trên nền đen với bộ đếm 10.720-10.900 m; mặt cát chỉ hiện mờ từ khoảng 24.8 s và rõ từ 25.4 s. Khoảnh khắc cả video chờ đợi không có hình.",
+      "fix": "Cần dựng lại hình: cho mặt cát hiện trong đèn ngay tại 24.0 s, tức bắt đầu cảnh muộn hơn khoảng 1 s trên đường rơi. Nếu không dựng lại: dời câu 'Tới đáy' tới khoảng 25 s."
+    },
+    {
+      "check": "khong-cham-day",
+      "severity": "major",
+      "start": 25.4,
+      "end": 28.4,
+      "evidence": "Câu hỏi là 'bao lâu nó mới chạm đáy' nhưng tàu lơ lửng trên cát tới hết cảnh, càng tàu không chạm, không có bụi. Hình gần như đứng yên 2 s dưới dòng chữ Trieste.",
+      "fix": "Cần dựng lại hình: cho càng tàu chạm cát ở khoảng 25.4 s, tàu nảy nhẹ và bụi bốc lên, bụi tan dần trong lúc đọc đáp án."
+    },
+    {
+      "check": "ca-nha-tang-kho-nhan",
+      "severity": "major",
+      "start": 14.4,
+      "end": 17.6,
+      "evidence": "Còn một phần từ vòng 2. Ở 15.3-16.6 s hàm dưới là thanh có răng tách rời khỏi đầu, chỗ nối nằm ngoài khung. Đầu là khối trụ xám trơn, đốm sáng bệt, không thấy mắt; ở 17-17.6 s nó che gần hết con tàu và chỉ còn một khối xám.",
+      "fix": "Cần dựng lại hình: lùi máy hoặc đẩy cá vào sâu trong khung để thấy khớp hàm và mắt trước 16.4 s; thêm nếp nhăn, giảm độ bóng; cho cá lướt thấp hơn con tàu."
+    },
+    {
+      "check": "bieu-tuong-phang",
+      "severity": "major",
+      "start": 17.95,
+      "end": 22.2,
+      "evidence": "Titanic và Everest nay có hình bóng nên hiểu ngay, nhưng là biểu tượng trắng phẳng cỡ nhỏ, trông như dán vào. Cỡ hai hình bằng nhau và ngang con tàu nên không cho cảm giác 3.800 m hay 8.849 m.",
+      "fix": "Cần dựng lại hình: thay bằng bóng mũi tàu Titanic lớn lướt qua sau con tàu ở 18.6 s và sườn núi chạy dọc khung ở 20.5-21.5 s. Cách rẻ: làm biểu tượng to hơn, nửa trong suốt, tối màu, nằm sau con tàu."
+    },
+    {
+      "check": "sinh-vat-sau-phu-de",
+      "severity": "major",
+      "start": 29.2,
+      "end": 30.95,
+      "evidence": "Còn một phần từ vòng 2. Con vật nay vào khung sớm, nhưng ở 29.3-30.2 s dựng nghiêng khoảng 60 độ khi xuống dốc, trông như trượt; ở 30.2-30.9 s đầu và râu chui sau chữ 'thứ' đúng lúc nói 'sống'.",
+      "fix": "Chỉ sửa chữ/âm thanh/thời gian: đưa phụ đề câu cuối xuống khoảng 3/4 chiều cao khung. Cần dựng lại hình: làm thoải dốc cát hoặc đổi đường bò để thân không dựng đứng."
+    },
+    {
+      "check": "sua-xuyen-tau",
+      "severity": "minor",
+      "start": 9.5,
+      "end": 12.6,
+      "evidence": "Còn từ vòng 2. Tua sứa xanh thò ra dưới bụng tàu ở 9.7-11.2 s rồi mũ nó nhô lên trên lưng tàu ở 11.6-12.6 s, trông như bơi xuyên thân tàu; sứa cam chồng vào chân vịt ở 10.4-11.5 s.",
+      "fix": "Cần dựng lại hình: dời sứa xanh sang bên phải và sứa cam ra xa đuôi tàu một thân sứa."
+    },
+    {
+      "check": "chu-de-len-sua",
+      "severity": "minor",
+      "start": 10.5,
+      "end": 12.6,
+      "evidence": "Còn từ vòng 2. 'mới thấy biển' và 'tự phát sáng.' chạm mũ sứa đỏ lớn ở 10.6-12.1 s; chữ 'm' của bộ đếm nằm trên sứa hồng ở 11.8-12.6 s.",
+      "fix": "Chỉ sửa chữ/âm thanh/thời gian: dời phụ đề sang trái hoặc thêm bóng tối sau chữ trong đoạn này."
+    },
+    {
+      "check": "dom-sang-qua-to",
+      "severity": "minor",
+      "start": 8.0,
+      "end": 10.2,
+      "evidence": "Mới ở vòng 3. Đốm sinh vật phát sáng sát ống kính to và sắc cạnh như mảnh nhựa ở 8.8 s và 9.8-10.1 s; chúng sáng rực từ trước khi tắt đèn nên làm yếu ý 'tắt đèn mới thấy'.",
+      "fix": "Cần dựng lại hình: bỏ các đốm sát ống kính và giữ độ sáng thấp trước 9.5 s."
+    },
+    {
+      "check": "ca-nham-voi-bi-che",
+      "severity": "minor",
+      "start": 4.3,
+      "end": 7.8,
+      "evidence": "Mới ở vòng 3. Bộ đếm che đầu cá nhám voi ở 4.5-5.4 s; ở 6.7-7.8 s con cá nằm sát ngay trên nóc tàu, vây gần chạm đèn đỏ, và vì ở xa nên trông không lớn hơn con tàu bao nhiêu.",
+      "fix": "Cần dựng lại hình: cho cá đi thấp hơn bộ đếm và cách nóc tàu, hoặc lại gần máy hơn để thấy tầm vóc."
+    },
+    {
+      "check": "khung-lap-lai-dau-video",
+      "severity": "minor",
+      "start": 0.7,
+      "end": 5.0,
+      "evidence": "Còn một phần từ vòng 2. Các cảnh sau đã đổi góc, nhưng 0.7-5.0 s tàu vẫn cùng góc, cùng chỗ, qua cả lần chuyển cảnh ở 4.2 s.",
+      "fix": "Cần dựng lại hình: bắt đầu vòng máy ngay từ 4.2 s, hoặc cho tàu rơi qua ống kính ở khoảng 2 s."
+    },
+    {
+      "check": "nua-khung-trong",
+      "severity": "minor",
+      "start": 12.6,
+      "end": 14.6,
+      "evidence": "Còn một phần từ vòng 2. Ở 12.6-13.0 s chỉ có con tàu nhỏ ở góc trên trên nền đen; tới 14.6 s nửa dưới khung chỉ có luồng đèn.",
+      "fix": "Cần dựng lại hình: cho mực vào khung sớm hơn khoảng 0,6 s, hoặc phóng gần con tàu hơn."
+    },
+    {
+      "check": "nhan-cham-tau",
+      "severity": "minor",
+      "start": 18.35,
+      "end": 22.1,
+      "evidence": "Còn một phần từ vòng 2. Chữ đã đọc rõ, nhưng vạch vàng dưới Titanic chạm chân vịt ở 18.4-18.9 s, chân núi Everest đè lên vây tàu ở 21.5-22.0 s.",
+      "fix": "Chỉ sửa chữ/âm thanh/thời gian: thu biểu tượng khoảng 15% hoặc dịch sang trái."
+    },
+    {
+      "check": "trieste-tren-tau-vang",
+      "severity": "minor",
+      "start": 26.35,
+      "end": 28.4,
+      "evidence": "Dòng 'Trieste, năm 1960' nằm ngay trên con tàu vàng nên dễ tưởng đó là Trieste; đáp án 'gần 5 tiếng' hiện khoảng 0,7 s trước khi giọng đọc tới (27.0 s).",
+      "fix": "Chỉ sửa chữ/âm thanh/thời gian: đổi thành 'Trieste, tàu đầu tiên, 1960' và cho dòng số giờ hiện riêng lúc 27.0 s."
+    },
+    {
+      "check": "so-chua-khop-loi",
+      "severity": "minor",
+      "start": 4.3,
+      "end": 8.35,
+      "evidence": "Mới ở vòng 3, do bộ đếm chạy nối cảnh. Khi đọc 'Hai trăm' ở 4.3-4.6 s số mới 74-190; khi đọc 'Một nghìn' ở 7.9-8.3 s số mới 479-1.000.",
+      "fix": "Chỉ sửa chữ/âm thanh/thời gian: cho bộ đếm tới mốc sớm hơn khoảng 0,3 s, hoặc chạy vọt ở cuối cảnh trước."
+    },
+    {
+      "check": "den-chay-trang",
+      "severity": "minor",
+      "start": 25.4,
+      "end": 28.4,
+      "evidence": "Còn một phần từ vòng 2. Vệt đèn nhỏ hơn trước nhưng vẫn trắng bệt, nằm ngay sau chữ 'tiên', 'rơi' và 'tiếng'.",
+      "fix": "Cần dựng lại hình: giảm thêm cường độ đèn khoảng một nửa khi gần đáy."
+    },
+    {
+      "check": "phu-de-tre-qua-canh",
+      "severity": "minor",
+      "start": 24.0,
+      "end": 24.05,
+      "evidence": "Còn dấu vết từ vòng 2: 'Vẫn chưa tới đáy.' còn trên 1-2 khung đầu của cảnh đáy.",
+      "fix": "Chỉ sửa chữ/âm thanh/thời gian: kết thúc phụ đề tại 23.95 s."
+    },
+    {
+      "check": "tieng-vao-dot-ngot",
+      "severity": "minor",
+      "start": 0.0,
+      "end": 0.05,
+      "evidence": "Vẫn như vòng 2: 10 ms đầu đã ở -11,2 dBFS. Chưa nghe nên không chắc có gây khó chịu; bảng dựng có tiếng va nước đặt ở 0.0 s nên có thể là chủ ý.",
+      "fix": "Chỉ sửa chữ/âm thanh/thời gian: nghe lại; nếu có tiếng bụp thì vào dần 10-20 ms."
+    }
+  ]
+}

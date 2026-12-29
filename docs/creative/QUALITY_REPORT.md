@@ -14,27 +14,27 @@ Một agent độc lập xem khung hình, đo âm thanh rồi chấm chín mục
 
 ## Tổng điểm qua các vòng
 
-| Video | Vòng 1 | Vòng 2 |
-|---|---|---|
-| 1. Rút cạn đại dương | 69 |  |
-| 2. Con gì vừa bơi qua | 54,5 |  |
-| 3. Rơi xuống đáy vực | 58,25 | 65,25 |
-| 4. Lumo và khu vườn sáng | 55,25 |  |
-| 5. Một ngày ở rạn san hô | 60,25 | 66,5 |
+| Video | Vòng 1 | Vòng 2 | Vòng 3 |
+|---|---|---|---|
+| 1. Rút cạn đại dương | 69 |  |  |
+| 2. Con gì vừa bơi qua | 54,5 |  |  |
+| 3. Rơi xuống đáy vực | 58,25 | 65,25 | 69 |
+| 4. Lumo và khu vườn sáng | 55,25 |  |  |
+| 5. Một ngày ở rạn san hô | 60,25 | 66,5 |  |
 
 ## Điểm từng mục, vòng mới nhất
 
 | Mục | Tối đa | V1 | V2 | V3 | V4 | V5 |
 |---|---|---|---|---|---|---|
-| Mở đầu | 10 | 8 | 6,5 | 7 | 4,5 | 6,75 |
-| Kịch bản | 15 | 11 | 9,5 | 11 | 8,5 | 10 |
-| Hình ảnh | 15 | 11,5 | 8,5 | 9,75 | 10 | 11,25 |
-| Chuyển động | 20 | 12,5 | 10,5 | 13,5 | 11 | 13,5 |
-| Máy quay | 10 | 6,5 | 5 | 6,25 | 5,5 | 6,5 |
+| Mở đầu | 10 | 8 | 6,5 | 7,25 | 4,5 | 6,75 |
+| Kịch bản | 15 | 11 | 9,5 | 11,75 | 8,5 | 10 |
+| Hình ảnh | 15 | 11,5 | 8,5 | 10,25 | 10 | 11,25 |
+| Chuyển động | 20 | 12,5 | 10,5 | 14,25 | 11 | 13,5 |
+| Máy quay | 10 | 6,5 | 5 | 7,25 | 5,5 | 6,5 |
 | Âm thanh | 10 | 4,5 | 4,5 | 4,5 | 4,5 | 4,5 |
-| Nhịp | 10 | 7,5 | 5 | 6,75 | 5,5 | 6,75 |
+| Nhịp | 10 | 7,5 | 5 | 7 | 5,5 | 6,75 |
 | Độc đáo | 5 | 3,75 | 3 | 3 | 3 | 3 |
-| Kết, xem lại | 5 | 3,75 | 2 | 3,5 | 2,75 | 4,25 |
+| Kết, xem lại | 5 | 3,75 | 2 | 3,75 | 2,75 | 4,25 |
 
 ## Lỗi lớn còn lại
 
@@ -54,16 +54,13 @@ Lấy từ lần chấm mới nhất của từng video. Lỗi có thể đã đ
 - **21,8–22,4 s:** Ở 21.9 s đuôi cá voi vừa rời khung bên phải, ở 22.07 s đầu cá voi lại vào từ bên trái, cạnh cùng người thợ lặn.
 - **25–27,4 s:** Lời hết ở 25.0 s, sau đó cá voi co nhỏ trong 2,4 s, đuôi vẫn bị cắt ở mép trái lúc 27.3 s.
 
-### 3. Rơi xuống đáy vực (vòng 2, 8 lỗi lớn)
+### 3. Rơi xuống đáy vực (vòng 3, 5 lỗi lớn)
 
-- **1–28,4 s:** Ở 2.0, 5.0, 7.2, 9.0 và 25.0 s tàu cùng góc nghiêng trước, cùng vị trí trên bên trái, cùng hướng đèn.
-- **9,4–12,6 s:** Lời và chữ nói 'Tắt đèn đi' nhưng ở 9.5-10.0 s luồng đèn chỉ mờ đi, ở 11.5 s và 12.5 s vẫn thấy rõ hai tia; đèn buồng lái sáng nguyên.
-- **14,6–17,5 s:** Hàm dưới là một thanh mỏng nằm tách dưới đầu, giữa hai phần là khoảng đen: ở 14.8 s chỉ thấy một thanh răng lơ lửng, ở 15.4 s vẫn không thấy chỗ nối.
-- **15–17 s:** Ở 15.1-15.9 s đầu hai tua mực nằm đè lên trán cá, trông như dính hoặc xuyên vào da.
-- **17,7–23,9 s:** Hai phép so sánh lớn nhất chỉ là dòng chữ. Suốt 19.5-23.9 s hình là đuôi tàu ở giữa nền đen với các vệt trắng, không có bóng xác tàu hay ngọn núi để cảm nhận độ lớn.
-- **17,95–18,2 s:** Ở khoảng 18.0 s nhãn 'Xác tàu Titanic: 3.800 m' chạy xuyên qua phụ đề 'Qua xác tàu', cả hai dòng đều không đọc được.
-- **20,55–20,8 s:** Ở 20.6 s nhãn 'Bằng chiều cao Everest: 8.849 m' nằm chồng lên phụ đề 'Qua cả chiều cao'.
-- **25,4–28,4 s:** Đáp án của cả video, 'gần năm tiếng' (27.0-27.6 s), chỉ là phụ đề thường trên cảnh tàu đậu gần như bất động từ 26 s.
+- **14,4–17,6 s:** Còn một phần từ vòng 2. Ở 15.3-16.6 s hàm dưới là thanh có răng tách rời khỏi đầu, chỗ nối nằm ngoài khung.
+- **17,95–22,2 s:** Titanic và Everest nay có hình bóng nên hiểu ngay, nhưng là biểu tượng trắng phẳng cỡ nhỏ, trông như dán vào.
+- **24–25,4 s:** Mới ở vòng 3. Lời và chữ 'Tới đáy.' ở 24.1-24.6 s trên nền đen với bộ đếm 10.720-10.900 m; mặt cát chỉ hiện mờ từ khoảng 24.8 s và rõ từ 25.4 s.
+- **25,4–28,4 s:** Câu hỏi là 'bao lâu nó mới chạm đáy' nhưng tàu lơ lửng trên cát tới hết cảnh, càng tàu không chạm, không có bụi.
+- **29,2–30,95 s:** Còn một phần từ vòng 2. Con vật nay vào khung sớm, nhưng ở 29.3-30.2 s dựng nghiêng khoảng 60 độ khi xuống dốc, trông như trượt; ở 30.2-30.9 s đầu và râu chui sau chữ 'thứ' đúng lúc nói 'sống'.
 
 ### 4. Lumo và khu vườn sáng (vòng 1, 6 lỗi lớn)
 

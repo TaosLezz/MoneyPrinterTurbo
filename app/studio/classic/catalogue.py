@@ -18,6 +18,7 @@ from app.models.schema import TaskVideoRequest, VideoParams
 from app.providers.material.registry import MATERIAL_PROVIDER_REGISTRY
 from app.providers.tts.registry import TTS_PROVIDER_REGISTRY
 from app.utils import utils
+from app.studio.settings.links import settings_link
 
 I18N_DIR = Path(__file__).resolve().parents[3] / "webui" / "i18n"
 
@@ -221,7 +222,7 @@ def _build_sources(t) -> list[SourceOut]:
             kind=_source_kind(spec.group),
             ready=ready,
             missing=missing,
-            settings_link="" if ready or spec.group == "local" else f"/settings/video?provider={spec.provider_id}",
+            settings_link="" if ready or spec.group == "local" else settings_link("video", spec.provider_id),
             paid=paid_map.get(spec.provider_id, "none"),
             fields=fields,
             no_options_note=note,
@@ -262,7 +263,7 @@ def _build_tts(t) -> list[TTSOut]:
         fields = sources.tts_fields(spec, t)
         out.append(TTSOut(
             id=spec.provider_id, label=spec.label, ready=ready, missing=missing,
-            settings_link="" if ready else f"/settings/voice?provider={spec.provider_id}",
+            settings_link="" if ready else settings_link("voice", spec.provider_id),
             fields=fields,
             no_options_note="" if fields else t("No options on this page.", "Không có tùy chọn riêng trên trang này."),
         ))

@@ -23,6 +23,7 @@ from filelock import FileLock, Timeout
 
 from app.paths import storage_root
 from app.studio.thumbs import _ffmpeg  # same lookup as the media tools
+from app.studio.settings.links import settings_link
 
 CACHE_SECONDS = 30
 BUDGET_SECONDS = 0.9
@@ -122,7 +123,7 @@ def _blender_probe() -> Capability:
         return Capability("blender", "Blender 4.5", "missing",
                           "Chưa tìm thấy Blender 4.5. Chỉ cần cho cảnh 3D.",
                           "Đặt đường dẫn Blender trong cài đặt hoặc bỏ qua nếu không cần 3D.",
-                          settings="/settings/tools")
+                          settings=settings_link("tools"))
 
 
 def _ollama_probe() -> Capability:
@@ -134,11 +135,11 @@ def _ollama_probe() -> Capability:
         return Capability("ollama", "Ollama (chạy AI trên máy)", "missing",
                           "Ollama chưa chạy trên máy này.",
                           "Mở Ollama, tải một mô hình viết kịch bản rồi thử lại.",
-                          settings="/settings/script")
+                          settings=settings_link("script"))
     if not models:
         return Capability("ollama", "Ollama (chạy AI trên máy)", "missing",
                           "Ollama đang chạy nhưng chưa có mô hình nào.",
-                          "Tải một mô hình viết kịch bản trong Ollama.", settings="/settings/script")
+                          "Tải một mô hình viết kịch bản trong Ollama.", settings=settings_link("script"))
     return Capability("ollama", "Ollama (chạy AI trên máy)", "ready",
                       f"Có {len(models)} mô hình", "")
 
@@ -150,9 +151,9 @@ def _writer_probe() -> Capability:
         if key_set:
             return Capability("writer", "Viết kịch bản", "ready", "Đã cấu hình", "")
         return Capability("writer", "Viết kịch bản", "missing", "Thiếu khóa API cho nhà cung cấp.",
-                          "Nhập khóa API trong cài đặt.", settings="/settings/script")
+                          "Nhập khóa API trong cài đặt.", settings=settings_link("script"))
     return Capability("writer", "Viết kịch bản", "missing", "Chưa chọn cách viết kịch bản.",
-                      "Chọn Ollama trên máy hoặc một API trong cài đặt.", settings="/settings/script")
+                      "Chọn Ollama trên máy hoặc một API trong cài đặt.", settings=settings_link("script"))
 
 
 def _weights_probe(item_id: str, label: str, relative: str, hint: str) -> Capability:
@@ -163,7 +164,7 @@ def _weights_probe(item_id: str, label: str, relative: str, hint: str) -> Capabi
     present = target.is_file() or (target.is_dir() and any(target.iterdir()))
     if present:
         return Capability(item_id, label, "ready", "Đã có trọng số", "")
-    return Capability(item_id, label, "missing", "Chưa có trọng số.", hint, settings="/settings/models")
+    return Capability(item_id, label, "missing", "Chưa có trọng số.", hint, settings=settings_link("models"))
 
 
 def _turbo_probe() -> Capability:
@@ -175,7 +176,7 @@ def _turbo_probe() -> Capability:
         return Capability("turbo", "VieNeu V3 Turbo", "unknown", "Chưa kiểm tra được.", "")
     return Capability("turbo", "VieNeu V3 Turbo", "ready" if ok else "missing",
                       "Sẵn sàng" if ok else "Thiếu trọng số giọng đọc.",
-                      "" if ok else "Tải mô hình giọng đọc trong cài đặt.", settings="/settings/models")
+                      "" if ok else "Tải mô hình giọng đọc trong cài đặt.", settings=settings_link("models"))
 
 
 def _cuda_python_probe() -> Capability:
@@ -184,14 +185,14 @@ def _cuda_python_probe() -> Capability:
         return Capability("cuda_python", "Python cho giọng đọc GPU", "ready", "Đã cấu hình", "")
     return Capability("cuda_python", "Python cho giọng đọc GPU", "missing",
                       "Chưa cấu hình môi trường Python cho giọng đọc.",
-                      "Dùng môi trường cài sẵn của Studio hoặc đặt MPT_VN_PYTHON.", settings="/settings/models")
+                      "Dùng môi trường cài sẵn của Studio hoặc đặt MPT_VN_PYTHON.", settings=settings_link("models"))
 
 
 def _codex_probe() -> Capability:
     if shutil.which("codex.exe" if os.name == "nt" else "codex"):
         return Capability("codex", "Codex CLI", "ready", "Đã cài", "")
     return Capability("codex", "Codex CLI", "missing", "Chưa cài Codex CLI.",
-                      "Chỉ cần nếu muốn viết kịch bản bằng Codex.", settings="/settings/script")
+                      "Chỉ cần nếu muốn viết kịch bản bằng Codex.", settings=settings_link("script"))
 
 
 def _hermes_probe() -> Capability:
@@ -200,7 +201,7 @@ def _hermes_probe() -> Capability:
         return Capability("hermes", "Hermes (cố vấn kịch bản)", "ready", "Đã cấu hình", "")
     return Capability("hermes", "Hermes (cố vấn kịch bản)", "missing",
                       "Chưa cấu hình Hermes. Studio vẫn chạy bình thường.", "",
-                      settings="/settings/script")
+                      settings=settings_link("script"))
 
 
 def _library_probe() -> Capability:

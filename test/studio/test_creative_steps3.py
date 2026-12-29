@@ -12,7 +12,7 @@ import pytest
 from app.creative import models as engine_models
 from app.creative import pipeline
 from app.studio import batches as batch_service
-from app.studio.creative import edits, jobs, library, series, writers
+from app.studio.creative import edits, jobs, series, writers
 from app.studio.creative.boards import _encode
 
 EXAMPLE = Path(__file__).resolve().parents[2] / "app" / "creative" / "examples" / "ocean" / "drained_ocean.json"

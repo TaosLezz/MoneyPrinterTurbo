@@ -17,6 +17,8 @@ export async function studioFetch<T>(
     body = JSON.stringify(json);
   }
   finalHeaders.set("Accept", "application/json");
+  // The proxy asks state-changing requests from this app to carry this header.
+  finalHeaders.set("x-requested-with", "studio");
   let response: Response;
   try {
     response = await fetch(path, { ...rest, body, headers: finalHeaders });

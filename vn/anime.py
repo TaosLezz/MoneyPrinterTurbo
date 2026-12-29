@@ -3,7 +3,14 @@
 from pathlib import Path
 from datetime import datetime
 from http.client import HTTPConnection
-import json, os, subprocess, time, tempfile, shutil, uuid, threading
+import json
+import os
+import subprocess
+import time
+import tempfile
+import shutil
+import uuid
+import threading
 from vn.paths import WORK, HOME
 
 ROOT = WORK / "anime"
@@ -89,7 +96,7 @@ def available():
 def movie(shots, seed, small, progress):
     from vn.anime_edit import compose
 
-    if type(seed) != int or not 0 <= seed <= 99999999 or type(small) != bool:
+    if type(seed) is not int or not 0 <= seed <= 99999999 or type(small) is not bool:
         raise ValueError("Thiết lập không hợp lệ.")
     shots = validate(dict(zip(KEYS, shots, strict=True)))
     if not available():
@@ -197,3 +204,53 @@ def movie(shots, seed, small, progress):
             )
     finally:
         LOCK.release()
+
+
+def _request_main(path):
+    """Run one request written by the studio: ``mode`` is ``plan`` or ``render``.
+
+    Prints ``STEP <text>`` for each stage the engine reports, ``PEAK <MiB>``, then
+    ``DONE <file>.mp4`` (render) or ``FAILED <Vietnamese message>``. The Streamlit page calls
+    ``plan`` and ``movie`` directly and does not use this entry point.
+    """
+    import sys
+
+    def step(text):
+        print("STEP " + text, flush=True)
+
+    try:
+        request = json.loads(Path(path).read_text("utf8"))
+        if request.get("mode") == "plan":
+            shots = plan(request["text"], request["planner"])
+            Path(request["out"]).write_text(json.dumps({"shots": shots}, ensure_ascii=False), "utf8")
+            step("Đã viết ba cảnh")
+            return 0
+        if request.get("mode") != "render":
+            raise ValueError("Yêu cầu không hợp lệ.")
+        target, images, peak = movie(request["shots"], request["seed"], request["small"], step)
+        stills = Path(request["stills"])
+        stills.mkdir(parents=True, exist_ok=True)
+        for j, raw in enumerate(images):
+            (stills / f"scene-{j + 1}.png").write_bytes(raw)
+        print(f"PEAK {peak}", flush=True)
+        print(f"DONE {target.name}", flush=True)
+        return 0
+    except ValueError as exc:
+        text = str(exc)
+        if text == "Codex":  # vn.direction raises this when the Codex CLI is missing
+            text = "Không nhận được cảnh từ Codex. Kiểm tra đăng nhập Codex hoặc nhập 3 cảnh bằng tay."
+        print(f"FAILED {text}", flush=True)
+        return 1
+    except (OSError, KeyError, TypeError, subprocess.SubprocessError) as exc:
+        print("FAILED Không hoàn tất dựng phim. Kiểm tra GPU, FFmpeg và dung lượng trống.", flush=True)
+        print(f"detail {type(exc).__name__}", file=sys.stderr, flush=True)
+        return 1
+
+
+if __name__ == "__main__":
+    import sys
+
+    if sys.argv[1:2] != ["--request"] or len(sys.argv) != 3:
+        print("FAILED Yêu cầu không hợp lệ.", flush=True)
+        sys.exit(2)
+    sys.exit(_request_main(sys.argv[2]))

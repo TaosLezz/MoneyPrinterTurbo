@@ -9,6 +9,7 @@ from __future__ import annotations
 from app.studio import system as system_service
 from app.studio.creative import writers as writers_service
 from app.studio.create.rules import Readiness
+from app.studio.settings.links import settings_link
 
 
 def _caps() -> dict[str, str]:
@@ -23,8 +24,8 @@ CAPABILITY_NAMES = {
     "ollama": "Ollama (viết kịch bản trên máy)",
     "writer": "bộ viết kịch bản",
 }
-SETTINGS_FOR = {"local": "/settings/tts", "review": "/settings/tts", "creative": "/settings/llm",
-                "sitcom": "/settings/llm", "stock": "/settings/material"}
+SETTINGS_FOR = {"local": settings_link("tts"), "review": settings_link("tts"), "creative": settings_link("llm"),
+                "sitcom": settings_link("llm"), "stock": settings_link("material")}
 
 
 def _ready(caps: dict[str, str], *ids: str) -> tuple[bool, str]:

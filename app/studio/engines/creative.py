@@ -35,6 +35,7 @@ def _output(folder: Path) -> Path | None:
 
 
 class CreativeSource(Source):
+    makes_video = True
     engine = "creative"
     label = "Creative Engine"
     can_cancel = True

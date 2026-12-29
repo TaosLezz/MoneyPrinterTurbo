@@ -27,9 +27,10 @@ class BackgroundSource(Source):
     can_delete = True
 
     def __init__(self, engine: str, label: str, parser: Parser | None = None,
-                 outputs: Outputs | None = None):
+                 outputs: Outputs | None = None, makes_video: bool = False):
         self.engine = engine
         self.label = label
+        self.makes_video = makes_video
         self.parser = parser
         self.outputs = outputs
 
@@ -142,6 +143,9 @@ class BackgroundSource(Source):
 
 
 def register_background(engine: str, label: str, parser: Parser | None = None,
-                        outputs: Outputs | None = None) -> None:
-    """Expose a background engine. Call once per engine at import time."""
-    register(BackgroundSource(engine, label, parser=parser, outputs=outputs))
+                        outputs: Outputs | None = None, makes_video: bool = False) -> None:
+    """Expose a background engine. Call once per engine at import time.
+
+    ``makes_video=True`` puts its runs in Projects; otherwise they are tool runs.
+    """
+    register(BackgroundSource(engine, label, parser=parser, outputs=outputs, makes_video=makes_video))

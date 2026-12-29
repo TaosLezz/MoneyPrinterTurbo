@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import base64
 import binascii
+import hashlib
 from datetime import datetime
 from pathlib import Path
 
@@ -15,6 +16,7 @@ from pydantic import BaseModel, Field
 from app.creative import pipeline
 from app.creative.contracts import Storyboard, load
 from app.studio import media as media_service
+from app.studio.contracts import MediaRef
 from app.studio.errors import not_found
 
 EXAMPLES = Path(__file__).resolve().parents[2] / "creative" / "examples"
@@ -30,6 +32,23 @@ FORMAT_LABELS = {
 }
 
 
+def revision_of(text: str) -> str:
+    """Version of a storyboard file: an edit must name the one it was made from."""
+    return hashlib.sha256(text.encode("utf-8")).hexdigest()[:16]
+
+
+def _finished_film(path: Path, origin: str) -> MediaRef | None:
+    """The newest finished video of a made storyboard: its real still is the poster. Examples have none."""
+    if origin != "made":
+        return None
+    made = media_service.root_path("creative-videos")
+    videos = [p for p in path.parent.glob("*.mp4") if p.is_file() and ".part" not in p.name]
+    if not videos:
+        return None
+    newest = max(videos, key=lambda p: p.stat().st_mtime)
+    return media_service.ref("creative-videos", newest.relative_to(made).as_posix())
+
+
 class BoardItem(BaseModel):
     id: str = Field(description="Opaque id; pass it back unchanged")
     title: str
@@ -43,9 +62,11 @@ class BoardItem(BaseModel):
     height: int
     created_at: str = ""
     problems: list[str] = Field([], description="Problems that would stop a build, in plain Vietnamese")
+    film: MediaRef | None = Field(None, description="Finished video of this storyboard; its poster is the still")
 
 
 class BoardDetail(BoardItem):
+    revision: str = Field(description="Version of the file; pass it back in an edit")
     shots_detail: list[dict] = Field([], description="Per shot: id, seconds, visual, narration, kit")
     facts: list[dict] = Field([], description="Facts with sources; unverified ones are flagged")
 
@@ -124,6 +145,7 @@ def _item(token: str, path: Path, origin: str, board: Storyboard) -> BoardItem:
         height=board.height,
         created_at=created,
         problems=_problems(board),
+        film=_finished_film(path, origin),
     )
 
 
@@ -166,4 +188,5 @@ def get_board(token: str) -> BoardDetail:
         }
         for f in board.facts
     ]
-    return BoardDetail(**base.model_dump(), shots_detail=shots, facts=facts)
+    revision = revision_of(path.read_text("utf-8"))
+    return BoardDetail(**base.model_dump(), revision=revision, shots_detail=shots, facts=facts)

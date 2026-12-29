@@ -1,6 +1,5 @@
 """Posters, probes, peaks and the cache bound. Tiny clips are made with FFmpeg when present."""
 
-import io
 import os
 import subprocess
 

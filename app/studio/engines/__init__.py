@@ -13,6 +13,7 @@ from app.studio.jobs import register
 _OWN_SOURCES = {
     "app.studio.cartoons.sitcom": "sitcom",
     "app.studio.cartoons.product": "product-ad",
+    "app.studio.anime.service": "anime",
 }
 for _module_name in _OWN_SOURCES:
     try:
@@ -25,12 +26,12 @@ for _module_name in _OWN_SOURCES:
         logger.exception(f"job source left out: {_module_name}")
 
 # Generic background engines started through app.studio.background.start(engine, ...).
-for _name, _label in (
-    ("local-series", "Phim nhiều tập"),
-    ("anime", "Hoạt hình"),
-    ("sample-analysis", "Phân tích video mẫu"),
-    ("voice-preview", "Nghe thử giọng"),
-    ("voice-clone", "Tạo giọng"),
-    ("trends", "Xu hướng"),
+# (engine, label, makes a video). Only video makers become projects.
+for _name, _label, _video in (
+    ("local-series", "Phim nhiều tập", True),
+    ("sample-analysis", "Phân tích video mẫu", False),
+    ("voice-preview", "Nghe thử giọng", False),
+    ("voice-clone", "Tạo giọng", False),
+    ("trends", "Xu hướng", False),
 ):
-    register_background(_name, _label)
+    register_background(_name, _label, makes_video=_video)

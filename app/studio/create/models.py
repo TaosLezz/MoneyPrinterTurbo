@@ -6,6 +6,8 @@ from typing import Literal
 
 from pydantic import BaseModel, Field, SecretStr
 
+from app.studio.contracts import MediaRef
+
 # --- Studio Việt -----------------------------------------------------------------------
 
 WriterId = Literal["ollama", "openai", "codex"]
@@ -241,7 +243,7 @@ class RunReport(BaseModel):
     comparison: Comparison | None = None
     hermes_brief: str | None = None
     hermes_metrics: dict[str, int] | None = None
-    video: dict | None = Field(None, description="MediaRef of the finished MP4, when it exists")
+    video: MediaRef | None = Field(None, description="The finished MP4, when it exists")
     warnings: list[str] = Field([], description="Lines the engine flagged 'Cần nghe lại'")
     error_tail: str | None = Field(None, description="Last 1600 characters of the log, redacted, when it failed")
 
@@ -397,10 +399,16 @@ class LoomRunOut(BaseModel):
     candidate_errors: list[LoomCandidateError] = []
 
 
+class GenerateProblem(BaseModel):
+    code: str
+    message: str
+    hint: str = ""
+
+
 class GenerateRun(BaseModel):
     """A script write runs as a background job: it survives a reload and can be cancelled."""
 
     job_id: str
     state: Literal["queued", "running", "done", "failed", "cancelled", "interrupted"]
     result: GenerateOut | None = None
-    problem: dict | None = Field(None, description="code, message and hint when it failed")
+    problem: GenerateProblem | None = Field(None, description="What went wrong, in Vietnamese")

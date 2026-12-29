@@ -1,6 +1,218 @@
 {
  "components": {
   "schemas": {
+   "AddIn": {
+    "properties": {
+     "author": {
+      "default": "",
+      "maxLength": 120,
+      "title": "Author",
+      "type": "string"
+     },
+     "height": {
+      "anyOf": [
+       {
+        "exclusiveMinimum": 0.0,
+        "maximum": 200.0,
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Real standing height in metres",
+      "title": "Height"
+     },
+     "licence": {
+      "default": "unknown",
+      "title": "Licence",
+      "type": "string"
+     },
+     "name": {
+      "default": "",
+      "description": "Empty takes the file's name",
+      "maxLength": 80,
+      "title": "Name",
+      "type": "string"
+     },
+     "source": {
+      "default": "",
+      "maxLength": 500,
+      "title": "Source",
+      "type": "string"
+     },
+     "upload_id": {
+      "title": "Upload Id",
+      "type": "string"
+     }
+    },
+    "required": [
+     "upload_id"
+    ],
+    "title": "AddIn",
+    "type": "object"
+   },
+   "AnimeOptions": {
+    "properties": {
+     "blocked_reason": {
+      "default": "",
+      "title": "Blocked Reason",
+      "type": "string"
+     },
+     "brief_max_chars": {
+      "title": "Brief Max Chars",
+      "type": "integer"
+     },
+     "can_render": {
+      "title": "Can Render",
+      "type": "boolean"
+     },
+     "example": {
+      "title": "Example",
+      "type": "string"
+     },
+     "planners": {
+      "items": {
+       "$ref": "#/components/schemas/Planner"
+      },
+      "title": "Planners",
+      "type": "array"
+     },
+     "readiness": {
+      "items": {
+       "$ref": "#/components/schemas/Check"
+      },
+      "title": "Readiness",
+      "type": "array"
+     },
+     "seed_default": {
+      "title": "Seed Default",
+      "type": "integer"
+     },
+     "seed_max": {
+      "title": "Seed Max",
+      "type": "integer"
+     },
+     "seed_min": {
+      "title": "Seed Min",
+      "type": "integer"
+     },
+     "shot_max_chars": {
+      "title": "Shot Max Chars",
+      "type": "integer"
+     },
+     "shot_min_chars": {
+      "title": "Shot Min Chars",
+      "type": "integer"
+     },
+     "shots": {
+      "title": "Shots",
+      "type": "integer"
+     },
+     "sizes": {
+      "items": {
+       "$ref": "#/components/schemas/SizeOption"
+      },
+      "title": "Sizes",
+      "type": "array"
+     }
+    },
+    "required": [
+     "example",
+     "brief_max_chars",
+     "shot_min_chars",
+     "shot_max_chars",
+     "shots",
+     "seed_default",
+     "seed_min",
+     "seed_max",
+     "sizes",
+     "planners",
+     "readiness",
+     "can_render"
+    ],
+    "title": "AnimeOptions",
+    "type": "object"
+   },
+   "AnimeRun": {
+    "properties": {
+     "job": {
+      "$ref": "#/components/schemas/Job"
+     },
+     "seed": {
+      "title": "Seed",
+      "type": "integer"
+     },
+     "shots": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Shots",
+      "type": "array"
+     },
+     "size": {
+      "title": "Size",
+      "type": "string"
+     },
+     "stills": {
+      "default": [],
+      "description": "Three key stills, only when the film is done",
+      "items": {
+       "$ref": "#/components/schemas/MediaRef"
+      },
+      "title": "Stills",
+      "type": "array"
+     }
+    },
+    "required": [
+     "job",
+     "shots",
+     "seed",
+     "size"
+    ],
+    "title": "AnimeRun",
+    "type": "object"
+   },
+   "Approved": {
+    "properties": {
+     "genre": {
+      "title": "Genre",
+      "type": "string"
+     },
+     "saved_at": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Saved At"
+     },
+     "similarity": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Similarity"
+     },
+     "voice_id": {
+      "title": "Voice Id",
+      "type": "string"
+     }
+    },
+    "required": [
+     "voice_id",
+     "genre"
+    ],
+    "title": "Approved",
+    "type": "object"
+   },
    "AudioRequest": {
     "properties": {
      "bgm_file": {
@@ -241,63 +453,57 @@
     "title": "BackupRowOut",
     "type": "object"
    },
-   "BatchDetail": {
+   "BatchIn": {
     "properties": {
-     "count": {
-      "title": "Count",
-      "type": "integer"
+     "budget_usd": {
+      "default": 0,
+      "maximum": 100.0,
+      "minimum": 0.0,
+      "title": "Budget Usd",
+      "type": "number"
      },
-     "created_at": {
-      "title": "Created At",
-      "type": "string"
-     },
-     "done": {
-      "title": "Done",
-      "type": "integer"
+     "consent": {
+      "default": false,
+      "description": "Paid writers: consent for this run only, never stored",
+      "title": "Consent",
+      "type": "boolean"
      },
      "engine": {
+      "pattern": "^(creative|series)$",
       "title": "Engine",
       "type": "string"
      },
-     "id": {
-      "title": "Id",
-      "type": "string"
+     "options": {
+      "$ref": "#/components/schemas/BatchOptions",
+      "default": {
+       "aspect_ratio": "9:16",
+       "build": false,
+       "count": 1,
+       "seconds": 30,
+       "style": ""
+      }
      },
-     "items": {
-      "default": [],
-      "items": {
-       "$ref": "#/components/schemas/BatchItem"
+     "prices": {
+      "additionalProperties": {
+       "additionalProperties": true,
+       "type": "object"
       },
-      "title": "Items",
-      "type": "array"
+      "default": {},
+      "title": "Prices",
+      "type": "object"
      },
-     "state": {
-      "title": "State",
+     "topic": {
+      "maxLength": 300,
+      "minLength": 1,
+      "title": "Topic",
       "type": "string"
-     },
-     "title": {
-      "title": "Title",
-      "type": "string"
-     },
-     "warnings": {
-      "default": [],
-      "items": {
-       "type": "string"
-      },
-      "title": "Warnings",
-      "type": "array"
      }
     },
     "required": [
-     "id",
      "engine",
-     "title",
-     "count",
-     "done",
-     "state",
-     "created_at"
+     "topic"
     ],
-    "title": "BatchDetail",
+    "title": "BatchIn",
     "type": "object"
    },
    "BatchItem": {
@@ -390,47 +596,42 @@
     "title": "BatchItem",
     "type": "object"
    },
-   "BatchSummary": {
+   "BatchOptions": {
     "properties": {
+     "aspect_ratio": {
+      "default": "9:16",
+      "pattern": "^(9:16|16:9|1:1)$",
+      "title": "Aspect Ratio",
+      "type": "string"
+     },
+     "build": {
+      "default": false,
+      "title": "Build",
+      "type": "boolean"
+     },
      "count": {
+      "default": 1,
+      "description": "Films for a creative batch; ignored for a series",
+      "maximum": 10.0,
+      "minimum": 1.0,
       "title": "Count",
       "type": "integer"
      },
-     "created_at": {
-      "title": "Created At",
-      "type": "string"
-     },
-     "done": {
-      "title": "Done",
+     "seconds": {
+      "default": 30,
+      "maximum": 90.0,
+      "minimum": 15.0,
+      "title": "Seconds",
       "type": "integer"
      },
-     "engine": {
-      "title": "Engine",
-      "type": "string"
-     },
-     "id": {
-      "title": "Id",
-      "type": "string"
-     },
-     "state": {
-      "title": "State",
-      "type": "string"
-     },
-     "title": {
-      "title": "Title",
+     "style": {
+      "default": "",
+      "maxLength": 200,
+      "title": "Style",
       "type": "string"
      }
     },
-    "required": [
-     "id",
-     "engine",
-     "title",
-     "count",
-     "done",
-     "state",
-     "created_at"
-    ],
-    "title": "BatchSummary",
+    "title": "BatchOptions",
     "type": "object"
    },
    "BgmRetrieveData": {
@@ -557,6 +758,17 @@
       "title": "Facts",
       "type": "array"
      },
+     "film": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/MediaRef"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Finished video of this storyboard; its poster is the still"
+     },
      "format": {
       "title": "Format",
       "type": "string"
@@ -591,6 +803,11 @@
       },
       "title": "Problems",
       "type": "array"
+     },
+     "revision": {
+      "description": "Version of the file; pass it back in an edit",
+      "title": "Revision",
+      "type": "string"
      },
      "seconds": {
       "title": "Seconds",
@@ -629,7 +846,8 @@
      "seconds",
      "shots",
      "width",
-     "height"
+     "height",
+     "revision"
     ],
     "title": "BoardDetail",
     "type": "object"
@@ -640,6 +858,17 @@
       "default": "",
       "title": "Created At",
       "type": "string"
+     },
+     "film": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/MediaRef"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Finished video of this storyboard; its poster is the still"
      },
      "format": {
       "title": "Format",
@@ -1499,6 +1728,33 @@
     "title": "CompareIn",
     "type": "object"
    },
+   "CompareResultsOut": {
+    "properties": {
+     "error": {
+      "default": "",
+      "title": "Error",
+      "type": "string"
+     },
+     "results": {
+      "items": {
+       "$ref": "#/components/schemas/PreviewResult"
+      },
+      "title": "Results",
+      "type": "array"
+     },
+     "state": {
+      "description": "Combined state: running while any job is active, else the worst one",
+      "title": "State",
+      "type": "string"
+     }
+    },
+    "required": [
+     "state",
+     "results"
+    ],
+    "title": "CompareResultsOut",
+    "type": "object"
+   },
    "Comparison": {
     "properties": {
      "exact": {
@@ -2006,6 +2262,76 @@
     "title": "DownloadIn",
     "type": "object"
    },
+   "EditIn": {
+    "properties": {
+     "revision": {
+      "description": "Revision the edit was made from (from the storyboard detail)",
+      "title": "Revision",
+      "type": "string"
+     },
+     "shots": {
+      "default": [],
+      "items": {
+       "$ref": "#/components/schemas/ShotEdit"
+      },
+      "title": "Shots",
+      "type": "array"
+     },
+     "title": {
+      "anyOf": [
+       {
+        "maxLength": 200,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Title"
+     }
+    },
+    "required": [
+     "revision"
+    ],
+    "title": "EditIn",
+    "type": "object"
+   },
+   "EditResult": {
+    "properties": {
+     "redraw_shots": {
+      "default": [],
+      "description": "Shots whose picture the engine will draw again",
+      "items": {
+       "type": "string"
+      },
+      "title": "Redraw Shots",
+      "type": "array"
+     },
+     "revision": {
+      "title": "Revision",
+      "type": "string"
+     },
+     "sound_only_shots": {
+      "default": [],
+      "description": "Shots whose words or labels change, picture kept",
+      "items": {
+       "type": "string"
+      },
+      "title": "Sound Only Shots",
+      "type": "array"
+     },
+     "token": {
+      "title": "Token",
+      "type": "string"
+     }
+    },
+    "required": [
+     "token",
+     "revision"
+    ],
+    "title": "EditResult",
+    "type": "object"
+   },
    "EngineVoice": {
     "properties": {
      "engine": {
@@ -2022,6 +2348,78 @@
      "engine"
     ],
     "title": "EngineVoice",
+    "type": "object"
+   },
+   "EnrollIn": {
+    "properties": {
+     "genre": {
+      "default": "Tổng hợp",
+      "maxLength": 40,
+      "minLength": 1,
+      "title": "Genre",
+      "type": "string"
+     },
+     "rights": {
+      "default": false,
+      "title": "Rights",
+      "type": "boolean"
+     }
+    },
+    "title": "EnrollIn",
+    "type": "object"
+   },
+   "Episode": {
+    "properties": {
+     "film": {
+      "anyOf": [
+       {
+        "additionalProperties": true,
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Film"
+     },
+     "n": {
+      "title": "N",
+      "type": "integer"
+     },
+     "scores": {
+      "anyOf": [
+       {
+        "additionalProperties": true,
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Quality scores; null when the engine did not write any",
+      "title": "Scores"
+     },
+     "stage": {
+      "default": "waiting",
+      "description": "waiting, write, voice, build, done or failed",
+      "title": "Stage",
+      "type": "string"
+     },
+     "title": {
+      "default": "",
+      "title": "Title",
+      "type": "string"
+     },
+     "voice": {
+      "default": "",
+      "title": "Voice",
+      "type": "string"
+     }
+    },
+    "required": [
+     "n"
+    ],
+    "title": "Episode",
     "type": "object"
    },
    "EpisodeDetail": {
@@ -2116,6 +2514,57 @@
      "video"
     ],
     "title": "EpisodeItem",
+    "type": "object"
+   },
+   "EvaluateIn": {
+    "properties": {
+     "duration": {
+      "default": 5.0,
+      "maximum": 12.0,
+      "minimum": 3.0,
+      "title": "Duration",
+      "type": "number"
+     },
+     "length": {
+      "default": 5.0,
+      "maximum": 12.0,
+      "minimum": 3.0,
+      "title": "Length",
+      "type": "number"
+     },
+     "other": {
+      "default": 6.0,
+      "maximum": 37.0,
+      "minimum": 0.0,
+      "title": "Other",
+      "type": "number"
+     },
+     "prompt": {
+      "default": "",
+      "maxLength": 400,
+      "title": "Prompt",
+      "type": "string"
+     },
+     "rights": {
+      "default": false,
+      "title": "Rights",
+      "type": "boolean"
+     },
+     "start": {
+      "default": 0.0,
+      "maximum": 37.0,
+      "minimum": 0.0,
+      "title": "Start",
+      "type": "number"
+     },
+     "text": {
+      "default": "",
+      "maxLength": 400,
+      "title": "Text",
+      "type": "string"
+     }
+    },
+    "title": "EvaluateIn",
     "type": "object"
    },
    "FacetOption": {
@@ -2531,6 +2980,29 @@
     "title": "FontOut",
     "type": "object"
    },
+   "GenerateProblem": {
+    "properties": {
+     "code": {
+      "title": "Code",
+      "type": "string"
+     },
+     "hint": {
+      "default": "",
+      "title": "Hint",
+      "type": "string"
+     },
+     "message": {
+      "title": "Message",
+      "type": "string"
+     }
+    },
+    "required": [
+     "code",
+     "message"
+    ],
+    "title": "GenerateProblem",
+    "type": "object"
+   },
    "GenerateRun": {
     "description": "A script write runs as a background job: it survives a reload and can be cancelled.",
     "properties": {
@@ -2541,15 +3013,13 @@
      "problem": {
       "anyOf": [
        {
-        "additionalProperties": true,
-        "type": "object"
+        "$ref": "#/components/schemas/GenerateProblem"
        },
        {
         "type": "null"
        }
       ],
-      "description": "code, message and hint when it failed",
-      "title": "Problem"
+      "description": "What went wrong, in Vietnamese"
      },
      "result": {
       "anyOf": [
@@ -2579,6 +3049,22 @@
      "state"
     ],
     "title": "GenerateRun",
+    "type": "object"
+   },
+   "GenresOut": {
+    "properties": {
+     "genres": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Genres",
+      "type": "array"
+     }
+    },
+    "required": [
+     "genres"
+    ],
+    "title": "GenresOut",
     "type": "object"
    },
    "GpuStatus": {
@@ -2640,6 +3126,53 @@
      "fields"
     ],
     "title": "GroupOut",
+    "type": "object"
+   },
+   "Guide": {
+    "properties": {
+     "formats": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Formats",
+      "type": "array"
+     },
+     "licences": {
+      "additionalProperties": {
+       "type": "string"
+      },
+      "title": "Licences",
+      "type": "object"
+     },
+     "max_megabytes": {
+      "title": "Max Megabytes",
+      "type": "integer"
+     },
+     "max_texture_pixels": {
+      "title": "Max Texture Pixels",
+      "type": "integer"
+     },
+     "max_triangles": {
+      "title": "Max Triangles",
+      "type": "integer"
+     },
+     "tips": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Tips",
+      "type": "array"
+     }
+    },
+    "required": [
+     "licences",
+     "max_megabytes",
+     "max_triangles",
+     "max_texture_pixels",
+     "formats",
+     "tips"
+    ],
+    "title": "Guide",
     "type": "object"
    },
    "HTTPValidationError": {
@@ -2784,6 +3317,119 @@
      }
     },
     "title": "ImportIn",
+    "type": "object"
+   },
+   "Item": {
+    "properties": {
+     "engine": {
+      "title": "Engine",
+      "type": "string"
+     },
+     "error": {
+      "default": "",
+      "title": "Error",
+      "type": "string"
+     },
+     "film": {
+      "anyOf": [
+       {
+        "additionalProperties": true,
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Film"
+     },
+     "idea": {
+      "default": "",
+      "title": "Idea",
+      "type": "string"
+     },
+     "job_id": {
+      "default": "",
+      "title": "Job Id",
+      "type": "string"
+     },
+     "n": {
+      "title": "N",
+      "type": "integer"
+     },
+     "percent": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Percent"
+     },
+     "project_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Project Id"
+     },
+     "provider": {
+      "default": "",
+      "title": "Provider",
+      "type": "string"
+     },
+     "score": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Score"
+     },
+     "script": {
+      "default": "",
+      "title": "Script",
+      "type": "string"
+     },
+     "stage": {
+      "default": "",
+      "title": "Stage",
+      "type": "string"
+     },
+     "state": {
+      "title": "State",
+      "type": "string"
+     },
+     "style": {
+      "default": "",
+      "title": "Style",
+      "type": "string"
+     },
+     "title": {
+      "default": "",
+      "title": "Title",
+      "type": "string"
+     },
+     "voice": {
+      "default": "",
+      "title": "Voice",
+      "type": "string"
+     }
+    },
+    "required": [
+     "n",
+     "engine",
+     "state"
+    ],
+    "title": "Item",
     "type": "object"
    },
    "ItemDetail": {
@@ -3254,6 +3900,46 @@
      "total"
     ],
     "title": "JobPage",
+    "type": "object"
+   },
+   "JobRef": {
+    "properties": {
+     "job_id": {
+      "title": "Job Id",
+      "type": "string"
+     },
+     "kind": {
+      "title": "Kind",
+      "type": "string"
+     },
+     "message": {
+      "default": "",
+      "title": "Message",
+      "type": "string"
+     },
+     "stage": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "The step the engine reports now, or null",
+      "title": "Stage"
+     },
+     "state": {
+      "title": "State",
+      "type": "string"
+     }
+    },
+    "required": [
+     "job_id",
+     "kind",
+     "state"
+    ],
+    "title": "JobRef",
     "type": "object"
    },
    "JobStage": {
@@ -4143,6 +4829,205 @@
     "title": "MediaRef",
     "type": "object"
    },
+   "Metrics": {
+    "properties": {
+     "db": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Db"
+     },
+     "hz": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Hz"
+     },
+     "pauses": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Pauses"
+     },
+     "pitch_change": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Last minus first pitch, in Hz",
+      "title": "Pitch Change"
+     },
+     "rate": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Words per second",
+      "title": "Rate"
+     },
+     "seconds": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Seconds"
+     }
+    },
+    "title": "Metrics",
+    "type": "object"
+   },
+   "ModelItem": {
+    "properties": {
+     "actions": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Actions",
+      "type": "array"
+     },
+     "added": {
+      "title": "Added",
+      "type": "string"
+     },
+     "author": {
+      "title": "Author",
+      "type": "string"
+     },
+     "bytes": {
+      "title": "Bytes",
+      "type": "integer"
+     },
+     "credit": {
+      "default": "",
+      "description": "The credit a published video owes; empty when none",
+      "title": "Credit",
+      "type": "string"
+     },
+     "height": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Height"
+     },
+     "id": {
+      "title": "Id",
+      "type": "string"
+     },
+     "licence": {
+      "title": "Licence",
+      "type": "string"
+     },
+     "licence_label": {
+      "title": "Licence Label",
+      "type": "string"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "preview": {
+      "anyOf": [
+       {
+        "additionalProperties": true,
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Preview picture; null until the engine writes one",
+      "title": "Preview"
+     },
+     "skinned": {
+      "title": "Skinned",
+      "type": "boolean"
+     },
+     "source": {
+      "title": "Source",
+      "type": "string"
+     },
+     "triangles": {
+      "title": "Triangles",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "id",
+     "name",
+     "height",
+     "actions",
+     "licence",
+     "licence_label",
+     "author",
+     "source",
+     "triangles",
+     "skinned",
+     "bytes",
+     "added"
+    ],
+    "title": "ModelItem",
+    "type": "object"
+   },
+   "Offsets": {
+    "properties": {
+     "duration": {
+      "title": "Duration",
+      "type": "number"
+     },
+     "length": {
+      "title": "Length",
+      "type": "number"
+     },
+     "other": {
+      "title": "Other",
+      "type": "number"
+     },
+     "start": {
+      "title": "Start",
+      "type": "number"
+     }
+    },
+    "required": [
+     "start",
+     "duration",
+     "other",
+     "length"
+    ],
+    "title": "Offsets",
+    "type": "object"
+   },
    "OptionOut": {
     "properties": {
      "disabled_reason": {
@@ -4452,6 +5337,118 @@
      "problems"
     ],
     "title": "PlanOut",
+    "type": "object"
+   },
+   "PlanResult": {
+    "properties": {
+     "job": {
+      "$ref": "#/components/schemas/Job"
+     },
+     "shots": {
+      "anyOf": [
+       {
+        "items": {
+         "type": "string"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Three shot prompts once the planner has finished",
+      "title": "Shots"
+     }
+    },
+    "required": [
+     "job"
+    ],
+    "title": "PlanResult",
+    "type": "object"
+   },
+   "PlanStart": {
+    "properties": {
+     "brief": {
+      "maxLength": 1200,
+      "title": "Brief",
+      "type": "string"
+     },
+     "consent_chatgpt": {
+      "default": false,
+      "description": "Required for codex: the brief is sent to ChatGPT",
+      "title": "Consent Chatgpt",
+      "type": "boolean"
+     },
+     "idempotency_key": {
+      "maxLength": 80,
+      "minLength": 8,
+      "title": "Idempotency Key",
+      "type": "string"
+     },
+     "planner": {
+      "enum": [
+       "local",
+       "codex"
+      ],
+      "title": "Planner",
+      "type": "string"
+     }
+    },
+    "required": [
+     "brief",
+     "planner",
+     "idempotency_key"
+    ],
+    "title": "PlanStart",
+    "type": "object"
+   },
+   "Planner": {
+    "properties": {
+     "action": {
+      "default": "",
+      "title": "Action",
+      "type": "string"
+     },
+     "id": {
+      "enum": [
+       "local",
+       "codex",
+       "manual"
+      ],
+      "title": "Id",
+      "type": "string"
+     },
+     "label": {
+      "title": "Label",
+      "type": "string"
+     },
+     "link": {
+      "default": "",
+      "title": "Link",
+      "type": "string"
+     },
+     "ok": {
+      "title": "Ok",
+      "type": "boolean"
+     },
+     "paid": {
+      "default": false,
+      "description": "True when the brief leaves the machine",
+      "title": "Paid",
+      "type": "boolean"
+     },
+     "reason": {
+      "default": "",
+      "title": "Reason",
+      "type": "string"
+     }
+    },
+    "required": [
+     "id",
+     "label",
+     "ok"
+    ],
+    "title": "Planner",
     "type": "object"
    },
    "PrefsOut": {
@@ -5368,6 +6365,47 @@
     "title": "RefreshOut",
     "type": "object"
    },
+   "RenderStart": {
+    "properties": {
+     "idempotency_key": {
+      "maxLength": 80,
+      "minLength": 8,
+      "title": "Idempotency Key",
+      "type": "string"
+     },
+     "seed": {
+      "maximum": 99999999.0,
+      "minimum": 0.0,
+      "title": "Seed",
+      "type": "integer"
+     },
+     "shots": {
+      "items": {
+       "type": "string"
+      },
+      "maxItems": 3,
+      "minItems": 3,
+      "title": "Shots",
+      "type": "array"
+     },
+     "size": {
+      "default": "standard",
+      "enum": [
+       "standard",
+       "light"
+      ],
+      "title": "Size",
+      "type": "string"
+     }
+    },
+    "required": [
+     "shots",
+     "seed",
+     "idempotency_key"
+    ],
+    "title": "RenderStart",
+    "type": "object"
+   },
    "RequestDetail": {
     "properties": {
      "aspect_ratio": {
@@ -5626,6 +6664,67 @@
      "paid"
     ],
     "title": "RequestSummary",
+    "type": "object"
+   },
+   "RestoreGap": {
+    "properties": {
+     "field": {
+      "title": "Field",
+      "type": "string"
+     },
+     "reason": {
+      "title": "Reason",
+      "type": "string"
+     }
+    },
+    "required": [
+     "field",
+     "reason"
+    ],
+    "title": "RestoreGap",
+    "type": "object"
+   },
+   "RestoreOut": {
+    "properties": {
+     "cannot_restore": {
+      "items": {
+       "$ref": "#/components/schemas/RestoreGap"
+      },
+      "title": "Cannot Restore",
+      "type": "array"
+     },
+     "params": {
+      "additionalProperties": true,
+      "title": "Params",
+      "type": "object"
+     },
+     "script": {
+      "default": "",
+      "title": "Script",
+      "type": "string"
+     },
+     "subject": {
+      "title": "Subject",
+      "type": "string"
+     },
+     "task_id": {
+      "title": "Task Id",
+      "type": "string"
+     },
+     "terms": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Terms",
+      "type": "array"
+     }
+    },
+    "required": [
+     "task_id",
+     "subject",
+     "params"
+    ],
+    "title": "RestoreOut",
     "type": "object"
    },
    "Rhythm": {
@@ -5981,15 +7080,13 @@
      "video": {
       "anyOf": [
        {
-        "additionalProperties": true,
-        "type": "object"
+        "$ref": "#/components/schemas/MediaRef"
        },
        {
         "type": "null"
        }
       ],
-      "description": "MediaRef of the finished MP4, when it exists",
-      "title": "Video"
+      "description": "The finished MP4, when it exists"
      },
      "voice": {
       "default": "",
@@ -6587,6 +7684,149 @@
     "title": "SectionOut",
     "type": "object"
    },
+   "SeparateIn": {
+    "properties": {
+     "rights": {
+      "default": false,
+      "description": "The person confirmed they may use this voice",
+      "title": "Rights",
+      "type": "boolean"
+     }
+    },
+    "title": "SeparateIn",
+    "type": "object"
+   },
+   "SeriesDetail": {
+    "properties": {
+     "created_at": {
+      "title": "Created At",
+      "type": "string"
+     },
+     "done": {
+      "title": "Done",
+      "type": "integer"
+     },
+     "episodes": {
+      "default": [],
+      "items": {
+       "$ref": "#/components/schemas/Episode"
+      },
+      "title": "Episodes",
+      "type": "array"
+     },
+     "history": {
+      "default": [],
+      "description": "Stage lines in the order they were printed",
+      "items": {
+       "type": "string"
+      },
+      "title": "History",
+      "type": "array"
+     },
+     "id": {
+      "title": "Id",
+      "type": "string"
+     },
+     "job_id": {
+      "default": "",
+      "title": "Job Id",
+      "type": "string"
+     },
+     "last_line": {
+      "default": "",
+      "title": "Last Line",
+      "type": "string"
+     },
+     "state": {
+      "title": "State",
+      "type": "string"
+     },
+     "topic": {
+      "title": "Topic",
+      "type": "string"
+     },
+     "writers": {
+      "default": [],
+      "description": "Writers as they were when this series started",
+      "items": {
+       "additionalProperties": true,
+       "type": "object"
+      },
+      "title": "Writers",
+      "type": "array"
+     }
+    },
+    "required": [
+     "id",
+     "topic",
+     "created_at",
+     "state",
+     "done"
+    ],
+    "title": "SeriesDetail",
+    "type": "object"
+   },
+   "SeriesStart": {
+    "properties": {
+     "topic": {
+      "maxLength": 100,
+      "minLength": 1,
+      "title": "Topic",
+      "type": "string"
+     }
+    },
+    "required": [
+     "topic"
+    ],
+    "title": "SeriesStart",
+    "type": "object"
+   },
+   "SeriesSummary": {
+    "properties": {
+     "created_at": {
+      "title": "Created At",
+      "type": "string"
+     },
+     "done": {
+      "title": "Done",
+      "type": "integer"
+     },
+     "id": {
+      "title": "Id",
+      "type": "string"
+     },
+     "state": {
+      "title": "State",
+      "type": "string"
+     },
+     "topic": {
+      "title": "Topic",
+      "type": "string"
+     }
+    },
+    "required": [
+     "id",
+     "topic",
+     "created_at",
+     "state",
+     "done"
+    ],
+    "title": "SeriesSummary",
+    "type": "object"
+   },
+   "SettingsIn": {
+    "properties": {
+     "weekly": {
+      "title": "Weekly",
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "weekly"
+    ],
+    "title": "SettingsIn",
+    "type": "object"
+   },
    "SettingsOut": {
     "properties": {
      "advanced": {
@@ -6670,6 +7910,53 @@
      "kit"
     ],
     "title": "Shot",
+    "type": "object"
+   },
+   "ShotEdit": {
+    "properties": {
+     "duration": {
+      "anyOf": [
+       {
+        "exclusiveMinimum": 0.0,
+        "maximum": 120.0,
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Duration"
+     },
+     "hud_text": {
+      "additionalProperties": {
+       "type": "string"
+      },
+      "default": {},
+      "description": "Index of a label in the shot's hud list → new text",
+      "title": "Hud Text",
+      "type": "object"
+     },
+     "id": {
+      "title": "Id",
+      "type": "string"
+     },
+     "narration": {
+      "anyOf": [
+       {
+        "maxLength": 600,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Narration"
+     }
+    },
+    "required": [
+     "id"
+    ],
+    "title": "ShotEdit",
     "type": "object"
    },
    "ShotPlan": {
@@ -6809,6 +8096,39 @@
      "idempotency_key"
     ],
     "title": "SitcomStart",
+    "type": "object"
+   },
+   "SizeOption": {
+    "properties": {
+     "default": {
+      "title": "Default",
+      "type": "boolean"
+     },
+     "height": {
+      "title": "Height",
+      "type": "integer"
+     },
+     "id": {
+      "title": "Id",
+      "type": "string"
+     },
+     "label": {
+      "title": "Label",
+      "type": "string"
+     },
+     "width": {
+      "title": "Width",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "id",
+     "label",
+     "width",
+     "height",
+     "default"
+    ],
+    "title": "SizeOption",
     "type": "object"
    },
    "SourceIn": {
@@ -7603,6 +8923,43 @@
      }
     },
     "title": "TagPatchIn",
+    "type": "object"
+   },
+   "TakeOut": {
+    "properties": {
+     "errors": {
+      "title": "Errors",
+      "type": "integer"
+     },
+     "heard": {
+      "title": "Heard",
+      "type": "string"
+     },
+     "media": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/MediaRef"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "metrics": {
+      "$ref": "#/components/schemas/Metrics"
+     },
+     "similarity": {
+      "title": "Similarity",
+      "type": "number"
+     }
+    },
+    "required": [
+     "similarity",
+     "errors",
+     "heard",
+     "metrics"
+    ],
+    "title": "TakeOut",
     "type": "object"
    },
    "TaskDeletionResponse": {
@@ -8501,6 +9858,20 @@
     "title": "TrashPage",
     "type": "object"
    },
+   "TrendSettingsOut": {
+    "properties": {
+     "weekly": {
+      "description": "Weekly refresh while the GPU is free",
+      "title": "Weekly",
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "weekly"
+    ],
+    "title": "TrendSettingsOut",
+    "type": "object"
+   },
    "UploadResult": {
     "properties": {
      "id": {
@@ -8526,6 +9897,23 @@
      "original_name"
     ],
     "title": "UploadResult",
+    "type": "object"
+   },
+   "UseOut": {
+    "properties": {
+     "message": {
+      "title": "Message",
+      "type": "string"
+     },
+     "voice": {
+      "$ref": "#/components/schemas/Approved"
+     }
+    },
+    "required": [
+     "voice",
+     "message"
+    ],
+    "title": "UseOut",
     "type": "object"
    },
    "ValidationError": {
@@ -8618,6 +10006,113 @@
     ],
     "title": "VideoConcatMode",
     "type": "string"
+   },
+   "VideoDetail": {
+    "properties": {
+     "approved": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Approved"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "genres": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Genres",
+      "type": "array"
+     },
+     "isolated": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/MediaRef"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "job": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/JobRef"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "offsets": {
+      "$ref": "#/components/schemas/Offsets"
+     },
+     "original": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/MediaRef"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "original_asr": {
+      "default": "",
+      "title": "Original Asr",
+      "type": "string"
+     },
+     "original_metrics": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Metrics"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "prompt": {
+      "default": "",
+      "title": "Prompt",
+      "type": "string"
+     },
+     "reference_similarity": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Reference Similarity"
+     },
+     "takes": {
+      "items": {
+       "$ref": "#/components/schemas/TakeOut"
+      },
+      "title": "Takes",
+      "type": "array"
+     },
+     "text": {
+      "default": "",
+      "title": "Text",
+      "type": "string"
+     },
+     "video": {
+      "$ref": "#/components/schemas/VideoRow"
+     }
+    },
+    "required": [
+     "video",
+     "offsets",
+     "genres"
+    ],
+    "title": "VideoDetail",
+    "type": "object"
    },
    "VideoFitMode": {
     "description": "How source clips with a different aspect ratio fill the output canvas.",
@@ -8806,6 +10301,101 @@
      "data"
     ],
     "title": "VideoMaterialUploadResponse",
+    "type": "object"
+   },
+   "VideoPage": {
+    "properties": {
+     "items": {
+      "items": {
+       "$ref": "#/components/schemas/VideoRow"
+      },
+      "title": "Items",
+      "type": "array"
+     },
+     "total": {
+      "title": "Total",
+      "type": "integer"
+     },
+     "updated_at": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "When the last scan finished",
+      "title": "Updated At"
+     }
+    },
+    "required": [
+     "items",
+     "total"
+    ],
+    "title": "VideoPage",
+    "type": "object"
+   },
+   "VideoRow": {
+    "properties": {
+     "category": {
+      "description": "Genre guessed from the title by the engine's rules",
+      "title": "Category",
+      "type": "string"
+     },
+     "channel": {
+      "title": "Channel",
+      "type": "string"
+     },
+     "duration": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Duration"
+     },
+     "id": {
+      "title": "Id",
+      "type": "string"
+     },
+     "state": {
+      "description": "discovered, separated, evaluated or saved",
+      "title": "State",
+      "type": "string"
+     },
+     "state_label": {
+      "title": "State Label",
+      "type": "string"
+     },
+     "title": {
+      "title": "Title",
+      "type": "string"
+     },
+     "upload_date": {
+      "description": "YYYY-MM-DD",
+      "title": "Upload Date",
+      "type": "string"
+     },
+     "view_count": {
+      "title": "View Count",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "id",
+     "title",
+     "channel",
+     "upload_date",
+     "view_count",
+     "category",
+     "state",
+     "state_label"
+    ],
+    "title": "VideoRow",
     "type": "object"
    },
    "VideoScriptData": {
@@ -9197,6 +10787,7 @@
         "type": "null"
        }
       ],
+      "description": "Code: female, male or neutral; only when the provider states it",
       "title": "Gender"
      },
      "id": {
@@ -9223,6 +10814,29 @@
       ],
       "description": "Only when the provider states it",
       "title": "Language"
+     },
+     "language_name": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Vietnamese display name, e.g. Tiếng Việt",
+      "title": "Language Name"
+     },
+     "language_name_en": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Language Name En"
      },
      "licence": {
       "anyOf": [
@@ -9274,6 +10888,29 @@
        }
       ],
       "title": "Region"
+     },
+     "region_name": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Vietnamese display name, e.g. Việt Nam",
+      "title": "Region Name"
+     },
+     "region_name_en": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Region Name En"
      },
      "source": {
       "enum": [
@@ -9605,6 +11242,14 @@
    },
    "app__controllers__studio__settings__CatalogueOut": {
     "properties": {
+     "aliases": {
+      "additionalProperties": {
+       "type": "string"
+      },
+      "description": "Old section names → canonical section id",
+      "title": "Aliases",
+      "type": "object"
+     },
      "sections": {
       "items": {
        "$ref": "#/components/schemas/SectionOut"
@@ -9755,8 +11400,17 @@
    "app__controllers__studio__voices__CompareOut": {
     "properties": {
      "job_id": {
+      "description": "First job; use job_ids to read the whole comparison",
       "title": "Job Id",
       "type": "string"
+     },
+     "job_ids": {
+      "description": "One job for voices on this machine (GPU) and one for cloud voices",
+      "items": {
+       "type": "string"
+      },
+      "title": "Job Ids",
+      "type": "array"
      },
      "state": {
       "const": "job",
@@ -9766,7 +11420,8 @@
     },
     "required": [
      "state",
-     "job_id"
+     "job_id",
+     "job_ids"
     ],
     "title": "CompareOut",
     "type": "object"
@@ -9833,6 +11488,112 @@
      "refreshed_at"
     ],
     "title": "ProviderOut",
+    "type": "object"
+   },
+   "app__studio__batches__BatchDetail": {
+    "properties": {
+     "created_at": {
+      "title": "Created At",
+      "type": "string"
+     },
+     "done": {
+      "title": "Done",
+      "type": "integer"
+     },
+     "engine": {
+      "title": "Engine",
+      "type": "string"
+     },
+     "id": {
+      "title": "Id",
+      "type": "string"
+     },
+     "items": {
+      "default": [],
+      "items": {
+       "$ref": "#/components/schemas/Item"
+      },
+      "title": "Items",
+      "type": "array"
+     },
+     "options": {
+      "$ref": "#/components/schemas/BatchOptions"
+     },
+     "state": {
+      "title": "State",
+      "type": "string"
+     },
+     "topic": {
+      "title": "Topic",
+      "type": "string"
+     },
+     "total": {
+      "title": "Total",
+      "type": "integer"
+     },
+     "warnings": {
+      "default": [],
+      "items": {
+       "type": "string"
+      },
+      "title": "Warnings",
+      "type": "array"
+     }
+    },
+    "required": [
+     "id",
+     "engine",
+     "topic",
+     "created_at",
+     "state",
+     "done",
+     "total",
+     "options"
+    ],
+    "title": "BatchDetail",
+    "type": "object"
+   },
+   "app__studio__batches__BatchSummary": {
+    "properties": {
+     "created_at": {
+      "title": "Created At",
+      "type": "string"
+     },
+     "done": {
+      "title": "Done",
+      "type": "integer"
+     },
+     "engine": {
+      "title": "Engine",
+      "type": "string"
+     },
+     "id": {
+      "title": "Id",
+      "type": "string"
+     },
+     "state": {
+      "title": "State",
+      "type": "string"
+     },
+     "topic": {
+      "title": "Topic",
+      "type": "string"
+     },
+     "total": {
+      "title": "Total",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "id",
+     "engine",
+     "topic",
+     "created_at",
+     "state",
+     "done",
+     "total"
+    ],
+    "title": "BatchSummary",
     "type": "object"
    },
    "app__studio__cartoons__product__StyleOption": {
@@ -10340,6 +12101,108 @@
      "help"
     ],
     "title": "StyleOption",
+    "type": "object"
+   },
+   "app__studio__creative__batches__BatchDetail": {
+    "properties": {
+     "count": {
+      "title": "Count",
+      "type": "integer"
+     },
+     "created_at": {
+      "title": "Created At",
+      "type": "string"
+     },
+     "done": {
+      "title": "Done",
+      "type": "integer"
+     },
+     "engine": {
+      "title": "Engine",
+      "type": "string"
+     },
+     "id": {
+      "title": "Id",
+      "type": "string"
+     },
+     "items": {
+      "default": [],
+      "items": {
+       "$ref": "#/components/schemas/BatchItem"
+      },
+      "title": "Items",
+      "type": "array"
+     },
+     "state": {
+      "title": "State",
+      "type": "string"
+     },
+     "title": {
+      "title": "Title",
+      "type": "string"
+     },
+     "warnings": {
+      "default": [],
+      "items": {
+       "type": "string"
+      },
+      "title": "Warnings",
+      "type": "array"
+     }
+    },
+    "required": [
+     "id",
+     "engine",
+     "title",
+     "count",
+     "done",
+     "state",
+     "created_at"
+    ],
+    "title": "BatchDetail",
+    "type": "object"
+   },
+   "app__studio__creative__batches__BatchSummary": {
+    "properties": {
+     "count": {
+      "title": "Count",
+      "type": "integer"
+     },
+     "created_at": {
+      "title": "Created At",
+      "type": "string"
+     },
+     "done": {
+      "title": "Done",
+      "type": "integer"
+     },
+     "engine": {
+      "title": "Engine",
+      "type": "string"
+     },
+     "id": {
+      "title": "Id",
+      "type": "string"
+     },
+     "state": {
+      "title": "State",
+      "type": "string"
+     },
+     "title": {
+      "title": "Title",
+      "type": "string"
+     }
+    },
+    "required": [
+     "id",
+     "engine",
+     "title",
+     "count",
+     "done",
+     "state",
+     "created_at"
+    ],
+    "title": "BatchSummary",
     "type": "object"
    },
    "app__studio__creative__writers__Readiness": {
@@ -10964,6 +12827,459 @@
     ]
    }
   },
+  "/api/v1/studio/anime/history": {
+   "get": {
+    "operationId": "anime_history",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/AnimeRun"
+         },
+         "title": "Response Anime History",
+         "type": "array"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Finished and unfinished films, newest first",
+    "tags": [
+     "Studio · anime"
+    ]
+   }
+  },
+  "/api/v1/studio/anime/options": {
+   "get": {
+    "operationId": "anime_options",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/AnimeOptions"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Planners, sizes, limits and what this machine can render",
+    "tags": [
+     "Studio · anime"
+    ]
+   }
+  },
+  "/api/v1/studio/anime/plan": {
+   "post": {
+    "operationId": "anime_plan_start",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/PlanStart"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Job"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Write three shot prompts from a brief (background run, idempotent)",
+    "tags": [
+     "Studio · anime"
+    ]
+   }
+  },
+  "/api/v1/studio/anime/plan/{local}": {
+   "get": {
+    "operationId": "anime_plan_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "local",
+      "required": true,
+      "schema": {
+       "title": "Local",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/PlanResult"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "State of a planning run and its three shots once written",
+    "tags": [
+     "Studio · anime"
+    ]
+   }
+  },
+  "/api/v1/studio/anime/render": {
+   "post": {
+    "operationId": "anime_render_start",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/RenderStart"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Job"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Render one film from three shots on the GPU (background run, idempotent)",
+    "tags": [
+     "Studio · anime"
+    ]
+   }
+  },
+  "/api/v1/studio/anime/runs/{local}": {
+   "get": {
+    "operationId": "anime_run_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "local",
+      "required": true,
+      "schema": {
+       "title": "Local",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/AnimeRun"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "One film: state, stages, shots, seed, video and the three stills",
+    "tags": [
+     "Studio · anime"
+    ]
+   }
+  },
+  "/api/v1/studio/anime/runs/{local}/cancel": {
+   "post": {
+    "operationId": "anime_run_cancel",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "local",
+      "required": true,
+      "schema": {
+       "title": "Local",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Job"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Stop the run and everything it started",
+    "tags": [
+     "Studio · anime"
+    ]
+   }
+  },
+  "/api/v1/studio/batches": {
+   "get": {
+    "operationId": "list_batches_api_v1_studio_batches_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/app__studio__batches__BatchSummary"
+         },
+         "title": "Response List Batches Api V1 Studio Batches Get",
+         "type": "array"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Batches, newest first",
+    "tags": [
+     "Studio · batches"
+    ]
+   },
+   "post": {
+    "operationId": "create_api_v1_studio_batches_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/BatchIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/app__studio__batches__BatchDetail"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Start a batch of films from one topic",
+    "tags": [
+     "Studio · batches"
+    ]
+   }
+  },
+  "/api/v1/studio/batches/{batch_id}": {
+   "get": {
+    "operationId": "get_api_v1_studio_batches__batch_id__get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "batch_id",
+      "required": true,
+      "schema": {
+       "title": "Batch Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/app__studio__batches__BatchDetail"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "One batch, item by item",
+    "tags": [
+     "Studio · batches"
+    ]
+   }
+  },
+  "/api/v1/studio/batches/{batch_id}/cancel": {
+   "post": {
+    "operationId": "cancel_api_v1_studio_batches__batch_id__cancel_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "batch_id",
+      "required": true,
+      "schema": {
+       "title": "Batch Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/app__studio__batches__BatchDetail"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Stop the rest of the batch",
+    "tags": [
+     "Studio · batches"
+    ]
+   }
+  },
+  "/api/v1/studio/batches/{batch_id}/items/{n}/retry": {
+   "post": {
+    "operationId": "retry_api_v1_studio_batches__batch_id__items__n__retry_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "batch_id",
+      "required": true,
+      "schema": {
+       "title": "Batch Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "n",
+      "required": true,
+      "schema": {
+       "title": "N",
+       "type": "integer"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/app__studio__batches__BatchDetail"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Write or build again one item",
+    "tags": [
+     "Studio · batches"
+    ]
+   }
+  },
   "/api/v1/studio/characters": {
    "get": {
     "operationId": "list_characters_api_v1_studio_characters_get",
@@ -11352,6 +13668,50 @@
     ]
    }
   },
+  "/api/v1/studio/classic/tasks/{task_id}/restore": {
+   "get": {
+    "operationId": "restore_task_api_v1_studio_classic_tasks__task_id__restore_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "task_id",
+      "required": true,
+      "schema": {
+       "maxLength": 64,
+       "minLength": 8,
+       "title": "Task Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/RestoreOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Restore Task",
+    "tags": [
+     "Studio · classic"
+    ]
+   }
+  },
   "/api/v1/studio/create/options": {
    "get": {
     "operationId": "get_options_api_v1_studio_create_options_get",
@@ -11468,7 +13828,7 @@
        "application/json": {
         "schema": {
          "items": {
-          "$ref": "#/components/schemas/BatchSummary"
+          "$ref": "#/components/schemas/app__studio__creative__batches__BatchSummary"
          },
          "title": "Response Batches Api V1 Studio Creative Batches Get",
          "type": "array"
@@ -11503,7 +13863,7 @@
       "content": {
        "application/json": {
         "schema": {
-         "$ref": "#/components/schemas/BatchDetail"
+         "$ref": "#/components/schemas/app__studio__creative__batches__BatchDetail"
         }
        }
       },
@@ -11755,6 +14115,151 @@
     ]
    }
   },
+  "/api/v1/studio/creative/models": {
+   "get": {
+    "operationId": "models_api_v1_studio_creative_models_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/ModelItem"
+         },
+         "title": "Response Models Api V1 Studio Creative Models Get",
+         "type": "array"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "3D models in the library",
+    "tags": [
+     "Studio · creative"
+    ]
+   },
+   "post": {
+    "operationId": "model_add_api_v1_studio_creative_models_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/AddIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ModelItem"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Add a model from an upload",
+    "tags": [
+     "Studio · creative"
+    ]
+   }
+  },
+  "/api/v1/studio/creative/models/guide": {
+   "get": {
+    "operationId": "model_guide_api_v1_studio_creative_models_guide_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Guide"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "How to add a model",
+    "tags": [
+     "Studio · creative"
+    ]
+   }
+  },
+  "/api/v1/studio/creative/models/starter": {
+   "post": {
+    "operationId": "model_starter_api_v1_studio_creative_models_starter_post",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/ModelItem"
+         },
+         "title": "Response Model Starter Api V1 Studio Creative Models Starter Post",
+         "type": "array"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Download the starter set (explicit action)",
+    "tags": [
+     "Studio · creative"
+    ]
+   }
+  },
+  "/api/v1/studio/creative/models/{id}": {
+   "delete": {
+    "operationId": "model_delete_api_v1_studio_creative_models__id__delete",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "id",
+      "required": true,
+      "schema": {
+       "title": "Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "204": {
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Delete one model's own files",
+    "tags": [
+     "Studio · creative"
+    ]
+   }
+  },
   "/api/v1/studio/creative/requests": {
    "get": {
     "operationId": "requests_list_api_v1_studio_creative_requests_get",
@@ -11903,6 +14408,112 @@
     ]
    }
   },
+  "/api/v1/studio/creative/series": {
+   "get": {
+    "operationId": "series_list_api_v1_studio_creative_series_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/SeriesSummary"
+         },
+         "title": "Response Series List Api V1 Studio Creative Series Get",
+         "type": "array"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Local series, newest first",
+    "tags": [
+     "Studio · creative"
+    ]
+   },
+   "post": {
+    "operationId": "series_start_api_v1_studio_creative_series_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/SeriesStart"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/SeriesDetail"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Start a local series of 5 films",
+    "tags": [
+     "Studio · creative"
+    ]
+   }
+  },
+  "/api/v1/studio/creative/series/{name}": {
+   "get": {
+    "operationId": "series_get_api_v1_studio_creative_series__name__get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "name",
+      "required": true,
+      "schema": {
+       "title": "Name",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/SeriesDetail"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "One series, episode by episode",
+    "tags": [
+     "Studio · creative"
+    ]
+   }
+  },
   "/api/v1/studio/creative/storyboards": {
    "get": {
     "operationId": "storyboards_api_v1_studio_creative_storyboards_get",
@@ -11965,6 +14576,56 @@
      }
     },
     "summary": "One storyboard, shot by shot",
+    "tags": [
+     "Studio · creative"
+    ]
+   },
+   "put": {
+    "operationId": "storyboard_edit_api_v1_studio_creative_storyboards__token__put",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "token",
+      "required": true,
+      "schema": {
+       "title": "Token",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/EditIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/EditResult"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Save an edited storyboard as a new version (the original stays)",
     "tags": [
      "Studio · creative"
     ]
@@ -12639,6 +15300,27 @@
      },
      {
       "in": "query",
+      "name": "orientation",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "enum": [
+          "landscape",
+          "portrait",
+          "square"
+         ],
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Orientation"
+      }
+     },
+     {
+      "in": "query",
       "name": "state",
       "required": false,
       "schema": {
@@ -12934,6 +15616,27 @@
         }
        ],
        "title": "Style"
+      }
+     },
+     {
+      "in": "query",
+      "name": "orientation",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "enum": [
+          "landscape",
+          "portrait",
+          "square"
+         ],
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Orientation"
       }
      },
      {
@@ -15759,6 +18462,434 @@
     ]
    }
   },
+  "/api/v1/studio/trends/genres": {
+   "get": {
+    "operationId": "genres_api_v1_studio_trends_genres_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/GenresOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Genres a saved voice can be filed under",
+    "tags": [
+     "Studio · trends"
+    ]
+   }
+  },
+  "/api/v1/studio/trends/jobs/{job_id}": {
+   "get": {
+    "operationId": "job_api_v1_studio_trends_jobs__job_id__get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "job_id",
+      "required": true,
+      "schema": {
+       "title": "Job Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/JobRef"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Status and current step of one trend job",
+    "tags": [
+     "Studio · trends"
+    ]
+   }
+  },
+  "/api/v1/studio/trends/scan": {
+   "post": {
+    "operationId": "scan_api_v1_studio_trends_scan_post",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/JobRef"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Scan YouTube for recap videos with a million views (explicit click)",
+    "tags": [
+     "Studio · trends"
+    ]
+   }
+  },
+  "/api/v1/studio/trends/settings": {
+   "get": {
+    "operationId": "get_settings_api_v1_studio_trends_settings_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/TrendSettingsOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Weekly refresh switch",
+    "tags": [
+     "Studio · trends"
+    ]
+   },
+   "put": {
+    "operationId": "put_settings_api_v1_studio_trends_settings_put",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/SettingsIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/TrendSettingsOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Turn the weekly refresh on or off",
+    "tags": [
+     "Studio · trends"
+    ]
+   }
+  },
+  "/api/v1/studio/trends/videos": {
+   "get": {
+    "operationId": "videos_api_v1_studio_trends_videos_get",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "q",
+      "required": false,
+      "schema": {
+       "default": "",
+       "maxLength": 120,
+       "title": "Q",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/VideoPage"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Scanned videos with their state",
+    "tags": [
+     "Studio · trends"
+    ]
+   }
+  },
+  "/api/v1/studio/trends/videos/{key}": {
+   "get": {
+    "operationId": "video_api_v1_studio_trends_videos__key__get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "key",
+      "required": true,
+      "schema": {
+       "title": "Key",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/VideoDetail"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "One video: states, takes, transcripts, job",
+    "tags": [
+     "Studio · trends"
+    ]
+   }
+  },
+  "/api/v1/studio/trends/videos/{key}/enroll": {
+   "post": {
+    "operationId": "enroll_api_v1_studio_trends_videos__key__enroll_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "key",
+      "required": true,
+      "schema": {
+       "title": "Key",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/EnrollIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/JobRef"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Save the tested voice for a genre",
+    "tags": [
+     "Studio · trends"
+    ]
+   }
+  },
+  "/api/v1/studio/trends/videos/{key}/evaluate": {
+   "post": {
+    "operationId": "evaluate_api_v1_studio_trends_videos__key__evaluate_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "key",
+      "required": true,
+      "schema": {
+       "title": "Key",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/EvaluateIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/JobRef"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Make three takes and score them",
+    "tags": [
+     "Studio · trends"
+    ]
+   }
+  },
+  "/api/v1/studio/trends/videos/{key}/separate": {
+   "post": {
+    "operationId": "separate_api_v1_studio_trends_videos__key__separate_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "key",
+      "required": true,
+      "schema": {
+       "title": "Key",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/SeparateIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/JobRef"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Separate the voice of the first 40 seconds",
+    "tags": [
+     "Studio · trends"
+    ]
+   }
+  },
+  "/api/v1/studio/trends/videos/{key}/use": {
+   "post": {
+    "operationId": "use_api_v1_studio_trends_videos__key__use_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "key",
+      "required": true,
+      "schema": {
+       "title": "Key",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/UseOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Use the saved voice in a video",
+    "tags": [
+     "Studio · trends"
+    ]
+   }
+  },
   "/api/v1/studio/uploads/{purpose}": {
    "post": {
     "operationId": "studio_upload_create",
@@ -16022,6 +19153,50 @@
      }
     },
     "summary": "Compare two to four voices on one text",
+    "tags": [
+     "Studio · voices"
+    ]
+   }
+  },
+  "/api/v1/studio/voices/compare/results": {
+   "get": {
+    "operationId": "compare_results_api_v1_studio_voices_compare_results_get",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "jobs",
+      "required": true,
+      "schema": {
+       "maxLength": 400,
+       "minLength": 1,
+       "title": "Jobs",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/CompareResultsOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "One result for the jobs of one comparison",
     "tags": [
      "Studio · voices"
     ]

@@ -4,7 +4,6 @@ The background runner really starts a supervisor; the child it runs is a small s
 prints the engine's stage lines and writes the files the read side expects. No render, no network.
 """
 
-import json
 import shutil
 import sys
 import time
@@ -12,7 +11,6 @@ from pathlib import Path
 
 import pytest
 
-from app.creative.contracts import CreativeRequest, CreativeResult
 from app.studio.creative import jobs, writers
 
 EXAMPLE = Path(__file__).resolve().parents[2] / "app" / "creative" / "examples" / "ocean" / "drained_ocean.json"

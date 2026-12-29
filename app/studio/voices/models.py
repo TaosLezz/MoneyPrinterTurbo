@@ -28,7 +28,11 @@ class VoiceOut(BaseModel):
     engine: str
     language: str | None = Field(None, description="Only when the provider states it")
     region: str | None = None
-    gender: str | None = None
+    language_name: str | None = Field(None, description="Vietnamese display name, e.g. Tiếng Việt")
+    language_name_en: str | None = None
+    region_name: str | None = Field(None, description="Vietnamese display name, e.g. Việt Nam")
+    region_name_en: str | None = None
+    gender: str | None = Field(None, description="Code: female, male or neutral; only when the provider states it")
     style: list[str] = Field(default_factory=list, description="Only when the provider states them")
     kind: VoiceKind
     source: VoiceSource

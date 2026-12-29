@@ -59,6 +59,9 @@ class Source:
     can_cancel = False
     can_retry = False
     can_delete = False
+    # True when the engine's runs are videos a person keeps (projects). Tool runs (voice
+    # previews, trend scans, analysis) stay in the queue and history only.
+    makes_video = False
 
     def list(self) -> list[Job]:  # pragma: no cover - interface
         raise NotImplementedError
@@ -92,6 +95,11 @@ def register(source: Source) -> None:
     if not source.engine:
         raise ValueError("a Source needs an engine name")
     _SOURCES[source.engine] = source
+
+
+def video_engines() -> set[str]:
+    """Engines whose runs are projects (videos). Imports the built-in sources first."""
+    return {name for name, source in sources().items() if source.makes_video}
 
 
 def sources() -> dict[str, Source]:

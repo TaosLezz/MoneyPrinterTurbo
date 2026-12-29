@@ -124,6 +124,194 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/studio/anime/history": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Finished and unfinished films, newest first */
+    get: operations["anime_history"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/studio/anime/options": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Planners, sizes, limits and what this machine can render */
+    get: operations["anime_options"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/studio/anime/plan": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Write three shot prompts from a brief (background run, idempotent) */
+    post: operations["anime_plan_start"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/studio/anime/plan/{local}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** State of a planning run and its three shots once written */
+    get: operations["anime_plan_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/studio/anime/render": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Render one film from three shots on the GPU (background run, idempotent) */
+    post: operations["anime_render_start"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/studio/anime/runs/{local}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** One film: state, stages, shots, seed, video and the three stills */
+    get: operations["anime_run_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/studio/anime/runs/{local}/cancel": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Stop the run and everything it started */
+    post: operations["anime_run_cancel"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/studio/batches": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Batches, newest first */
+    get: operations["list_batches_api_v1_studio_batches_get"];
+    put?: never;
+    /** Start a batch of films from one topic */
+    post: operations["create_api_v1_studio_batches_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/studio/batches/{batch_id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** One batch, item by item */
+    get: operations["get_api_v1_studio_batches__batch_id__get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/studio/batches/{batch_id}/cancel": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Stop the rest of the batch */
+    post: operations["cancel_api_v1_studio_batches__batch_id__cancel_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/studio/batches/{batch_id}/items/{n}/retry": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Write or build again one item */
+    post: operations["retry_api_v1_studio_batches__batch_id__items__n__retry_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/studio/characters": {
     parameters: {
       query?: never;
@@ -239,6 +427,23 @@ export interface paths {
     put?: never;
     /** Generate */
     post: operations["generate_api_v1_studio_classic_generate_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/studio/classic/tasks/{task_id}/restore": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Restore Task */
+    get: operations["restore_task_api_v1_studio_classic_tasks__task_id__restore_get"];
+    put?: never;
+    post?: never;
     delete?: never;
     options?: never;
     head?: never;
@@ -416,6 +621,75 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/studio/creative/models": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** 3D models in the library */
+    get: operations["models_api_v1_studio_creative_models_get"];
+    put?: never;
+    /** Add a model from an upload */
+    post: operations["model_add_api_v1_studio_creative_models_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/studio/creative/models/guide": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** How to add a model */
+    get: operations["model_guide_api_v1_studio_creative_models_guide_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/studio/creative/models/starter": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Download the starter set (explicit action) */
+    post: operations["model_starter_api_v1_studio_creative_models_starter_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/studio/creative/models/{id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    /** Delete one model's own files */
+    delete: operations["model_delete_api_v1_studio_creative_models__id__delete"];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/studio/creative/requests": {
     parameters: {
       query?: never;
@@ -468,6 +742,41 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/studio/creative/series": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Local series, newest first */
+    get: operations["series_list_api_v1_studio_creative_series_get"];
+    put?: never;
+    /** Start a local series of 5 films */
+    post: operations["series_start_api_v1_studio_creative_series_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/studio/creative/series/{name}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** One series, episode by episode */
+    get: operations["series_get_api_v1_studio_creative_series__name__get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/studio/creative/storyboards": {
     parameters: {
       query?: never;
@@ -494,7 +803,8 @@ export interface paths {
     };
     /** One storyboard, shot by shot */
     get: operations["storyboard_api_v1_studio_creative_storyboards__token__get"];
-    put?: never;
+    /** Save an edited storyboard as a new version (the original stays) */
+    put: operations["storyboard_edit_api_v1_studio_creative_storyboards__token__put"];
     post?: never;
     delete?: never;
     options?: never;
@@ -1702,6 +2012,177 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/studio/trends/genres": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Genres a saved voice can be filed under */
+    get: operations["genres_api_v1_studio_trends_genres_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/studio/trends/jobs/{job_id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Status and current step of one trend job */
+    get: operations["job_api_v1_studio_trends_jobs__job_id__get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/studio/trends/scan": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Scan YouTube for recap videos with a million views (explicit click) */
+    post: operations["scan_api_v1_studio_trends_scan_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/studio/trends/settings": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Weekly refresh switch */
+    get: operations["get_settings_api_v1_studio_trends_settings_get"];
+    /** Turn the weekly refresh on or off */
+    put: operations["put_settings_api_v1_studio_trends_settings_put"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/studio/trends/videos": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Scanned videos with their state */
+    get: operations["videos_api_v1_studio_trends_videos_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/studio/trends/videos/{key}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** One video: states, takes, transcripts, job */
+    get: operations["video_api_v1_studio_trends_videos__key__get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/studio/trends/videos/{key}/enroll": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Save the tested voice for a genre */
+    post: operations["enroll_api_v1_studio_trends_videos__key__enroll_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/studio/trends/videos/{key}/evaluate": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Make three takes and score them */
+    post: operations["evaluate_api_v1_studio_trends_videos__key__evaluate_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/studio/trends/videos/{key}/separate": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Separate the voice of the first 40 seconds */
+    post: operations["separate_api_v1_studio_trends_videos__key__separate_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/studio/trends/videos/{key}/use": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Use the saved voice in a video */
+    post: operations["use_api_v1_studio_trends_videos__key__use_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/studio/uploads/{purpose}": {
     parameters: {
       query?: never;
@@ -1764,6 +2245,23 @@ export interface paths {
     put?: never;
     /** Compare two to four voices on one text */
     post: operations["compare_api_v1_studio_voices_compare_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/studio/voices/compare/results": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** One result for the jobs of one comparison */
+    get: operations["compare_results_api_v1_studio_voices_compare_results_get"];
+    put?: never;
+    post?: never;
     delete?: never;
     options?: never;
     head?: never;
@@ -2069,6 +2567,96 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
   schemas: {
+    /** AddIn */
+    AddIn: {
+      /**
+       * Author
+       * @default
+       */
+      author: string;
+      /**
+       * Height
+       * @description Real standing height in metres
+       */
+      height?: number | null;
+      /**
+       * Licence
+       * @default unknown
+       */
+      licence: string;
+      /**
+       * Name
+       * @description Empty takes the file's name
+       * @default
+       */
+      name: string;
+      /**
+       * Source
+       * @default
+       */
+      source: string;
+      /** Upload Id */
+      upload_id: string;
+    };
+    /** AnimeOptions */
+    AnimeOptions: {
+      /**
+       * Blocked Reason
+       * @default
+       */
+      blocked_reason: string;
+      /** Brief Max Chars */
+      brief_max_chars: number;
+      /** Can Render */
+      can_render: boolean;
+      /** Example */
+      example: string;
+      /** Planners */
+      planners: components["schemas"]["Planner"][];
+      /** Readiness */
+      readiness: components["schemas"]["Check"][];
+      /** Seed Default */
+      seed_default: number;
+      /** Seed Max */
+      seed_max: number;
+      /** Seed Min */
+      seed_min: number;
+      /** Shot Max Chars */
+      shot_max_chars: number;
+      /** Shot Min Chars */
+      shot_min_chars: number;
+      /** Shots */
+      shots: number;
+      /** Sizes */
+      sizes: components["schemas"]["SizeOption"][];
+    };
+    /** AnimeRun */
+    AnimeRun: {
+      job: components["schemas"]["Job"];
+      /** Seed */
+      seed: number;
+      /** Shots */
+      shots: string[];
+      /** Size */
+      size: string;
+      /**
+       * Stills
+       * @description Three key stills, only when the film is done
+       * @default []
+       */
+      stills: components["schemas"]["MediaRef"][];
+    };
+    /** Approved */
+    Approved: {
+      /** Genre */
+      genre: string;
+      /** Saved At */
+      saved_at?: string | null;
+      /** Similarity */
+      similarity?: number | null;
+      /** Voice Id */
+      voice_id: string;
+    };
     /** AudioRequest */
     AudioRequest: {
       /**
@@ -2176,32 +2764,42 @@ export interface components {
       /** Secret */
       secret: boolean;
     };
-    /** BatchDetail */
-    BatchDetail: {
-      /** Count */
-      count: number;
-      /** Created At */
-      created_at: string;
-      /** Done */
-      done: number;
+    /** BatchIn */
+    BatchIn: {
+      /**
+       * Budget Usd
+       * @default 0
+       */
+      budget_usd: number;
+      /**
+       * Consent
+       * @description Paid writers: consent for this run only, never stored
+       * @default false
+       */
+      consent: boolean;
       /** Engine */
       engine: string;
-      /** Id */
-      id: string;
       /**
-       * Items
-       * @default []
+       * @default {
+       *       "aspect_ratio": "9:16",
+       *       "build": false,
+       *       "count": 1,
+       *       "seconds": 30,
+       *       "style": ""
+       *     }
        */
-      items: components["schemas"]["BatchItem"][];
-      /** State */
-      state: string;
-      /** Title */
-      title: string;
+      options: components["schemas"]["BatchOptions"];
       /**
-       * Warnings
-       * @default []
+       * Prices
+       * @default {}
        */
-      warnings: string[];
+      prices: {
+        [key: string]: {
+          [key: string]: unknown;
+        };
+      };
+      /** Topic */
+      topic: string;
     };
     /** BatchItem */
     BatchItem: {
@@ -2249,22 +2847,34 @@ export interface components {
        */
       writer: string;
     };
-    /** BatchSummary */
-    BatchSummary: {
-      /** Count */
+    /** BatchOptions */
+    BatchOptions: {
+      /**
+       * Aspect Ratio
+       * @default 9:16
+       */
+      aspect_ratio: string;
+      /**
+       * Build
+       * @default false
+       */
+      build: boolean;
+      /**
+       * Count
+       * @description Films for a creative batch; ignored for a series
+       * @default 1
+       */
       count: number;
-      /** Created At */
-      created_at: string;
-      /** Done */
-      done: number;
-      /** Engine */
-      engine: string;
-      /** Id */
-      id: string;
-      /** State */
-      state: string;
-      /** Title */
-      title: string;
+      /**
+       * Seconds
+       * @default 30
+       */
+      seconds: number;
+      /**
+       * Style
+       * @default
+       */
+      style: string;
     };
     /** BgmRetrieveData */
     BgmRetrieveData: {
@@ -2343,6 +2953,8 @@ export interface components {
       facts: {
         [key: string]: unknown;
       }[];
+      /** @description Finished video of this storyboard; its poster is the still */
+      film?: components["schemas"]["MediaRef"] | null;
       /** Format */
       format: string;
       /** Format Label */
@@ -2367,6 +2979,11 @@ export interface components {
        * @default []
        */
       problems: string[];
+      /**
+       * Revision
+       * @description Version of the file; pass it back in an edit
+       */
+      revision: string;
       /** Seconds */
       seconds: number;
       /** Shots */
@@ -2391,6 +3008,8 @@ export interface components {
        * @default
        */
       created_at: string;
+      /** @description Finished video of this storyboard; its poster is the still */
+      film?: components["schemas"]["MediaRef"] | null;
       /** Format */
       format: string;
       /** Format Label */
@@ -2799,6 +3418,21 @@ export interface components {
       /** Voice Ids */
       voice_ids: string[];
     };
+    /** CompareResultsOut */
+    CompareResultsOut: {
+      /**
+       * Error
+       * @default
+       */
+      error: string;
+      /** Results */
+      results: components["schemas"]["PreviewResult"][];
+      /**
+       * State
+       * @description Combined state: running while any job is active, else the worst one
+       */
+      state: string;
+    };
     /** Comparison */
     Comparison: {
       /** Exact */
@@ -3003,12 +3637,91 @@ export interface components {
       /** Ids */
       ids: string[];
     };
+    /** EditIn */
+    EditIn: {
+      /**
+       * Revision
+       * @description Revision the edit was made from (from the storyboard detail)
+       */
+      revision: string;
+      /**
+       * Shots
+       * @default []
+       */
+      shots: components["schemas"]["ShotEdit"][];
+      /** Title */
+      title?: string | null;
+    };
+    /** EditResult */
+    EditResult: {
+      /**
+       * Redraw Shots
+       * @description Shots whose picture the engine will draw again
+       * @default []
+       */
+      redraw_shots: string[];
+      /** Revision */
+      revision: string;
+      /**
+       * Sound Only Shots
+       * @description Shots whose words or labels change, picture kept
+       * @default []
+       */
+      sound_only_shots: string[];
+      /** Token */
+      token: string;
+    };
     /** EngineVoice */
     EngineVoice: {
       /** Engine */
       engine: string;
       /** Voice Id */
       voice_id: string;
+    };
+    /** EnrollIn */
+    EnrollIn: {
+      /**
+       * Genre
+       * @default Tổng hợp
+       */
+      genre: string;
+      /**
+       * Rights
+       * @default false
+       */
+      rights: boolean;
+    };
+    /** Episode */
+    Episode: {
+      /** Film */
+      film?: {
+        [key: string]: unknown;
+      } | null;
+      /** N */
+      n: number;
+      /**
+       * Scores
+       * @description Quality scores; null when the engine did not write any
+       */
+      scores?: {
+        [key: string]: unknown;
+      } | null;
+      /**
+       * Stage
+       * @description waiting, write, voice, build, done or failed
+       * @default waiting
+       */
+      stage: string;
+      /**
+       * Title
+       * @default
+       */
+      title: string;
+      /**
+       * Voice
+       * @default
+       */
+      voice: string;
     };
     /** EpisodeDetail */
     EpisodeDetail: {
@@ -3037,6 +3750,44 @@ export interface components {
       /** Topic */
       topic: string;
       video: components["schemas"]["MediaRef"] | null;
+    };
+    /** EvaluateIn */
+    EvaluateIn: {
+      /**
+       * Duration
+       * @default 5
+       */
+      duration: number;
+      /**
+       * Length
+       * @default 5
+       */
+      length: number;
+      /**
+       * Other
+       * @default 6
+       */
+      other: number;
+      /**
+       * Prompt
+       * @default
+       */
+      prompt: string;
+      /**
+       * Rights
+       * @default false
+       */
+      rights: boolean;
+      /**
+       * Start
+       * @default 0
+       */
+      start: number;
+      /**
+       * Text
+       * @default
+       */
+      text: string;
     };
     /** FacetOption */
     FacetOption: {
@@ -3226,6 +3977,18 @@ export interface components {
       /** Value */
       value: string;
     };
+    /** GenerateProblem */
+    GenerateProblem: {
+      /** Code */
+      code: string;
+      /**
+       * Hint
+       * @default
+       */
+      hint: string;
+      /** Message */
+      message: string;
+    };
     /**
      * GenerateRun
      * @description A script write runs as a background job: it survives a reload and can be cancelled.
@@ -3233,19 +3996,19 @@ export interface components {
     GenerateRun: {
       /** Job Id */
       job_id: string;
-      /**
-       * Problem
-       * @description code, message and hint when it failed
-       */
-      problem?: {
-        [key: string]: unknown;
-      } | null;
+      /** @description What went wrong, in Vietnamese */
+      problem?: components["schemas"]["GenerateProblem"] | null;
       result?: components["schemas"]["app__studio__create__models__GenerateOut"] | null;
       /**
        * State
        * @enum {string}
        */
       state: "queued" | "running" | "done" | "failed" | "cancelled" | "interrupted";
+    };
+    /** GenresOut */
+    GenresOut: {
+      /** Genres */
+      genres: string[];
     };
     /** GpuStatus */
     GpuStatus: {
@@ -3266,6 +4029,23 @@ export interface components {
       id: string;
       /** Label */
       label: string;
+    };
+    /** Guide */
+    Guide: {
+      /** Formats */
+      formats: string[];
+      /** Licences */
+      licences: {
+        [key: string]: string;
+      };
+      /** Max Megabytes */
+      max_megabytes: number;
+      /** Max Texture Pixels */
+      max_texture_pixels: number;
+      /** Max Triangles */
+      max_triangles: number;
+      /** Tips */
+      tips: string[];
     };
     /** HTTPValidationError */
     HTTPValidationError: {
@@ -3340,6 +4120,70 @@ export interface components {
        * @default
        */
       topic: string;
+    };
+    /** Item */
+    Item: {
+      /** Engine */
+      engine: string;
+      /**
+       * Error
+       * @default
+       */
+      error: string;
+      /** Film */
+      film?: {
+        [key: string]: unknown;
+      } | null;
+      /**
+       * Idea
+       * @default
+       */
+      idea: string;
+      /**
+       * Job Id
+       * @default
+       */
+      job_id: string;
+      /** N */
+      n: number;
+      /** Percent */
+      percent?: number | null;
+      /** Project Id */
+      project_id?: string | null;
+      /**
+       * Provider
+       * @default
+       */
+      provider: string;
+      /** Score */
+      score?: number | null;
+      /**
+       * Script
+       * @default
+       */
+      script: string;
+      /**
+       * Stage
+       * @default
+       */
+      stage: string;
+      /** State */
+      state: string;
+      /**
+       * Style
+       * @default
+       */
+      style: string;
+      /**
+       * Title
+       * @default
+       */
+      title: string;
+      /**
+       * Voice
+       * @default
+       */
+      voice: string;
     };
     /** ItemDetail */
     ItemDetail: {
@@ -3536,6 +4380,25 @@ export interface components {
       next_cursor?: string | null;
       /** Total */
       total: number;
+    };
+    /** JobRef */
+    JobRef: {
+      /** Job Id */
+      job_id: string;
+      /** Kind */
+      kind: string;
+      /**
+       * Message
+       * @default
+       */
+      message: string;
+      /**
+       * Stage
+       * @description The step the engine reports now, or null
+       */
+      stage?: string | null;
+      /** State */
+      state: string;
     };
     /** JobStage */
     JobStage: {
@@ -3914,6 +4777,78 @@ export interface components {
       /** Width */
       width?: number | null;
     };
+    /** Metrics */
+    Metrics: {
+      /** Db */
+      db?: number | null;
+      /** Hz */
+      hz?: number | null;
+      /** Pauses */
+      pauses?: number | null;
+      /**
+       * Pitch Change
+       * @description Last minus first pitch, in Hz
+       */
+      pitch_change?: number | null;
+      /**
+       * Rate
+       * @description Words per second
+       */
+      rate?: number | null;
+      /** Seconds */
+      seconds?: number | null;
+    };
+    /** ModelItem */
+    ModelItem: {
+      /** Actions */
+      actions: string[];
+      /** Added */
+      added: string;
+      /** Author */
+      author: string;
+      /** Bytes */
+      bytes: number;
+      /**
+       * Credit
+       * @description The credit a published video owes; empty when none
+       * @default
+       */
+      credit: string;
+      /** Height */
+      height: number | null;
+      /** Id */
+      id: string;
+      /** Licence */
+      licence: string;
+      /** Licence Label */
+      licence_label: string;
+      /** Name */
+      name: string;
+      /**
+       * Preview
+       * @description Preview picture; null until the engine writes one
+       */
+      preview?: {
+        [key: string]: unknown;
+      } | null;
+      /** Skinned */
+      skinned: boolean;
+      /** Source */
+      source: string;
+      /** Triangles */
+      triangles: number;
+    };
+    /** Offsets */
+    Offsets: {
+      /** Duration */
+      duration: number;
+      /** Length */
+      length: number;
+      /** Other */
+      other: number;
+      /** Start */
+      start: number;
+    };
     /** OptionOut */
     OptionOut: {
       /** Disabled Reason */
@@ -4073,6 +5008,66 @@ export interface components {
       style: string;
       /** Warnings */
       warnings: string[];
+    };
+    /** PlanResult */
+    PlanResult: {
+      job: components["schemas"]["Job"];
+      /**
+       * Shots
+       * @description Three shot prompts once the planner has finished
+       */
+      shots?: string[] | null;
+    };
+    /** PlanStart */
+    PlanStart: {
+      /** Brief */
+      brief: string;
+      /**
+       * Consent Chatgpt
+       * @description Required for codex: the brief is sent to ChatGPT
+       * @default false
+       */
+      consent_chatgpt: boolean;
+      /** Idempotency Key */
+      idempotency_key: string;
+      /**
+       * Planner
+       * @enum {string}
+       */
+      planner: "local" | "codex";
+    };
+    /** Planner */
+    Planner: {
+      /**
+       * Action
+       * @default
+       */
+      action: string;
+      /**
+       * Id
+       * @enum {string}
+       */
+      id: "local" | "codex" | "manual";
+      /** Label */
+      label: string;
+      /**
+       * Link
+       * @default
+       */
+      link: string;
+      /** Ok */
+      ok: boolean;
+      /**
+       * Paid
+       * @description True when the brief leaves the machine
+       * @default false
+       */
+      paid: boolean;
+      /**
+       * Reason
+       * @default
+       */
+      reason: string;
     };
     /** PrefsOut */
     PrefsOut: {
@@ -4472,6 +5467,21 @@ export interface components {
       /** Refreshed At */
       refreshed_at: string | null;
     };
+    /** RenderStart */
+    RenderStart: {
+      /** Idempotency Key */
+      idempotency_key: string;
+      /** Seed */
+      seed: number;
+      /** Shots */
+      shots: string[];
+      /**
+       * Size
+       * @default standard
+       * @enum {string}
+       */
+      size: "standard" | "light";
+    };
     /** RequestDetail */
     RequestDetail: {
       /** Aspect Ratio */
@@ -4629,6 +5639,33 @@ export interface components {
       /** Topic */
       topic: string;
     };
+    /** RestoreGap */
+    RestoreGap: {
+      /** Field */
+      field: string;
+      /** Reason */
+      reason: string;
+    };
+    /** RestoreOut */
+    RestoreOut: {
+      /** Cannot Restore */
+      cannot_restore?: components["schemas"]["RestoreGap"][];
+      /** Params */
+      params: {
+        [key: string]: unknown;
+      };
+      /**
+       * Script
+       * @default
+       */
+      script: string;
+      /** Subject */
+      subject: string;
+      /** Task Id */
+      task_id: string;
+      /** Terms */
+      terms?: string[];
+    };
     /** Rhythm */
     Rhythm: {
       /**
@@ -4776,13 +5813,8 @@ export interface components {
        * @default
        */
       topic: string;
-      /**
-       * Video
-       * @description MediaRef of the finished MP4, when it exists
-       */
-      video?: {
-        [key: string]: unknown;
-      } | null;
+      /** @description The finished MP4, when it exists */
+      video?: components["schemas"]["MediaRef"] | null;
       /**
        * Voice
        * @default
@@ -5055,6 +6087,80 @@ export interface components {
       /** Title */
       title: string;
     };
+    /** SeparateIn */
+    SeparateIn: {
+      /**
+       * Rights
+       * @description The person confirmed they may use this voice
+       * @default false
+       */
+      rights: boolean;
+    };
+    /** SeriesDetail */
+    SeriesDetail: {
+      /** Created At */
+      created_at: string;
+      /** Done */
+      done: number;
+      /**
+       * Episodes
+       * @default []
+       */
+      episodes: components["schemas"]["Episode"][];
+      /**
+       * History
+       * @description Stage lines in the order they were printed
+       * @default []
+       */
+      history: string[];
+      /** Id */
+      id: string;
+      /**
+       * Job Id
+       * @default
+       */
+      job_id: string;
+      /**
+       * Last Line
+       * @default
+       */
+      last_line: string;
+      /** State */
+      state: string;
+      /** Topic */
+      topic: string;
+      /**
+       * Writers
+       * @description Writers as they were when this series started
+       * @default []
+       */
+      writers: {
+        [key: string]: unknown;
+      }[];
+    };
+    /** SeriesStart */
+    SeriesStart: {
+      /** Topic */
+      topic: string;
+    };
+    /** SeriesSummary */
+    SeriesSummary: {
+      /** Created At */
+      created_at: string;
+      /** Done */
+      done: number;
+      /** Id */
+      id: string;
+      /** State */
+      state: string;
+      /** Topic */
+      topic: string;
+    };
+    /** SettingsIn */
+    SettingsIn: {
+      /** Weekly */
+      weekly: boolean;
+    };
     /** SettingsOut */
     SettingsOut: {
       /**
@@ -5099,6 +6205,23 @@ export interface components {
       start: number;
       /** Visual */
       visual: string;
+    };
+    /** ShotEdit */
+    ShotEdit: {
+      /** Duration */
+      duration?: number | null;
+      /**
+       * Hud Text
+       * @description Index of a label in the shot's hud list → new text
+       * @default {}
+       */
+      hud_text: {
+        [key: string]: string;
+      };
+      /** Id */
+      id: string;
+      /** Narration */
+      narration?: string | null;
     };
     /** ShotPlan */
     ShotPlan: {
@@ -5154,6 +6277,19 @@ export interface components {
        * @description Voice id per role; null entries are chosen by the engine
        */
       voices?: (string | null)[] | null;
+    };
+    /** SizeOption */
+    SizeOption: {
+      /** Default */
+      default: boolean;
+      /** Height */
+      height: number;
+      /** Id */
+      id: string;
+      /** Label */
+      label: string;
+      /** Width */
+      width: number;
     };
     /** SourceIn */
     SourceIn: {
@@ -5532,6 +6668,17 @@ export interface components {
        * @default []
        */
       remove_tags: string[];
+    };
+    /** TakeOut */
+    TakeOut: {
+      /** Errors */
+      errors: number;
+      /** Heard */
+      heard: string;
+      media?: components["schemas"]["MediaRef"] | null;
+      metrics: components["schemas"]["Metrics"];
+      /** Similarity */
+      similarity: number;
     };
     /**
      * TaskDeletionResponse
@@ -6005,6 +7152,14 @@ export interface components {
       /** Total */
       total: number;
     };
+    /** TrendSettingsOut */
+    TrendSettingsOut: {
+      /**
+       * Weekly
+       * @description Weekly refresh while the GPU is free
+       */
+      weekly: boolean;
+    };
     /** UploadResult */
     UploadResult: {
       /** Id */
@@ -6014,6 +7169,12 @@ export interface components {
       original_name: string;
       /** Purpose */
       purpose: string;
+    };
+    /** UseOut */
+    UseOut: {
+      /** Message */
+      message: string;
+      voice: components["schemas"]["Approved"];
     };
     /** ValidationError */
     ValidationError: {
@@ -6054,6 +7215,37 @@ export interface components {
      * @enum {string}
      */
     VideoConcatMode: "random" | "sequential";
+    /** VideoDetail */
+    VideoDetail: {
+      approved?: components["schemas"]["Approved"] | null;
+      /** Genres */
+      genres: string[];
+      isolated?: components["schemas"]["MediaRef"] | null;
+      job?: components["schemas"]["JobRef"] | null;
+      offsets: components["schemas"]["Offsets"];
+      original?: components["schemas"]["MediaRef"] | null;
+      /**
+       * Original Asr
+       * @default
+       */
+      original_asr: string;
+      original_metrics?: components["schemas"]["Metrics"] | null;
+      /**
+       * Prompt
+       * @default
+       */
+      prompt: string;
+      /** Reference Similarity */
+      reference_similarity?: number | null;
+      /** Takes */
+      takes?: components["schemas"]["TakeOut"][];
+      /**
+       * Text
+       * @default
+       */
+      text: string;
+      video: components["schemas"]["VideoRow"];
+    };
     /**
      * VideoFitMode
      * @description How source clips with a different aspect ratio fill the output canvas.
@@ -6157,6 +7349,48 @@ export interface components {
        * @default 200
        */
       status: number;
+    };
+    /** VideoPage */
+    VideoPage: {
+      /** Items */
+      items: components["schemas"]["VideoRow"][];
+      /** Total */
+      total: number;
+      /**
+       * Updated At
+       * @description When the last scan finished
+       */
+      updated_at?: string | null;
+    };
+    /** VideoRow */
+    VideoRow: {
+      /**
+       * Category
+       * @description Genre guessed from the title by the engine's rules
+       */
+      category: string;
+      /** Channel */
+      channel: string;
+      /** Duration */
+      duration?: number | null;
+      /** Id */
+      id: string;
+      /**
+       * State
+       * @description discovered, separated, evaluated or saved
+       */
+      state: string;
+      /** State Label */
+      state_label: string;
+      /** Title */
+      title: string;
+      /**
+       * Upload Date
+       * @description YYYY-MM-DD
+       */
+      upload_date: string;
+      /** View Count */
+      view_count: number;
     };
     /** VideoScriptData */
     VideoScriptData: {
@@ -6364,7 +7598,10 @@ export interface components {
        * @default false
        */
       favourite: boolean;
-      /** Gender */
+      /**
+       * Gender
+       * @description Code: female, male or neutral; only when the provider states it
+       */
       gender?: string | null;
       /**
        * Id
@@ -6381,6 +7618,13 @@ export interface components {
        * @description Only when the provider states it
        */
       language?: string | null;
+      /**
+       * Language Name
+       * @description Vietnamese display name, e.g. Tiếng Việt
+       */
+      language_name?: string | null;
+      /** Language Name En */
+      language_name_en?: string | null;
       /** Licence */
       licence?: string | null;
       /** Name */
@@ -6401,6 +7645,13 @@ export interface components {
       recent: boolean;
       /** Region */
       region?: string | null;
+      /**
+       * Region Name
+       * @description Vietnamese display name, e.g. Việt Nam
+       */
+      region_name?: string | null;
+      /** Region Name En */
+      region_name_en?: string | null;
       /**
        * Source
        * @enum {string}
@@ -6537,6 +7788,13 @@ export interface components {
     };
     /** CatalogueOut */
     app__controllers__studio__settings__CatalogueOut: {
+      /**
+       * Aliases
+       * @description Old section names → canonical section id
+       */
+      aliases?: {
+        [key: string]: string;
+      };
       /** Sections */
       sections: components["schemas"]["SectionOut"][];
     };
@@ -6618,8 +7876,16 @@ export interface components {
     };
     /** CompareOut */
     app__controllers__studio__voices__CompareOut: {
-      /** Job Id */
+      /**
+       * Job Id
+       * @description First job; use job_ids to read the whole comparison
+       */
       job_id: string;
+      /**
+       * Job Ids
+       * @description One job for voices on this machine (GPU) and one for cloud voices
+       */
+      job_ids: string[];
       /**
        * State
        * @constant
@@ -6649,6 +7915,51 @@ export interface components {
        * @enum {string}
        */
       state: "ready" | "missing_key";
+    };
+    /** BatchDetail */
+    app__studio__batches__BatchDetail: {
+      /** Created At */
+      created_at: string;
+      /** Done */
+      done: number;
+      /** Engine */
+      engine: string;
+      /** Id */
+      id: string;
+      /**
+       * Items
+       * @default []
+       */
+      items: components["schemas"]["Item"][];
+      options: components["schemas"]["BatchOptions"];
+      /** State */
+      state: string;
+      /** Topic */
+      topic: string;
+      /** Total */
+      total: number;
+      /**
+       * Warnings
+       * @default []
+       */
+      warnings: string[];
+    };
+    /** BatchSummary */
+    app__studio__batches__BatchSummary: {
+      /** Created At */
+      created_at: string;
+      /** Done */
+      done: number;
+      /** Engine */
+      engine: string;
+      /** Id */
+      id: string;
+      /** State */
+      state: string;
+      /** Topic */
+      topic: string;
+      /** Total */
+      total: number;
     };
     /** StyleOption */
     app__studio__cartoons__product__StyleOption: {
@@ -6892,6 +8203,50 @@ export interface components {
       /** Label */
       label: string;
     };
+    /** BatchDetail */
+    app__studio__creative__batches__BatchDetail: {
+      /** Count */
+      count: number;
+      /** Created At */
+      created_at: string;
+      /** Done */
+      done: number;
+      /** Engine */
+      engine: string;
+      /** Id */
+      id: string;
+      /**
+       * Items
+       * @default []
+       */
+      items: components["schemas"]["BatchItem"][];
+      /** State */
+      state: string;
+      /** Title */
+      title: string;
+      /**
+       * Warnings
+       * @default []
+       */
+      warnings: string[];
+    };
+    /** BatchSummary */
+    app__studio__creative__batches__BatchSummary: {
+      /** Count */
+      count: number;
+      /** Created At */
+      created_at: string;
+      /** Done */
+      done: number;
+      /** Engine */
+      engine: string;
+      /** Id */
+      id: string;
+      /** State */
+      state: string;
+      /** Title */
+      title: string;
+    };
     /** Readiness */
     app__studio__creative__writers__Readiness: {
       /**
@@ -6951,15 +8306,19 @@ export interface components {
   headers: never;
   pathItems: never;
 }
+export type AddIn = components["schemas"]["AddIn"];
+export type AnimeOptions = components["schemas"]["AnimeOptions"];
+export type AnimeRun = components["schemas"]["AnimeRun"];
+export type Approved = components["schemas"]["Approved"];
 export type AudioRequest = components["schemas"]["AudioRequest"];
 export type AuditionStatusOut = components["schemas"]["AuditionStatusOut"];
 export type BackupApplyIn = components["schemas"]["BackupApplyIn"];
 export type BackupOut = components["schemas"]["BackupOut"];
 export type BackupPreviewOut = components["schemas"]["BackupPreviewOut"];
 export type BackupRowOut = components["schemas"]["BackupRowOut"];
-export type BatchDetail = components["schemas"]["BatchDetail"];
+export type BatchIn = components["schemas"]["BatchIn"];
 export type BatchItem = components["schemas"]["BatchItem"];
-export type BatchSummary = components["schemas"]["BatchSummary"];
+export type BatchOptions = components["schemas"]["BatchOptions"];
 export type BgmRetrieveData = components["schemas"]["BgmRetrieveData"];
 export type BgmRetrieveResponse = components["schemas"]["BgmRetrieveResponse"];
 export type BgmUploadData = components["schemas"]["BgmUploadData"];
@@ -6991,6 +8350,7 @@ export type Check = components["schemas"]["Check"];
 export type CheckIn = components["schemas"]["CheckIn"];
 export type ChoiceOption = components["schemas"]["ChoiceOption"];
 export type CompareIn = components["schemas"]["CompareIn"];
+export type CompareResultsOut = components["schemas"]["CompareResultsOut"];
 export type Comparison = components["schemas"]["Comparison"];
 export type ComparisonRow = components["schemas"]["ComparisonRow"];
 export type Consent = components["schemas"]["Consent"];
@@ -7002,9 +8362,14 @@ export type DirectionView = components["schemas"]["DirectionView"];
 export type DiskStatus = components["schemas"]["DiskStatus"];
 export type Done = components["schemas"]["Done"];
 export type DownloadIn = components["schemas"]["DownloadIn"];
+export type EditIn = components["schemas"]["EditIn"];
+export type EditResult = components["schemas"]["EditResult"];
 export type EngineVoice = components["schemas"]["EngineVoice"];
+export type EnrollIn = components["schemas"]["EnrollIn"];
+export type Episode = components["schemas"]["Episode"];
 export type EpisodeDetail = components["schemas"]["EpisodeDetail"];
 export type EpisodeItem = components["schemas"]["EpisodeItem"];
+export type EvaluateIn = components["schemas"]["EvaluateIn"];
 export type FacetOption = components["schemas"]["FacetOption"];
 export type Facets = components["schemas"]["Facets"];
 export type Fact = components["schemas"]["Fact"];
@@ -7014,18 +8379,23 @@ export type FilmDetail = components["schemas"]["FilmDetail"];
 export type FilmItem = components["schemas"]["FilmItem"];
 export type Finding = components["schemas"]["Finding"];
 export type FontOut = components["schemas"]["FontOut"];
+export type GenerateProblem = components["schemas"]["GenerateProblem"];
 export type GenerateRun = components["schemas"]["GenerateRun"];
+export type GenresOut = components["schemas"]["GenresOut"];
 export type GpuStatus = components["schemas"]["GpuStatus"];
 export type GroupOut = components["schemas"]["GroupOut"];
+export type Guide = components["schemas"]["Guide"];
 export type HttpValidationError = components["schemas"]["HTTPValidationError"];
 export type Health = components["schemas"]["Health"];
 export type Idea = components["schemas"]["Idea"];
 export type ImageMotion = components["schemas"]["ImageMotion"];
 export type ImportIn = components["schemas"]["ImportIn"];
+export type Item = components["schemas"]["Item"];
 export type ItemDetail = components["schemas"]["ItemDetail"];
 export type ItemPage = components["schemas"]["ItemPage"];
 export type Job = components["schemas"]["Job"];
 export type JobPage = components["schemas"]["JobPage"];
+export type JobRef = components["schemas"]["JobRef"];
 export type JobStage = components["schemas"]["JobStage"];
 export type JoinMeasure = components["schemas"]["JoinMeasure"];
 export type JoinSummary = components["schemas"]["JoinSummary"];
@@ -7044,6 +8414,9 @@ export type LoomRunIn = components["schemas"]["LoomRunIn"];
 export type LoomRunOut = components["schemas"]["LoomRunOut"];
 export type MaterialInfo = components["schemas"]["MaterialInfo"];
 export type MediaRef = components["schemas"]["MediaRef"];
+export type Metrics = components["schemas"]["Metrics"];
+export type ModelItem = components["schemas"]["ModelItem"];
+export type Offsets = components["schemas"]["Offsets"];
 export type OptionOut = components["schemas"]["OptionOut"];
 export type PatchIn = components["schemas"]["PatchIn"];
 export type PatchOut = components["schemas"]["PatchOut"];
@@ -7052,6 +8425,9 @@ export type PhoneEvidence = components["schemas"]["PhoneEvidence"];
 export type PhoneFlag = components["schemas"]["PhoneFlag"];
 export type PlanIn = components["schemas"]["PlanIn"];
 export type PlanOut = components["schemas"]["PlanOut"];
+export type PlanResult = components["schemas"]["PlanResult"];
+export type PlanStart = components["schemas"]["PlanStart"];
+export type Planner = components["schemas"]["Planner"];
 export type PrefsOut = components["schemas"]["PrefsOut"];
 export type PreviewIn = components["schemas"]["PreviewIn"];
 export type PreviewJobOut = components["schemas"]["PreviewJobOut"];
@@ -7075,9 +8451,12 @@ export type ReferenceOut = components["schemas"]["ReferenceOut"];
 export type ReferencesOut = components["schemas"]["ReferencesOut"];
 export type RefreshIn = components["schemas"]["RefreshIn"];
 export type RefreshOut = components["schemas"]["RefreshOut"];
+export type RenderStart = components["schemas"]["RenderStart"];
 export type RequestDetail = components["schemas"]["RequestDetail"];
 export type RequestIn = components["schemas"]["RequestIn"];
 export type RequestSummary = components["schemas"]["RequestSummary"];
+export type RestoreGap = components["schemas"]["RestoreGap"];
+export type RestoreOut = components["schemas"]["RestoreOut"];
 export type Rhythm = components["schemas"]["Rhythm"];
 export type RoleCast = components["schemas"]["RoleCast"];
 export type RoleIn = components["schemas"]["RoleIn"];
@@ -7098,11 +8477,18 @@ export type ScriptStats = components["schemas"]["ScriptStats"];
 export type ScriptSummary = components["schemas"]["ScriptSummary"];
 export type SecondsRange = components["schemas"]["SecondsRange"];
 export type SectionOut = components["schemas"]["SectionOut"];
+export type SeparateIn = components["schemas"]["SeparateIn"];
+export type SeriesDetail = components["schemas"]["SeriesDetail"];
+export type SeriesStart = components["schemas"]["SeriesStart"];
+export type SeriesSummary = components["schemas"]["SeriesSummary"];
+export type SettingsIn = components["schemas"]["SettingsIn"];
 export type SettingsOut = components["schemas"]["SettingsOut"];
 export type Shot = components["schemas"]["Shot"];
+export type ShotEdit = components["schemas"]["ShotEdit"];
 export type ShotPlan = components["schemas"]["ShotPlan"];
 export type SitcomOptions = components["schemas"]["SitcomOptions"];
 export type SitcomStart = components["schemas"]["SitcomStart"];
+export type SizeOption = components["schemas"]["SizeOption"];
 export type SourceIn = components["schemas"]["SourceIn"];
 export type SourcesOut = components["schemas"]["SourcesOut"];
 export type StartIn = components["schemas"]["StartIn"];
@@ -7118,6 +8504,7 @@ export type SystemStatus = components["schemas"]["SystemStatus"];
 export type TtsOut = components["schemas"]["TTSOut"];
 export type TagOut = components["schemas"]["TagOut"];
 export type TagPatchIn = components["schemas"]["TagPatchIn"];
+export type TakeOut = components["schemas"]["TakeOut"];
 export type TaskDeletionResponse = components["schemas"]["TaskDeletionResponse"];
 export type TaskListData = components["schemas"]["TaskListData"];
 export type TaskListResponse = components["schemas"]["TaskListResponse"];
@@ -7130,17 +8517,22 @@ export type TimingRow = components["schemas"]["TimingRow"];
 export type Timings = components["schemas"]["Timings"];
 export type TrashItem = components["schemas"]["TrashItem"];
 export type TrashPage = components["schemas"]["TrashPage"];
+export type TrendSettingsOut = components["schemas"]["TrendSettingsOut"];
 export type UploadResult = components["schemas"]["UploadResult"];
+export type UseOut = components["schemas"]["UseOut"];
 export type ValidationError = components["schemas"]["ValidationError"];
 export type Version = components["schemas"]["Version"];
 export type VideoAspect = components["schemas"]["VideoAspect"];
 export type VideoConcatMode = components["schemas"]["VideoConcatMode"];
+export type VideoDetail = components["schemas"]["VideoDetail"];
 export type VideoFitMode = components["schemas"]["VideoFitMode"];
 export type VideoItem = components["schemas"]["VideoItem"];
 export type VideoMaterialRetrieveData = components["schemas"]["VideoMaterialRetrieveData"];
 export type VideoMaterialRetrieveResponse = components["schemas"]["VideoMaterialRetrieveResponse"];
 export type VideoMaterialUploadData = components["schemas"]["VideoMaterialUploadData"];
 export type VideoMaterialUploadResponse = components["schemas"]["VideoMaterialUploadResponse"];
+export type VideoPage = components["schemas"]["VideoPage"];
+export type VideoRow = components["schemas"]["VideoRow"];
 export type VideoScriptData = components["schemas"]["VideoScriptData"];
 export type VideoScriptRequest = components["schemas"]["VideoScriptRequest"];
 export type VideoScriptResponse = components["schemas"]["VideoScriptResponse"];
@@ -7174,6 +8566,10 @@ export type AppControllersStudioVoicesCompareOut =
   components["schemas"]["app__controllers__studio__voices__CompareOut"];
 export type AppControllersStudioVoicesProviderOut =
   components["schemas"]["app__controllers__studio__voices__ProviderOut"];
+export type AppStudioBatchesBatchDetail =
+  components["schemas"]["app__studio__batches__BatchDetail"];
+export type AppStudioBatchesBatchSummary =
+  components["schemas"]["app__studio__batches__BatchSummary"];
 export type AppStudioCartoonsProductStyleOption =
   components["schemas"]["app__studio__cartoons__product__StyleOption"];
 export type AppStudioClassicAdmissionCheckOut =
@@ -7196,6 +8592,10 @@ export type AppStudioCreateModelsReadiness =
   components["schemas"]["app__studio__create__models__Readiness"];
 export type AppStudioCreateModelsStyleOption =
   components["schemas"]["app__studio__create__models__StyleOption"];
+export type AppStudioCreativeBatchesBatchDetail =
+  components["schemas"]["app__studio__creative__batches__BatchDetail"];
+export type AppStudioCreativeBatchesBatchSummary =
+  components["schemas"]["app__studio__creative__batches__BatchSummary"];
 export type AppStudioCreativeWritersReadiness =
   components["schemas"]["app__studio__creative__writers__Readiness"];
 export type AppStudioLibraryModelsCompareOut =
@@ -7521,6 +8921,352 @@ export interface operations {
       };
     };
   };
+  anime_history: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["AnimeRun"][];
+        };
+      };
+    };
+  };
+  anime_options: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["AnimeOptions"];
+        };
+      };
+    };
+  };
+  anime_plan_start: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["PlanStart"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Job"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  anime_plan_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        local: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["PlanResult"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  anime_render_start: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["RenderStart"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Job"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  anime_run_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        local: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["AnimeRun"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  anime_run_cancel: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        local: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Job"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  list_batches_api_v1_studio_batches_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["app__studio__batches__BatchSummary"][];
+        };
+      };
+    };
+  };
+  create_api_v1_studio_batches_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["BatchIn"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["app__studio__batches__BatchDetail"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  get_api_v1_studio_batches__batch_id__get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        batch_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["app__studio__batches__BatchDetail"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  cancel_api_v1_studio_batches__batch_id__cancel_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        batch_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["app__studio__batches__BatchDetail"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  retry_api_v1_studio_batches__batch_id__items__n__retry_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        batch_id: string;
+        n: number;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["app__studio__batches__BatchDetail"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
   list_characters_api_v1_studio_characters_get: {
     parameters: {
       query?: never;
@@ -7804,6 +9550,37 @@ export interface operations {
       };
     };
   };
+  restore_task_api_v1_studio_classic_tasks__task_id__restore_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        task_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["RestoreOut"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
   get_options_api_v1_studio_create_options_get: {
     parameters: {
       query?: never;
@@ -7905,7 +9682,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          "application/json": components["schemas"]["BatchSummary"][];
+          "application/json": components["schemas"]["app__studio__creative__batches__BatchSummary"][];
         };
       };
     };
@@ -7927,7 +9704,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          "application/json": components["schemas"]["BatchDetail"];
+          "application/json": components["schemas"]["app__studio__creative__batches__BatchDetail"];
         };
       };
       /** @description Validation Error */
@@ -8116,6 +9893,128 @@ export interface operations {
       };
     };
   };
+  models_api_v1_studio_creative_models_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ModelItem"][];
+        };
+      };
+    };
+  };
+  model_add_api_v1_studio_creative_models_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["AddIn"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ModelItem"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  model_guide_api_v1_studio_creative_models_guide_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Guide"];
+        };
+      };
+    };
+  };
+  model_starter_api_v1_studio_creative_models_starter_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ModelItem"][];
+        };
+      };
+    };
+  };
+  model_delete_api_v1_studio_creative_models__id__delete: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
   requests_list_api_v1_studio_creative_requests_get: {
     parameters: {
       query?: never;
@@ -8231,6 +10130,90 @@ export interface operations {
       };
     };
   };
+  series_list_api_v1_studio_creative_series_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SeriesSummary"][];
+        };
+      };
+    };
+  };
+  series_start_api_v1_studio_creative_series_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["SeriesStart"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SeriesDetail"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  series_get_api_v1_studio_creative_series__name__get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        name: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SeriesDetail"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
   storyboards_api_v1_studio_creative_storyboards_get: {
     parameters: {
       query?: never;
@@ -8269,6 +10252,41 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["BoardDetail"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  storyboard_edit_api_v1_studio_creative_storyboards__token__put: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        token: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["EditIn"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["EditResult"];
         };
       };
       /** @description Validation Error */
@@ -8639,6 +10657,7 @@ export interface operations {
         voice?: string | null;
         source?: string | null;
         style?: string | null;
+        orientation?: ("landscape" | "portrait" | "square") | null;
         state?: ("done" | "unknown" | "error" | "pending" | "processing" | "missing") | null;
         duration_min?: number | null;
         duration_max?: number | null;
@@ -8692,6 +10711,7 @@ export interface operations {
         voice?: string | null;
         source?: string | null;
         style?: string | null;
+        orientation?: ("landscape" | "portrait" | "square") | null;
         state?: ("done" | "unknown" | "error" | "pending" | "processing" | "missing") | null;
         duration_min?: number | null;
         duration_max?: number | null;
@@ -10680,6 +12700,328 @@ export interface operations {
       };
     };
   };
+  genres_api_v1_studio_trends_genres_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["GenresOut"];
+        };
+      };
+    };
+  };
+  job_api_v1_studio_trends_jobs__job_id__get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        job_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["JobRef"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  scan_api_v1_studio_trends_scan_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["JobRef"];
+        };
+      };
+    };
+  };
+  get_settings_api_v1_studio_trends_settings_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["TrendSettingsOut"];
+        };
+      };
+    };
+  };
+  put_settings_api_v1_studio_trends_settings_put: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["SettingsIn"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["TrendSettingsOut"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  videos_api_v1_studio_trends_videos_get: {
+    parameters: {
+      query?: {
+        q?: string;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["VideoPage"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  video_api_v1_studio_trends_videos__key__get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        key: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["VideoDetail"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  enroll_api_v1_studio_trends_videos__key__enroll_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        key: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["EnrollIn"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["JobRef"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  evaluate_api_v1_studio_trends_videos__key__evaluate_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        key: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["EvaluateIn"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["JobRef"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  separate_api_v1_studio_trends_videos__key__separate_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        key: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["SeparateIn"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["JobRef"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  use_api_v1_studio_trends_videos__key__use_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        key: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["UseOut"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
   studio_upload_create: {
     parameters: {
       query?: never;
@@ -10802,6 +13144,37 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["app__controllers__studio__voices__CompareOut"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  compare_results_api_v1_studio_voices_compare_results_get: {
+    parameters: {
+      query: {
+        jobs: string;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["CompareResultsOut"];
         };
       };
       /** @description Validation Error */

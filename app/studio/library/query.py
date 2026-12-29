@@ -57,6 +57,7 @@ class Filters:
     duration_max: float | None = None
     day_from: str | None = None
     day_to: str | None = None
+    orientation: str | None = None
 
     def key(self) -> tuple:
         return (
@@ -73,6 +74,7 @@ class Filters:
             self.duration_max,
             self.day_from,
             self.day_to,
+            self.orientation,
         )
 
 
@@ -90,6 +92,7 @@ def make_filters(
     duration_max: float | None = None,
     day_from: str | None = None,
     day_to: str | None = None,
+    orientation: str | None = None,
 ) -> Filters:
     return Filters(
         q=tuple(fold(q).split()),
@@ -105,6 +108,7 @@ def make_filters(
         duration_max=duration_max,
         day_from=day_from,
         day_to=day_to,
+        orientation=orientation or None,
     )
 
 
@@ -139,6 +143,18 @@ def _match(row: Row, f: Filters, skip: str | None = None) -> bool:
         if f.duration_min is not None and row.duration < f.duration_min:
             return False
         if f.duration_max is not None and row.duration > f.duration_max:
+            return False
+    if skip != "orientation" and f.orientation:
+        if not row.width or not row.height:
+            return False
+        shape = (
+            "landscape"
+            if row.width > row.height
+            else "portrait"
+            if row.width < row.height
+            else "square"
+        )
+        if shape != f.orientation:
             return False
     if skip != "day" and (f.day_from or f.day_to):
         if not row.day:

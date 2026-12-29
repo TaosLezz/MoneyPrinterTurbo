@@ -573,16 +573,11 @@ def _load_translation(locale):
 
 
 def _support_locales():
-    tree = ast.parse(WEBUI_MAIN.read_text(encoding="utf-8"))
-    for node in tree.body:
-        if not isinstance(node, ast.Assign):
-            continue
-        if any(
-            isinstance(target, ast.Name) and target.id == "support_locales"
-            for target in node.targets
-        ):
-            return ast.literal_eval(node.value)
-    return None
+    """The list moved out of webui/Main.py; both the old page and the studio API must use it."""
+    from app.studio.create.languages import SUPPORT_LOCALES
+
+    assert "support_locales = list(SUPPORT_LOCALES)" in WEBUI_MAIN.read_text(encoding="utf-8")
+    return list(SUPPORT_LOCALES)
 
 
 def _duplicate_translation_keys(path):

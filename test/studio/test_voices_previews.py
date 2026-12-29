@@ -148,3 +148,56 @@ def test_job_results_read_from_the_job_facts(env, monkeypatch):
     assert started["exclusive"] == "gpu"
     status = client.get(f"/api/v1/studio/voices/previews/{job['job_id']}").json()
     assert status["state"] == "done" and status["results"][0]["error"]
+
+
+def test_mixed_compare_runs_local_on_gpu_and_cloud_in_its_own_job(env, monkeypatch):
+    calls = []
+
+    def fake_start(engine, title, argv, **kwargs):
+        calls.append((title, kwargs))
+        folder = background.engine_dir(engine) / f"20260101-00000{len(calls)}-abcdef1{len(calls)}"
+        folder.mkdir(parents=True)
+        (folder / "job.json").write_text(json.dumps({"facts": kwargs["facts"], "state": "done",
+                                                     "finished_at": 1, "created_at": 0}))
+        return folder
+
+    monkeypatch.setattr(background, "start", fake_start)
+    voices = {"Ly": LOCAL, "siliconflow:Ann": CLOUD}
+    monkeypatch.setattr(route, "_voice", lambda vid: voices[vid])
+    monkeypatch.setattr(route, "_account", lambda voice: "acct")
+    app = FastAPI()
+    app.add_exception_handler(StudioError, studio.error_response)
+    app.include_router(studio.build())
+    client = TestClient(app, base_url="http://127.0.0.1")
+    out = client.post("/api/v1/studio/voices/compare",
+                      json={"voice_ids": ["Ly", "siliconflow:Ann"], "text": "xin chào", "consent": True}).json()
+    assert len(out["job_ids"]) == 2 and out["job_id"] == out["job_ids"][0]
+    local, cloud = calls
+    assert local[1]["exclusive"] == "gpu" and cloud[1]["exclusive"] is None
+    assert json.loads(local[1]["facts"]["fingerprints"]) != json.loads(cloud[1]["facts"]["fingerprints"])
+    combined = client.get("/api/v1/studio/voices/compare/results",
+                          params={"jobs": ",".join(out["job_ids"])}).json()
+    assert combined["state"] == "done"
+    assert len(combined["results"]) == 2
+
+
+def test_compare_results_state_is_the_worst_active_one():
+    assert route._combine(["done", "done"]) == "done"
+    assert route._combine(["done", "running"]) == "running"
+    assert route._combine(["queued", "done"]) == "running"
+    assert route._combine(["done", "failed"]) == "failed"
+    assert route._combine(["cancelled", "done"]) == "cancelled"
+
+
+def test_pitch_and_emotion_are_not_offered_nor_accepted():
+    minimax = VoiceOut(id="minimax-tts:x", name="x", provider="MiniMax", engine="MiniMax", kind="tts",
+                       source="api", state="ready", adjustable=providers._adjustable("minimax-tts"))
+    assert {p.key for p in minimax.adjustable} == {"rate", "volume"}
+    with pytest.raises(StudioError) as err:
+        route._check_params(minimax, {"pitch": 1.0})
+    assert err.value.status == 422 and err.value.code == "param_not_supported"
+    kling = VoiceOut(id="useapi-kling:1", name="x", provider="Kling", engine="Kling", kind="tts",
+                     source="api", state="ready", adjustable=providers._adjustable("useapi-kling"))
+    assert kling.adjustable == []
+    with pytest.raises(StudioError):
+        route._check_params(kling, {"emotion": 1.0})

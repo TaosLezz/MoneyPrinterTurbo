@@ -18,9 +18,12 @@ from pathlib import Path
 from typing import Any
 
 from app.providers.tts.registry import TTS_PROVIDER_REGISTRY, TTSProviderSpec
+from app.studio.voices.labels import (
+    friendly_edge_name, gender_code, language_names, region_names, split_locale,
+)
 from app.studio.voices.models import VoiceOut, VoiceParam
+from app.studio.settings.links import settings_link
 
-SETTINGS_LINK = "/settings/voice?provider={provider}"
 MISSING_KEY_REASON = "Chưa nhập khóa hoặc địa chỉ cho dịch vụ này."
 MISSING_KEY_ACTION = "Mở Cài đặt › Giọng nói để nhập khóa hoặc địa chỉ."
 EDGE_LIST = Path(__file__).resolve().parents[3] / "docs" / "voice-list.txt"
@@ -32,20 +35,19 @@ class Adjust:
 
     rate: tuple[float, float] | None = None
     volume: tuple[float, float] | None = None
-    pitch: tuple[float, float] | None = None
-    emotion: bool = False
 
 
 # Values read from the provider modules (speed/vol/pitch clamps and documented limits).
 ADJUST: dict[str, Adjust] = {
     "azure-tts-v1": Adjust(rate=(0.25, 4.0)),
     "azure-tts-v2": Adjust(rate=(0.25, 4.0)),
-    "minimax-tts": Adjust(rate=(0.5, 2.0), volume=(0.0, 10.0), pitch=(-12.0, 12.0)),
+    # Pitch and emotion are not offered: the engines (services/voice.tts) take rate and volume only.
+    "minimax-tts": Adjust(rate=(0.5, 2.0), volume=(0.0, 10.0)),
     "fish_audio": Adjust(rate=(0.5, 2.0)),
     "chatterbox": Adjust(rate=(0.25, 4.0)),
     "kokoro": Adjust(rate=(0.25, 4.0)),
     "elevenlabs": Adjust(rate=(0.7, 1.2)),
-    "useapi-kling": Adjust(emotion=True),
+    "useapi-kling": Adjust(),
 }
 
 
@@ -97,10 +99,6 @@ def _adjustable(provider_id: str) -> list[VoiceParam]:
         rows.append(VoiceParam(key="rate", label="Tốc độ", min=adjust.rate[0], max=adjust.rate[1], default=1.0))
     if adjust.volume:
         rows.append(VoiceParam(key="volume", label="Âm lượng", min=adjust.volume[0], max=adjust.volume[1], default=1.0))
-    if adjust.pitch:
-        rows.append(VoiceParam(key="pitch", label="Cao độ", min=adjust.pitch[0], max=adjust.pitch[1], default=0.0))
-    if adjust.emotion:
-        rows.append(VoiceParam(key="emotion", label="Cảm xúc"))
     return rows
 
 
@@ -231,10 +229,16 @@ def _to_row(spec: TTSProviderSpec, item: Any) -> VoiceOut | None:
         voice_id = raw_id
     if spec.provider_id == "azure-tts-v1" and "-" in raw_id:
         language = raw_id.split("-", 2)[0] + "-" + raw_id.split("-", 2)[1]
+        name = friendly_edge_name(raw_id)
+    lang_code, region_code = split_locale(language)
+    lang_vi, lang_en = language_names(lang_code)
+    reg_vi, reg_en = region_names(region_code)
     state, reason, action = _state(spec)
     return VoiceOut(
         id=voice_id, name=name, provider=spec.label, engine=spec.label, language=language,
-        gender=gender, style=style, kind="tts", source="api", state=state, reason=reason,
+        region=region_code, language_name=lang_vi, language_name_en=lang_en,
+        region_name=reg_vi, region_name_en=reg_en,
+        gender=gender_code(gender), style=style, kind="tts", source="api", state=state, reason=reason,
         action=action or "", adjustable=_adjustable(spec.provider_id),
     )
 
@@ -311,7 +315,7 @@ def provider_status() -> list[dict[str, Any]]:
         out.append({
             "provider": spec.provider_id, "label": spec.label, "group": spec.group,
             "state": state, "reason": reason, "action": action,
-            "settings_link": SETTINGS_LINK.format(provider=spec.provider_id),
+            "settings_link": settings_link("tts", spec.provider_id),
             "refreshable": spec.provider_id in _loaders(),
             "refreshed_at": _iso(entry[0]) if entry else None,
         })

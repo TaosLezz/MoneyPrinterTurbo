@@ -64,6 +64,7 @@ def filters_dep(
     voice: str | None = Query(None, max_length=200),
     source: str | None = Query(None, max_length=200),
     style: str | None = Query(None, max_length=200),
+    orientation: Literal["landscape", "portrait", "square"] | None = None,
     state: Literal["done", "unknown", "error", "pending", "processing", "missing"]
     | None = None,
     duration_min: float | None = Query(None, ge=0, le=86400),
@@ -125,6 +126,7 @@ def filters_dep(
         duration_max=duration_max,
         day_from=date_from,
         day_to=date_to,
+        orientation=orientation,
     )
 
 

@@ -151,7 +151,14 @@ class CompareIn(BaseModel):
 
 class CompareOut(BaseModel):
     state: Literal["job"]
-    job_id: str
+    job_id: str = Field(description="First job; use job_ids to read the whole comparison")
+    job_ids: list[str] = Field(description="One job for voices on this machine (GPU) and one for cloud voices")
+
+
+class CompareResultsOut(BaseModel):
+    state: str = Field(description="Combined state: running while any job is active, else the worst one")
+    results: list[PreviewResult]
+    error: str = ""
 
 
 class PreviewResult(BaseModel):
@@ -265,8 +272,42 @@ def compare(body: CompareIn) -> CompareOut:
         raise _consent_error(next(v for v in voices if v.source == "api"), body.text)
     items = [_item(v, body.text.strip(), {}) for v in voices]
     key = "compare:" + ",".join(i["fingerprint"] for i in items)
-    needs_gpu = any(previews.is_local(v) for v in voices)
-    return CompareOut(state="job", job_id=_start(items, "So sánh giọng", key, needs_gpu))
+    # Local voices need the GPU environment, cloud voices never run there: one clean job each.
+    local_items = [i for i, v in zip(items, voices) if previews.is_local(v)]
+    cloud_items = [i for i, v in zip(items, voices) if not previews.is_local(v)]
+    job_ids: list[str] = []
+    if local_items:
+        job_ids.append(_start(local_items, "So sánh giọng trên máy", key + ":local", needs_gpu=True))
+    if cloud_items:
+        job_ids.append(_start(cloud_items, "So sánh giọng dịch vụ", key + ":cloud", needs_gpu=False))
+    return CompareOut(state="job", job_id=job_ids[0], job_ids=job_ids)
+
+
+_ACTIVE = ("queued", "running")
+
+
+def _combine(states: list[str]) -> str:
+    if any(s in _ACTIVE for s in states):
+        return "running"
+    for worst in ("failed", "interrupted", "cancelled"):
+        if worst in states:
+            return worst
+    return "done"
+
+
+@router.get("/compare/results", response_model=CompareResultsOut,
+            summary="One result for the jobs of one comparison")
+def compare_results(jobs: str = Query(min_length=1, max_length=400)) -> CompareResultsOut:
+    job_ids = [j for j in jobs.split(",") if j]
+    if not job_ids or len(job_ids) > 2:
+        raise StudioError(422, "bad_jobs", "Cần một đến hai lượt so sánh.")
+    states, results = [], []
+    for job_id in job_ids:
+        part = preview_job(job_id)
+        states.append(part.state)
+        results.extend(part.results)
+    return CompareResultsOut(state=_combine(states), results=results,
+                             error="Một số giọng chưa tạo được." if any(r.error for r in results) else "")
 
 
 @router.get("/previews/{job_id}", response_model=PreviewJobOut, summary="Results of a preview or comparison")

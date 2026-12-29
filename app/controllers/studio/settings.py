@@ -4,7 +4,7 @@ from fastapi import Query
 from pydantic import BaseModel, Field
 
 from app.studio.errors import StudioError
-from app.studio.settings import labels, service
+from app.studio.settings import labels, links, service
 from app.studio.settings.catalogue import CATALOGUE, find
 from app.controllers.studio import new_router
 
@@ -37,6 +37,7 @@ class SectionOut(BaseModel):
 
 class CatalogueOut(BaseModel):
     sections: list[SectionOut]
+    aliases: dict[str, str] = Field(default_factory=dict, description="Old section names → canonical section id")
 
 
 class ProviderOut(BaseModel):
@@ -81,7 +82,7 @@ def get_catalogue(lang: str = Query("vi", max_length=8)):
                      placeholder=f.placeholder, runtime_only=f.runtime_only)
             for f in s.fields
         ]) for s in CATALOGUE
-    ])
+    ], aliases=dict(links.ALIASES))
 
 
 @router.get("", response_model=SettingsOut)

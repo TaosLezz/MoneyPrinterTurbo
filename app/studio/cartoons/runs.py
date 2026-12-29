@@ -181,6 +181,8 @@ def run_folder(engine: str, local: str) -> Path:
 class RunSource(Source):
     """Queue adapter: lists, follows, cancels, retries and removes runs of one engine."""
 
+    makes_video = True  # sitcom and product-ad runs produce videos
+
     def __init__(self, engine: str, label: str,
                  declared: Sequence[tuple[str, str]] | Callable[[Path], Sequence[tuple[str, str]]],
                  outputs: Callable[[list[str]], list[MediaRef]] | None = None,

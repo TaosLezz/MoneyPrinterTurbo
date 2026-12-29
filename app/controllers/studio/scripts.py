@@ -15,6 +15,7 @@ from app.studio.create import scripts as script_service
 from app.studio.create.models import (
     GenerateIn,
     GenerateOut,
+    GenerateProblem,
     GenerateRun,
     ImportIn,
     LoomQuoteIn,
@@ -178,16 +179,17 @@ def _generate_view(folder) -> GenerateRun:
                     result = GenerateOut(**answer["result"])
                     state = "done"
                 else:
-                    problem = answer.get("problem")
+                    problem = GenerateProblem(**answer["problem"])
                     state = "failed"
                 break
         else:
-            problem = {"code": "script_failed", "message": "Chưa viết được kịch bản.",
-                       "hint": "Thử lại sau."}
+            problem = GenerateProblem(code="script_failed", message="Chưa viết được kịch bản.",
+                                      hint="Thử lại sau.")
     if state == "cancelled" or state == "interrupted" and problem is None:
-        problem = {"code": "cancelled" if state == "cancelled" else "interrupted",
-                   "message": "Đã dừng việc viết kịch bản." if state == "cancelled"
-                   else "Việc viết kịch bản bị gián đoạn.", "hint": "Bấm Viết lại để thử lần nữa."}
+        problem = GenerateProblem(
+            code="cancelled" if state == "cancelled" else "interrupted",
+            message="Đã dừng việc viết kịch bản." if state == "cancelled" else "Việc viết kịch bản bị gián đoạn.",
+            hint="Bấm Viết lại để thử lần nữa.")
     return GenerateRun(job_id=folder.name, state=state, result=result, problem=problem)
 
 

@@ -2,7 +2,7 @@
 
 import uuid
 
-from fastapi import Query
+from fastapi import Path, Query
 from pydantic import BaseModel, Field
 
 from app.controllers.studio import new_router
@@ -10,6 +10,7 @@ from app.models.schema import TaskVideoRequest
 from app.services import webui_task
 from app.studio import errors
 from app.studio.classic import admission
+from app.studio.classic import restore as classic_restore
 from app.studio.classic.catalogue import CatalogueOut, build_catalogue
 
 router = new_router("classic")
@@ -34,6 +35,11 @@ def get_catalogue(lang: str = Query("vi", min_length=2, max_length=16, pattern=r
 @router.post("/check", response_model=admission.CheckOut)
 def check(params: TaskVideoRequest, lang: str = Query("vi", min_length=2, max_length=16, pattern=r"^[A-Za-z-]+$")):
     return admission.check(params, lang)
+
+
+@router.get("/tasks/{task_id}/restore", response_model=classic_restore.RestoreOut)
+def restore_task(task_id: str = Path(..., min_length=8, max_length=64)) -> classic_restore.RestoreOut:
+    return classic_restore.restore(task_id)
 
 
 @router.post("/generate", response_model=GenerateOut)

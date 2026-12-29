@@ -43,6 +43,7 @@ def _last_line(log: Path) -> str:
 
 
 class VietnameseSource(Source):
+    makes_video = True
     engine = "vietnamese"
     label = "Video tiếng Việt"
 

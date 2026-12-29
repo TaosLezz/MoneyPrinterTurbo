@@ -12,7 +12,6 @@ seed, fps and size. This is read from that code, not measured by running the eng
 
 from __future__ import annotations
 
-import hashlib
 import json
 import os
 import re
@@ -25,6 +24,7 @@ from app.creative import pipeline
 from app.creative.contracts import Storyboard, load
 from app.studio import media as media_service
 from app.studio.creative import boards as boards_service
+from app.studio.creative.boards import revision_of
 from app.studio.creative.builds import gathered
 from app.studio.errors import StudioError
 
@@ -50,10 +50,6 @@ class EditResult(BaseModel):
     revision: str
     redraw_shots: list[str] = Field([], description="Shots whose picture the engine will draw again")
     sound_only_shots: list[str] = Field([], description="Shots whose words or labels change, picture kept")
-
-
-def revision_of(text: str) -> str:
-    return hashlib.sha256(text.encode("utf-8")).hexdigest()[:16]
 
 
 def _videos() -> Path:

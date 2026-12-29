@@ -32,26 +32,49 @@ class ProjectDetail(BaseModel):
     can_reveal: bool = False
 
 
+# Finished videos first, then work still running or waiting, then failed or cancelled runs.
+_RANK = {"done": 0, "running": 1, "queued": 1, "failed": 2, "interrupted": 2, "cancelled": 2}
+
+
+def _best_output_first(job: Job) -> Job:
+    """The video (with its poster when there is one) leads the outputs: the card picture comes from it."""
+    ordered = sorted(job.outputs, key=lambda f: (f.kind != "video", f.poster is None))
+    return job.model_copy(update={"outputs": ordered})
+
+
+def _video_jobs() -> list[Job]:
+    engines = svc.video_engines()
+    return [job for job in svc.all_jobs() if job.engine in engines]
+
+
 def list_projects(*, search: str | None, engine: str | None, state: str | None,
                   sort: str, limit: int, cursor: str | None) -> ProjectPage:
-    found = svc.filter_jobs(svc.all_jobs(), state=state, engine=engine, search=search)
+    found = svc.filter_jobs(_video_jobs(), state=state, engine=engine, search=search)
     if sort == "oldest":
         found = sorted(found, key=lambda j: (j.created_at or 0.0, j.id))
+    # Stable sort: the state rank is the main key, the chosen order breaks ties.
+    found = sorted(found, key=lambda j: _RANK.get(j.state, 3))
+    found = [_best_output_first(job) for job in found]
     chunk, nxt = svc.page(found, limit, cursor)
     return ProjectPage(projects=chunk, next_cursor=nxt, total=len(found))
 
 
 def detail(project_id: str) -> ProjectDetail:
     source, local = svc.source_for(project_id)
+    if source.engine not in svc.video_engines():
+        raise KeyError(project_id)
     job = source.get(local)
     if job is None:
         raise KeyError(project_id)
+    job = _best_output_first(job)
     files: list[MediaRef] = list(job.outputs)
     return ProjectDetail(project=job, files=files, can_reveal=source.folder(local) is not None)
 
 
 def delete(project_id: str) -> None:
     source, local = svc.source_for(project_id)
+    if source.engine not in svc.video_engines():
+        raise KeyError(project_id)
     source.delete(local)
 
 

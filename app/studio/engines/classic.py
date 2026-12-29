@@ -45,6 +45,7 @@ def _ref_for(path: str) -> MediaRef | None:
 
 
 class ClassicSource(Source):
+    makes_video = True
     engine = "classic"
     label = "Video tự động"
     can_delete = True

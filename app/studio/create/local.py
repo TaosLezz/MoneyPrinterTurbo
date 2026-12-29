@@ -404,7 +404,7 @@ def report(run_id: str) -> RunReport:
         from app.studio import media
 
         try:
-            video = media.ref_path(output).model_dump()
+            video = media.ref_path(output)
         except StudioError:
             video = None
 

@@ -110,6 +110,11 @@ CATALOGUE: tuple[Section, ...] = (
     Section("llm", "Nhà cung cấp AI", _llm_fields()),
     Section("material", "Tư liệu hình ảnh và video", _material_fields()),
     Section("tts", "Giọng đọc", _tts_fields()),
+    Section("studio", "Mô hình và công cụ", ()),
+    Section("privacy", "Riêng tư và nhật ký", (
+        Field("diagnostics.log_requests", "Ghi nhật ký yêu cầu API", "switch", False,
+              help="Ghi lại các yêu cầu API để tìm lỗi. Nhật ký không chứa khóa API."),
+    )),
     Section("performance", "Hiệu năng", (
         Field("app.max_concurrent_tasks", "Số video chạy cùng lúc", "number", 1, min=1, max=8),
     )),

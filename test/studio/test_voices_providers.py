@@ -45,7 +45,7 @@ def test_bundled_edge_voices_have_gender_only_from_the_list(monkeypatch, tmp_pat
     listing.write_text("Name: vi-VN-HoaiMyNeural\nGender: Female\n\nName: vi-VN-NamMinhNeural\nGender: Male\n", "utf8")
     monkeypatch.setattr(providers, "EDGE_LIST", listing)
     rows = {v.id: v for v in providers.cloud_rows()}
-    assert rows["vi-VN-HoaiMyNeural"].gender == "Female"
+    assert rows["vi-VN-HoaiMyNeural"].gender == "female"
     assert rows["vi-VN-HoaiMyNeural"].language == "vi-VN"
     assert rows["vi-VN-HoaiMyNeural"].adjustable[0].key == "rate"
 
@@ -81,10 +81,10 @@ def test_dict_directory_keeps_name_and_only_provider_metadata(monkeypatch):
     monkeypatch.setattr(providers, "_loaders", lambda: {"minimax-tts": lambda key: [item]})
     providers.refresh("minimax-tts")
     row = next(v for v in providers.cloud_rows() if v.name == "Lan")
-    assert isinstance(row, VoiceOut) and row.gender == "Female" and row.language is None
+    assert isinstance(row, VoiceOut) and row.gender == "female" and row.language is None
     assert row.source == "api" and row.kind == "tts"
     keys = {p.key for p in row.adjustable}
-    assert keys == {"rate", "volume", "pitch"}
+    assert keys == {"rate", "volume"}
 
 
 def test_unknown_provider_refresh_is_key_error():
@@ -101,3 +101,30 @@ def test_merged_list_is_cached_and_fast_for_1000_voices(monkeypatch):
     rows = providers.cloud_rows()
     elapsed = time.perf_counter() - started
     assert len([r for r in rows if r.provider == "SiliconFlow"]) == 1000 and elapsed < 0.1
+
+
+def test_edge_voice_has_friendly_name_and_display_fields(monkeypatch):
+    from app.studio.voices.models import VoiceOut
+    from app.providers.tts.registry import TTS_PROVIDER_REGISTRY
+
+    spec = next(s for s in TTS_PROVIDER_REGISTRY if s.provider_id == "azure-tts-v1")
+    monkeypatch.setattr(providers, "_edge_bundled", lambda: [{"id": "vi-VN-HoaiMyNeural", "gender": "Female"}])
+    row = next(r for r in providers._bundled_rows())
+    assert isinstance(row, VoiceOut)
+    assert row.name == "Hoài My" and row.id == "vi-VN-HoaiMyNeural"
+    assert row.language == "vi-VN" and row.region == "VN"
+    assert row.language_name == "Tiếng Việt" and row.language_name_en == "Vietnamese"
+    assert row.region_name == "Việt Nam" and row.region_name_en == "Vietnam"
+    assert row.gender == "female"
+    assert spec.provider_id == "azure-tts-v1"
+
+
+def test_label_helpers_only_state_what_the_provider_says():
+    from app.studio.voices import labels
+
+    assert labels.friendly_edge_name("af-ZA-AdriNeural") == "Adri"
+    assert labels.split_locale("en-US") == ("en", "US")
+    assert labels.split_locale(None) == (None, None)
+    assert labels.gender_code("Male") == "male" and labels.gender_code("???") is None
+    assert labels.language_names("xx") == ("xx", "xx")
+    assert labels.region_names(None) == (None, None)

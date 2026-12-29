@@ -4,7 +4,7 @@ import * as React from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 
 import { Page, PageWorkspace } from "@/components/layout/page";
-import { ErrorState, SegmentedControl } from "@/components/ui";
+import { ErrorState, Tabs, TabsList, TabsTrigger } from "@/components/ui";
 import { useT } from "@/i18n";
 import { errorText } from "./logic";
 import { useAnimeOptions } from "./api";
@@ -42,18 +42,13 @@ export function AnimePage() {
   return (
     <PageWorkspace>
       <Page width="wide" intro={mode === "film" ? undefined : intro} className="pb-24">
-        <div className="mb-8 flex flex-col gap-3">
-          <SegmentedControl
-            label={t("modeLabel")}
-            value={mode}
-            onValueChange={(v) => setMode(parseMode(v))}
-            options={[
-              { value: "film", label: t("modeFilm") },
-              { value: "scene3d", label: t("modeScene3d") },
-              { value: "duel", label: t("modeDuel") },
-            ]}
-          />
-        </div>
+        <Tabs value={mode} onValueChange={(v) => setMode(parseMode(v))}>
+          <TabsList aria-label={t("modeLabel")}>
+            <TabsTrigger value="film">{t("modeFilm")}</TabsTrigger>
+            <TabsTrigger value="scene3d">{t("modeScene3d")}</TabsTrigger>
+            <TabsTrigger value="duel">{t("modeDuel")}</TabsTrigger>
+          </TabsList>
+        </Tabs>
         {mode === "film" ? <FilmMode /> : null}
         {mode === "scene3d" ? <Scene3DMode /> : null}
         {mode === "duel" ? <DuelMode /> : null}

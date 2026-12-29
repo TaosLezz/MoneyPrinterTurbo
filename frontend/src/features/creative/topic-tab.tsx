@@ -14,6 +14,7 @@ import { FormFields } from "./form";
 import { messages } from "./messages";
 import { RequestsList } from "./requests";
 import { SeriesSection } from "./series";
+import { KitsDisclosure } from "./kits";
 import { DEFAULT_FORM, RATIOS, buildRequestBody, callsText, validateForm, type CreativeForm } from "./logic";
 
 const DRAFT_VERSION = 1;
@@ -153,6 +154,9 @@ export function TopicTab({ presetTopic = null }: { presetTopic?: string | null }
           </div>
           <div className="mt-8 border-t border-border pt-6">
             <SeriesSection />
+          </div>
+          <div className="mt-8 border-t border-border pt-6">
+            <KitsDisclosure />
           </div>
         </CreateFrame>
       </div>

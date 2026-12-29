@@ -989,6 +989,89 @@
     "title": "BackupRowOut",
     "type": "object"
    },
+   "BatchDetail": {
+    "properties": {
+     "auto": {
+      "default": false,
+      "title": "Auto",
+      "type": "boolean"
+     },
+     "created_at": {
+      "title": "Created At",
+      "type": "string"
+     },
+     "done": {
+      "title": "Done",
+      "type": "integer"
+     },
+     "engine": {
+      "title": "Engine",
+      "type": "string"
+     },
+     "error": {
+      "default": "",
+      "title": "Error",
+      "type": "string"
+     },
+     "hint": {
+      "default": "",
+      "title": "Hint",
+      "type": "string"
+     },
+     "id": {
+      "title": "Id",
+      "type": "string"
+     },
+     "items": {
+      "default": [],
+      "items": {
+       "$ref": "#/components/schemas/Item"
+      },
+      "title": "Items",
+      "type": "array"
+     },
+     "options": {
+      "$ref": "#/components/schemas/BatchOptions"
+     },
+     "phase": {
+      "default": "",
+      "title": "Phase",
+      "type": "string"
+     },
+     "state": {
+      "title": "State",
+      "type": "string"
+     },
+     "topic": {
+      "title": "Topic",
+      "type": "string"
+     },
+     "total": {
+      "title": "Total",
+      "type": "integer"
+     },
+     "warnings": {
+      "default": [],
+      "items": {
+       "type": "string"
+      },
+      "title": "Warnings",
+      "type": "array"
+     }
+    },
+    "required": [
+     "id",
+     "engine",
+     "topic",
+     "created_at",
+     "state",
+     "done",
+     "total",
+     "options"
+    ],
+    "title": "BatchDetail",
+    "type": "object"
+   },
    "BatchIn": {
     "properties": {
      "auto": {
@@ -1077,96 +1160,6 @@
     "title": "BatchIn",
     "type": "object"
    },
-   "BatchItem": {
-    "properties": {
-     "error": {
-      "default": "",
-      "title": "Error",
-      "type": "string"
-     },
-     "film": {
-      "anyOf": [
-       {
-        "additionalProperties": true,
-        "type": "object"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Film"
-     },
-     "idea": {
-      "title": "Idea",
-      "type": "string"
-     },
-     "n": {
-      "title": "N",
-      "type": "integer"
-     },
-     "percent": {
-      "anyOf": [
-       {
-        "type": "number"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Percent"
-     },
-     "score": {
-      "anyOf": [
-       {
-        "type": "number"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Score"
-     },
-     "script": {
-      "title": "Script",
-      "type": "string"
-     },
-     "stage": {
-      "default": "",
-      "title": "Stage",
-      "type": "string"
-     },
-     "state": {
-      "description": "queued, running, done, failed or written",
-      "title": "State",
-      "type": "string"
-     },
-     "style": {
-      "title": "Style",
-      "type": "string"
-     },
-     "voice": {
-      "default": "",
-      "description": "Voice of the storyboard; empty when not written yet",
-      "title": "Voice",
-      "type": "string"
-     },
-     "writer": {
-      "default": "",
-      "description": "Writer role as it was when the run started",
-      "title": "Writer",
-      "type": "string"
-     }
-    },
-    "required": [
-     "n",
-     "idea",
-     "script",
-     "style",
-     "state"
-    ],
-    "title": "BatchItem",
-    "type": "object"
-   },
    "BatchOptions": {
     "properties": {
      "aspect_ratio": {
@@ -1177,8 +1170,8 @@
      },
      "count": {
       "default": 1,
-      "description": "Films for a creative batch; ignored for a series",
-      "maximum": 10.0,
+      "description": "Films for a creative batch (up to 50); the other engines take up to 10",
+      "maximum": 50.0,
       "minimum": 1.0,
       "title": "Count",
       "type": "integer"
@@ -1198,6 +1191,49 @@
      }
     },
     "title": "BatchOptions",
+    "type": "object"
+   },
+   "BatchSummary": {
+    "properties": {
+     "created_at": {
+      "title": "Created At",
+      "type": "string"
+     },
+     "done": {
+      "title": "Done",
+      "type": "integer"
+     },
+     "engine": {
+      "title": "Engine",
+      "type": "string"
+     },
+     "id": {
+      "title": "Id",
+      "type": "string"
+     },
+     "state": {
+      "title": "State",
+      "type": "string"
+     },
+     "topic": {
+      "title": "Topic",
+      "type": "string"
+     },
+     "total": {
+      "title": "Total",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "id",
+     "engine",
+     "topic",
+     "created_at",
+     "state",
+     "done",
+     "total"
+    ],
+    "title": "BatchSummary",
     "type": "object"
    },
    "BgmRetrieveData": {
@@ -7732,7 +7768,7 @@
     "properties": {
      "changes": {
       "additionalProperties": true,
-      "description": "Only the fields the user edited",
+      "description": "Only the fields the user edited; null removes the key of a field marked unset_ok",
       "title": "Changes",
       "type": "object"
      },
@@ -9189,7 +9225,7 @@
     "properties": {
      "badge": {
       "default": "",
-      "description": "Material only, from registry data: free | key | price_unknown ('' for other sections)",
+      "description": "Material only, from registry data: free | price_unknown ('' for other sections)",
       "title": "Badge",
       "type": "string"
      },
@@ -9223,6 +9259,12 @@
       "description": "free: free or on this machine | recommended: suggested first | '' otherwise",
       "title": "Lane",
       "type": "string"
+     },
+     "needs_key": {
+      "default": false,
+      "description": "Material only: the registry lists an API key for it",
+      "title": "Needs Key",
+      "type": "boolean"
      },
      "section": {
       "description": "Section that lists it: llm | tts | material",
@@ -10314,7 +10356,7 @@
         "type": "null"
        }
       ],
-      "description": "Stage value of the engine, null when unknown",
+      "description": "Always null: the engine measures no percentage",
       "title": "Progress"
      },
      "review": {
@@ -10349,6 +10391,7 @@
        "done",
        "failed",
        "cancelled",
+       "interrupted",
        "unknown"
       ],
       "title": "State",
@@ -10435,6 +10478,7 @@
        "done",
        "failed",
        "cancelled",
+       "interrupted",
        "unknown"
       ],
       "title": "State",
@@ -12125,6 +12169,10 @@
       "title": "Accepts Script",
       "type": "boolean"
      },
+     "home_max_count": {
+      "title": "Home Max Count",
+      "type": "integer"
+     },
      "label": {
       "title": "Label",
       "type": "string"
@@ -12189,6 +12237,7 @@
      "seconds",
      "ratios",
      "max_count",
+     "home_max_count",
      "accepts_script",
      "may_charge"
     ],
@@ -15194,6 +15243,14 @@
       ],
       "title": "Min"
      },
+     "option_labels": {
+      "additionalProperties": {
+       "type": "string"
+      },
+      "description": "Name shown for an option id, when the id is a provider",
+      "title": "Option Labels",
+      "type": "object"
+     },
      "options": {
       "default": [],
       "items": {
@@ -15229,6 +15286,12 @@
      "type": {
       "title": "Type",
       "type": "string"
+     },
+     "unset_ok": {
+      "default": false,
+      "description": "A null value removes the key (the first choice is the app default)",
+      "title": "Unset Ok",
+      "type": "boolean"
      }
     },
     "required": [
@@ -15573,132 +15636,6 @@
      "idempotency_key"
     ],
     "title": "RenderStart",
-    "type": "object"
-   },
-   "app__studio__batches__BatchDetail": {
-    "properties": {
-     "auto": {
-      "default": false,
-      "title": "Auto",
-      "type": "boolean"
-     },
-     "created_at": {
-      "title": "Created At",
-      "type": "string"
-     },
-     "done": {
-      "title": "Done",
-      "type": "integer"
-     },
-     "engine": {
-      "title": "Engine",
-      "type": "string"
-     },
-     "error": {
-      "default": "",
-      "title": "Error",
-      "type": "string"
-     },
-     "hint": {
-      "default": "",
-      "title": "Hint",
-      "type": "string"
-     },
-     "id": {
-      "title": "Id",
-      "type": "string"
-     },
-     "items": {
-      "default": [],
-      "items": {
-       "$ref": "#/components/schemas/Item"
-      },
-      "title": "Items",
-      "type": "array"
-     },
-     "options": {
-      "$ref": "#/components/schemas/BatchOptions"
-     },
-     "phase": {
-      "default": "",
-      "title": "Phase",
-      "type": "string"
-     },
-     "state": {
-      "title": "State",
-      "type": "string"
-     },
-     "topic": {
-      "title": "Topic",
-      "type": "string"
-     },
-     "total": {
-      "title": "Total",
-      "type": "integer"
-     },
-     "warnings": {
-      "default": [],
-      "items": {
-       "type": "string"
-      },
-      "title": "Warnings",
-      "type": "array"
-     }
-    },
-    "required": [
-     "id",
-     "engine",
-     "topic",
-     "created_at",
-     "state",
-     "done",
-     "total",
-     "options"
-    ],
-    "title": "BatchDetail",
-    "type": "object"
-   },
-   "app__studio__batches__BatchSummary": {
-    "properties": {
-     "created_at": {
-      "title": "Created At",
-      "type": "string"
-     },
-     "done": {
-      "title": "Done",
-      "type": "integer"
-     },
-     "engine": {
-      "title": "Engine",
-      "type": "string"
-     },
-     "id": {
-      "title": "Id",
-      "type": "string"
-     },
-     "state": {
-      "title": "State",
-      "type": "string"
-     },
-     "topic": {
-      "title": "Topic",
-      "type": "string"
-     },
-     "total": {
-      "title": "Total",
-      "type": "integer"
-     }
-    },
-    "required": [
-     "id",
-     "engine",
-     "topic",
-     "created_at",
-     "state",
-     "done",
-     "total"
-    ],
-    "title": "BatchSummary",
     "type": "object"
    },
    "app__studio__cartoons__product__StyleOption": {
@@ -16245,108 +16182,6 @@
      "help"
     ],
     "title": "StyleOption",
-    "type": "object"
-   },
-   "app__studio__creative__batches__BatchDetail": {
-    "properties": {
-     "count": {
-      "title": "Count",
-      "type": "integer"
-     },
-     "created_at": {
-      "title": "Created At",
-      "type": "string"
-     },
-     "done": {
-      "title": "Done",
-      "type": "integer"
-     },
-     "engine": {
-      "title": "Engine",
-      "type": "string"
-     },
-     "id": {
-      "title": "Id",
-      "type": "string"
-     },
-     "items": {
-      "default": [],
-      "items": {
-       "$ref": "#/components/schemas/BatchItem"
-      },
-      "title": "Items",
-      "type": "array"
-     },
-     "state": {
-      "title": "State",
-      "type": "string"
-     },
-     "title": {
-      "title": "Title",
-      "type": "string"
-     },
-     "warnings": {
-      "default": [],
-      "items": {
-       "type": "string"
-      },
-      "title": "Warnings",
-      "type": "array"
-     }
-    },
-    "required": [
-     "id",
-     "engine",
-     "title",
-     "count",
-     "done",
-     "state",
-     "created_at"
-    ],
-    "title": "BatchDetail",
-    "type": "object"
-   },
-   "app__studio__creative__batches__BatchSummary": {
-    "properties": {
-     "count": {
-      "title": "Count",
-      "type": "integer"
-     },
-     "created_at": {
-      "title": "Created At",
-      "type": "string"
-     },
-     "done": {
-      "title": "Done",
-      "type": "integer"
-     },
-     "engine": {
-      "title": "Engine",
-      "type": "string"
-     },
-     "id": {
-      "title": "Id",
-      "type": "string"
-     },
-     "state": {
-      "title": "State",
-      "type": "string"
-     },
-     "title": {
-      "title": "Title",
-      "type": "string"
-     }
-    },
-    "required": [
-     "id",
-     "engine",
-     "title",
-     "count",
-     "done",
-     "state",
-     "created_at"
-    ],
-    "title": "BatchSummary",
     "type": "object"
    },
    "app__studio__creative__writers__Readiness": {
@@ -17886,7 +17721,7 @@
        "application/json": {
         "schema": {
          "items": {
-          "$ref": "#/components/schemas/app__studio__batches__BatchSummary"
+          "$ref": "#/components/schemas/BatchSummary"
          },
          "title": "Response List Batches Api V1 Studio Batches Get",
          "type": "array"
@@ -17918,7 +17753,7 @@
       "content": {
        "application/json": {
         "schema": {
-         "$ref": "#/components/schemas/app__studio__batches__BatchDetail"
+         "$ref": "#/components/schemas/BatchDetail"
         }
        }
       },
@@ -18001,7 +17836,7 @@
       "content": {
        "application/json": {
         "schema": {
-         "$ref": "#/components/schemas/app__studio__batches__BatchDetail"
+         "$ref": "#/components/schemas/BatchDetail"
         }
        }
       },
@@ -18053,7 +17888,7 @@
       "content": {
        "application/json": {
         "schema": {
-         "$ref": "#/components/schemas/app__studio__batches__BatchDetail"
+         "$ref": "#/components/schemas/BatchDetail"
         }
        }
       },
@@ -18095,7 +17930,7 @@
       "content": {
        "application/json": {
         "schema": {
-         "$ref": "#/components/schemas/app__studio__batches__BatchDetail"
+         "$ref": "#/components/schemas/BatchDetail"
         }
        }
       },
@@ -18147,7 +17982,7 @@
       "content": {
        "application/json": {
         "schema": {
-         "$ref": "#/components/schemas/app__studio__batches__BatchDetail"
+         "$ref": "#/components/schemas/BatchDetail"
         }
        }
       },
@@ -18198,7 +18033,7 @@
       "content": {
        "application/json": {
         "schema": {
-         "$ref": "#/components/schemas/app__studio__batches__BatchDetail"
+         "$ref": "#/components/schemas/BatchDetail"
         }
        }
       },
@@ -18257,7 +18092,7 @@
       "content": {
        "application/json": {
         "schema": {
-         "$ref": "#/components/schemas/app__studio__batches__BatchDetail"
+         "$ref": "#/components/schemas/BatchDetail"
         }
        }
       },
@@ -18308,7 +18143,7 @@
       "content": {
        "application/json": {
         "schema": {
-         "$ref": "#/components/schemas/app__studio__batches__BatchDetail"
+         "$ref": "#/components/schemas/BatchDetail"
         }
        }
       },
@@ -18359,7 +18194,7 @@
       "content": {
        "application/json": {
         "schema": {
-         "$ref": "#/components/schemas/app__studio__batches__BatchDetail"
+         "$ref": "#/components/schemas/BatchDetail"
         }
        }
       },
@@ -19303,73 +19138,6 @@
     "summary": "Post Quick",
     "tags": [
      "Studio · create"
-    ]
-   }
-  },
-  "/api/v1/studio/creative/batches": {
-   "get": {
-    "operationId": "batches_api_v1_studio_creative_batches_get",
-    "responses": {
-     "200": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "items": {
-          "$ref": "#/components/schemas/app__studio__creative__batches__BatchSummary"
-         },
-         "title": "Response Batches Api V1 Studio Creative Batches Get",
-         "type": "array"
-        }
-       }
-      },
-      "description": "Successful Response"
-     }
-    },
-    "summary": "Batches of films",
-    "tags": [
-     "Studio · creative"
-    ]
-   }
-  },
-  "/api/v1/studio/creative/batches/{name}": {
-   "get": {
-    "operationId": "batch_api_v1_studio_creative_batches__name__get",
-    "parameters": [
-     {
-      "in": "path",
-      "name": "name",
-      "required": true,
-      "schema": {
-       "title": "Name",
-       "type": "string"
-      }
-     }
-    ],
-    "responses": {
-     "200": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/app__studio__creative__batches__BatchDetail"
-        }
-       }
-      },
-      "description": "Successful Response"
-     },
-     "422": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
-        }
-       }
-      },
-      "description": "Validation Error"
-     }
-    },
-    "summary": "One batch, item by item",
-    "tags": [
-     "Studio · creative"
     ]
    }
   },

@@ -172,6 +172,11 @@ function Quality({ detail, seek }: { detail: FilmDetail; seek?: (seconds: number
       <div className="flex flex-col gap-2">
         <h3 className="text-sm font-medium">{t("quality")}</h3>
         {detail.review_message ? <p className="text-sm text-muted-foreground">{detail.review_message}</p> : null}
+        {detail.total != null ? (
+          <p className="text-sm font-mono tabular-nums">
+            {t("internalScore", { total: String(detail.total), verdict: detail.passed ? t("verdictPassed") : t("verdictNotYet") })}
+          </p>
+        ) : null}
       </div>
 
       {detail.scores.length > 0 ? (

@@ -1,4 +1,4 @@
-"""Creative Engine: storyboards, films, builds, topic requests, batches.
+"""Creative Engine: storyboards, films, builds, topic requests.
 
 Reads are plain; anything that starts work takes an explicit body and returns the run's state.
 Long work runs in the background runner (app/studio/background.py), so it survives a reload.
@@ -8,7 +8,6 @@ from fastapi.responses import FileResponse, JSONResponse
 from pydantic import BaseModel, Field
 
 from app.controllers.studio import new_router
-from app.studio.creative import batches as batches_service
 from app.studio.creative import boards as boards_service
 from app.studio.creative import edits as edits_service
 from app.studio.creative import library as library_service
@@ -114,14 +113,6 @@ def requests_continue(name: str, body: requests_service.ContinueIn | None = None
     return requests_service.continue_request(name, consent=bool(body and body.consent))
 
 
-@router.get("/batches", response_model=list[batches_service.BatchSummary], summary="Batches of films")
-def batches() -> list[batches_service.BatchSummary]:
-    return batches_service.list_batches()
-
-
-@router.get("/batches/{name}", response_model=batches_service.BatchDetail, summary="One batch, item by item")
-def batch(name: str) -> batches_service.BatchDetail:
-    return batches_service.get_batch(name)
 
 
 @router.put("/storyboards/{token}", response_model=edits_service.EditResult,
@@ -156,6 +147,11 @@ def model_trial_options() -> library_service.TrialOptions:
              summary="Write a trial storyboard with one model (no render)")
 def model_trial(id: str, body: library_service.TrialIn) -> library_service.TrialOut:
     return library_service.make_trial(id, body)
+
+
+@router.get("/kits", response_model=list[library_service.KitItem], summary="Kits present on this machine")
+def kit_list() -> list[library_service.KitItem]:
+    return library_service.kits()
 
 
 @router.get("/models/guide", response_model=library_service.Guide, summary="How to add a model")

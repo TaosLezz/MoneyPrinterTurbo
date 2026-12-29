@@ -2,10 +2,12 @@ import { expect, test } from "@playwright/test";
 
 /**
  * The film page of a Creative Engine film: a click on a shot of the storyboard moves the player.
- * Runs against the shared servers with the real film "drained-ocean" in the test home.
+ * Runs against the shared servers with the seeded film "phim-thu-1" in the test home.
  */
 test("a click on a shot of the film panel moves the player to that second", async ({ page }) => {
-  await page.goto("/projects/creative:drained-ocean");
+  const film = await page.request.get("/api/v1/studio/projects/creative:phim-thu-1");
+  test.skip(film.status() !== 200, "the film phim-thu-1 is not in this test home (scripts/studio_e2e_seed.py writes it)");
+  await page.goto("/projects/creative:phim-thu-1");
   const video = page.locator("video").first();
   await expect(video).toBeVisible();
   // the second shot ("Xem từ lúc …" with its start time) must be clickable, not disabled

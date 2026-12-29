@@ -37,10 +37,10 @@ test.describe("anime", () => {
 test.describe("anime modes", () => {
   test("the kind of film is kept in the URL and a reload opens the same mode", async ({ page }) => {
     await page.goto("/create/anime");
-    await page.getByRole("radio", { name: "Cảnh 3D trên cầu" }).click();
+    await page.getByRole("tab", { name: "Cảnh 3D trên cầu" }).click();
     await expect(page).toHaveURL(/mode=scene3d/);
     await page.reload();
-    await expect(page.getByRole("radio", { name: "Cảnh 3D trên cầu" })).toBeChecked();
+    await expect(page.getByRole("tab", { name: "Cảnh 3D trên cầu" })).toHaveAttribute("data-state", "active");
     await expect(page.getByRole("button", { name: "Dựng phim 3D" })).toBeVisible();
   });
 

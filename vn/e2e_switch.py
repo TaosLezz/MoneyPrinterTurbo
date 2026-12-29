@@ -63,3 +63,45 @@ def seed_fake_models(home: Path) -> Path:
     target.write_text(json.dumps({"fake": True, "presets": presets}, ensure_ascii=False, indent=2), encoding="utf-8")
     (home / "vn" / "outputs").mkdir(parents=True, exist_ok=True)
     return target
+
+
+SITCOM_WORKER = ROOT / "test" / "studio" / "fake_engines" / "sitcom_worker.py"
+FAKE_OLLAMA_MODEL = "qwen3.5:4b"  # the model name the readiness check looks for (app/studio/cartoons/readiness.py)
+V3_VOICES = [
+    "Thanh Bình", "Mạnh Dũng", "Phạm Tuyên", "Trúc Ly", "Quỳnh Anh", "Ngọc Linh", "Anh Khôi", "Minh Quân Pro", "Xuân Vĩnh",
+]
+
+
+def fake_sitcom_script() -> Path | None:
+    """The fake sitcom worker when the switch is active; the real vn.sitcom otherwise."""
+    if throwaway_home() is None or not SITCOM_WORKER.is_file():
+        return None
+    return SITCOM_WORKER
+
+
+def fake_ollama_models() -> set[str] | None:
+    """Readiness answer for Ollama: the model the sitcom needs is 'installed'. None = not active (ask the real service)."""
+    return {FAKE_OLLAMA_MODEL} if throwaway_home() is not None else None
+
+
+def fake_gpu_ready() -> bool:
+    """Readiness answer for the GPU check: the E2E stack has no GPU, the fake worker needs none."""
+    return throwaway_home() is not None
+
+
+def seed_fake_v3(home: Path) -> Path:
+    """Fake V3 voice bundle: the manifest with the voice names and empty weight files (readiness only)."""
+    import json
+
+    if not home.name.startswith("mpt-e2e-") or not (home / MARKER).is_file():
+        raise ValueError("refused: not a marked E2E home")
+    work = home / "vn" / "work"
+    manifest = work / "v3turbo" / "gguf" / "voices" / "manifest.json"
+    manifest.parent.mkdir(parents=True, exist_ok=True)
+    manifest.write_text(json.dumps({"fake": True, "voices": [{"name": f"v3:{name}"} for name in V3_VOICES]},
+                                   ensure_ascii=False, indent=2), encoding="utf-8")
+    for rel in ("v3turbo/update/model.safetensors", "moss-nano/model-00001-of-00001.safetensors"):
+        target = work / rel
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.touch(exist_ok=True)
+    return manifest

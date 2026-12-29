@@ -221,7 +221,7 @@ export function Scene3DMode() {
                     <Label htmlFor={`scene3d-${field.key}`}>{field.label}</Label>
                     <Select
                       id={`scene3d-${field.key}`}
-                      value={plan[field.key]}
+                      value={plan[field.key] ?? field.options[0]?.id ?? ""}
                       onValueChange={(v) => draft.set((d) => ({ ...d, plan: { ...(d.plan ?? {}), [field.key]: v } }))}
                       options={field.options.map((o) => ({ value: o.id, label: o.label }))}
                     />

@@ -15,6 +15,7 @@ import {
   Input,
   InlineAlert,
   Label,
+  RadioCards,
   SegmentedControl,
   Skeleton,
   Textarea,
@@ -395,17 +396,16 @@ export function FilmMode() {
         </div>
 
         <div className="flex flex-col gap-2">
-          <SegmentedControl
-            size="sm"
+          <RadioCards
+            columns={1}
             label={t("plannerLabel")}
             value={draft.value.planner}
             onValueChange={(v) => draft.set((d) => ({ ...d, planner: v as PlannerId }))}
             options={(ready?.planners ?? []).map((p: Planner) => ({
               value: p.id,
-              label: PLANNER_NAMES[p.id] ? t(PLANNER_NAMES[p.id]) : p.label,
+              title: PLANNER_NAMES[p.id] ? t(PLANNER_NAMES[p.id]) : p.label,
               disabled: !p.ok,
             }))}
-            fullWidth
           />
           <p className="text-muted-foreground text-xs leading-5">{plannerHelp}</p>
           {localPlanner && !localPlanner.ok ? (
@@ -415,7 +415,7 @@ export function FilmMode() {
               </span>
               <span className="text-muted-foreground">{t("plannerOffAction")}</span>
               <Link
-                className="w-fit underline underline-offset-4"
+                className="inline-flex min-h-10 w-fit items-center underline underline-offset-4"
                 href={localPlanner.link || "/settings/llm"}
               >
                 {t("openSettings")}

@@ -142,9 +142,7 @@ def test_request_runs_and_shows_in_batches(client, fake_child, ready_free):
     detail = _wait(client, f"/api/v1/studio/creative/requests/{name}", {"done", "failed", "written"})
     assert detail["state"] in ("done", "written")
     assert client.get("/api/v1/studio/creative/requests").json()[0]["id"] == name
-    batch = client.get(f"/api/v1/studio/creative/batches/{name}").json()
-    assert batch["engine"] == "creative"
-    assert batch["count"] == 2
+    assert client.get(f"/api/v1/studio/creative/requests/{name}").json()["count"] == 2
 
 
 def test_request_bad_seconds_rejected(client, ready_free):

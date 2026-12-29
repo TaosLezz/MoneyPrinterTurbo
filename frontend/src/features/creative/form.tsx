@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useId } from "react";
 
 import { Checkbox, Field, Input, NumberField, SegmentedControl, Select } from "@/components/ui";
@@ -111,6 +112,11 @@ export function FormFields({
             ...characters.map((c) => ({ value: c.id, label: c.name, disabled: !c.voice_id, description: c.voice_id ? undefined : t("voiceMissing") })),
           ]}
         />
+        {characters.some((c) => !c.voice_id) ? (
+          <Link className="mt-2 inline-block text-sm text-accent underline-offset-4 hover:underline" href="/characters">
+            {t("voiceAddLink")}
+          </Link>
+        ) : null}
       </Field>
 
       <Field id={ids.style} label={t("style")}>

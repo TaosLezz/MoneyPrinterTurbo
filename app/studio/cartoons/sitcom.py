@@ -204,6 +204,11 @@ def _locked_voices(character_ids: list[str | None] | None,
 
 
 def _python_argv(request_file: Path) -> list[str]:
+    from vn.e2e_switch import fake_sitcom_script  # E2E switch only: the outermost worker is replaced
+
+    fake = fake_sitcom_script()
+    if fake is not None:
+        return [runs.python_for_engine(), "-B", "-X", "utf8", "-u", str(fake), "--request", str(request_file)]
     return [runs.python_for_engine(), "-B", "-X", "utf8", "-u", "-m", "vn.sitcom", "--request", str(request_file)]
 
 

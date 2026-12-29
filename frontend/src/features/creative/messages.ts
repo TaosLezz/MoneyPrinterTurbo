@@ -2,6 +2,10 @@ import { defineMessages } from "@/i18n";
 
 export const messages = defineMessages({
   vi: {
+    voiceAddLink: "Thêm giọng cho nhân vật ở trang Nhân vật",
+    kitsTitle: "Kit hình đang có ({count})",
+    kitsEmpty: "Chưa có kit nào trên máy này.",
+    kitsFailed: "Không tải được danh sách kit.",
     partsAria: "Phần của phim hoạt hình AI",
     scriptTitle: "Kịch bản",
     scriptClose: "Đóng kịch bản",
@@ -110,6 +114,10 @@ export const messages = defineMessages({
     sheetDetail: "Chi tiết",
   },
   en: {
+    voiceAddLink: "Add a voice to a character on the Characters page",
+    kitsTitle: "Kits on this machine ({count})",
+    kitsEmpty: "No kits on this machine yet.",
+    kitsFailed: "Could not load the kit list.",
     partsAria: "Parts of the animated film",
     scriptTitle: "Script",
     scriptClose: "Close script",

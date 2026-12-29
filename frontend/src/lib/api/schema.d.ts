@@ -1069,40 +1069,6 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/v1/studio/creative/batches": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    /** Batches of films */
-    get: operations["batches_api_v1_studio_creative_batches_get"];
-    put?: never;
-    post?: never;
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  "/api/v1/studio/creative/batches/{name}": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    /** One batch, item by item */
-    get: operations["batch_api_v1_studio_creative_batches__name__get"];
-    put?: never;
-    post?: never;
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
   "/api/v1/studio/creative/films": {
     parameters: {
       query?: never;
@@ -4121,6 +4087,54 @@ export interface components {
       /** Secret */
       secret: boolean;
     };
+    /** BatchDetail */
+    BatchDetail: {
+      /**
+       * Auto
+       * @default false
+       */
+      auto: boolean;
+      /** Created At */
+      created_at: string;
+      /** Done */
+      done: number;
+      /** Engine */
+      engine: string;
+      /**
+       * Error
+       * @default
+       */
+      error: string;
+      /**
+       * Hint
+       * @default
+       */
+      hint: string;
+      /** Id */
+      id: string;
+      /**
+       * Items
+       * @default []
+       */
+      items: components["schemas"]["Item"][];
+      options: components["schemas"]["BatchOptions"];
+      /**
+       * Phase
+       * @default
+       */
+      phase: string;
+      /** State */
+      state: string;
+      /** Topic */
+      topic: string;
+      /** Total */
+      total: number;
+      /**
+       * Warnings
+       * @default []
+       */
+      warnings: string[];
+    };
     /** BatchIn */
     BatchIn: {
       /**
@@ -4189,52 +4203,6 @@ export interface components {
        */
       write_ideas: boolean;
     };
-    /** BatchItem */
-    BatchItem: {
-      /**
-       * Error
-       * @default
-       */
-      error: string;
-      /** Film */
-      film?: {
-        [key: string]: unknown;
-      } | null;
-      /** Idea */
-      idea: string;
-      /** N */
-      n: number;
-      /** Percent */
-      percent?: number | null;
-      /** Score */
-      score?: number | null;
-      /** Script */
-      script: string;
-      /**
-       * Stage
-       * @default
-       */
-      stage: string;
-      /**
-       * State
-       * @description queued, running, done, failed or written
-       */
-      state: string;
-      /** Style */
-      style: string;
-      /**
-       * Voice
-       * @description Voice of the storyboard; empty when not written yet
-       * @default
-       */
-      voice: string;
-      /**
-       * Writer
-       * @description Writer role as it was when the run started
-       * @default
-       */
-      writer: string;
-    };
     /** BatchOptions */
     BatchOptions: {
       /**
@@ -4244,7 +4212,7 @@ export interface components {
       aspect_ratio: string;
       /**
        * Count
-       * @description Films for a creative batch; ignored for a series
+       * @description Films for a creative batch (up to 50); the other engines take up to 10
        * @default 1
        */
       count: number;
@@ -4258,6 +4226,23 @@ export interface components {
        * @default
        */
       style: string;
+    };
+    /** BatchSummary */
+    BatchSummary: {
+      /** Created At */
+      created_at: string;
+      /** Done */
+      done: number;
+      /** Engine */
+      engine: string;
+      /** Id */
+      id: string;
+      /** State */
+      state: string;
+      /** Topic */
+      topic: string;
+      /** Total */
+      total: number;
     };
     /** BgmRetrieveData */
     BgmRetrieveData: {
@@ -7322,7 +7307,7 @@ export interface components {
     PatchIn: {
       /**
        * Changes
-       * @description Only the fields the user edited
+       * @description Only the fields the user edited; null removes the key of a field marked unset_ok
        */
       changes?: {
         [key: string]: unknown;
@@ -7985,7 +7970,7 @@ export interface components {
     ProviderEntryOut: {
       /**
        * Badge
-       * @description Material only, from registry data: free | key | price_unknown ('' for other sections)
+       * @description Material only, from registry data: free | price_unknown ('' for other sections)
        * @default
        */
       badge: string;
@@ -8016,6 +8001,12 @@ export interface components {
        * @default
        */
       lane: string;
+      /**
+       * Needs Key
+       * @description Material only: the registry lists an API key for it
+       * @default false
+       */
+      needs_key: boolean;
       /**
        * Section
        * @description Section that lists it: llm | tts | material
@@ -8530,7 +8521,7 @@ export interface components {
       } | null;
       /**
        * Progress
-       * @description Stage value of the engine, null when unknown
+       * @description Always null: the engine measures no percentage
        */
       progress?: number | null;
       /**
@@ -8551,7 +8542,7 @@ export interface components {
        * State
        * @enum {string}
        */
-      state: "queued" | "running" | "done" | "failed" | "cancelled" | "unknown";
+      state: "queued" | "running" | "done" | "failed" | "cancelled" | "interrupted" | "unknown";
       /**
        * Step
        * @description Last stage key the engine printed; empty before the first
@@ -8596,7 +8587,7 @@ export interface components {
        * State
        * @enum {string}
        */
-      state: "queued" | "running" | "done" | "failed" | "cancelled" | "unknown";
+      state: "queued" | "running" | "done" | "failed" | "cancelled" | "interrupted" | "unknown";
       /** Topic */
       topic: string;
       /** Voice */
@@ -9375,6 +9366,8 @@ export interface components {
     StyleOut: {
       /** Accepts Script */
       accepts_script: boolean;
+      /** Home Max Count */
+      home_max_count: number;
       /** Label */
       label: string;
       /** Line */
@@ -10829,6 +10822,13 @@ export interface components {
       /** Min */
       min?: number | null;
       /**
+       * Option Labels
+       * @description Name shown for an option id, when the id is a provider
+       */
+      option_labels?: {
+        [key: string]: string;
+      };
+      /**
        * Options
        * @default []
        */
@@ -10857,6 +10857,12 @@ export interface components {
       sends: string;
       /** Type */
       type: string;
+      /**
+       * Unset Ok
+       * @description A null value removes the key (the first choice is the app default)
+       * @default false
+       */
+      unset_ok: boolean;
     };
     /** ProviderOut */
     app__controllers__studio__settings__ProviderOut: {
@@ -11002,71 +11008,6 @@ export interface components {
        * @enum {string}
        */
       size: "standard" | "light";
-    };
-    /** BatchDetail */
-    app__studio__batches__BatchDetail: {
-      /**
-       * Auto
-       * @default false
-       */
-      auto: boolean;
-      /** Created At */
-      created_at: string;
-      /** Done */
-      done: number;
-      /** Engine */
-      engine: string;
-      /**
-       * Error
-       * @default
-       */
-      error: string;
-      /**
-       * Hint
-       * @default
-       */
-      hint: string;
-      /** Id */
-      id: string;
-      /**
-       * Items
-       * @default []
-       */
-      items: components["schemas"]["Item"][];
-      options: components["schemas"]["BatchOptions"];
-      /**
-       * Phase
-       * @default
-       */
-      phase: string;
-      /** State */
-      state: string;
-      /** Topic */
-      topic: string;
-      /** Total */
-      total: number;
-      /**
-       * Warnings
-       * @default []
-       */
-      warnings: string[];
-    };
-    /** BatchSummary */
-    app__studio__batches__BatchSummary: {
-      /** Created At */
-      created_at: string;
-      /** Done */
-      done: number;
-      /** Engine */
-      engine: string;
-      /** Id */
-      id: string;
-      /** State */
-      state: string;
-      /** Topic */
-      topic: string;
-      /** Total */
-      total: number;
     };
     /** StyleOption */
     app__studio__cartoons__product__StyleOption: {
@@ -11329,50 +11270,6 @@ export interface components {
       /** Label */
       label: string;
     };
-    /** BatchDetail */
-    app__studio__creative__batches__BatchDetail: {
-      /** Count */
-      count: number;
-      /** Created At */
-      created_at: string;
-      /** Done */
-      done: number;
-      /** Engine */
-      engine: string;
-      /** Id */
-      id: string;
-      /**
-       * Items
-       * @default []
-       */
-      items: components["schemas"]["BatchItem"][];
-      /** State */
-      state: string;
-      /** Title */
-      title: string;
-      /**
-       * Warnings
-       * @default []
-       */
-      warnings: string[];
-    };
-    /** BatchSummary */
-    app__studio__creative__batches__BatchSummary: {
-      /** Count */
-      count: number;
-      /** Created At */
-      created_at: string;
-      /** Done */
-      done: number;
-      /** Engine */
-      engine: string;
-      /** Id */
-      id: string;
-      /** State */
-      state: string;
-      /** Title */
-      title: string;
-    };
     /** Readiness */
     app__studio__creative__writers__Readiness: {
       /**
@@ -11455,9 +11352,10 @@ export type BackupApplyIn = components["schemas"]["BackupApplyIn"];
 export type BackupOut = components["schemas"]["BackupOut"];
 export type BackupPreviewOut = components["schemas"]["BackupPreviewOut"];
 export type BackupRowOut = components["schemas"]["BackupRowOut"];
+export type BatchDetail = components["schemas"]["BatchDetail"];
 export type BatchIn = components["schemas"]["BatchIn"];
-export type BatchItem = components["schemas"]["BatchItem"];
 export type BatchOptions = components["schemas"]["BatchOptions"];
+export type BatchSummary = components["schemas"]["BatchSummary"];
 export type BgmRetrieveData = components["schemas"]["BgmRetrieveData"];
 export type BgmRetrieveResponse = components["schemas"]["BgmRetrieveResponse"];
 export type BgmUploadData = components["schemas"]["BgmUploadData"];
@@ -11797,10 +11695,6 @@ export type AppStudioAnimeServicePlanStart =
   components["schemas"]["app__studio__anime__service__PlanStart"];
 export type AppStudioAnimeServiceRenderStart =
   components["schemas"]["app__studio__anime__service__RenderStart"];
-export type AppStudioBatchesBatchDetail =
-  components["schemas"]["app__studio__batches__BatchDetail"];
-export type AppStudioBatchesBatchSummary =
-  components["schemas"]["app__studio__batches__BatchSummary"];
 export type AppStudioCartoonsProductStyleOption =
   components["schemas"]["app__studio__cartoons__product__StyleOption"];
 export type AppStudioClassicAdmissionCheckOut =
@@ -11823,10 +11717,6 @@ export type AppStudioCreateModelsReadiness =
   components["schemas"]["app__studio__create__models__Readiness"];
 export type AppStudioCreateModelsStyleOption =
   components["schemas"]["app__studio__create__models__StyleOption"];
-export type AppStudioCreativeBatchesBatchDetail =
-  components["schemas"]["app__studio__creative__batches__BatchDetail"];
-export type AppStudioCreativeBatchesBatchSummary =
-  components["schemas"]["app__studio__creative__batches__BatchSummary"];
 export type AppStudioCreativeWritersReadiness =
   components["schemas"]["app__studio__creative__writers__Readiness"];
 export type AppStudioLibraryModelsCompareOut =
@@ -12869,7 +12759,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          "application/json": components["schemas"]["app__studio__batches__BatchSummary"][];
+          "application/json": components["schemas"]["BatchSummary"][];
         };
       };
     };
@@ -12893,7 +12783,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          "application/json": components["schemas"]["app__studio__batches__BatchDetail"];
+          "application/json": components["schemas"]["BatchDetail"];
         };
       };
       /** @description Validation Error */
@@ -12957,7 +12847,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          "application/json": components["schemas"]["app__studio__batches__BatchDetail"];
+          "application/json": components["schemas"]["BatchDetail"];
         };
       };
       /** @description Validation Error */
@@ -12992,7 +12882,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          "application/json": components["schemas"]["app__studio__batches__BatchDetail"];
+          "application/json": components["schemas"]["BatchDetail"];
         };
       };
       /** @description Validation Error */
@@ -13023,7 +12913,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          "application/json": components["schemas"]["app__studio__batches__BatchDetail"];
+          "application/json": components["schemas"]["BatchDetail"];
         };
       };
       /** @description Validation Error */
@@ -13058,7 +12948,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          "application/json": components["schemas"]["app__studio__batches__BatchDetail"];
+          "application/json": components["schemas"]["BatchDetail"];
         };
       };
       /** @description Validation Error */
@@ -13090,7 +12980,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          "application/json": components["schemas"]["app__studio__batches__BatchDetail"];
+          "application/json": components["schemas"]["BatchDetail"];
         };
       };
       /** @description Validation Error */
@@ -13126,7 +13016,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          "application/json": components["schemas"]["app__studio__batches__BatchDetail"];
+          "application/json": components["schemas"]["BatchDetail"];
         };
       };
       /** @description Validation Error */
@@ -13158,7 +13048,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          "application/json": components["schemas"]["app__studio__batches__BatchDetail"];
+          "application/json": components["schemas"]["BatchDetail"];
         };
       };
       /** @description Validation Error */
@@ -13190,7 +13080,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          "application/json": components["schemas"]["app__studio__batches__BatchDetail"];
+          "application/json": components["schemas"]["BatchDetail"];
         };
       };
       /** @description Validation Error */
@@ -13872,57 +13762,6 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["QuickOut"];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  batches_api_v1_studio_creative_batches_get: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      /** @description Successful Response */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["app__studio__creative__batches__BatchSummary"][];
-        };
-      };
-    };
-  };
-  batch_api_v1_studio_creative_batches__name__get: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path: {
-        name: string;
-      };
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      /** @description Successful Response */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["app__studio__creative__batches__BatchDetail"];
         };
       };
       /** @description Validation Error */

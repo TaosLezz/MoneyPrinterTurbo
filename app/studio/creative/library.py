@@ -179,3 +179,16 @@ def make_trial(id: str, body: TrialIn) -> TrialOut:
     path = trial.save(videos, id, body.place, body.time)
     rel = path.relative_to(videos).as_posix()
     return TrialOut(token=boards_service._encode(f"videos/{rel}"))
+
+
+class KitItem(BaseModel):
+    name: str
+    summary: str
+
+
+def kits() -> list[KitItem]:
+    """The kits whose files are on this machine, with the one-line summary each module gives."""
+    from app.creative import kits as kit_modules
+
+    return [KitItem(name=name, summary=str(getattr(module, "SUMMARY", ""))) for name, module in
+            kit_modules.available().items()]

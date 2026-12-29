@@ -26,6 +26,11 @@ class Check(BaseModel):
 
 def ollama_models(timeout: float = 2.0) -> set[str] | None:
     """Model names Ollama reports on loopback, or None when it does not answer."""
+    from vn.e2e_switch import fake_ollama_models  # E2E switch only (None unless the marked throw-away home)
+
+    fake = fake_ollama_models()
+    if fake is not None:
+        return fake
     con = HTTPConnection("127.0.0.1", 11434, timeout=timeout)
     try:
         con.request("GET", "/api/tags")
@@ -70,6 +75,10 @@ def voice_check() -> Check:
 
 
 def gpu_check() -> Check:
+    from vn.e2e_switch import fake_gpu_ready  # E2E switch only
+
+    if fake_gpu_ready():
+        return Check(key="gpu", label="GPU", ok=True, reason="GPU giả lập cho kiểm thử E2E.")
     tool = shutil.which("nvidia-smi")
     if tool:
         try:

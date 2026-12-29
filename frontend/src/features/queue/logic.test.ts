@@ -3,6 +3,8 @@ import { describe, expect, it } from "vitest";
 import type { Job } from "@/types/job";
 import {
   endedAt,
+  filterLogText,
+  restoreHref,
   engineLabel,
   jobActions,
   measuredPercent,
@@ -119,5 +121,25 @@ describe("parseLastVisit", () => {
     expect(parseLastVisit("abc")).toBeNull();
     expect(parseLastVisit("0")).toBeNull();
     expect(parseLastVisit("1798484747")).toBe(1798484747);
+  });
+});
+
+describe("restoreHref", () => {
+  it("links a classic run to the Create screen with its task id", () => {
+    expect(restoreHref({ id: "classic:abc12345", engine: "classic" })).toBe("/create/sources?restore=abc12345");
+  });
+  it("has no link for other engines or a bare id", () => {
+    expect(restoreHref({ id: "anime:20261230-001606", engine: "anime" })).toBeNull();
+    expect(restoreHref({ id: "classic:", engine: "classic" })).toBeNull();
+  });
+});
+
+describe("filterLogText", () => {
+  const log = "starting\nERROR: model failed\nall good\nCảnh báo: thiếu font\n";
+  it("keeps every line when the filter is off", () => {
+    expect(filterLogText(log, false)).toBe(log);
+  });
+  it("keeps only lines that name a problem", () => {
+    expect(filterLogText(log, true)).toBe("ERROR: model failed\nCảnh báo: thiếu font");
   });
 });

@@ -85,3 +85,33 @@ export function parseLastVisit(raw: string | null): number | null {
   const value = Number(raw);
   return Number.isFinite(value) && value > 0 ? value : null;
 }
+
+/** Engines that the Studio knows by name, in the order the menus show them. */
+export const KNOWN_ENGINES = Object.keys(ENGINE_LABELS);
+
+/** Engines whose runs are videos (projects). Mirrors `makes_video` in app/studio; the backend decides. */
+export const VIDEO_ENGINES: readonly string[] = ["creative", "classic", "vietnamese", "local-series", "anime", "sitcom", "product-ad"];
+
+export function isVideoEngine(engine: string): boolean {
+  return VIDEO_ENGINES.includes(engine);
+}
+
+/**
+ * Where "Dùng lại cấu hình" goes: the Create screen with the saved settings of a classic run.
+ * Only classic runs keep settings that can be restored; other engines return null (no button).
+ */
+export function restoreHref(job: Pick<Job, "id" | "engine">): string | null {
+  const prefix = "classic:";
+  if (job.engine !== "classic" || !job.id.startsWith(prefix)) return null;
+  const taskId = job.id.slice(prefix.length);
+  if (!taskId) return null;
+  return `/create/sources?restore=${encodeURIComponent(taskId)}`;
+}
+
+/** Log lines that name a problem. Used by the "only errors" filter. */
+const PROBLEM_LINE = /error|traceback|exception|failed|warn|lỗi|thất bại|cảnh báo/i;
+
+export function filterLogText(text: string, onlyProblems: boolean): string {
+  if (!onlyProblems) return text;
+  return text.split("\n").filter((line) => PROBLEM_LINE.test(line)).join("\n");
+}

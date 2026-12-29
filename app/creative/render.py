@@ -80,6 +80,7 @@ def context(board: Storyboard, shot: Shot, scale: int, quality: str) -> dict:
     index = [s.id for s in board.shots].index(shot.id)
     params = kits.validate(shot)
     extra = getattr(module, "assets", lambda params: ())(params)
+    more = module.extra(params) if hasattr(module, "extra") else {}
     first, last = board.frames()[index]
     return {
         "kit": shot.kit,
@@ -94,6 +95,7 @@ def context(board: Storyboard, shot: Shot, scale: int, quality: str) -> dict:
         "scale": scale,
         "samples": SAMPLES[quality],
         "assets": {name: str(assets.fetch(name)) for name in (*module.ASSETS, *extra)},
+        **more,
     }
 
 

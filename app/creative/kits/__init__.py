@@ -6,7 +6,10 @@ Kit ``x`` is two files:
     Runs in the app. Defines ``SUMMARY`` (one paragraph the planner reads),
     ``METHOD`` ("blender" or "motion2d"), ``ASSETS`` (names from assets.py) and
     a pydantic model ``Params`` with bounds on every field. ``assets(params)``
-    may name further assets that only some parameters need.
+    may name further assets that only some parameters need. ``check(params)`` may
+    list problems found outside the parameters, such as a missing 3D model,
+    ``extra(params)`` may add keys to the scene's ctx, and ``credits(params)`` names
+    authors the video must credit.
 ``blender/x.py`` or ``motion2d/x.py``
     Draws it. Defines ``build(ctx)`` as described in blender/runner.py and
     render.py. Receives only parameters that ``Params`` accepted.
@@ -16,7 +19,8 @@ Storyboards carry data, never code: nothing here evaluates model output.
 
 from importlib import import_module
 
-KITS = ("globe", "trench_section", "thin_layers", "abyss", "creature_lineup", "infographic", "stick_figure")
+KITS = ("globe", "trench_section", "thin_layers", "abyss", "creature_lineup", "infographic", "stick_figure",
+        "model_stage")
 
 
 def kit(name: str):
@@ -37,6 +41,17 @@ def available() -> dict[str, object]:
         except ModuleNotFoundError as exc:
             if exc.name != f"{__name__}.{name}":
                 raise
+    return found
+
+
+def offered() -> dict[str, str]:
+    """What the planner and director may choose from: kit name and description. A kit
+    with ``offer()`` adds what it holds right now, and is left out when that is nothing."""
+    found = {}
+    for name, module in available().items():
+        more = module.offer() if hasattr(module, "offer") else ""
+        if more or not hasattr(module, "offer"):
+            found[name] = f"{module.SUMMARY} {more}".strip()
     return found
 
 

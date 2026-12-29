@@ -13,8 +13,9 @@ from pathlib import Path
 
 import streamlit as st
 
-from app.creative import kits, render
+from app.creative import kits, pipeline, render
 from app.creative.contracts import RUBRIC, QualityReport, Storyboard, load
+from webui.features import creative_models
 
 ROOT = Path(__file__).resolve().parents[2]
 EXAMPLES = ROOT / "app" / "creative" / "examples"
@@ -121,6 +122,7 @@ def show_review(folder: Path):
 
 def render_creative():
     st.caption("Hoạt hình dựng từ storyboard, chạy trên máy này và không gọi API trả phí.")
+    creative_models.section(videos())
     found = boards()
     if not found:
         st.info("Chưa có storyboard nào đọc được.")
@@ -136,7 +138,10 @@ def render_creative():
     folder = videos() / board.id
     busy = running(folder)
     draft = st.toggle("Bản nháp nửa cỡ, nhanh hơn", value=True, key="creative_draft")
-    if st.button("Dựng video", type="primary", disabled=busy, key="creative_start"):
+    problems = pipeline.check(board)
+    for problem in problems:
+        st.warning(problem)
+    if st.button("Dựng video", type="primary", disabled=busy or bool(problems), key="creative_start"):
         try:
             render.blender()
         except render.RenderError as exc:
@@ -170,7 +175,7 @@ def render_creative():
                   "Lời": s.narration, "Kit": s.kit} for s in board.shots],
                 hide_index=True, width="stretch",
             )
-        if board.facts or board.credits:
+        if board.facts or pipeline.credits(board):
             with st.expander("Số liệu và nguồn"):
                 for fact in board.facts:
                     st.write(f"- {fact.claim}")
@@ -178,7 +183,7 @@ def render_creative():
                         st.caption(f"[{source.title}]({source.url})")
                     if fact.check:
                         st.caption(fact.check)
-                for credit in board.credits:
+                for credit in pipeline.credits(board):
                     st.caption(credit)
     with st.expander("Kit hình đang có"):
         for name, module in kits.available().items():

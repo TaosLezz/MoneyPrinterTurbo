@@ -39,6 +39,7 @@ class Output:
     words: Path
     seconds: float
     warnings: list[str]
+    credits: list[str]
 
 
 def check(board: Storyboard) -> list[str]:
@@ -48,12 +49,26 @@ def check(board: Storyboard) -> list[str]:
     problems = list(mix.check(board))
     for shot in board.shots:
         try:
-            kits.validate(shot)
+            params = kits.validate(shot)
+            problems += [f"{shot.id}: {p}" for p in getattr(kits.kit(shot.kit), "check", lambda _: [])(params)]
         except ValueError as exc:
             problems.append(str(exc))
     if board.shots[0].transition == "dissolve":
         problems.append(f"{board.shots[0].id}: the first shot has nothing to dissolve from")
     return problems
+
+
+def credits(board: Storyboard) -> list[str]:
+    """Whom a published video must name: the storyboard's list and its 3D models'."""
+    found = list(board.credits)
+    for shot in board.shots:
+        module = kits.kit(shot.kit)
+        if hasattr(module, "credits"):
+            try:
+                found += [c for c in module.credits(kits.validate(shot)) if c not in found]
+            except ValueError:
+                continue  # check() reports a missing model
+    return found
 
 
 class Reader:
@@ -217,7 +232,7 @@ def build(board: Storyboard, out: Path, *, scale=100, quality="high", workers=2,
     saved.write_text(board.model_dump_json(indent=1), "utf-8")
     result = Output(
         video, saved, mixed.mix, mixed.voice, mixed.background, mixed.words,
-        board.frames()[-1][1] / board.fps, mixed.warnings,
+        board.frames()[-1][1] / board.fps, mixed.warnings, credits(board),
     )
     (out / "output.json").write_text(
         json.dumps(asdict(result), ensure_ascii=False, indent=1, default=str), "utf-8")

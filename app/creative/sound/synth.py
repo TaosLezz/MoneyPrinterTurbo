@@ -238,6 +238,95 @@ def tick(rng, n):
     return np.stack([x, x], axis=1)
 
 
+def rain(rng, n):
+    near = drift(rng, n, 6.0)[:, None]
+    x = noise(rng, n, 700, 9500, tilt=-2.5, width=1.0) * (0.8 + 0.2 * near)
+    x += 0.5 * noise(rng, n, 120, 700, tilt=-3) * (0.6 + 0.4 * near)
+    for _ in range(int(26 * n / SR)):  # single drops on leaves
+        m = int(0.03 * SR)
+        t = clock(m)
+        drop = np.sin(2 * np.pi * rng.uniform(900, 2600) * t) * np.exp(-t * rng.uniform(160, 320))
+        add(x, int(rng.integers(n)), drop * rng.uniform(0.3, 1.5), rng.random())
+    return x
+
+
+def jungle(rng, n):
+    """Leaves, insects in waves and a few distant birds."""
+    x = 0.55 * noise(rng, n, 200, 1800, tilt=-4, width=1.0) * (0.5 + 0.5 * drift(rng, n, 6.0)[:, None])
+    t = clock(n)
+    for _ in range(3):
+        f, beat = _whole(rng.uniform(3900, 6400), n), _whole(rng.uniform(17, 31), n)
+        pulse = np.clip(np.sin(2 * np.pi * beat * t), 0, 1) ** 2 * drift(rng, n, rng.uniform(3, 6)) ** 1.5
+        add(x, 0, 0.22 * np.sin(2 * np.pi * f * t) * pulse, rng.random())
+    for _ in range(max(1, int(0.55 * n / SR))):
+        m = int(rng.uniform(0.09, 0.2) * SR)
+        u = np.linspace(0, 1, m)
+        f = rng.uniform(1300, 2900) * 2 ** (rng.uniform(-0.6, 0.6) * u + 0.10 * np.sin(2 * np.pi * rng.uniform(1, 4) * u))
+        call = np.sin(2 * np.pi * np.cumsum(f) / SR) * np.sin(np.pi * u) ** 1.5 * rng.uniform(0.3, 0.8)
+        start, pan = int(rng.integers(n)), rng.random()
+        for k in range(int(rng.integers(1, 5))):
+            add(x, start + int(k * 1.45 * m), call, pan)
+    return reverb(x, 1.6, rng, wet=0.35, wrap=True)
+
+
+def crickets(rng, n):
+    x = 0.35 * noise(rng, n, 150, 1200, tilt=-4, width=1.0)
+    t = clock(n)
+    for _ in range(4):
+        f, chirp, buzz = _whole(rng.uniform(3600, 5200), n), _whole(rng.uniform(1.3, 2.4), n), _whole(rng.uniform(30, 44), n)
+        phase = rng.uniform(0, 2 * np.pi)
+        gate = np.clip(np.sin(2 * np.pi * chirp * t + phase) * 2.5 - 0.9, 0, 1)
+        add(x, 0, 0.5 * np.sin(2 * np.pi * f * t) * gate * (0.5 + 0.5 * np.sin(2 * np.pi * buzz * t)), rng.random())
+    return x
+
+
+def thunder(rng, n):
+    t = clock(n)
+    x = np.zeros((n, 2))
+    for k in range(6):  # the crack, then its echoes from farther air
+        at = 0.0 if k == 0 else rng.uniform(0.12, 1.6)
+        late = np.clip(t - at, 0, None)
+        shape = (t >= at) * np.exp(-late * (3.5 if k == 0 else 1.7)) * (1 - np.exp(-late * 90))
+        x += noise(rng, n, 32, 2600 if k == 0 else 420, tilt=-5) * (shape * (1.0 if k == 0 else 0.75 / k**0.4))[:, None]
+    return reverb(np.tanh(1.6 * x), min(3.0, n / SR), rng, wet=0.5)
+
+
+def heavy_step(rng, n):
+    """The foot of something that weighs tonnes: a thud, soil and a rattle of gravel."""
+    t = clock(n)
+    f = 44 + 58 * np.exp(-t * 26)
+    thud = np.sin(2 * np.pi * np.cumsum(f) / SR) * np.exp(-t * 9)
+    thud = np.tanh(2.4 * thud)
+    x = np.stack([thud, thud], axis=1)
+    x += 0.7 * noise(rng, n, 90, 700, tilt=-4) * np.exp(-t * 15)[:, None]
+    x += 0.10 * noise(rng, n, 1500, 6000, tilt=-3, width=1.0) * (np.exp(-t * 11) * (1 - np.exp(-t * 60)))[:, None]
+    return reverb(x, min(1.2, n / SR), rng, wet=0.25) * (1 - np.exp(-t * 900))[:, None]
+
+
+def roar(rng, n):
+    """A large throat: rough pulses through a mouth that opens and closes."""
+    u, t = np.linspace(0, 1, n), clock(n)
+    glide = np.interp(u, (0, 0.12, 0.35, 0.7, 1), (0.0, 0.75, 1.0, 0.7, -0.2))
+    wobble = np.interp(t, np.arange(0, n / SR + 0.05, 0.035), rng.normal(0, 1, int(n / SR / 0.035) + 3)[: len(np.arange(0, n / SR + 0.05, 0.035))])
+    f = 62 * 2 ** (0.95 * glide + 0.10 * wobble)
+    phase = np.cumsum(f) / SR
+    throat = 2 * (phase % 1.0) - 1 + 0.7 * (2 * ((phase * 0.5) % 1.0) - 1)
+    breath = noise(rng, n, 180, 4200, tilt=-3, width=0.4).mean(axis=1)
+    raw = throat * (0.7 + 0.5 * np.abs(breath)) + 0.55 * breath
+    size, hop = 4096, 1024  # the mouth: two resonances that move with its opening
+    window, out = np.hanning(size), np.zeros(n + size)
+    freq = np.fft.rfftfreq(size, 1 / SR) + 1
+    raw = np.pad(raw, (0, size))
+    for start in range(0, n, hop):
+        a = float(np.interp(start / n, (0, 0.15, 0.4, 0.75, 1), (0.1, 0.8, 1.0, 0.65, 0.05)))
+        shape = sum(g * np.exp(-((np.log2(freq / c) / 0.42) ** 2)) for c, g in
+                    ((190 + 260 * a, 1.0), (560 + 720 * a, 0.75), (2300 + 500 * a, 0.22))) + 0.05
+        out[start : start + size] += np.fft.irfft(np.fft.rfft(raw[start : start + size] * window) * shape, size) * window
+    voice = out[:n] / max(np.abs(out[:n]).max(), 1e-9)
+    voice = np.tanh(3.2 * voice) * np.clip(u / 0.07, 0, 1) ** 0.7 * np.clip((1 - u) / 0.32, 0, 1) ** 1.2
+    return reverb(np.stack([voice, voice], axis=1), min(2.4, n / SR), rng, wet=0.55)
+
+
 @dataclass(frozen=True)
 class Sound:
     build: Callable
@@ -256,11 +345,17 @@ SOUNDS: dict[str, Sound] = {
     "bubbles": Sound(bubbles, "clusters of rising bubbles", True, level=-34),
     "water_drain": Sound(water_drain, "water pulling away and gurgling out", True, level=-25),
     "shimmer": Sound(shimmer, "sparse bells for glowing or magical things", True, level=-33),
+    "rain": Sound(rain, "steady rain on leaves", True, level=-29),
+    "jungle": Sound(jungle, "leaves, insects and distant birds", True, level=-32),
+    "crickets": Sound(crickets, "a quiet night outdoors", True, level=-35),
     "whoosh": Sound(whoosh, "fast move or transition", seconds=1.1, level=-12),
     "impact": Sound(impact, "low hit on a reveal", seconds=3.2, level=-6),
     "riser": Sound(riser, "tension that ends on the next cut", seconds=3.0, level=-12),
     "whale_call": Sound(whale_call, "stylised whale song", seconds=5.0, level=-14),
     "sonar_ping": Sound(sonar_ping, "submarine ping with an echo", seconds=2.4, level=-15),
+    "thunder": Sound(thunder, "a crack and rolling echoes", seconds=4.5, level=-9),
+    "heavy_step": Sound(heavy_step, "one footfall of a huge animal", seconds=1.0, level=-13),
+    "roar": Sound(roar, "a large animal roaring, stylised", seconds=2.6, level=-10),
     "tick": Sound(tick, "counter or label step", seconds=0.1, level=-20),
 }
 

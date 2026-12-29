@@ -78,8 +78,8 @@ def methods(request: CreativeRequest) -> set[Method]:
 
 def toolbox(request: CreativeRequest) -> str:
     found = [
-        {"kit": name, "method": module.METHOD, "can_show": module.SUMMARY}
-        for name, module in kits.available().items()
+        {"kit": name, "method": kits.kit(name).METHOD, "can_show": text}
+        for name, text in kits.offered().items()
     ]
     allowed = ", ".join(sorted(m.value for m in methods(request)))
     note = (

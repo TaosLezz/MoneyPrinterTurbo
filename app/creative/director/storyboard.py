@@ -167,7 +167,8 @@ def prompt(
 ) -> str:
     """The brief for one storyboard. slots come from timing.from_script."""
     found = kits.available()
-    names = list(found) if chosen is None else list(chosen)
+    texts = kits.offered()
+    names = list(texts) if chosen is None else list(chosen)
     if missing := [n for n in names if n not in found]:
         raise ValueError(f"Kits not available: {', '.join(missing)}")
     if not names:
@@ -208,7 +209,7 @@ def prompt(
     )
     for name in names:
         parts.append(
-            f"Kit {name}: {found[name].SUMMARY}\nParameter schema: "
+            f"Kit {name}: {texts.get(name, found[name].SUMMARY)}\nParameter schema: "
             + json.dumps(found[name].Params.model_json_schema(), ensure_ascii=False)
         )
     return "\n\n".join(parts)
@@ -294,7 +295,7 @@ def from_llm(
     Raises ValueError if the speech cannot fit or no answer was usable.
     """
     facts, cast = list(facts), list(characters)
-    allowed = set(kits.available() if chosen is None else chosen)
+    allowed = set(kits.offered() if chosen is None else chosen)
     slots = timing.from_script(script, speech, duration, board.get("fps", 30))
     if not slots.fits:
         raise ValueError("; ".join(f"{i.problem}. {i.fix}" for i in slots.issues))

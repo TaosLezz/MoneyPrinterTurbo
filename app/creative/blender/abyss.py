@@ -180,6 +180,8 @@ class Actor:
         self.reach = kind.BOX
         self.ground = None  # set once there is a floor to walk on
         self.model = make(spec["species"], spec["id"], spec["length"], index, **options) if build else None
+        if self.model:
+            self.model.lights = [(lamp, power * spec["lamps"], *rest) for lamp, power, *rest in self.model.lights]
         rng = np.random.default_rng(index + 51)
         # Loose company of the first animal: its own place, timing and way of wandering.
         self.flock = []

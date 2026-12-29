@@ -58,6 +58,7 @@ Nhãn không bám theo vật đang chuyển động. Chọn điểm nằm trên 
 |---|---|
 | `dust` | Bùn bung lên lúc một vật chạm đáy: `t`, `at` (x, y), `reach` (mét). Cần cảnh có đáy, không dùng với `loop` |
 | `landmarks` | Vật khổng lồ lướt qua: `wreck_bow` (mũi tàu Titanic) hoặc `mountain` (núi mờ để so độ cao). Có `size`, `path`, `heading`, `light` |
+| `creatures[].lamps` | Đèn của con vật hoặc con tàu rọi mạnh tới đâu lên vật xung quanh. Giảm xuống khi đèn ở sát đáy để mặt bùn không cháy trắng |
 | `sparks_keys` | Độ sáng của đốm phát quang theo thời gian, ví dụ chỉ rực lên sau khi tàu tắt đèn |
 
 `transition`: `cut` và `match` là cắt thẳng, `dissolve` hòa 0,4 giây với phần kéo dài thật của cảnh trước.

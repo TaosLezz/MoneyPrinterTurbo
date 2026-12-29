@@ -115,6 +115,9 @@ class Creature(Strict):
     tempo: Annotated[float, Field(ge=0.2, le=3)] = 1
     glow: Annotated[float, Field(ge=0, le=4)] = 1
     glow_keys: Annotated[list[Level], Field(max_length=12)] = []
+    # How much of its light falls on things around it. Less keeps a floor close to the
+    # lamps from burning out; the beam and the cabin stay as bright.
+    lamps: Annotated[float, Field(ge=0, le=2)] = 1
     color: Hex | None = None
     accent: Hex | None = None
     # A dark shape without markings, for hiding what the animal is. Not for schools.

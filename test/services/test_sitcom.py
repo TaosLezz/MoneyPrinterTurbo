@@ -61,3 +61,41 @@ def test_retry_prefers_closer_vietnamese_audio():
     assert score("Vàng đắt!", cues("vàng|đắt")) == 1
     assert score("Vàng đắt!", cues("vàng|nắt")) < 1
     assert not score("Vàng đắt!", [])
+
+
+def test_script_cast_is_distinct_and_sensitive_to_dialogue():
+    names = {
+        "Mạnh Dũng",
+        "Phạm Tuyên",
+        "Thanh Bình",
+        "Quỳnh Anh",
+        "Ngọc Linh",
+        "Trúc Ly",
+        "Minh Quân Pro",
+        "Xuân Vĩnh",
+        "Anh Khôi",
+    }
+    lines = [["0", "Sao thế con?"], ["1", "Mẹ nhớ ngày xưa."], ["2", "Con biết rồi!"]]
+    plans = sitcom.candidates(lines, names)
+    assert len({v for vs, _ in plans for v in vs}) == 6
+    assert "v3:Ngọc Linh" in plans[1][0]
+    assert plans[2][1] > plans[1][1]
+    assert sitcom.candidates([["0", "Bố kể nhé."], *lines[1:]], names)[0] != plans[0]
+    assert all(not voices for voices, _ in sitcom.candidates(lines, set()))
+
+
+def test_audition_prefers_clear_and_paced_reading():
+    text = "Bánh mì"
+    cues = [(0.05 * i, c) for i, c in enumerate("bánh|mì")]
+    score = sitcom.audition_score(text, cues, 4.4)
+    assert score > sitcom.audition_score(text, [(t * 6, c) for t, c in cues], 4.4)
+    assert score > sitcom.audition_score("Bánh gì", cues, 4.4)
+    assert sitcom.audition_score(text, [], 4.4) < 0
+
+
+def test_pitch_preference_does_not_replace_word_matching():
+    bonus = sitcom.pitch_bonus
+    assert bonus(0, 110) > bonus(0, 180)
+    assert bonus(2, 180) > bonus(2, 110)
+    assert bonus(1, 190) == bonus(2, 0) == 0
+    assert abs(bonus(2, 350)) <= 0.06

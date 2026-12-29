@@ -4,7 +4,7 @@ from pathlib import Path
 from functools import lru_cache
 import numpy as np
 from scipy.io import wavfile
-from scipy.signal import resample_poly
+
 from math import sin, pi
 
 K = "#352139"
@@ -324,9 +324,6 @@ def render():
         if rate != sr:
             raise ValueError("Cần âm thanh 24 kHz")
         a = a.astype(float) / 32768
-        if k == "2":
-            a = resample_poly(a, 10, 11)
-            ev = [(v / 1.1, c) for v, c in ev]
         a *= 0.116 / (np.sqrt(np.mean(a * a)) + 0.00001)
         start = max(0, int(sr * (ev[0][0] - 0.18)))
         a = a[start : int(sr * (ev[-1][0] + 0.31))]

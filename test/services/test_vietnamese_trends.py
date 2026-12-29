@@ -81,3 +81,24 @@ def test_weekly_approved_only(monkeypatch, tmp_path):
     t.weekly()
     assert len(calls) == 1
     assert t.read(dest/"approved.json")["similarity"] == .85
+
+
+def test_evaluate_publishes_two_distinct_clips(monkeypatch, tmp_path):
+    monkeypatch.setattr(t, "BASE", tmp_path)
+    key = "hAXJjIcnQi8"
+    dest = t.folder(key)
+    dest.mkdir()
+    (dest / "isolated.wav").write_bytes(b"audio")
+    monkeypatch.setattr(t.profiles, "normalize", lambda data, start, length: bytes([start]))
+
+    def audition(stage):
+        assert t.read(stage / "input.json")["offsets"] == [0, 5, 7, 4]
+        t.save(stage / "result.json", {"id": key})
+        (stage / "take-0.wav").write_bytes(b"take")
+
+    monkeypatch.setattr(t, "invoke", audition)
+    t.evaluate(key, 0, 5, 7, 4)
+    assert (dest / "reference.wav").read_bytes() == bytes([0])
+    assert (dest / "original.wav").read_bytes() == bytes([7])
+    assert (dest / "take-0.wav").read_bytes() == b"take"
+    assert t.read(dest / "result.json")["id"] == key

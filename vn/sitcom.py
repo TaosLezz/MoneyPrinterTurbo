@@ -120,18 +120,75 @@ def match_score(text, ev):
     )
 
 
+def candidates(rows, available):
+    """Choose distinct shortlists and speech rates from the actual dialogue."""
+    plans = []
+    for role in range(3):
+        lines = [text for k, text in rows if int(k) == role]
+        text = " ".join(lines).casefold()
+        lively = sum("?" in l or "!" in l for l in lines) * 2 >= len(lines)
+        reflective = any(
+            w in text for w in ("nhớ", "buồn", "ngày xưa", "lo lắng", "sợ")
+        )
+        if role == 0:
+            names = ["Mạnh Dũng", "Phạm Tuyên" if lively else "Thanh Bình"]
+        elif role == 1:
+            names = ["Quỳnh Anh", "Ngọc Linh" if reflective else "Trúc Ly"]
+        else:
+            names = ["Minh Quân Pro", "Xuân Vĩnh" if lively else "Anh Khôi"]
+        rates = (3.95, 4.05, 4.42)
+        rate = rates[role] + (-0.45 if reflective else 0.22 if lively else 0)
+        plans.append((["v3:" + n for n in names if n in available], rate))
+    return plans
+
+
+def audition_score(text, ev, rate):
+    if len(ev) < 2 or not any(c.isalpha() for _, c in ev):
+        return -1
+    seconds = max(0.1, ev[-1][0] - ev[0][0] + 0.15)
+    pace = len(text.split()) / seconds
+    return match_score(text, ev) - min(0.25, 0.06 * abs(pace - rate))
+
+
+def pitch_bonus(role, hz):
+    # Prefer an audible contrast between father and son, without pitch shifting.
+    if not hz or role == 1:
+        return 0
+    return max(-0.06, min(0.06, (hz - 145) * 0.0016)) * (1 if role == 2 else -1)
+
+
 def speech(folder, rows):
-    from vn.voice import synthesize
+    from vn.continuity import profile
+    from statistics import median
+    import wave
+    import numpy as np
+
+    def pitch(path):
+        with wave.open(str(path), "rb") as f:
+            samples = np.frombuffer(f.readframes(f.getnframes()), dtype="<i2") / 32768
+        return profile(
+            samples, dict(start=0, end=len(samples) / 24000, gaps=[], parts=[], words=1)
+        ).get("hz", 0)
+
+    manifest = WORK / "v3turbo/gguf/voices/manifest.json"
+    available = set()
+    if (
+        manifest.exists()
+        and (WORK / "v3turbo/update/model.safetensors").exists()
+        and (WORK / "moss-nano/model-00001-of-00001.safetensors").exists()
+    ):
+        available = {
+            v["name"] for v in json.loads(manifest.read_text("utf8"))["voices"]
+        }
+    plans = candidates(rows, available)
+    turbo = all(voices for voices, _ in plans)
+    if turbo:
+        from vn.turbo import synthesize
+    else:
+        from vn.voice import synthesize
     from vn.acoustic import load, events, torch
     from localrun import audio
 
-    for k, voice in enumerate(CAST):
-        jobs = [
-            [text, str(folder / f"{i}.wav"), voice]
-            for i, (who, text) in enumerate(rows)
-            if int(who) == k
-        ]
-        synthesize(jobs, 124 + k)
     model, proc, labels = load()
 
     def recognize(path):
@@ -146,8 +203,44 @@ def speech(folder, rows):
         ]
         return ev
 
-    best = {i: recognize(folder / f"{i}.wav") for i in range(len(rows))}
-    for k, voice in enumerate(CAST):
+    best = {}
+    report = []
+    for k, (voices, rate) in enumerate(plans):
+        indexes = [i for i, (who, _) in enumerate(rows) if int(who) == k]
+        trials = []
+        pitches = {}
+        for j, voice in enumerate(voices if turbo else [CAST[k]]):
+            paths = {i: folder / f"cast-{j}-{i}.wav" for i in indexes}
+            synthesize(
+                [[rows[i][1], str(paths[i]), voice] for i in indexes],
+                790 if turbo else 124 + k,
+            )
+            cues = {i: recognize(path) for i, path in paths.items()}
+            scores = [audition_score(rows[i][1], cues[i], rate) for i in indexes]
+            pitches[voice] = median(pitch(path) for path in paths.values())
+            trials.append(
+                (
+                    sum(scores) / len(scores) + pitch_bonus(k, pitches[voice]),
+                    voice,
+                    paths,
+                    cues,
+                )
+            )
+        _, voice, paths, cues = max(trials, key=lambda trial: trial[0])
+        for i, path in paths.items():
+            path.replace(folder / f"{i}.wav")
+        best.update(cues)
+        report.append(
+            dict(
+                voice=voice,
+                rate=round(rate, 2),
+                pitches=pitches,
+                scores={v: round(score, 4) for score, v, _, _ in trials},
+            )
+        )
+    (folder / "cast.json").write_text(json.dumps(report))
+    for k, selection in enumerate(report):
+        voice = selection["voice"]
         retry = [
             i
             for i, (who, text) in enumerate(rows)
@@ -160,7 +253,7 @@ def speech(folder, rows):
             for i in retry
             for j in range(2)
         ]
-        synthesize(jobs, 770 + k)
+        synthesize(jobs, 812 if turbo else 770 + k)
         for i in retry:
             for j in range(2):
                 path = folder / f"alt{i}-{j}.wav"
@@ -188,7 +281,7 @@ def generate(topic):
         print("STEP Viết lời thoại với Ollama", flush=True)
         rows = script(topic)
         (folder / "story.json").write_text(json.dumps([topic, rows]))
-        print("STEP Tạo ba giọng và căn khẩu hình", flush=True)
+        print("STEP Thử giọng theo từng vai, chọn bản đọc và căn khẩu hình", flush=True)
         # localrun changes cwd and disables sockets, so isolate the speech runtime.
         subprocess.run(
             [sys.executable, "-B", "-X", "utf8", "-m", "vn.sitcom", "speech", tmp],
@@ -206,7 +299,11 @@ def generate(topic):
         result = output / f"Sitcom-{uuid.uuid4().hex[:12]}.mp4"
         (folder / "movie.mp4").replace(result)
         result.with_suffix(".json").write_text(
-            json.dumps([topic, rows], ensure_ascii=False), encoding="utf8"
+            json.dumps(
+                [topic, rows, json.loads((folder / "cast.json").read_text())],
+                ensure_ascii=False,
+            ),
+            encoding="utf8",
         )
         print("DONE " + result.name)
 

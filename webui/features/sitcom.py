@@ -8,7 +8,7 @@ from vn.paths import ROOT, HOME
 def render_sitcom():
     st.subheader("Tiệm bánh nhà Mì · Hoạt hình ba nhân vật")
     st.caption(
-        "Bố Bình, mẹ Ly và Vinh đối thoại trong cùng một cảnh · 16:9 · Tạo trên máy bằng Ollama, VieNeu và GPU NVIDIA."
+        "Tự chọn giọng theo lời thoại của bố Bình, mẹ Ly và Vinh · 16:9 · Tạo trên máy bằng Ollama, VieNeu và GPU NVIDIA."
     )
     with st.form("sitcom_form"):
         topic = st.text_input(
@@ -69,6 +69,22 @@ def render_sitcom():
             st.download_button(
                 "Tải phim MP4", video.read_bytes(), file_name=name, mime="video/mp4"
             )
+            story = json.loads(video.with_suffix(".json").read_text("utf8"))
+            if len(story) > 2:
+                st.caption(
+                    " · ".join(
+                        role + " — " + item["voice"].removeprefix("v3:")
+                        for role, item in zip(["Bố", "Mẹ", "Con"], story[2])
+                    )
+                )
+                with st.expander("Kết quả thử giọng"):
+                    for role, item in zip(["Bố", "Mẹ", "Con"], story[2]):
+                        st.text(f"{role} · nhịp mục tiêu {item['rate']} tiếng/giây")
+                        for name, score in item["scores"].items():
+                            st.text(f"{name} · {score:.3f}")
+                    st.caption(
+                        "Điểm dựa trên độ khớp lời và tốc độ, ưu tiên giọng bố trầm và giọng con sáng hơn. Điểm cao hơn được ưu tiên. Nếu thiếu bộ V3, phim dùng bộ giọng chuẩn."
+                    )
             with st.expander("Xem lời thoại"):
-                for k, t in json.loads(video.with_suffix(".json").read_text("utf8"))[1]:
+                for k, t in story[1]:
                     st.text(["Bố Bình", "Mẹ Ly", "Vinh"][int(k)] + " · " + t)

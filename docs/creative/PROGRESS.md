@@ -19,7 +19,7 @@ Cập nhật ngày 29/12/2026. Nhánh `claude/creative-engine`.
 
 Kết quả chấm và lỗi theo từng giây: [QUALITY_REPORT.md](QUALITY_REPORT.md).
 
-Mốc cần đạt là 85/100. **Chưa video nào đạt.** Cả năm đã có bản 1080×1920 và đã sửa storyboard theo lỗi được chấm; bản mới của video 2 và 1 đang render. Video 3 vòng 5 đã render nhưng chưa chấm: xác tàu Titanic nháy sáng ở 18,2–19,6 s, đã tìm ra nguyên nhân và phải render lại.
+Mốc cần đạt là 85/100. **Chưa video nào đạt.** Cả năm đã có bản 1080×1920 và đã sửa storyboard theo lỗi được chấm; bản mới của video 3, 2 và 1 đang render lần lượt. Bản video 3 vòng 5 bị bỏ, không chấm: xác tàu nháy sáng ở 18,2–19,6 s và cá nhà táng có ô tối chớp ở 17,2 s; cả hai đã sửa.
 
 | # | Storyboard | Ý tưởng | Điểm gần nhất |
 |---|---|---|---|
@@ -56,6 +56,8 @@ Toàn bộ test chạy không cần mạng và không gọi LLM thật.
 - **San hô ở đáy vực (video 3).** Đáy Challenger Deep là bùn mịn, nên đã bỏ hết san hô và đá.
 - **Sứa không nghiêng theo đường bơi (kit `abyss`).** Trước đây sứa đổi hướng nghiêng tới 50 độ trong 0,9 giây khi đường bơi uốn cong. Giờ thân giữ hướng, chỉ nghiêng tối đa 15 độ và đổi từ từ.
 - **Đêm nhìn từ dưới lên, trưa nhìn từ trên xuống (video 5).** Một góc ngang suốt 24 giây làm hai vòng chấm liền trừ điểm máy quay.
+- **Đọc nhật ký Blender sau mỗi cảnh.** Khi hết bộ nhớ bóng đổ, Blender bỏ trống từng ô ánh sáng vuông ở vài khung rồi vẫn báo thành công. Bộ nhớ này nay tăng gấp đôi; nếu vẫn tràn, cả cảnh được dựng lại với bóng thô hơn. Các bản render trước ngày 29/12, 21 giờ có thể dính lỗi này.
+- **Luồng đèn tàu lặn dừng ở vật nó chiếu vào.** Trước đây hình nón sáng xuyên qua cá voi và để lại viền tròn trên da.
 - **Đèn rọi vật mốc chỉ nhận bóng của chính vật mốc (video 3).** Đèn nằm sát đuôi tàu lặn, cánh quạt quay che đèn từng khung hình nên cả con tàu Titanic nháy tắt. Bộ đo `flicker` bắt được lỗi này, xem ảnh tĩnh thì không thấy.
 - **Chỉ thấy mồi sáng trước chữ "răng" (video 4).** Hai vòng chấm đều bắt lỗi hàm răng lộ sớm. Thân cá giờ tan vào nước tối, chỉ còn bóng đèn, rồi hiện ra đúng chữ.
 - **Một khu vườn cho hai cảnh (video 4).** Cây tự tránh máy quay nên mỗi cảnh một kiểu vườn. Thêm `clearings` để cảnh tối và cảnh bừng sáng là cùng một chỗ.

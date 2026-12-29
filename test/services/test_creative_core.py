@@ -465,6 +465,32 @@ def test_a_killed_blender_goes_on_with_one_process(tmp_path, monkeypatch):
 
     for f in out.glob("*.png"):
         f.unlink()
-    monkeypatch.setattr(render, "_blender_run", lambda c, f, o, w, p: real({"many": True}, f, o, w, p))
+    monkeypatch.setattr(render, "_blender_run", lambda c, f, o, w, p: real({**c, "many": True}, f, o, w, p))
     with pytest.raises(render.RenderKilled, match="signal 9"):
         render._blender_frames({}, list(range(40)), out, 1, None)
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="runs a script as a program")
+@pytest.mark.parametrize("fits_at, runs", [(1.0, 1), (0.5, 2), (0.0, 3)])
+def test_a_shot_whose_shadows_do_not_fit_is_rendered_again(tmp_path, monkeypatch, fits_at, runs):
+    """Blender reports success with holes in the light, so its log has to be read."""
+    fake = tmp_path / "blender"
+    fake.write_text(
+        f"#!{sys.executable}\n"
+        "import json, pathlib, sys\n"
+        "job = json.loads(pathlib.Path(sys.argv[-1]).read_text())\n"
+        "out = pathlib.Path(job['out']); (out / 'tries').open('a').write('x')\n"
+        f"if job['shadow_detail'] > {fits_at}: print('Error: Shadow buffer full, may result in (2389 / 2048)')\n"
+        "[(out / f'{n:05d}.png').write_text(str(job['shadow_detail'])) for n in job['render_frames']]\n"
+    )
+    fake.chmod(0o755)
+    monkeypatch.setenv("MPT_BLENDER", str(fake))
+    out = tmp_path / "frames"
+    out.mkdir()
+    render._blender_frames({"shot": {"id": "s"}}, list(range(8)), out, 1, None)
+    assert (out / "tries").read_text() == "x" * runs
+    detail = {f.read_text() for f in out.glob("*.png")}
+    assert detail == {str(render.SHADOW_DETAIL[runs - 1])}, "one detail for the whole shot"
+    # The preview of another frame later on keeps to what fits.
+    render._blender_frames({"shot": {"id": "s"}}, [20], out, 1, None)
+    assert (out / "00020.png").read_text() in detail

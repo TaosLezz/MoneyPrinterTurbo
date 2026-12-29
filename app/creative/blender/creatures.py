@@ -370,7 +370,8 @@ class Animal:
         body axes."""
         base = {"cycles": 0.0, "amp": 1.0, "bend": 0.0, "climb": 0.0, "t": 0.0, "look": (0.0, 0.0, 0.0),
                 "blink": 0.0, "lid": 0.0, "smile": 0.0, "mouth": 0.0, "slant": 0.0,
-                "head": (0.0, 0.0), "startle": 0.0, "wave": self.WAVE, "up": (0.0, 0.0, 1.0)}
+                "head": (0.0, 0.0), "startle": 0.0, "wave": self.WAVE, "up": (0.0, 0.0, 1.0),
+                "reach": (1.0, 1.0)}
         base.update(given)
         return base
 
@@ -432,7 +433,7 @@ class Animal:
         body lengths, body axes; ``aim`` makes it a spot ``wide`` radians across."""
         data = bpy.data.lights.new("glow", "SPOT" if aim is not None else "POINT")
         if aim is not None:
-            data.spot_size, data.spot_blend = wide, 0.8
+            data.spot_size, data.spot_blend = wide, 1.0
         data.color, data.shadow_soft_size = [float(c) for c in color], size * self.length
         lamp = bpy.data.objects.new("glow", data)
         bpy.context.scene.collection.objects.link(lamp)
@@ -1885,9 +1886,9 @@ class Submersible(Animal):
                                    mount + 0.012 * self.AIM], np.array([0.002, 0.024, 0.030, 0.026]), 18), dark)
             self.rigid(0.17, tube([mount + 0.009 * self.AIM, mount + 0.0095 * self.AIM],
                                   np.array([0.0255, 0.0005]), 18), lamp)
-            self.beam(0.17, mount + 0.012 * self.AIM)
+            self.beam(0.17, mount + 0.012 * self.AIM, 0 if side > 0 else 1)
             self.light((0.80, 0.94, 1.0), 110, lambda state, m=mount: m + [0.33, 0, 0] + 0.04 * self.AIM,
-                       0.012, aim=self.AIM, wide=0.62)
+                       0.012, aim=self.AIM, wide=1.1)
         self.rigid(0.17, tube([[0, -0.13, -0.165], [0, 0.13, -0.165]], 0.009, 8), dark)
         for up in (1, -1):  # tail fins above and below, then to both sides
             self.parts.append(fin_part(0.86, [0, 0, 0.035 + up * 0.075], [-0.45, 0, up], [0, 1, 0], 0.13,
@@ -1997,7 +1998,36 @@ class Submersible(Animal):
         faces = grid_faces(6, 2)
         self.parts.append(Part(np.full(12, s), spin, [faces, faces[:, ::-1]], mat))
 
-    def beam(self, s, root, long=2.8, spread=0.24):
+    def pose(self, position, heading=0.0, pitch=0.0, roll=0.0, blockers=(), ground=None, **state):
+        """The beams end where the light does: at the animals in ``blockers`` (points in the
+        world) or the ``ground`` (height at x, y). A cone that ran on through a body would
+        draw its outline on the skin."""
+        turn = Matrix.Rotation(heading, 4, "Z") @ Matrix.Rotation(-pitch, 4, "Y") @ Matrix.Rotation(roll, 4, "X")
+        turn = np.array(turn.to_3x3())
+        aim, long = turn @ self.AIM / np.linalg.norm(self.AIM), self.BEAM * self.length
+        reach = []
+        for side in (1, -1):
+            lamp = np.array(position, float) + turn @ [0.33 * self.length, side * 0.105 * self.length, -0.175 * self.length]
+            free = long
+            for points in blockers:
+                to = points - lamp
+                far = to @ aim
+                off = np.linalg.norm(to - far[:, None] * aim, axis=1)
+                off = off / (self.length * 0.022 + self.SPREAD * np.maximum(far, 1e-3))
+                # It draws in while a body comes near the cone, and is short before they touch.
+                hit = np.where(far > 0, far + (long - far) * smooth(1.05, 2.4, off), long)
+                free = min(free, float(hit.min(initial=long)))
+            if ground:
+                along = np.linspace(0, long, 90)
+                x, y, z = (lamp + along[:, None] * aim).T
+                under = np.flatnonzero(z < ground(x, y))
+                free = min(free, float(along[under[0]])) if len(under) else free
+            reach.append(min(1.0, max(0.12, 1.25 * free / long)))
+        super().pose(position, heading, pitch, roll, reach=tuple(reach), **state)
+
+    BEAM, SPREAD = 2.8, 0.24  # length in body lengths, and how much wider per length
+
+    def beam(self, s, root, which):
         """Light caught by the water: a cone that adds to what is behind it."""
         m = Surface("sub_beam")
         n = m.n
@@ -2008,9 +2038,16 @@ class Submersible(Animal):
             "MULTIPLY", n.math("MULTIPLY", m.glow, fade), 0.20)})
         mat = self.mat(m.finish(light, additive=True))
         u = np.linspace(0, 1, 26) ** 1.4
-        rings = tube(root + u[:, None] * long * self.AIM, 0.022 + spread * long * u, 40)
+        long = self.BEAM * u
+        rings = tube(root + long[:, None] * self.AIM, 0.022 + self.SPREAD * long, 40).reshape(-1, 3)
         faces = grid_faces(26, 40, wrap=True)
-        self.parts.append(Part(np.full(26 * 40, s), rings.reshape(-1, 3), [faces], mat,
+
+        def lit(state):
+            """The far end moves in; the width at any distance stays the same."""
+            short = root + state["reach"][which] * long[:, None] * self.AIM
+            return tube(short, 0.022 + self.SPREAD * state["reach"][which] * long, 40).reshape(-1, 3)
+
+        self.parts.append(Part(np.full(len(rings), s), lit, [faces], mat,
                                np.stack([np.repeat(1 - u, 40), np.zeros(26 * 40)], 1)))
 
     def bubbles(self, count=90):

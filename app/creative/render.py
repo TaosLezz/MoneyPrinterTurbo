@@ -24,6 +24,7 @@ from importlib import import_module
 from pathlib import Path
 
 from filelock import FileLock
+from loguru import logger
 
 from app.creative import assets, kits
 from app.creative.contracts import Cue, Shot, Storyboard, load
@@ -32,6 +33,7 @@ ROOT = Path(__file__).resolve().parents[2]
 HOME = Path(os.environ.get("MPT_CREATIVE_HOME", ROOT / "storage" / "creative"))
 RUNNER = Path(__file__).with_name("blender") / "runner.py"
 SAMPLES = {"preview": 16, "high": 24}  # 48 looks the same and takes twice as long
+SHADOW_DETAIL = (1.0, 0.5, 0.25)
 CLIP_VERSION = 2  # raise when the clip encoding changes
 # Renders give way to whatever else the computer is doing.
 QUIET = getattr(subprocess, "CREATE_NO_WINDOW", 0) | getattr(
@@ -46,6 +48,10 @@ class RenderError(RuntimeError):
 
 class RenderKilled(RenderError):
     """The system ended Blender, most often because memory ran out."""
+
+
+class ShadowsFull(RenderError):
+    """Blender ran out of shadow memory and left holes in the light."""
 
 
 def lock() -> FileLock:
@@ -140,13 +146,33 @@ def stop_children_on_terminate():
 
 
 def _blender_frames(ctx: dict, frames: list[int], out: Path, workers: int, progress):
-    """Render what is missing; after a kill, go on with one process instead of several."""
-    try:
-        _blender_run(ctx, frames, out, workers, progress)
-    except RenderKilled:
-        if workers < 2:
-            raise
-        _blender_run(ctx, frames, out, 1, progress)
+    """Render what is missing; after a kill, go on with one process instead of several.
+
+    When the shadows do not fit in Blender's memory for them, it drops square pieces of light
+    at random and still reports success. The whole shot then starts again with coarser shadows:
+    mixing the two within a shot would show as a flicker."""
+    note = out / "shadow_detail.txt"
+    while True:
+        detail = float(note.read_text("utf-8")) if note.exists() else SHADOW_DETAIL[0]
+        try:
+            return _blender_run({**ctx, "shadow_detail": detail}, frames, out, workers, progress)
+        except ShadowsFull:
+            for done in out.glob("*.png"):
+                done.unlink()
+            coarser = next(d for d in SHADOW_DETAIL if d < detail)
+            note.write_text(str(coarser), "utf-8")
+            logger.warning(f"shadows of {ctx['shot']['id']} do not fit, again at {coarser:.0%} detail")
+        except RenderKilled:
+            if workers < 2:
+                raise
+            workers = 1
+
+
+def _shadows_full(ctx: dict, logs: list[Path]) -> bool:
+    """At the coarsest setting there is nothing left to try, so the frames are kept."""
+    if ctx["shadow_detail"] <= SHADOW_DETAIL[-1]:
+        return False
+    return any(b"Shadow buffer full" in log.read_bytes() for log in logs)
 
 
 def _blender_run(ctx: dict, frames: list[int], out: Path, workers: int, progress):
@@ -176,8 +202,9 @@ def _blender_run(ctx: dict, frames: list[int], out: Path, workers: int, progress
                     creationflags=QUIET,
                 )
             )
+        logs = [out / f"job{k}.log" for k in range(workers)]
         while any(p.poll() is None for p in procs):
-            if any(p.poll() for p in procs):
+            if any(p.poll() for p in procs) or _shadows_full(ctx, logs):
                 break
             try:
                 next(p for p in procs if p.poll() is None).wait(timeout=2)
@@ -186,6 +213,8 @@ def _blender_run(ctx: dict, frames: list[int], out: Path, workers: int, progress
             if progress:
                 done = sum((out / f"{f:05d}.png").exists() for f in frames)
                 progress(done / len(frames))
+        if _shadows_full(ctx, logs):
+            raise ShadowsFull(ctx["shot"]["id"])
         for k, proc in enumerate(procs):
             if code := proc.poll():
                 text = (out / f"job{k}.log").read_text("utf-8", "replace")

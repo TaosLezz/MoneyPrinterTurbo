@@ -274,6 +274,8 @@ class Actor:
         act = self.acting(t, actors)
         if keys := [(k["t"], k["value"]) for k in self.spec["hide_keys"]]:
             act["hidden"] = float(keyed(t, closed(keys, self.clock.duration, self.clock.loop)))
+        if self.spec["species"] == "submersible":
+            act |= {"blockers": [a.skin() for a in actors.values() if a.blocks(self)], "ground": self.ground}
         self._pose(self.model, t, t, self.where(t), 0.0, self.index, act)
         for mate, place, late, seed, turn in self.flock:
             at = self.where(t + late) + place
@@ -281,6 +283,18 @@ class Actor:
             at = at + roam * np.array(self.spec["spread"]) * 0.18
             # They all face roughly along the path, or anywhere when hovering.
             self._pose(mate, t, t + late, at, turn * (1.0 if self.track.still else 0.22) + 0.5 * roam[1], seed, act)
+
+    def blocks(self, craft):
+        """Big enough to stop the lamps of the craft."""
+        return not self.school and self.spec["length"] > 1.5 * craft.spec["length"] and not self.model.object.hide_render
+
+    def skin(self):
+        """Some points of the body where it is now, in the world."""
+        mesh = self.model.object.data
+        p = np.empty(3 * len(mesh.vertices), np.float32)
+        mesh.vertices.foreach_get("co", p)
+        m = np.array(self.model.object.matrix_world)
+        return p.reshape(-1, 3)[::7] @ m[:3, :3].T + m[:3, 3]
 
     def _pose(self, model, t, when, at, turn, seed, act):
         k = self.track
@@ -449,7 +463,8 @@ def build(ctx):
             landmark.update(t)
         if silt:
             silt.update(t)
-        for actor in actors.values():
+        # The craft last: its beams end at the animals in front of it.
+        for actor in sorted(actors.values(), key=lambda a: a.spec["species"] == "submersible"):
             actor.update(t, actors)
         eye, look = rig.at(t)
         matrix = np.eye(4)

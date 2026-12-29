@@ -36,6 +36,8 @@ def prepare(job):
     render.image_settings.compression = 15
     render.use_persistent_data = True
     scene.eevee.taa_render_samples = job["samples"]
+    scene.eevee.shadow_pool_size = "1024"  # the default runs out in shots with several lamps
+    scene.eevee.shadow_resolution_scale = job["shadow_detail"]
     scene.view_settings.view_transform = "AgX"
     scene.world = bpy.data.worlds.new("world")
     scene.world.use_nodes = True

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { canRebuild, clock, filmNameOf, moodLabel, rulerPercent, scoreText, sortFindings } from "./logic";
+import { canRebuild, clock, filmNameOf, moodKey, rulerPercent, scoreText, sortFindings } from "./logic";
 
 describe("film page rules", () => {
   it("reads the film name from the job id", () => {
@@ -37,9 +37,9 @@ describe("film page rules", () => {
   });
 
   it("names a mood in plain words and never shows an internal id", () => {
-    expect(moodLabel("curious")).toBe("Tò mò");
-    expect(moodLabel("unknown_mood_x")).toBe("Nhạc nền");
-    expect(moodLabel("")).toBe("");
+    expect(moodKey("curious")).toBe("moodCurious");
+    expect(moodKey("unknown_mood_x")).toBe("moodOther");
+    expect(moodKey("")).toBeNull();
   });
 
   it("allows a rebuild only with a storyboard the editor can save", () => {

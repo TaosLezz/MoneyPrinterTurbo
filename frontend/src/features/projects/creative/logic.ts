@@ -34,19 +34,21 @@ export function sortFindings<T extends { severity: string; start: number }>(item
   return [...items].sort((a, b) => (SEVERITY_ORDER[a.severity] ?? 3) - (SEVERITY_ORDER[b.severity] ?? 3) || a.start - b.start);
 }
 
-/** Music moods the engine writes, in plain Vietnamese. Unknown moods say "Nhạc nền". */
-const MOODS: Record<string, string> = {
-  curious: "Tò mò",
-  calm: "Nhẹ nhàng",
-  tense: "Căng thẳng",
-  sad: "Buồn",
-  wonder: "Kỳ diệu",
-  hopeful: "Hy vọng",
-  dramatic: "Kịch tính",
+/** Music moods the engine writes, as message keys. Unknown moods use "moodOther". */
+const MOODS: Record<string, "moodCurious" | "moodCalm" | "moodTense" | "moodSad" | "moodWonder" | "moodHopeful" | "moodDramatic"> = {
+  curious: "moodCurious",
+  calm: "moodCalm",
+  tense: "moodTense",
+  sad: "moodSad",
+  wonder: "moodWonder",
+  hopeful: "moodHopeful",
+  dramatic: "moodDramatic",
 };
 
-export function moodLabel(mood: string): string {
-  return mood ? MOODS[mood] ?? "Nhạc nền" : "";
+/** The message key of a mood; "" when the film has none. */
+export function moodKey(mood: string): "moodCurious" | "moodCalm" | "moodTense" | "moodSad" | "moodWonder" | "moodHopeful" | "moodDramatic" | "moodOther" | null {
+  if (!mood) return null;
+  return MOODS[mood] ?? "moodOther";
 }
 
 /** Whether a film can be built again from its storyboard (the scene editor's file). */

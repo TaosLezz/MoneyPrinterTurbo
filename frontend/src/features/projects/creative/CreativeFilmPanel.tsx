@@ -10,7 +10,7 @@ import { useT } from "@/i18n";
 import { useBuildStatus, useFilm, useStartBuild, useStopBuild, type FilmDetail } from "@/features/creative/scenes/api";
 import { isBuildActive } from "@/features/creative/logic";
 import type { EnginePanelProps } from "@/features/projects/engine-panels";
-import { clock, canRebuild, filmNameOf, moodLabel, rulerPercent, scoreText, sortFindings } from "./logic";
+import { clock, canRebuild, filmNameOf, moodKey, rulerPercent, scoreText, sortFindings } from "./logic";
 import { messages } from "./messages";
 
 type Shot = FilmDetail["shots"][number];
@@ -141,7 +141,8 @@ function Cast({ detail }: { detail: FilmDetail }) {
 
 function Music({ detail }: { detail: FilmDetail }) {
   const t = useT(messages);
-  const mood = moodLabel(detail.sound.music);
+  const moodMessage = moodKey(detail.sound.music);
+  const mood = moodMessage ? t(moodMessage) : "";
   return (
     <div className="flex flex-col gap-3">
       <h3 className="text-sm font-medium">{t("music")}</h3>
@@ -181,7 +182,7 @@ function Quality({ detail, seek }: { detail: FilmDetail; seek?: (seconds: number
               <thead>
                 <tr className="text-left text-xs text-muted-foreground">
                   <th className="py-2 pr-4 font-medium">{t("criterion")}</th>
-                  <th className="py-2 pr-4 text-right font-medium">Điểm</th>
+                  <th className="py-2 pr-4 text-right font-medium">{t("scoreHeader")}</th>
                   <th className="py-2 font-medium">{t("evidence")}</th>
                 </tr>
               </thead>

@@ -10,8 +10,10 @@ import { JobProgress, VideoPlayer } from "@/components/ui/media";
 import { useLocalDraft } from "@/hooks/use-local-draft";
 import { useUndoable } from "@/hooks/use-undoable";
 import { useCancelJob } from "@/lib/api/jobs";
+import { useT } from "@/i18n";
+import { messages } from "./messages";
 import { api, unwrap } from "@/lib/api/client";
-import { newLineId, dialogueProblem, lineProblem, problemText, parseDialogue, ROLE_INFO, EXAMPLE_TOPICS, MAX_LINES, toStoryPayload, type Line, type Role, addLine, deleteLine, moveLine, setRole, setText } from "./editor";
+import { newLineId, dialogueProblem, lineProblem, problemText, parseDialogue, ROLE_INFO, EXAMPLE_TOPIC_KEYS, MAX_LINES, toStoryPayload, type Line, type Role, addLine, deleteLine, moveLine, setRole, setText } from "./editor";
 import {
   localOf,
   useEpisode,
@@ -51,6 +53,12 @@ function readiness(options: SitcomOptions | undefined) {
 }
 
 export function SitcomPage() {
+  const t = useT(messages);
+  // Effects below read the text at the time they run; the ref keeps them from re-running on each render.
+  const tRef = React.useRef(t);
+  React.useEffect(() => {
+    tRef.current = t;
+  });
   const options = useSitcomOptions();
   const episodes = useEpisodes();
   const draft = useLocalDraft<Draft>({ key: DRAFT_KEY, version: DRAFT_VERSION, initial: EMPTY, validate: isDraft });
@@ -81,7 +89,7 @@ export function SitcomPage() {
     const next = data.dialogue.map((d) => ({ id: newLineId(), role: d.role as Role, text: d.text }));
     history.set(next);
     if (data.topic) draft.set((d) => ({ ...d, topic: data.topic ?? d.topic }));
-    setNotice("Lời thoại đã được viết. Hãy đọc lại và sửa trước khi dựng.");
+    setNotice(tRef.current("noticeWritten"));
   }, [storyRun.data, storyLocal, history, draft]);
 
   // Opened from the scripts screen with ?script=<id>: the script's topic and lines fill the editor once.
@@ -101,9 +109,9 @@ export function SitcomPage() {
         });
         history.set(next);
         draft.set((d) => ({ ...d, topic: record.topic || record.title || d.topic }));
-        setNotice(`Đã mở kịch bản “${record.title}”. Đọc lại lời thoại trước khi dựng.`);
+        setNotice(tRef.current("noticeOpened", { title: record.title }));
       })
-      .catch(() => setNotice("Không mở được kịch bản này. Kiểm tra lại trong Kịch bản."));
+      .catch(() => setNotice(tRef.current("noticeOpenFailed")));
   }, [draft, history]);
 
   // Keep the draft in step with the editor (topic and lines; never the photo or any key).
@@ -168,29 +176,29 @@ export function SitcomPage() {
 
   const missing: MissingItem[] = [];
   if (!draft.value.topic.trim() && lines.length === 0) {
-    missing.push({ id: "topic", text: "Nhập chủ đề hoặc dán lời thoại", onSelect: () => document.getElementById("sitcom-topic")?.focus() });
+    missing.push({ id: "topic", text: t("missTopic"), onSelect: () => document.getElementById("sitcom-topic")?.focus() });
   }
   if (lines.length < 2 && lines.length > 0) {
-    missing.push({ id: "lines", text: "Cần ít nhất hai câu.", onSelect: () => document.getElementById("sitcom-add-line")?.focus() });
+    missing.push({ id: "lines", text: t("missTwoLines"), onSelect: () => document.getElementById("sitcom-add-line")?.focus() });
   }
   if (problem && lines.length >= 2) {
-    missing.push({ id: "problem", text: `Câu ${(problem.index ?? 0) + 1}: ${problemText(problem.problem!)}` });
+    missing.push({ id: "problem", text: t("missLine", { n: (problem.index ?? 0) + 1, problem: problemText(problem.problem!, t) }) });
   }
   if (!ready.renderReady) {
-    for (const c of ready.blocked) missing.push({ id: c.key, text: `${c.label}: ${c.reason}` });
+    missing.push({ id: "render", text: t("missRender") });
   }
   const speakers = new Set(lines.map((l) => l.role)).size;
   const made = [
-    draft.value.topic.trim() ? `Chủ đề: ${draft.value.topic.trim()}` : null,
-    `${lines.length} câu · ${speakers} nhân vật nói`,
-    "Phim ba nhân vật, dựng trên máy này",
+    draft.value.topic.trim() ? t("madeTopic", { topic: draft.value.topic.trim() }) : null,
+    t("madeLines", { lines: lines.length, speakers }),
+    t("madeFormat"),
   ].filter((line): line is string => line !== null);
   const rendering = job.data && job.data.state !== "done";
   const missingVoices = (options.data?.cast ?? []).filter((m) => m.voices.length === 0);
 
   return (
     <CreateFrame
-      intro="Viết một chủ đề, sửa lời thoại, rồi dựng phim ba nhân vật trên máy này."
+      intro={t("intro")}
       made={made}
       missing={missing}
       alerts={
@@ -198,12 +206,12 @@ export function SitcomPage() {
           {!ready.renderReady ? (
             <InlineAlert tone="warning">
               <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                <span>Máy chưa dựng được phim. Bạn vẫn viết và sửa lời được.</span>
+                <span>{t("warnNoRender")}</span>
                 <Dialog>
                   <DialogTrigger asChild>
-                    <Button size="sm" variant="ghost">Xem cần cài gì</Button>
+                    <Button size="sm" variant="ghost">{t("whatNeeded")}</Button>
                   </DialogTrigger>
-                  <DialogContent title="Cần cài gì để dựng phim" description="Mỗi mục nói rõ lý do và cách làm.">
+                  <DialogContent title={t("whatNeededTitle")} description={t("whatNeededHelp")}>
                     <ul className="flex flex-col gap-3 text-sm">
                       {ready.blocked.map((c) => (
                         <li key={c.key}>
@@ -218,7 +226,7 @@ export function SitcomPage() {
           ) : null}
           {notice ? <InlineAlert tone="success">{notice}</InlineAlert> : null}
           {viewEpisode && episode.data ? (
-            <InlineAlert tone="info">Lời thoại của tập &quot;{episode.data.topic}&quot; đã mở để sửa. Bấm Dựng phim khi xong.</InlineAlert>
+            <InlineAlert tone="info">{t("episodeOpened", { topic: episode.data.topic })}</InlineAlert>
           ) : null}
         </>
       }
@@ -229,19 +237,19 @@ export function SitcomPage() {
           onClick={onRender}
           disabled={!ready.renderReady || Boolean(problem) || start.isPending || lines.length === 0 || job.data?.state === "running" || job.data?.state === "queued"}
         >
-          Dựng phim
+          {t("render")}
         </Button>
       }
     >
       <div className="flex flex-col gap-10">
         <section aria-labelledby="sitcom-topic" className="flex flex-col gap-3">
-          <h2 id="sitcom-topic" className="text-base font-medium">Chủ đề</h2>
+          <h2 id="sitcom-topic" className="text-base font-medium">{t("topicTitle")}</h2>
           <div className="flex flex-col gap-2 sm:flex-row">
             <Input
               id="sitcom-topic"
-              aria-label="Chủ đề hội thoại"
+              aria-label={t("topicAria")}
               maxLength={80}
-              placeholder="Ví dụ: Tại sao tiền mất giá?"
+              placeholder={t("topicPlaceholder")}
               value={draft.value.topic}
               onChange={(e) => draft.set((d) => ({ ...d, topic: e.target.value }))}
               className="w-full sm:flex-1"
@@ -251,18 +259,15 @@ export function SitcomPage() {
               icon={<PenLine className="size-4" />}
               onClick={onWrite}
               disabled={!draft.value.topic.trim() || !ready.writerReady || writeStory.isPending}
-              title={!ready.writerReady ? "Cần Ollama với qwen3.5:4b để máy tự viết lời." : undefined}
+              title={!ready.writerReady ? t("writerNeeded") : undefined}
             >
-              Viết lời thoại
+              {t("write")}
             </Button>
           </div>
-          {!ready.writerReady ? (
-            <p className="text-sm text-muted-foreground">Cần Ollama để máy viết lời. Bạn vẫn có thể tự viết hoặc dán lời thoại.</p>
-          ) : null}
           <div className="flex flex-wrap gap-2">
-            {EXAMPLE_TOPICS.map((topic) => (
-              <Button key={topic} size="sm" variant="ghost" onClick={() => draft.set((d) => ({ ...d, topic }))}>
-                {topic}
+            {EXAMPLE_TOPIC_KEYS.map((key) => (
+              <Button key={key} size="sm" variant="ghost" onClick={() => draft.set((d) => ({ ...d, topic: t(key) }))}>
+                {t(key)}
               </Button>
             ))}
           </div>
@@ -272,7 +277,7 @@ export function SitcomPage() {
         </section>
 
         <section aria-labelledby="sitcom-cast" className="flex flex-col gap-3 border-t border-border pt-8">
-          <h2 id="sitcom-cast" className="text-base font-medium">Nhân vật và giọng</h2>
+          <h2 id="sitcom-cast" className="text-base font-medium">{t("castTitle")}</h2>
           <div className="flex flex-col gap-5 sm:flex-row sm:flex-wrap sm:gap-6">
             {(options.data?.cast ?? []).map((member) => (
               <CastCell
@@ -286,51 +291,48 @@ export function SitcomPage() {
               />
             ))}
             {options.isPending ? <Skeleton className="h-9 w-full" /> : null}
-            {options.isError ? <ErrorState title="Không tải được nhân vật" onRetry={() => options.refetch()} /> : null}
+            {options.isError ? <ErrorState title={t("castLoadFailed")} onRetry={() => options.refetch()} /> : null}
           </div>
           <p className="text-sm text-muted-foreground">
-            Để &quot;Tự chọn giọng&quot; là máy tự chọn giọng theo lời thoại.
+            {t("castAuto")}
             {missingVoices.length > 0 ? (
-              <> Chưa có giọng V3 trên máy cho {missingVoices.map((m) => ROLE_INFO[m.role as Role].name).join(", ")}.</>
+              <> {t("castMissingV3", { names: missingVoices.map((m) => ROLE_INFO[m.role as Role].name).join(", ") })}</>
             ) : null}
           </p>
         </section>
 
         <section aria-labelledby="sitcom-dialogue" className="flex flex-col gap-3 border-t border-border pt-8">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 id="sitcom-dialogue" className="text-base font-medium">Lời thoại</h2>
+            <h2 id="sitcom-dialogue" className="text-base font-medium">{t("linesTitle")}</h2>
             <div className="flex gap-1">
               <Button size="sm" variant="ghost" icon={<Undo2 className="size-4" />} disabled={!history.canUndo} onClick={history.undo}>
-                Hoàn tác
+                {t("undo")}
               </Button>
               <Button size="sm" variant="ghost" onClick={() => setPasteOpen((o) => !o)}>
-                {pasteOpen ? "Đóng ô dán" : "Dán lời thoại"}
+                {pasteOpen ? t("pasteClose") : t("paste")}
               </Button>
             </div>
           </div>
           {pasteOpen ? (
             <div className="flex flex-col gap-2">
               <Textarea
-                aria-label="Dán lời thoại"
+                aria-label={t("paste")}
                 rows={5}
-                placeholder={"Bố Bình: Con ơi, tiền sao mất giá?\nVinh: Tại lạm phát đó bố."}
+                placeholder={t("pastePlaceholder")}
                 value={paste}
                 onChange={(e) => setPaste(e.target.value)}
               />
               <div>
                 <Button size="sm" variant="secondary" disabled={!paste.trim()} onClick={() => { history.set(parseDialogue(paste)); setPaste(""); setPasteOpen(false); }}>
-                  Thay bằng lời đã dán
+                  {t("pasteApply")}
                 </Button>
               </div>
             </div>
           ) : null}
           {lines.length === 0 ? (
-            <div className="flex flex-wrap items-center gap-3 text-sm text-muted-foreground">
-              <span>Chưa có lời thoại. Viết bằng máy, dán từ bản có sẵn hoặc thêm từng câu.</span>
-              <Button id="sitcom-add-line" size="sm" variant="secondary" icon={<Plus className="size-4" />} onClick={() => history.set(addLine(lines, 0, null))}>Thêm câu</Button>
-            </div>
+            <p className="text-sm text-muted-foreground">{t("linesEmpty")}</p>
           ) : (
-            <ol className="flex flex-col divide-y divide-border rounded-md border border-border" aria-label="Các câu thoại">
+            <ol className="flex flex-col divide-y divide-border rounded-md border border-border" aria-label={t("linesAria")}>
               {lines.map((line, index) => (
                 <LineRow
                   key={line.id}
@@ -349,21 +351,21 @@ export function SitcomPage() {
             </ol>
           )}
           <div className="flex flex-wrap items-center gap-2">
-            <Button id="sitcom-add-line-bottom" size="sm" variant="ghost" icon={<Plus className="size-4" />} disabled={lines.length >= MAX_LINES} onClick={() => history.set(addLine(lines, 0, null))}>
-              Thêm câu
+            <Button id="sitcom-add-line" size="sm" variant="ghost" icon={<Plus className="size-4" />} disabled={lines.length >= MAX_LINES} onClick={() => history.set(addLine(lines, 0, null))}>
+              {t("addLine")}
             </Button>
-            <span className="text-sm text-muted-foreground">{lines.length} câu · tối đa {MAX_LINES}</span>
+            <span className="text-sm text-muted-foreground">{t("linesCount", { lines: lines.length, max: MAX_LINES })}</span>
           </div>
         </section>
 
         {(rendering || (job.data?.state === "failed" && job.data.problem) || shown.data?.video) ? (
-          <section aria-label="Phim đang dựng" className="flex flex-col gap-3 border-t border-border pt-8">
+          <section aria-label={t("renderAria")} className="flex flex-col gap-3 border-t border-border pt-8">
             {job.data && job.data.state !== "done" ? (
               <div className="flex flex-col gap-3">
                 <JobProgress job={job.data} />
                 <div>
                   <Button variant="danger" size="sm" disabled={cancel.isPending} onClick={() => cancel.mutate(job.data!.id)}>
-                    Dừng dựng phim
+                    {t("stop")}
                   </Button>
                 </div>
               </div>
@@ -375,16 +377,16 @@ export function SitcomPage() {
               <Panel className="flex flex-col gap-3 p-4">
                 <VideoPlayer media={shown.data.video} label={shown.data.topic} />
                 <div className="flex flex-wrap items-center gap-2">
-                  <a className="text-sm underline" href={shown.data.video.download}>Tải phim MP4</a>
+                  <a className="text-sm underline" href={shown.data.video.download}>{t("downloadMp4")}</a>
                   <Button variant="secondary" size="sm" icon={<Clapperboard className="size-4" />} onClick={() => onEditAgain(shown.data!.id)}>
-                    Sửa lời và dựng lại
+                    {t("editAgain")}
                   </Button>
                 </div>
                 <details className="text-sm">
-                  <summary className="cursor-pointer text-muted-foreground">Giọng và điểm thử giọng</summary>
+                  <summary className="cursor-pointer text-muted-foreground">{t("voicesSummary")}</summary>
                   <ul className="mt-2 flex flex-col gap-1">
                     {shown.data.casting.map((c) => (
-                      <li key={c.role}>{c.speaker}: {c.voice_name} · nhịp {c.rate.toFixed(2)} từ mỗi giây</li>
+                      <li key={c.role}>{t("voiceRate", { speaker: c.speaker, voice: c.voice_name, rate: c.rate.toFixed(2) })}</li>
                     ))}
                   </ul>
                 </details>
@@ -394,15 +396,15 @@ export function SitcomPage() {
         ) : null}
 
         <section aria-labelledby="sitcom-history" className="flex flex-col gap-3 border-t border-border pt-8">
-          <h2 id="sitcom-history" className="text-base font-medium">Các tập đã dựng</h2>
+          <h2 id="sitcom-history" className="text-base font-medium">{t("historyTitle")}</h2>
           {episodes.isPending ? <Skeleton className="h-16" /> : null}
-          {episodes.isError ? <ErrorState title="Không tải được danh sách" onRetry={() => episodes.refetch()} /> : null}
-          {episodes.data?.length === 0 ? <p className="text-sm text-muted-foreground">Chưa có tập nào. Tập vừa dựng sẽ hiện ở đây.</p> : null}
+          {episodes.isError ? <ErrorState title={t("historyLoadFailed")} onRetry={() => episodes.refetch()} /> : null}
+          {episodes.data?.length === 0 ? <p className="text-sm text-muted-foreground">{t("historyEmpty")}</p> : null}
           <ul className="flex flex-col divide-y divide-border">
             {(episodes.data ?? []).map((item) => (
               <li key={item.id} className="flex items-center justify-between gap-3 py-2">
                 <span className="truncate">{item.topic}</span>
-                <Button size="sm" variant="ghost" onClick={() => setViewEpisode(item.id)}>Mở</Button>
+                <Button size="sm" variant="ghost" onClick={() => setViewEpisode(item.id)}>{t("open")}</Button>
               </li>
             ))}
           </ul>
@@ -422,6 +424,7 @@ function CastCell({
   characters: CharacterItem[];
   onCharacter: (id: string | null) => void;
 }) {
+  const t = useT(messages);
   const info = ROLE_INFO[member.role as Role];
   const chosen = characters.find((c) => c.id === characterId) ?? null;
   return (
@@ -431,20 +434,20 @@ function CastCell({
         {info.name}
       </span>
       <Select
-        aria-label={`${characterId ? (characters.find((c) => c.id === characterId)?.name ?? "Không khóa nhân vật") : "Không khóa nhân vật"} · nhân vật cho ${info.name}`}
+        aria-label={t("charAria", { name: characterId ? (characters.find((c) => c.id === characterId)?.name ?? t("charNone")) : t("charNone"), role: info.name })}
         value={characterId ?? ""}
         onValueChange={(v) => onCharacter(v === "" ? null : v)}
-        options={[{ value: "", label: "Không khóa nhân vật" }, ...characters.map((c) => ({ value: c.id, label: c.name, disabled: !c.voice_id }))]}
+        options={[{ value: "", label: t("charNone") }, ...characters.map((c) => ({ value: c.id, label: c.name, disabled: !c.voice_id }))]}
         size="sm"
       />
       {chosen ? (
-        <span className="text-xs text-muted-foreground">Giọng lấy từ {chosen.name}.</span>
+        <span className="text-xs text-muted-foreground">{t("charVoiceFrom", { name: chosen.name })}</span>
       ) : null}
       <VoicePicker
-        label={`${value ? value.replace(/^v3:/, "") : "Tự chọn giọng"} cho ${info.name}`}
+        label={t("voiceAria", { voice: value ? value.replace(/^v3:/, "") : t("voicePick"), role: info.name })}
         value={value}
         scope={{ engine: "vieneu" }}
-        placeholder="Tự chọn giọng"
+        placeholder={t("voicePick")}
         onChange={(_id, voice) => onChange(`v3:${voice.name}`)}
       />
     </div>
@@ -463,6 +466,7 @@ function LineRow(props: {
   onDelete: () => void;
   onInsert: () => void;
 }) {
+  const t = useT(messages);
   const { index, total, line } = props;
   const problem = line.text.trim() ? lineProblem(line.text) : null;
   const info = ROLE_INFO[line.role];
@@ -472,7 +476,7 @@ function LineRow(props: {
       <div className="flex items-center gap-2 sm:w-36 sm:shrink-0">
         <span className="font-mono text-xs tabular-nums text-muted-foreground">{index + 1}</span>
         <span aria-hidden className={`size-2.5 shrink-0 rounded-full ${info.dot}`} />
-        <label htmlFor={`${textId}-role`} className="sr-only">Người nói</label>
+        <label htmlFor={`${textId}-role`} className="sr-only">{t("speaker")}</label>
         <select id={`${textId}-role`} value={line.role} onChange={(e) => props.onRole(Number(e.target.value) as Role)} className="h-8 rounded-md border border-input-border bg-surface px-2 text-sm">
           {([0, 1, 2] as Role[]).map((r) => (
             <option key={r} value={r}>{ROLE_INFO[r].name}</option>
@@ -480,7 +484,7 @@ function LineRow(props: {
         </select>
       </div>
       <div className="flex min-w-0 flex-1 flex-col gap-1">
-        <label htmlFor={textId} className="sr-only">Câu của {info.name}</label>
+        <label htmlFor={textId} className="sr-only">{t("lineOf", { role: info.name })}</label>
         <Textarea
           id={textId}
           rows={2}
@@ -494,10 +498,10 @@ function LineRow(props: {
         {problem ? <span id={`${textId}-problem`} className="text-xs text-danger">{problemText(problem)}</span> : null}
       </div>
       <div className="flex items-center gap-1 sm:shrink-0">
-        <Button size="icon" variant="ghost" aria-label="Lên một dòng" disabled={index === 0} onClick={props.onUp}><ArrowUp className="size-4" /></Button>
-        <Button size="icon" variant="ghost" aria-label="Xuống một dòng" disabled={index === total - 1} onClick={props.onDown}><ArrowDown className="size-4" /></Button>
-        <Button size="icon" variant="ghost" aria-label="Thêm câu sau dòng này" disabled={total >= MAX_LINES} onClick={props.onInsert}><Plus className="size-4" /></Button>
-        <Button size="icon" variant="ghost" aria-label="Xóa câu này" onClick={props.onDelete}><Trash2 className="size-4" /></Button>
+        <Button size="icon" variant="ghost" aria-label={t("lineUp")} disabled={index === 0} onClick={props.onUp}><ArrowUp className="size-4" /></Button>
+        <Button size="icon" variant="ghost" aria-label={t("lineDown")} disabled={index === total - 1} onClick={props.onDown}><ArrowDown className="size-4" /></Button>
+        <Button size="icon" variant="ghost" aria-label={t("lineInsert")} disabled={total >= MAX_LINES} onClick={props.onInsert}><Plus className="size-4" /></Button>
+        <Button size="icon" variant="ghost" aria-label={t("lineDelete")} onClick={props.onDelete}><Trash2 className="size-4" /></Button>
       </div>
     </li>
   );

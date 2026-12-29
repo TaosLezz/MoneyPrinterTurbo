@@ -110,8 +110,8 @@ def requests_get(name: str) -> RequestDetail:
 
 @router.post("/requests/{name}/continue", response_model=RequestDetail,
              summary="Write what is missing after a failure")
-def requests_continue(name: str) -> RequestDetail:
-    return requests_service.continue_request(name)
+def requests_continue(name: str, body: requests_service.ContinueIn | None = None) -> RequestDetail:
+    return requests_service.continue_request(name, consent=bool(body and body.consent))
 
 
 @router.get("/batches", response_model=list[batches_service.BatchSummary], summary="Batches of films")
@@ -144,6 +144,18 @@ def model_add(body: library_service.AddIn) -> library_service.ModelItem:
 def model_delete(id: str):
     library_service.delete(id)
     return None
+
+
+@router.get("/models/trial-options", response_model=library_service.TrialOptions,
+            summary="Places and times of day for a trial storyboard")
+def model_trial_options() -> library_service.TrialOptions:
+    return library_service.trial_options()
+
+
+@router.post("/models/{id}/trial", response_model=library_service.TrialOut,
+             summary="Write a trial storyboard with one model (no render)")
+def model_trial(id: str, body: library_service.TrialIn) -> library_service.TrialOut:
+    return library_service.make_trial(id, body)
 
 
 @router.get("/models/guide", response_model=library_service.Guide, summary="How to add a model")

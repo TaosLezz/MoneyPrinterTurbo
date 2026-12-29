@@ -2,6 +2,15 @@ import { defineMessages } from "@/i18n";
 
 export const messages = defineMessages({
   vi: {
+    moodCurious: "Tò mò",
+    moodCalm: "Nhẹ nhàng",
+    moodTense: "Căng thẳng",
+    moodSad: "Buồn",
+    moodWonder: "Kỳ diệu",
+    moodHopeful: "Hy vọng",
+    moodDramatic: "Kịch tính",
+    moodOther: "Nhạc nền",
+    scoreHeader: "Điểm",
     filmTitle: "Phim này",
     summary: "{seconds} giây · {shots} cảnh",
     voice: "Giọng đọc",
@@ -55,6 +64,15 @@ export const messages = defineMessages({
     crit_ending_rewatch: "Kết thúc",
   },
   en: {
+    moodCurious: "Curious",
+    moodCalm: "Calm",
+    moodTense: "Tense",
+    moodSad: "Sad",
+    moodWonder: "Wonder",
+    moodHopeful: "Hopeful",
+    moodDramatic: "Dramatic",
+    moodOther: "Background music",
+    scoreHeader: "Score",
     filmTitle: "This film",
     summary: "{seconds} s · {shots} shots",
     voice: "Narration voice",

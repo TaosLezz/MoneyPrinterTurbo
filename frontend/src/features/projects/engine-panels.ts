@@ -22,13 +22,13 @@ export type EnginePanel = {
   /** Title of the section: a key of the projects messages. */
   title: "panelQuality" | "panelFilm";
   /** Where it goes on wide screens. */
-  place: "scenes" | "properties";
+  place: "scenes" | "properties" | "wide";
   Component: ComponentType<EnginePanelProps>;
 };
 
 export const ENGINE_PANELS: Record<string, EnginePanel> = {
   vietnamese: { title: "panelQuality", place: "properties", Component: LocalEnginePanel },
-  creative: { title: "panelFilm", place: "scenes", Component: CreativeFilmPanel },
+  creative: { title: "panelFilm", place: "wide", Component: CreativeFilmPanel },
 };
 
 export function enginePanelFor(engine: string): EnginePanel | null {

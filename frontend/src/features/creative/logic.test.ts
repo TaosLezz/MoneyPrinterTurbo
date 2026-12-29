@@ -13,9 +13,9 @@ import {
 } from "./logic";
 
 describe("clampCount / clampSeconds", () => {
-  it("keeps the count between 1 and 10", () => {
+  it("keeps the count between 1 and 50", () => {
     expect(clampCount(0)).toBe(1);
-    expect(clampCount(11)).toBe(10);
+    expect(clampCount(51)).toBe(50);
     expect(clampCount(3.4)).toBe(3);
     expect(clampCount(Number.NaN)).toBe(1);
   });

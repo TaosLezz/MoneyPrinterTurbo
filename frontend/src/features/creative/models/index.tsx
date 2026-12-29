@@ -2,12 +2,13 @@
 
 import { useRef, useState } from "react";
 import { Box, Trash2 } from "lucide-react";
+import { useRouter } from "next/navigation";
 
 import { Button, ConfirmDialog, ErrorState, Field, InlineAlert, Input, NumberField, Select, Skeleton } from "@/components/ui";
 import { asApiError, type ApiError } from "@/lib/api/errors";
 import { useT } from "@/i18n";
 import { MODEL_MAX_MEGABYTES_DEFAULT, isGlbFile, stemOf } from "../logic";
-import { sendModelFile, useAddModel, useDeleteModel, useModelGuide, useModels, type ModelItem } from "./api";
+import { sendModelFile, useAddModel, useDeleteModel, useMakeTrial, useModelGuide, useModels, useStarterModels, useTrialOptions, type ModelItem } from "./api";
 import { modelMessages } from "./messages";
 
 export function ModelsPanel() {
@@ -29,6 +30,97 @@ export function ModelsPanel() {
   );
 }
 
+/** Shown when the library is empty: the starter set, only on an explicit press. */
+function StarterRow() {
+  const t = useT(modelMessages);
+  const starter = useStarterModels();
+  const [problem, setProblem] = useState<string | null>(null);
+  const [done, setDone] = useState(false);
+  return (
+    <section aria-labelledby="starter-title" className="flex flex-col gap-3">
+      <p className="text-sm text-muted-foreground">{t("listEmpty")}</p>
+      <h3 id="starter-title" className="text-sm font-medium">{t("starterTitle")}</h3>
+      <p className="text-sm text-muted-foreground">{t("starterHelp")}</p>
+      {problem ? <InlineAlert tone="danger" title={t("starterFailed")}>{problem}</InlineAlert> : null}
+      {done ? <p role="status" className="text-sm">{t("starterDone")}</p> : null}
+      <div>
+        <Button
+          variant="secondary"
+          size="sm"
+          loading={starter.isPending}
+          onClick={() =>
+            starter.mutate(undefined, {
+              onSuccess: () => {
+                setProblem(null);
+                setDone(true);
+              },
+              onError: (error) => setProblem(asApiError(error).message || t("starterFailed")),
+            })
+          }
+        >
+          {t("starterButton")}
+        </Button>
+      </div>
+    </section>
+  );
+}
+
+/** One trial storyboard with one model: pick the model, the place and the time of day, then open it in the scenes tab. */
+function TrialRow({ models }: { models: ModelItem[] }) {
+  const t = useT(modelMessages);
+  const router = useRouter();
+  const options = useTrialOptions();
+  const make = useMakeTrial();
+  const [id, setId] = useState(models[0]?.id ?? "");
+  const [place, setPlace] = useState("jungle");
+  const [time, setTime] = useState("day");
+  const [problem, setProblem] = useState<string | null>(null);
+  const chosen = models.some((m) => m.id === id) ? id : (models[0]?.id ?? "");
+  const placeOptions = (options.data?.places ?? []).map((p) => ({ value: p.key, label: p.label }));
+  const timeOptions = (options.data?.times ?? []).map((x) => ({ value: x.key, label: x.label }));
+
+  return (
+    <section aria-labelledby="trial-title" className="flex flex-col gap-3 border-b border-border pb-5">
+      <h3 id="trial-title" className="text-sm font-medium">{t("trialTitle")}</h3>
+      <p className="text-sm text-muted-foreground">{t("trialHelp")}</p>
+      <div className="grid gap-3 sm:grid-cols-3">
+        <Field id="trial-model" label={t("trialModel")}>
+          <Select id="trial-model" value={chosen} onValueChange={setId} options={models.map((m) => ({ value: m.id, label: m.name }))} />
+        </Field>
+        <Field id="trial-place" label={t("trialPlace")}>
+          <Select id="trial-place" value={place} onValueChange={setPlace} options={placeOptions} disabled={options.isPending} />
+        </Field>
+        <Field id="trial-time" label={t("trialTime")}>
+          <Select id="trial-time" value={time} onValueChange={setTime} options={timeOptions} disabled={options.isPending} />
+        </Field>
+      </div>
+      {problem ? <InlineAlert tone="danger" title={t("trialFailed")}>{problem}</InlineAlert> : null}
+      <div>
+        <Button
+          variant="secondary"
+          size="sm"
+          loading={make.isPending}
+          disabled={!chosen || options.isPending}
+          onClick={() =>
+            make.mutate(
+              { id: chosen, body: { place, time } },
+              {
+                onSuccess: (out) => {
+                  setProblem(null);
+                  router.push(`/create/creative?tab=scenes&board=${encodeURIComponent(out.token)}`);
+                },
+                onError: (error) => setProblem(asApiError(error).message || t("trialFailed")),
+              },
+            )
+          }
+        >
+          {t("trialMake")}
+        </Button>
+      </div>
+    </section>
+  );
+}
+
 function ModelList() {
   const t = useT(modelMessages);
   const models = useModels();
@@ -40,10 +132,11 @@ function ModelList() {
   if (models.isError) {
     return <ErrorState title={t("loadFailed")} cause={asApiError(models.error).message} retryLabel={t("retry")} onRetry={() => void models.refetch()} />;
   }
-  if (models.data.length === 0) return <p className="text-sm text-muted-foreground">{t("listEmpty")}</p>;
+  if (models.data.length === 0) return <StarterRow />;
 
   return (
     <>
+      <TrialRow models={models.data} />
       {problem ? <InlineAlert tone="danger" title={t("deleteFailed")}>{problem.message}</InlineAlert> : null}
       <ul className="flex flex-col divide-y divide-border border-y border-border">
         {models.data.map((model) => (

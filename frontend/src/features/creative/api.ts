@@ -80,11 +80,52 @@ export function useStartRequest() {
 export function useContinueRequest() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (id: string) =>
-      unwrap(api.POST("/api/v1/studio/creative/requests/{name}/continue", { params: { path: { name: id } } })),
-    onSettled: (_data, _error, id) => {
-      void queryClient.invalidateQueries({ queryKey: creativeKeys.request(id) });
+    mutationFn: ({ id, consent }: { id: string; consent: boolean }) =>
+      unwrap(api.POST("/api/v1/studio/creative/requests/{name}/continue", {
+        params: { path: { name: id } },
+        body: { consent },
+      })),
+    onSettled: (_data, _error, vars) => {
+      void queryClient.invalidateQueries({ queryKey: creativeKeys.request(vars.id) });
       void queryClient.invalidateQueries({ queryKey: creativeKeys.requests });
     },
+  });
+}
+
+export type SeriesSummary = components["schemas"]["SeriesSummary"];
+export type SeriesDetail = components["schemas"]["SeriesDetail"];
+export type SeriesEpisode = components["schemas"]["Episode"];
+
+export const seriesKeys = {
+  list: ["creative", "series"] as const,
+  one: (id: string) => ["creative", "series", id] as const,
+};
+
+/** Local series of five films, newest first. Read only. */
+export function useSeriesList() {
+  return useQuery({
+    queryKey: seriesKeys.list,
+    queryFn: ({ signal }) => unwrap(api.GET("/api/v1/studio/creative/series", { signal })),
+    staleTime: 10_000,
+  });
+}
+
+/** One series. Polls while it is being made; stops when it is not. */
+export function useSeries(id: string | null) {
+  return useQuery({
+    queryKey: seriesKeys.one(id ?? ""),
+    enabled: Boolean(id),
+    queryFn: ({ signal }) =>
+      unwrap(api.GET("/api/v1/studio/creative/series/{name}", { params: { path: { name: id ?? "" } }, signal })),
+    refetchInterval: (query) => (query.state.data && isActiveState(query.state.data.state) ? 3000 : false),
+  });
+}
+
+export function useStartSeries() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (topic: string) =>
+      unwrap(api.POST("/api/v1/studio/creative/series", { body: { topic } })),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: seriesKeys.list }),
   });
 }

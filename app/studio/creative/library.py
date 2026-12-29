@@ -12,6 +12,7 @@ from pathlib import Path
 from pydantic import BaseModel, Field
 
 from app.creative import models as engine
+from app.studio import media as media_service
 from app.studio import uploads
 from app.studio.errors import StudioError
 
@@ -132,3 +133,49 @@ def starter() -> list[ModelItem]:
     except (OSError, ValueError) as exc:
         raise StudioError(502, "starter_unavailable", f"Chưa tải được mẫu: {exc}",
                           "Kiểm tra kết nối mạng rồi thử lại.") from None
+
+
+class TrialOption(BaseModel):
+    key: str
+    label: str
+
+
+class TrialOptions(BaseModel):
+    places: list[TrialOption]
+    times: list[TrialOption]
+
+
+class TrialIn(BaseModel):
+    place: str = Field(max_length=20)
+    time: str = Field(max_length=20)
+
+
+class TrialOut(BaseModel):
+    token: str = Field(description="Storyboard token for /creative/storyboards/{token} and the scenes tab")
+
+
+def trial_options() -> TrialOptions:
+    from app.creative.director import trial
+
+    return TrialOptions(
+        places=[TrialOption(key=k, label=v) for k, v in trial.PLACES.items()],
+        times=[TrialOption(key=k, label=v) for k, v in trial.TIMES.items()],
+    )
+
+
+def make_trial(id: str, body: TrialIn) -> TrialOut:
+    """Write the trial storyboard (no render, the same as the old page). The film is built later from the scenes tab."""
+    from app.creative.director import trial
+    from app.studio.creative import boards as boards_service
+
+    if body.place not in trial.PLACES or body.time not in trial.TIMES:
+        raise StudioError(422, "invalid_choice", "Chọn khung cảnh và thời điểm có trong danh sách.",
+                          "Mở lại danh sách và chọn lại.")
+    try:
+        engine.get(id)  # raises when the model is not in the library
+    except (engine.ModelError, KeyError, ValueError, OSError):
+        raise StudioError(404, "not_found", "Không tìm thấy mẫu này.", "Tải lại trang rồi chọn mẫu khác.") from None
+    videos = media_service.root_path("creative-videos")
+    path = trial.save(videos, id, body.place, body.time)
+    rel = path.relative_to(videos).as_posix()
+    return TrialOut(token=boards_service._encode(f"videos/{rel}"))

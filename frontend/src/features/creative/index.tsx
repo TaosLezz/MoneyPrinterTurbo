@@ -63,9 +63,10 @@ function CreativeShell() {
 
   return (
     <div className="flex min-w-0 flex-1 flex-col">
-      <div className="mx-auto flex w-full max-w-[1280px] flex-col gap-4 px-4 pt-5 sm:px-6 md:pt-6 lg:px-8">
+      {/* The topic part uses the create frame's box (1120 px, its own padding); the other parts keep the 1280 px editor width. */}
+      <div className={`mx-auto flex w-full flex-col gap-4 pt-5 md:pt-6 ${tab === "topic" ? "max-w-[1120px]" : "max-w-[1280px] px-4 sm:px-6 lg:px-8"}`}>
         <Tabs value={tab} onValueChange={changeTab}>
-          <TabsList aria-label="Phần của phim hoạt hình AI">
+          <TabsList aria-label={t("partsAria")} className={tab === "topic" ? "px-4 sm:px-6 lg:px-8" : undefined}>
             <TabsTrigger value="topic">{t("tabTopic")}</TabsTrigger>
             <TabsTrigger value="scenes">{t("tabScenes")}</TabsTrigger>
             <TabsTrigger value="models">{t("tabModels")}</TabsTrigger>

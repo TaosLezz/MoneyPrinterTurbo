@@ -8,10 +8,12 @@ import { CreateFrame, type MissingItem } from "@/components/layout/create-frame"
 import { asApiError } from "@/lib/api/errors";
 import { useLocalDraft } from "@/hooks/use-local-draft";
 import { useT } from "@/i18n";
+import { logicMessages } from "./messages.logic";
 import { useCallEstimate, useCharacterChoices, useStartRequest, useWriters } from "./api";
 import { FormFields } from "./form";
 import { messages } from "./messages";
 import { RequestsList } from "./requests";
+import { SeriesSection } from "./series";
 import { DEFAULT_FORM, RATIOS, buildRequestBody, callsText, validateForm, type CreativeForm } from "./logic";
 
 const DRAFT_VERSION = 1;
@@ -35,6 +37,7 @@ function isCreativeForm(value: unknown): value is CreativeForm {
 
 export function TopicTab({ presetTopic = null }: { presetTopic?: string | null }) {
   const t = useT(messages);
+  const lt = useT(logicMessages);
   const draft = useLocalDraft<CreativeForm>({
     key: "creative.form",
     version: DRAFT_VERSION,
@@ -64,9 +67,9 @@ export function TopicTab({ presetTopic = null }: { presetTopic?: string | null }
   const [problem, setProblem] = useState<string | null>(null);
   const start = useStartRequest();
 
-  const errors = validateForm(form, paid, consent);
+  const errors = validateForm(form, paid, consent, lt);
   const hasErrors = Object.keys(errors).length > 0;
-  const estimateText = estimate.data ? callsText(estimate.data.minimum, estimate.data.maximum) : null;
+  const estimateText = estimate.data ? callsText(estimate.data.minimum, estimate.data.maximum, lt) : null;
 
   const submit = () => {
     setTouched(true);
@@ -82,7 +85,9 @@ export function TopicTab({ presetTopic = null }: { presetTopic?: string | null }
     });
   };
 
-  const disabled = start.isPending || readiness?.ready !== true;
+  // Fields stay usable while the writer is missing; only the start button and a running start wait.
+  const disabled = start.isPending;
+  const canStart = !start.isPending && readiness?.ready === true;
   const voiceName = form.characterId ? characters.data?.find((c) => c.id === form.characterId)?.name : null;
   const ratioLabel = { "9:16": t("ratioVertical"), "16:9": t("ratioHorizontal"), "1:1": t("ratioSquare") }[form.aspectRatio];
   const made = [
@@ -113,7 +118,7 @@ export function TopicTab({ presetTopic = null }: { presetTopic?: string | null }
 
   return (
     <div className="flex flex-col gap-10">
-      <form noValidate onSubmit={(event) => { event.preventDefault(); submit(); }}>
+      <div>
         <CreateFrame
           intro={t("intro")}
           made={made}
@@ -121,7 +126,7 @@ export function TopicTab({ presetTopic = null }: { presetTopic?: string | null }
           consent={consentBox}
           note={estimateText ? <span className="font-mono tabular-nums">{estimateText}</span> : undefined}
           action={
-            <Button type="submit" icon={<Clapperboard />} loading={start.isPending} disabled={disabled}>
+            <Button type="button" icon={<Clapperboard />} loading={start.isPending} disabled={!canStart} onClick={submit}>
               {form.build ? t("submitBuild") : t("submit")}
             </Button>
           }
@@ -140,13 +145,18 @@ export function TopicTab({ presetTopic = null }: { presetTopic?: string | null }
             characters={characters.data ?? []}
             disabled={disabled}
           />
+          <div className="mt-8 border-t border-border pt-6">
+        <section aria-labelledby="creative-requests" className="flex flex-col gap-3">
+          <h2 id="creative-requests" className="text-sm font-medium">{t("requestsTitle")}</h2>
+          <RequestsList />
+        </section>
+          </div>
+          <div className="mt-8 border-t border-border pt-6">
+            <SeriesSection />
+          </div>
         </CreateFrame>
-      </form>
+      </div>
 
-      <section aria-labelledby="creative-requests" className="flex flex-col gap-3">
-        <h2 id="creative-requests" className="text-sm font-medium">{t("requestsTitle")}</h2>
-        <RequestsList />
-      </section>
     </div>
   );
 }

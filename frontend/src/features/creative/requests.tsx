@@ -4,9 +4,10 @@ import Link from "next/link";
 import { useState } from "react";
 import { ChevronDown, ChevronRight, RotateCcw } from "lucide-react";
 
-import { Badge, Button, ErrorState, InlineAlert, Skeleton } from "@/components/ui";
+import { Badge, Button, Checkbox, ErrorState, InlineAlert, Skeleton } from "@/components/ui";
 import { asApiError } from "@/lib/api/errors";
 import { useT } from "@/i18n";
+import { logicMessages } from "./messages.logic";
 import { useContinueRequest, useRequest, useRequests, type RequestDetail, type RequestSummary } from "./api";
 import { messages } from "./messages";
 import { isActiveState, requestStateLabel } from "./logic";
@@ -34,6 +35,7 @@ export function RequestsList() {
 
 function RequestRow({ row, open, onToggle }: { row: RequestSummary; open: boolean; onToggle: () => void }) {
   const t = useT(messages);
+  const lt = useT(logicMessages);
   const Chevron = open ? ChevronDown : ChevronRight;
   return (
     <li className="flex flex-col">
@@ -51,7 +53,7 @@ function RequestRow({ row, open, onToggle }: { row: RequestSummary; open: boolea
             {row.paid ? ` · ${t("paid")}` : ""}
           </span>
         </span>
-        <Badge tone={row.state === "failed" ? "danger" : isActiveState(row.state) ? "accent" : "neutral"}>{requestStateLabel(row.state)}</Badge>
+        <Badge tone={row.state === "failed" ? "danger" : isActiveState(row.state) ? "accent" : "neutral"}>{requestStateLabel(row.state, lt)}</Badge>
       </button>
       {open ? <RequestDetails id={row.id} /> : null}
     </li>
@@ -71,6 +73,7 @@ function RequestDetails({ id }: { id: string }) {
 function RequestBody({ detail }: { detail: RequestDetail }) {
   const t = useT(messages);
   const continueRun = useContinueRequest();
+  const [paidOk, setPaidOk] = useState(false);
   const errors = Object.entries(detail.errors);
   return (
     <div className="flex flex-col gap-4 pb-4 pl-7">
@@ -141,11 +144,26 @@ function RequestBody({ detail }: { detail: RequestDetail }) {
         </section>
       ) : null}
       {detail.can_continue ? (
-        <div>
-          <Button variant="secondary" size="sm" icon={<RotateCcw />} loading={continueRun.isPending} onClick={() => continueRun.mutate(detail.id)}>
+        <div className="flex flex-col gap-3">
+          {detail.paid ? (
+            <label className="flex items-start gap-2.5 text-sm">
+              <Checkbox checked={paidOk} onCheckedChange={(value) => setPaidOk(value === true)} disabled={continueRun.isPending} />
+              <span>{t("continueConsent")}</span>
+            </label>
+          ) : null}
+          <div>
+          <Button
+            variant="secondary"
+            size="sm"
+            icon={<RotateCcw />}
+            loading={continueRun.isPending}
+            disabled={detail.paid && !paidOk}
+            onClick={() => continueRun.mutate({ id: detail.id, consent: detail.paid && paidOk })}
+          >
             {t("continueMissing")}
           </Button>
           {continueRun.isError ? <p className="mt-2 text-sm text-danger">{asApiError(continueRun.error).message}</p> : null}
+          </div>
         </div>
       ) : null}
     </div>

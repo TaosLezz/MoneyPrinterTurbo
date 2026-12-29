@@ -3,6 +3,10 @@
  * that the engine would refuse is shown at the exact line while typing.
  */
 
+import { translate } from "@/i18n";
+
+import { messages, ROLE_NAMES, ROLE_SHORT, SPEAKER_ALIASES } from "./messages";
+
 export type Role = 0 | 1 | 2;
 export type Line = { id: string; role: Role; text: string };
 
@@ -23,14 +27,14 @@ export type LineProblem =
   | "not_printable"
   | "advice";
 
-const PROBLEM_TEXT: Record<LineProblem, string> = {
-  empty: "Câu này đang trống.",
-  too_short: "Cần ít nhất hai từ.",
-  too_long: "Quá 28 từ. Hãy rút gọn.",
-  too_many_chars: "Quá 165 ký tự. Hãy rút gọn.",
-  pipe: "Không dùng dấu |.",
-  not_printable: "Có ký tự không hiển thị được.",
-  advice: "Câu này giống lời khuyên đầu tư. Hãy viết lại.",
+const PROBLEM_KEY: Record<LineProblem, "probEmpty" | "probShort" | "probLong" | "probChars" | "probPipe" | "probPrintable" | "probAdvice"> = {
+  empty: "probEmpty",
+  too_short: "probShort",
+  too_long: "probLong",
+  too_many_chars: "probChars",
+  pipe: "probPipe",
+  not_printable: "probPrintable",
+  advice: "probAdvice",
 };
 
 export function lineProblem(text: string): LineProblem | null {
@@ -46,8 +50,9 @@ export function lineProblem(text: string): LineProblem | null {
   return null;
 }
 
-export function problemText(problem: LineProblem): string {
-  return PROBLEM_TEXT[problem];
+/** The text of a problem; Vietnamese unless a translator is given. */
+export function problemText(problem: LineProblem, t = translate(messages, "vi")): string {
+  return t(PROBLEM_KEY[problem]);
 }
 
 export type DialogueProblem = { reason: "too_few" | "too_many" | "line"; index?: number; problem?: LineProblem };
@@ -105,26 +110,17 @@ export function setText(lines: Line[], index: number, text: string): Line[] {
   return lines.map((line, i) => (i === index ? { ...line, text } : line));
 }
 
-/** Sentence-level example topics for the first moment. */
-export const EXAMPLE_TOPICS = ["Tại sao tiền mất giá?", "Vì sao cà phê tăng giá?", "Có nên để dành tiền mặt?"];
+/** Example topics for the first moment: message keys. */
+export const EXAMPLE_TOPIC_KEYS = ["exampleTopic1", "exampleTopic2", "exampleTopic3"] as const;
 
 /** Roles and what people call them. Each role has one fixed colour token, the same in the cast and the dialogue. */
 export const ROLE_INFO: Record<Role, { name: string; short: string; dot: string }> = {
-  0: { name: "Bố Bình", short: "Bố", dot: "bg-accent" },
-  1: { name: "Mẹ Ly", short: "Mẹ", dot: "bg-warning" },
-  2: { name: "Vinh", short: "Con", dot: "bg-success" },
+  0: { name: ROLE_NAMES[0], short: ROLE_SHORT[0], dot: "bg-accent" },
+  1: { name: ROLE_NAMES[1], short: ROLE_SHORT[1], dot: "bg-warning" },
+  2: { name: ROLE_NAMES[2], short: ROLE_SHORT[2], dot: "bg-success" },
 };
 
-const SPEAKER_ROLE: Record<string, Role> = {
-  "bố": 0,
-  "bố bình": 0,
-  "bo": 0,
-  "mẹ": 1,
-  "mẹ ly": 1,
-  "me": 1,
-  "vinh": 2,
-  "con": 2,
-};
+const SPEAKER_ROLE: Record<string, Role> = SPEAKER_ALIASES;
 
 /**
  * Reads pasted dialogue, one line per row: "Bố Bình: câu nói", "Mẹ: ...", "Vinh: ...".

@@ -52,3 +52,31 @@ export function useDeleteModel() {
     onSettled: () => void queryClient.invalidateQueries({ queryKey: modelKeys.list }),
   });
 }
+
+/** The starter set is downloaded only when the person presses the button. */
+export function useStarterModels() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: () => unwrap(api.POST("/api/v1/studio/creative/models/starter")),
+    onSettled: () => void queryClient.invalidateQueries({ queryKey: modelKeys.list }),
+  });
+}
+
+export type TrialOptions = components["schemas"]["TrialOptions"];
+export type TrialIn = components["schemas"]["TrialIn"];
+
+export function useTrialOptions() {
+  return useQuery({
+    queryKey: ["creative", "models", "trial-options"] as const,
+    queryFn: ({ signal }) => unwrap(api.GET("/api/v1/studio/creative/models/trial-options", { signal })),
+    staleTime: 5 * 60_000,
+  });
+}
+
+/** Writes a trial storyboard for one model. Nothing is rendered: the scenes tab builds it when asked. */
+export function useMakeTrial() {
+  return useMutation({
+    mutationFn: ({ id, body }: { id: string; body: TrialIn }) =>
+      unwrap(api.POST("/api/v1/studio/creative/models/{id}/trial", { params: { path: { id } }, body })),
+  });
+}

@@ -8,6 +8,7 @@ import { Button, ErrorState, Field, InlineAlert, NumberField, Skeleton, Textarea
 import { PageWorkspace } from "@/components/layout/page";
 import { ApiError, asApiError } from "@/lib/api/errors";
 import { useT } from "@/i18n";
+import { logicMessages } from "../messages.logic";
 import { cn } from "@/lib/utils/cn";
 import { changedShots, groupProblems, NARRATION_MAX, SCENE_DURATION_MAX, validateShot, type ShotDraft } from "../logic";
 import { scenesKeys, useBoard, useSaveBoard, type BoardDetail, type EditResult } from "./api";
@@ -54,6 +55,7 @@ function EditorBody({
   onBuildStarted: (film: string) => void;
 }) {
   const t = useT(scenesMessages);
+  const lt = useT(logicMessages);
   const queryClient = useQueryClient();
   const original: ShotDraft[] = detail.shots_detail.map((s) => ({
     id: String(s.id),
@@ -71,9 +73,9 @@ function EditorBody({
   const titleChanged = title.trim() !== detail.title;
   const dirty = edits.length > 0 || titleChanged;
   const current = shots[selected];
-  const shotError = current ? validateShot(current) : null;
+  const shotError = current ? validateShot(current, lt) : null;
   const groups = groupProblems(detail.problems, shots.map((s) => s.id));
-  const canSave = dirty && shotError === null && shots.every((s) => validateShot(s) === null) && title.trim().length > 0;
+  const canSave = dirty && shotError === null && shots.every((s) => validateShot(s, lt) === null) && title.trim().length > 0;
 
   const updateCurrent = (patch: Partial<ShotDraft>) =>
     setShots((list) => list.map((s, i) => (i === selected ? { ...s, ...patch } : s)));
@@ -149,8 +151,8 @@ function EditorBody({
                     >
                       <span className="font-mono text-xs tabular-nums text-muted-foreground">{String(index + 1).padStart(2, "0")}</span>
                       <span className="min-w-0 flex-1 truncate">{meta?.visual ? String(meta.visual) : shot.id}</span>
-                      {hasProblem ? <span aria-label="Có lỗi kiểm tra" className="size-1.5 rounded-full bg-danger" /> : null}
-                      {edited ? <span aria-label="Đã sửa" className="size-1.5 rounded-full bg-warning" /> : null}
+                      {hasProblem ? <span aria-label={t("rowHasProblem")} className="size-1.5 rounded-full bg-danger" /> : null}
+                      {edited ? <span aria-label={t("rowEdited")} className="size-1.5 rounded-full bg-warning" /> : null}
                     </button>
                   </li>
                 );

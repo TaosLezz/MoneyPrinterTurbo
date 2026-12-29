@@ -28,9 +28,13 @@ class PriceIn(BaseModel):
     write: float = Field(ge=0, le=1000, description="USD per million output tokens")
 
 
+class ContinueIn(BaseModel):
+    consent: bool = Field(False, description="Consent for a paid writer, for this continue only")
+
+
 class RequestIn(BaseModel):
     topic: str = Field(min_length=1, max_length=300)
-    count: int = Field(1, ge=1, le=10)
+    count: int = Field(1, ge=1, le=50)
     seconds: int = Field(30, ge=15, le=90, description="Length of each film, step 5")
     aspect_ratio: str = Field("9:16", pattern=r"^(9:16|16:9|1:1)$")
     style: str = Field("", max_length=200)
@@ -171,9 +175,29 @@ def create(body: RequestIn) -> RequestDetail:
     return get(folder.name)
 
 
-def continue_request(name: str) -> RequestDetail:
+def _errors_exist(folder: Path) -> bool:
+    try:
+        return bool(json.loads((folder / "errors.json").read_text("utf-8")))
+    except (OSError, ValueError, AttributeError):
+        return False
+
+
+def continue_request(name: str, consent: bool = False) -> RequestDetail:
+    """Write what is missing. A paid writer runs again only with a new consent for this run.
+
+    A continue that makes no writer call (every film written, no errors) starts without a question.
+    """
     folder = _folder(name)
     if jobs.active_for(f"request:{name}") is None:
+        try:
+            paid = bool(json.loads((folder / "run.json").read_text("utf-8")).get("paid"))
+        except (OSError, ValueError, AttributeError):
+            paid = False
+        needs_writer = not any(folder.glob("*/directed.json")) or _errors_exist(folder)
+        if paid and needs_writer and not consent:
+            raise StudioError(422, "consent_required",
+                              "Cần đồng ý dùng dịch vụ trả phí để viết tiếp lượt này.",
+                              "Đánh dấu ô đồng ý rồi bấm Tiếp tục.")
         jobs.start_run(f"request:{name}", f"Viết tiếp · {name}",
                        ["--request", str(folder / "request.json"), "--write-only"], folder)
     return get(name)

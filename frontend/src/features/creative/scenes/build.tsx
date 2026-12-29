@@ -6,6 +6,7 @@ import { Clapperboard, Square } from "lucide-react";
 import { Button, InlineAlert, Progress } from "@/components/ui";
 import { asApiError } from "@/lib/api/errors";
 import { useT } from "@/i18n";
+import { logicMessages } from "../messages.logic";
 import {
   buildBlocker,
   buildStateLabel,
@@ -16,17 +17,17 @@ import {
 import { useBuildStatus, useFilm, useStartBuild, useStopBuild, type BoardDetail } from "./api";
 import { scenesMessages } from "./messages";
 
-/** Stage names the engine writes into its log, in plain Vietnamese. Unknown ones show as "Đang chạy". */
-export const STAGE_LABELS: Record<string, string> = {
-  research: "Tìm hiểu chủ đề",
-  ideas: "Tìm ý tưởng",
-  script: "Viết kịch bản",
-  storyboard: "Chia cảnh và đọc thử lời",
-  sound: "Âm thanh",
-  shots: "Dựng hình",
-  join: "Ghép video",
-  review: "Kiểm tra chất lượng",
-  done: "Xong",
+/** Stage names the engine writes into its log, as message keys. Unknown ones show as "stageUnknown". */
+export const STAGE_KEYS: Record<string, "stageResearch" | "stageIdeas" | "stageScript" | "stageStoryboard" | "stageSound" | "stageShots" | "stageJoin" | "stageReview" | "stageDone"> = {
+  research: "stageResearch",
+  ideas: "stageIdeas",
+  script: "stageScript",
+  storyboard: "stageStoryboard",
+  sound: "stageSound",
+  shots: "stageShots",
+  join: "stageJoin",
+  review: "stageReview",
+  done: "stageDone",
 };
 
 export function BuildPanel({
@@ -41,14 +42,15 @@ export function BuildPanel({
   onStarted: (film: string) => void;
 }) {
   const t = useT(scenesMessages);
+  const lt = useT(logicMessages);
   const status = useBuildStatus(film);
   const start = useStartBuild();
   const stop = useStopBuild();
   const state = status.data?.state ?? "idle";
   const building = isBuildActive(state);
-  const blocker = buildBlocker({ problems: detail.problems.length, dirty, building });
+  const blocker = buildBlocker({ problems: detail.problems.length, dirty, building }, lt);
   const percent = percentOf(status.data?.percent);
-  const stage = status.data?.stage ? STAGE_LABELS[status.data.stage] ?? t("stageUnknown") : t("stageUnknown");
+  const stage = status.data?.stage && STAGE_KEYS[status.data.stage] ? t(STAGE_KEYS[status.data.stage]) : t("stageUnknown");
 
   const startBuild = (draft: boolean) => {
     start.mutate({ token: detail.id, draft }, { onSuccess: (result) => onStarted(result.film) });
@@ -76,13 +78,13 @@ export function BuildPanel({
         <div className="flex flex-col gap-2" aria-live="polite">
           <Progress
             value={building ? percent : state === "finished" ? 100 : null}
-            stage={building ? stage : buildStateLabel(state)}
+            stage={building ? stage : buildStateLabel(state, lt)}
             label={t("progressLabel")}
           />
           {building && percent === null ? <p className="text-xs text-muted-foreground">{t("noPercent", { stage })}</p> : null}
           {status.data.last_line && building ? <p className="font-mono text-xs text-muted-foreground">{status.data.last_line}</p> : null}
           {state === "failed" || state === "interrupted" || state === "cancelled" ? (
-            <InlineAlert tone={state === "cancelled" ? "info" : "danger"}>{buildStateLabel(state)}. {t("buildFailed")}</InlineAlert>
+            <InlineAlert tone={state === "cancelled" ? "info" : "danger"}>{buildStateLabel(state, lt)}. {t("buildFailed")}</InlineAlert>
           ) : null}
           {state === "finished" ? <BuildResult film={film} /> : null}
         </div>

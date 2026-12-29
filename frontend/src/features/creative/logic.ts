@@ -1,7 +1,13 @@
 /** Pure rules of the topic → films form. No React here: tested in logic.test.ts. */
+import { translate } from "@/i18n";
+
+import { logicMessages, type LogicT } from "./messages.logic";
+
+/** The Vietnamese texts unless a component passes its translator. */
+const viText: LogicT = translate(logicMessages, "vi");
 
 export const COUNT_MIN = 1;
-export const COUNT_MAX = 10;
+export const COUNT_MAX = 50;
 export const SECONDS_MIN = 15;
 export const SECONDS_MAX = 90;
 export const SECONDS_STEP = 5;
@@ -57,18 +63,18 @@ export function clampSeconds(n: number): number {
  * Checks what the engine would refuse anyway, so the message comes before the click.
  * `paid` lists the paid writers that are ready to run (from the readiness answer).
  */
-export function validateForm(form: CreativeForm, paid: readonly string[], consent: boolean): FormErrors {
+export function validateForm(form: CreativeForm, paid: readonly string[], consent: boolean, t: LogicT = viText): FormErrors {
   const errors: FormErrors = {};
-  if (form.topic.trim().length === 0) errors.topic = "Nhập chủ đề để bắt đầu.";
-  else if (form.topic.trim().length > TOPIC_MAX) errors.topic = `Chủ đề dài tối đa ${TOPIC_MAX} ký tự.`;
-  if (form.count < COUNT_MIN || form.count > COUNT_MAX) errors.count = `Chọn từ ${COUNT_MIN} đến ${COUNT_MAX} phim.`;
-  if (form.seconds < SECONDS_MIN || form.seconds > SECONDS_MAX) errors.seconds = `Chọn từ ${SECONDS_MIN} đến ${SECONDS_MAX} giây.`;
-  if (form.budgetUsd < 0 || form.budgetUsd > BUDGET_MAX) errors.budgetUsd = `Giới hạn chi tiêu từ 0 đến ${BUDGET_MAX} USD.`;
+  if (form.topic.trim().length === 0) errors.topic = t("topicRequired");
+  else if (form.topic.trim().length > TOPIC_MAX) errors.topic = t("topicMax", { max: TOPIC_MAX });
+  if (form.count < COUNT_MIN || form.count > COUNT_MAX) errors.count = t("countRange", { min: COUNT_MIN, max: COUNT_MAX });
+  if (form.seconds < SECONDS_MIN || form.seconds > SECONDS_MAX) errors.seconds = t("secondsRange", { min: SECONDS_MIN, max: SECONDS_MAX });
+  if (form.budgetUsd < 0 || form.budgetUsd > BUDGET_MAX) errors.budgetUsd = t("budgetRange", { max: BUDGET_MAX });
   if (form.budgetUsd > 0 && missingPrices(form, paid).length > 0) {
-    errors.prices = "Nhập giá của nguồn trả phí để tính được giới hạn chi tiêu.";
+    errors.prices = t("pricesNeeded");
   }
   // Consent is per run and needed whenever a paid writer may bill; the server refuses without it.
-  if (paid.length > 0 && !consent) errors.consent = "Đánh dấu ô đồng ý để dùng nguồn trả phí cho lượt này.";
+  if (paid.length > 0 && !consent) errors.consent = t("consentNeeded");
   return errors;
 }
 
@@ -104,28 +110,28 @@ export function buildRequestBody(form: CreativeForm, paid: readonly string[], co
 }
 
 /** Words for the number of model calls, from the estimate endpoint. */
-export function callsText(min: number, max: number): string {
-  if (min === max) return `${min} lần gọi nguồn viết`;
-  return `${min}–${max} lần gọi nguồn viết`;
+export function callsText(min: number, max: number, t: LogicT = viText): string {
+  if (min === max) return t("callsSame", { n: min });
+  return t("callsRange", { min, max });
 }
 
 /** Plain state label for a request row. */
-export function requestStateLabel(state: string): string {
+export function requestStateLabel(state: string, t: LogicT = viText): string {
   switch (state) {
     case "queued":
-      return "Đang chờ";
+      return t("reqQueued");
     case "running":
-      return "Đang viết";
+      return t("reqRunning");
     case "done":
-      return "Xong";
+      return t("reqDone");
     case "written":
-      return "Đã viết kịch bản";
+      return t("reqWritten");
     case "failed":
-      return "Lỗi";
+      return t("reqFailed");
     case "idle":
-      return "Chưa chạy";
+      return t("reqIdle");
     default:
-      return "Đang xử lý";
+      return t("reqOther");
   }
 }
 
@@ -166,9 +172,9 @@ export function changedShots(original: readonly ShotDraft[], draft: readonly Sho
   return out;
 }
 
-export function validateShot(shot: ShotDraft): string | null {
-  if (!(shot.duration > 0) || shot.duration > SCENE_DURATION_MAX) return `Độ dài cảnh từ 0 đến ${SCENE_DURATION_MAX} giây.`;
-  if (shot.narration.length > NARRATION_MAX) return `Lời đọc tối đa ${NARRATION_MAX} ký tự.`;
+export function validateShot(shot: ShotDraft, t: LogicT = viText): string | null {
+  if (!(shot.duration > 0) || shot.duration > SCENE_DURATION_MAX) return t("sceneDuration", { max: SCENE_DURATION_MAX });
+  if (shot.narration.length > NARRATION_MAX) return t("sceneNarration", { max: NARRATION_MAX });
   return null;
 }
 
@@ -193,10 +199,10 @@ export function groupProblems(problems: readonly string[], shotIds: readonly str
 }
 
 /** Why building is not allowed right now, in plain words; null when it is. */
-export function buildBlocker(opts: { problems: number; dirty: boolean; building: boolean }): string | null {
-  if (opts.building) return "Đang dựng. Dừng trước khi dựng lại.";
-  if (opts.dirty) return "Lưu bản sửa trước khi dựng.";
-  if (opts.problems > 0) return "Sửa các lỗi kiểm tra trước khi dựng.";
+export function buildBlocker(opts: { problems: number; dirty: boolean; building: boolean }, t: LogicT = viText): string | null {
+  if (opts.building) return t("buildBusy");
+  if (opts.dirty) return t("buildDirty");
+  if (opts.problems > 0) return t("buildProblems");
   return null;
 }
 
@@ -205,22 +211,22 @@ export function isBuildActive(state: string): boolean {
   return (BUILD_ACTIVE as readonly string[]).includes(state);
 }
 
-export function buildStateLabel(state: string): string {
+export function buildStateLabel(state: string, t: LogicT = viText): string {
   switch (state) {
     case "queued":
-      return "Đang chờ";
+      return t("buildQueued");
     case "running":
-      return "Đang dựng";
+      return t("buildRunning");
     case "finished":
-      return "Xong";
+      return t("buildFinished");
     case "failed":
-      return "Lỗi";
+      return t("buildFailed");
     case "cancelled":
-      return "Đã dừng";
+      return t("buildCancelled");
     case "interrupted":
-      return "Bị gián đoạn";
+      return t("buildInterrupted");
     default:
-      return "Chưa dựng";
+      return t("buildNone");
   }
 }
 

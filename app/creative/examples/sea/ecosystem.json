@@ -3,6 +3,7 @@
  "title": "Hệ sinh thái không có điểm dừng",
  "language": "vi",
  "format": "satisfying_loop",
+ "music": "drift",
  "seed": 21,
  "loop": true,
  "shots": [
@@ -230,7 +231,14 @@
       "value": 1.5
      }
     ]
-   }
+   },
+   "sounds": [
+    {
+     "at": 0,
+     "sound": "underwater",
+     "duration": 10
+    }
+   ]
   }
  ]
 }

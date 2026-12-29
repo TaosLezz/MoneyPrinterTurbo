@@ -3,6 +3,7 @@
  "title": "Lumo và khu vườn phát sáng",
  "language": "vi",
  "format": "animal_story",
+ "music": "wonder",
  "seed": 7,
  "shots": [
   {
@@ -148,7 +149,14 @@
     "lens_mm": 40,
     "handheld": 0.006,
     "fstop": 0
-   }
+   },
+   "sounds": [
+    {
+     "at": 0,
+     "sound": "underwater",
+     "duration": 6
+    }
+   ]
   },
   {
    "id": "garden",
@@ -312,7 +320,19 @@
     "handheld": 0.008,
     "key": 2.4,
     "fill": 1.6
-   }
+   },
+   "sounds": [
+    {
+     "at": 0,
+     "sound": "underwater",
+     "duration": 6
+    },
+    {
+     "at": 0.4,
+     "sound": "shimmer",
+     "duration": 5.6
+    }
+   ]
   }
  ]
 }

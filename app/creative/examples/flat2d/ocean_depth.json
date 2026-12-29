@@ -3,6 +3,7 @@
   "title": "Đáy đại dương sâu đến đâu?",
   "language": "vi",
   "format": "infographic",
+  "music": "curious",
   "facts": [
     {
       "id": "light",
@@ -734,6 +735,28 @@
         "whale",
         "snailfish",
         "bottom"
+      ],
+      "sounds": [
+        {
+          "at": 0,
+          "sound": "ocean_surface",
+          "duration": 2.5
+        },
+        {
+          "at": 1.5,
+          "sound": "underwater",
+          "duration": 13
+        },
+        {
+          "at": 4,
+          "sound": "sonar_ping",
+          "gain_db": -4
+        },
+        {
+          "at": 9,
+          "sound": "sonar_ping",
+          "gain_db": -6
+        }
       ]
     }
   ]

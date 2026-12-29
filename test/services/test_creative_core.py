@@ -348,6 +348,14 @@ def test_the_sea_may_drain_again_once_the_depth_is_measured():
             params(sink=(2, 4), measure=4.1, level=[*full, *late], eyes=eyes)
 
 
+def test_no_example_is_silent():
+    """The page offers them all; a film without a sound looks broken."""
+    for path in BOARDS:
+        b = load(Storyboard, path)
+        assert b.music or any(shot.narration for shot in b.shots), path.name
+        assert any(shot.sounds or shot.kit == "model_stage" for shot in b.shots), path.name
+
+
 def test_the_drained_ocean_shows_what_it_says():
     path = next(p for p in BOARDS if p.stem == "drained_ocean")
     b = load(Storyboard, path)

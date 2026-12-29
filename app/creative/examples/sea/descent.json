@@ -3,6 +3,7 @@
  "title": "Từ mặt biển xuống vực sâu nhất",
  "language": "vi",
  "format": "cinematic_journey",
+ "music": "tension",
  "seed": 11,
  "shots": [
   {
@@ -120,7 +121,24 @@
      }
     ],
     "lens_mm": 26
-   }
+   },
+   "sounds": [
+    {
+     "at": 0,
+     "sound": "ocean_surface",
+     "duration": 2.5
+    },
+    {
+     "at": 0,
+     "sound": "underwater",
+     "duration": 7
+    },
+    {
+     "at": 2,
+     "sound": "whale_call",
+     "gain_db": -3
+    }
+   ]
   },
   {
    "id": "twilight",
@@ -238,7 +256,14 @@
      }
     ],
     "lens_mm": 28
-   }
+   },
+   "sounds": [
+    {
+     "at": 0,
+     "sound": "underwater",
+     "duration": 6
+    }
+   ]
   },
   {
    "id": "midnight",
@@ -330,7 +355,14 @@
      }
     ],
     "lens_mm": 40
-   }
+   },
+   "sounds": [
+    {
+     "at": 0,
+     "sound": "deep_rumble",
+     "duration": 6
+    }
+   ]
   },
   {
    "id": "vents",
@@ -397,7 +429,21 @@
      }
     ],
     "lens_mm": 28
-   }
+   },
+   "sounds": [
+    {
+     "at": 0,
+     "sound": "deep_rumble",
+     "gain_db": 2,
+     "duration": 7
+    },
+    {
+     "at": 0,
+     "sound": "bubbles",
+     "gain_db": 3,
+     "duration": 7
+    }
+   ]
   },
   {
    "id": "mud",
@@ -563,7 +609,14 @@
       ]
      }
     ]
-   }
+   },
+   "sounds": [
+    {
+     "at": 0,
+     "sound": "deep_rumble",
+     "duration": 5
+    }
+   ]
   }
  ]
 }

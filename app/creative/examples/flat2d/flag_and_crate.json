@@ -3,6 +3,7 @@
   "title": "Lá cờ trên bức tường",
   "language": "vi",
   "format": "stick_figure",
+  "music": "playful",
   "seed": 7,
   "shots": [
     {
@@ -125,7 +126,15 @@
             }
           ]
         }
-      }
+      },
+      "sounds": [
+        {
+          "at": 0,
+          "sound": "dry_wind",
+          "gain_db": -3,
+          "duration": 10.4
+        }
+      ]
     },
     {
       "id": "leap",
@@ -252,7 +261,15 @@
             }
           ]
         }
-      }
+      },
+      "sounds": [
+        {
+          "at": 0,
+          "sound": "dry_wind",
+          "gain_db": -3,
+          "duration": 5.7
+        }
+      ]
     }
   ]
 }

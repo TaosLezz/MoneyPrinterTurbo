@@ -2,7 +2,7 @@
 
 Cập nhật ngày 29/12/2026. Tạo từ các file trong [reviews/](reviews/).
 
-**Chưa video nào đạt mốc 85/100.** Điểm cao nhất hiện là 77,5.
+**Chưa video nào đạt mốc 85/100.** Điểm cao nhất hiện là 79.
 
 ## Cách chấm
 
@@ -14,25 +14,25 @@ Một agent độc lập xem khung hình, đo âm thanh rồi chấm chín mục
 
 ## Tổng điểm qua các vòng
 
-| Video | Vòng 1 | Vòng 2 | Vòng 3 | Vòng 4 |
-|---|---|---|---|---|
-| 1. Rút cạn đại dương | 69 | 74,5 | 77,5 |  |
-| 2. Con gì vừa bơi qua | 54,5 | 61,75 | 66,25 |  |
-| 3. Rơi xuống đáy vực | 58,25 | 65,25 | 69 | 72,75 |
-| 4. Lumo và khu vườn sáng | 55,25 | 65 | 68,25 | 71,5 |
-| 5. Một ngày ở rạn san hô | 60,25 | 66,5 | 69,25 | 72,5 |
+| Video | Vòng 1 | Vòng 2 | Vòng 3 | Vòng 4 | Vòng 5 |
+|---|---|---|---|---|---|
+| 1. Rút cạn đại dương | 69 | 74,5 | 77,5 | 79 |  |
+| 2. Con gì vừa bơi qua | 54,5 | 61,75 | 66,25 | 68,5 |  |
+| 3. Rơi xuống đáy vực | 58,25 | 65,25 | 69 | 72,75 | 75,75 |
+| 4. Lumo và khu vườn sáng | 55,25 | 65 | 68,25 | 71,5 |  |
+| 5. Một ngày ở rạn san hô | 60,25 | 66,5 | 69,25 | 72,5 |  |
 
 ## Điểm từng mục, vòng mới nhất
 
 | Mục | Tối đa | V1 | V2 | V3 | V4 | V5 |
 |---|---|---|---|---|---|---|
-| Mở đầu | 10 | 8,5 | 7,25 | 7,25 | 7,5 | 7 |
-| Kịch bản | 15 | 12,5 | 10,75 | 12,5 | 12 | 10,75 |
-| Hình ảnh | 15 | 12,75 | 9,5 | 11 | 11,5 | 12,25 |
-| Chuyển động | 20 | 15,25 | 12,75 | 15 | 14,25 | 14,75 |
-| Máy quay | 10 | 7,75 | 7,25 | 7,75 | 7,75 | 7,75 |
+| Mở đầu | 10 | 8,5 | 8 | 8 | 7,5 | 7 |
+| Kịch bản | 15 | 12,75 | 11,25 | 12,75 | 12 | 10,75 |
+| Hình ảnh | 15 | 13 | 9,75 | 11,75 | 11,5 | 12,25 |
+| Chuyển động | 20 | 15,75 | 13 | 15,75 | 14,25 | 14,75 |
+| Máy quay | 10 | 8 | 7,5 | 8 | 7,75 | 7,75 |
 | Âm thanh | 10 | 4,5 | 4,5 | 4,5 | 4,5 | 4,5 |
-| Nhịp | 10 | 7,75 | 7,25 | 7,5 | 7,5 | 7,75 |
+| Nhịp | 10 | 8 | 7,5 | 7,75 | 7,5 | 7,75 |
 | Độc đáo | 5 | 4 | 3,25 | 3,25 | 3 | 3,25 |
 | Kết, xem lại | 5 | 4,5 | 3,75 | 4 | 3,5 | 4,5 |
 
@@ -40,22 +40,20 @@ Một agent độc lập xem khung hình, đo âm thanh rồi chấm chín mục
 
 Lấy từ lần chấm mới nhất của từng video. Lỗi có thể đã được sửa trong storyboard nhưng chưa dựng và chấm lại.
 
-### 1. Rút cạn đại dương (vòng 3, 2 lỗi lớn)
+### 1. Rút cạn đại dương (vòng 4, 2 lỗi lớn)
 
-- **3,1–33 s:** Sửa một phần: 15,3-17,9 s nay lùi ra trọn Thái Bình Dương, 20-21,4 s lao xuống.
-- **25,6–29,9 s:** Sửa một phần: đã có màn nước, sương, sóng và các lớp đá trong mặt cắt. Còn lại: núi là vài chóp nhọn mềm trên một khối đá đáy nhọn như chiếc răng, không nhận ra Everest; màn nước ở 26,1-26,5 s là các mảnh nhọn như kính; núi chạm đáy ở khoảng 27,7 s không khựng hay lún.
+- **3,5–18 s:** Sửa một phần: Mariana ở 21,7-24 s đã khác hẳn. Còn lại: Sunda, dãy núi và nửa Trái Đất đều là quả cầu cong với số ở giữa; đoạn đi bộ 5-8,75 s vẫn nhìn từ rất cao.
+- **26–30,5 s:** Sửa một phần: đáy đã phẳng hơn, núi chìm nghiêng rồi dựng lại, có bụi. Còn lại: đỉnh là chóp quá nhọn, không nhận ra Everest; ở khoảng 26,3 s vành nước như cái đĩa tối quanh núi; cú chạm đáy nhẹ.
 
-### 2. Con gì vừa bơi qua (vòng 3, 3 lỗi lớn)
+### 2. Con gì vừa bơi qua (vòng 4, 3 lỗi lớn)
 
-- **2,7–3,7 s:** Bóng chưa bơi qua: sửa một phần, nước nay tối đi và mũi con vật đã phủ lên người ở 3,3-3,6 s.
-- **3,7–14,6 s:** Sửa một phần: cảnh lộ diện đã tách hai góc. Còn lại: ba cảnh loại trừ cùng công thức con vật, số mét, nền xanh; cá nhám voi chỉ chiếm một dải giữa ở 7,1-9 s, nửa dưới trống.
-- **25–28,4 s:** Vẫn còn phần lớn: đã có nếp da và mống nâu quanh mắt, nhưng mắt vẫn là quả cầu bóng lồi hẳn khỏi da, hai đốm trắng và một mảng xanh phẳng trong con ngươi; khi nhắm ở 25,0-26,1 s nó như viên bi.
+- **3,7–14,6 s:** Sửa một phần: cá nhám voi có góc mới. Còn lại: mực ở 3,7-7 s và cá nhà táng ở 11-14,6 s vẫn cùng công thức con vật, số mét, nền xanh.
+- **7–11 s:** Vấn đề mới: chân và chân vịt thợ lặn chồng lên thân, vây và đuôi cá nhám voi gần suốt cảnh; vây ngực cắt ngang người ở 8,25-10 s, đuôi ngang chân vịt ở 10,5-10,75 s, trông như xuyên qua nhau.
+- **25–28,4 s:** Sửa một phần: mắt đã chìm hơn, có mí, thợ lặn có găng và dây. Còn lại: mảng xanh phẳng trong con ngươi, da như gợn nước, mắt nhắm ở 25-26 s vẫn như quả cầu.
 
-### 3. Rơi xuống đáy vực (vòng 4, 3 lỗi lớn)
+### 3. Rơi xuống đáy vực (vòng 5, 1 lỗi lớn)
 
-- **0,7–5 s:** Vẫn còn: 0,7-4,2 s tàu cùng góc, cùng chỗ, chỉ có đàn cá nhỏ và tia nắng đổi.
-- **12,6–17,6 s:** Sửa một phần: hàm nay nối vào đầu, thấy mắt, vây và gần cả con ở 16,8-17,6 s.
-- **17,9–19,5 s:** Biểu tượng phẳng: đã sửa, nay là vật thể thật lướt sát tàu. Vấn đề mới: thân Titanic loang lổ xanh, nâu, kem như vải ngụy trang, boong gần như phẳng, trông như mô hình giấy; dưới đáy phải là gỉ sắt và bùn.
+- **12,5–17,6 s:** Sửa một phần: đã có nếp nhăn, vết sẹo và không còn chạm chân tàu. Còn lại: đầu vẫn là khối xám trơn, tới khoảng 15 s chỉ thấy phần đầu, tiến gần như trượt.
 
 ### 4. Lumo và khu vườn sáng (vòng 4, 3 lỗi lớn)
 

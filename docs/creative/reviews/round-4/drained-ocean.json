@@ -1,0 +1,118 @@
+{
+  "reviewer": "Claude Opus (independent agent)",
+  "sha256": "00da86bf02ca84bee993d1e8542bbefaced011cda07908bf47a94b276de50398",
+  "frames_viewed": 174,
+  "listened": false,
+  "scores": {
+    "hook": {
+      "points": 8.5,
+      "evidence": "0,25-2,5 s nước rút tới -11.000 m đúng câu 'trông thế này'; 2,75-3,25 s nước tràn lại nên chỗ nối sang cảnh sau đã hiểu được. Trừ điểm: 1,5-2,5 s hình gần như không đổi; ý rút cạn đại dương đã quen."
+    },
+    "script_logic": {
+      "points": 12.75,
+      "evidence": "Nước đầy lại trước mốc 80 m ở 2,75-3,5 s; 'đổ đầy nước trở lại' ở 24-25,5 s có hình thật; đỉnh núi chỉ lộ sau khi hết câu 'hơn hai ki lô mét' ở khoảng 30,4 s. Trừ điểm: quả bóng ở 37-38,5 s làm Trái Đất đang là sa mạc đầy nước lại mà không có lời."
+    },
+    "image": {
+      "points": 13,
+      "evidence": "Mép giấy ở 40-42 s nay có sợi, nhận ra là giấy; trang chữ ở 38,75-39,25 s và quả bóng ở 37-38,5 s tốt. Trừ điểm: Everest ở 26,25-30 s vẫn là chóp nhọn; vách Mariana ở 23,3-23,9 s có mảng bóng vuông cạnh; rừng Borneo ở 7,5-8,75 s mềm như sáp, có gai nhọn."
+    },
+    "motion": {
+      "points": 15.75,
+      "evidence": "Núi rơi, nước lõm và tóe ở 26,2-27,2 s, chìm nghiêng rồi dựng lại, bụi đáy cuộn ở 28-29 s; máy hạ giữa hai vách ở 21,7-24 s. Trừ điểm: vành nước như cái đĩa tối ở 26,3 s; cú chạm đáy còn nhẹ; 33,25-35 s gần như đứng. Đánh giá qua ảnh liên tiếp, không xem phát trực tiếp."
+    },
+    "camera_composition": {
+      "points": 8,
+      "evidence": "Cú hạ vào vực tới vũng nước cuối ở 21,7-24 s là khung mạnh; lùi ra thấy trọn hành tinh ở 13-18 s. Trừ điểm: mặt cắt giữ một góc suốt 24-30,8 s; chân trời cong với số ở giữa vẫn lặp ở 3,5-18 s."
+    },
+    "audio": {
+      "points": 4.5,
+      "evidence": "Không nghe được âm thanh, chỉ dựa vào số đo cả bài 0-43,5 s: -14,0 LUFS, đỉnh -1,4 dB, giọng cao hơn nền 14,8 dB, 1 chỗ chạm đỉnh, không có đoạn câm, dải động hẹp 1,8 LU; mức đầu -13,5 dB và cuối -23,0 dB còn lệch ở chỗ nối vòng."
+    },
+    "pacing": {
+      "points": 8,
+      "evidence": "Mốc mới đến đều ở 3,4; 8,8; 15,6; 18,2; 21,7; 24; 30,8; 36,5; 38,8 s, Mariana có đà. Trừ điểm: 7,75-8,75 s, 33,25-35 s và 41,4-42 s hình ít đổi khi lời đã xong hoặc đang nghỉ."
+    },
+    "originality": {
+      "points": 4,
+      "evidence": "Đường đi bộ từ Cà Mau ở 5-8,75 s và trang giấy tự nói về mình ở 38,75-39,25 s là nét riêng; rút cạn đại dương và thả Everest đã quen."
+    },
+    "ending_rewatch": {
+      "points": 4.5,
+      "evidence": "0,06 mm cạnh 0,1 mm ở 40,25-42 s hiểu được khi tắt tiếng; 42-43,5 s lùi ra Trái Đất gần trùng khung đầu. Trừ điểm: chữ trên giấy trôi khỏi khung sau khoảng 0,7 s."
+    }
+  },
+  "findings": [
+    {
+      "check": "everest-con-giong-mo-hinh",
+      "severity": "major",
+      "start": 26.0,
+      "end": 30.5,
+      "evidence": "Sửa một phần: đáy đã phẳng hơn, núi chìm nghiêng rồi dựng lại, có bụi. Còn lại: đỉnh là chóp quá nhọn, không nhận ra Everest; ở khoảng 26,3 s vành nước như cái đĩa tối quanh núi; cú chạm đáy nhẹ.",
+      "fix": "Cần dựng lại hình: dùng dáng Everest thật với ba mặt và sườn rộng; bỏ vành đĩa; rung máy và cho bụi bật mạnh lúc chạm đáy."
+    },
+    {
+      "check": "bo-cuc-lap-lai",
+      "severity": "major",
+      "start": 3.5,
+      "end": 18.0,
+      "evidence": "Sửa một phần: Mariana ở 21,7-24 s đã khác hẳn. Còn lại: Sunda, dãy núi và nửa Trái Đất đều là quả cầu cong với số ở giữa; đoạn đi bộ 5-8,75 s vẫn nhìn từ rất cao.",
+      "fix": "Cần dựng lại hình: hạ máy sát đất, chạy dọc vệt đường từ Cà Mau tới Borneo."
+    },
+    {
+      "check": "mang-bong-vuong-vach-vuc",
+      "severity": "minor",
+      "start": 23.3,
+      "end": 23.9,
+      "evidence": "Vấn đề mới: trên vách phải của vực có mảng bóng tối cạnh thẳng, góc vuông; rõ nhất ở 23,43-23,53 s ngay bên phải và phía trên chữ 'Mariana'. Mảng tối và nhạt nhưng là lỗi dựng hình.",
+      "fix": "Cần dựng lại hình: sửa bóng đổ của đèn mặt trời cho cảnh mariana (tăng độ phân giải hoặc đổi kiểu bóng) rồi dựng lại khoảng 23-24 s."
+    },
+    {
+      "check": "dia-hinh-gan-bi-nhoe",
+      "severity": "minor",
+      "start": 7.5,
+      "end": 24.0,
+      "evidence": "Sửa một phần: máy đã vào giữa hai vách. Còn lại: rừng Borneo ở 7,5-8,75 s như sáp có gai nhọn; vách phải ở 23-24 s mềm, thiếu đá nhỏ.",
+      "fix": "Cần dựng lại hình: giảm độ phóng cao ở Borneo, thêm đá và khe nứt ở vách gần máy."
+    },
+    {
+      "check": "vach-duong-noi",
+      "severity": "minor",
+      "start": 7.75,
+      "end": 8.75,
+      "evidence": "Sửa phần lớn: vệt đã sát đất, nhãn Cà Mau không còn đè lên. Còn lại: đoạn cuối dựng đứng và lơ lửng cạnh đỉnh nhọn chỗ nhãn 'Borneo'.",
+      "fix": "Cần dựng lại hình: kết thúc vệt ở bờ biển Borneo, trước đỉnh nhọn."
+    },
+    {
+      "check": "bien-nhay-muc-nuoc",
+      "severity": "minor",
+      "start": 30.5,
+      "end": 30.8,
+      "evidence": "Sửa một phần: nước rút có số tới khoảng -2.900 m. Còn lại: sang cảnh sau biển đã gần cạn và số biến mất. Chỗ 3,1 s của vòng trước đã sửa.",
+      "fix": "Chỉ sửa chữ/âm thanh/thời gian: giữ bộ đếm chạy tiếp qua chỗ cắt tới khoảng 31,2 s."
+    },
+    {
+      "check": "doan-dung-yen",
+      "severity": "minor",
+      "start": 33.25,
+      "end": 35.0,
+      "evidence": "Vẫn còn: bản đồ sa mạc gần như không đổi ở 33,25-35 s; hai thước đứng yên ở 41,4-42 s.",
+      "fix": "Chỉ sửa chữ/âm thanh/thời gian: cắt khoảng 0,8 s ở đoạn sa mạc và 0,3 s ở đoạn thước."
+    },
+    {
+      "check": "thuoc-vuot-mat-nuoc",
+      "severity": "minor",
+      "start": 28.5,
+      "end": 30.2,
+      "evidence": "Vấn đề mới ghi nhận: đầu trên của thước đo độ ngập nhô cao hơn đường mặt nước ở mặt cắt, nên không rõ đo tới đâu.",
+      "fix": "Cần dựng lại hình: cho đầu thước dừng đúng đường mặt nước."
+    },
+    {
+      "check": "ngat-phu-de",
+      "severity": "minor",
+      "start": 13.5,
+      "end": 18.0,
+      "evidence": "Sửa phần lớn: 'núi Everest' và 'còn mỏng hơn một tờ giấy' đã liền. Còn lại: 'sáu mươi lăm nghìn / ki lô mét' (13,75-15,5 s), 'Vậy mà hơn nửa / Trái Đất vẫn là nước' (15,75-18 s).",
+      "fix": "Chỉ sửa chữ/âm thanh/thời gian: gộp số với đơn vị; ngắt 'Vậy mà / hơn nửa Trái Đất / vẫn là nước'."
+    }
+  ]
+}

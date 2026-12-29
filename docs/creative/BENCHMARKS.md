@@ -22,5 +22,12 @@ Cycles chậm khoảng 10 lần, nên mọi kit dùng EEVEE.
 |---|---|---|---|
 | `drained-ocean`, bản nháp | 540×960 | 39,4 s | 15 phút 42 giây |
 | `hunters-hunted` (mẫu `.glb`), 2 tiến trình | 1080×1920 | 24,8 s | 16 phút 32 giây |
+| `drained-ocean`, 1 tiến trình | 1080×1920 | 43,5 s | 88 phút 5 giây |
+| `what-passed-over`, 1 tiến trình | 1080×1920 | 28,4 s | 21 phút 53 giây |
+| `fall-to-the-abyss`, 1 tiến trình | 1080×1920 | 33 s | 45 phút 12 giây |
+| `lumo-glowing-world` (bản vòng 4), 1 tiến trình | 1080×1920 | 30,9 s | 36 phút 49 giây |
+| `reef-day-loop` (bản vòng 4), 1 tiến trình | 1080×1920 | 24 s | 68 phút 38 giây |
+
+Năm dòng cuối chạy ở mức ưu tiên thấp, có lúc máy làm thêm việc khác.
 
 Kiểm tra chất lượng bản nháp trên: 9,7 giây.

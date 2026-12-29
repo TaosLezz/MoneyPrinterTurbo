@@ -1,0 +1,110 @@
+{
+  "reviewer": "Claude Opus (independent agent)",
+  "sha256": "b7826c47d77106628533e1069357d13defb6843e6c1b8a48047d1f6eb7897dde",
+  "frames_viewed": 132,
+  "listened": false,
+  "scores": {
+    "hook": {
+      "points": 8,
+      "evidence": "1,25-2,25 s con tàu rơi qua sát ống kính, chiếm gần hết khung, rồi máy nhìn từ trên xuống khi nước tối dần; câu hỏi xong ở khoảng 3,9 s. Trừ điểm: số độ sâu đè lên mũi tàu ở 1,75-2,25 s; cá nhám voi ở 2,25-4,1 s nhỏ và chìm sau phụ đề nên chưa thành bất ngờ."
+    },
+    "script_logic": {
+      "points": 12.75,
+      "evidence": "Câu hỏi 'tới đáy' được trả lời bằng hình lúc chạm bùn ở khoảng 24,9 s; nhãn Titanic 3.800 m nay khớp với số 2.976-4.050 m; 'Lần đầu: tàu Trieste năm 1960' không còn gây nhầm. Trừ điểm: con vật ở 28,4-33 s là ý mới, không quay lại câu hỏi đầu."
+    },
+    "image": {
+      "points": 11.75,
+      "evidence": "Titanic ở 17,8-19,1 s có boong gỉ, lỗ thủng, lan can, cột buồm; con giáp xác ở 30-33 s rõ khối; đèn trên bùn ở 27-28 s không còn trắng bệt. Trừ điểm: thân Titanic ở 19,2-19,6 s có sọc như da hổ; đầu cá nhà táng ở 12,5-17 s vẫn là khối xám trơn; sườn Everest ở 19,7-22 s như đất nặn; tàu và người lái kiểu đồ chơi."
+    },
+    "motion": {
+      "points": 15.75,
+      "evidence": "Tàu lao qua ống kính ở 1,25-2,25 s, hàm cá khép và mực thoát ở khoảng 16,8 s, lướt Titanic ở 17,8-19,6 s, bùn cuộn ở 25-27,5 s. Trừ điểm: cá nhà táng gần như đứng yên ở 12,5-15 s; tàu tĩnh ở 8-12,5 s và 26,5-28,4 s; người lái chỉ khẽ quay đầu. Đánh giá qua ảnh liên tiếp, không xem phát trực tiếp."
+    },
+    "camera_composition": {
+      "points": 8,
+      "evidence": "Mở đầu nay đổi góc từ trước mặt lên trên ở 1-3 s; góc từ trên xuống cùng Titanic ở 17,8-19,6 s có tầm vóc. Trừ điểm: tàu nhỏ ở góc trên, nửa dưới đen ở 12,5-15 s; 22-24 s chỉ có tàu trên nền đen; nửa dưới là bùn trống ở 28,4-31 s."
+    },
+    "audio": {
+      "points": 4.5,
+      "evidence": "Không nghe được âm thanh, chỉ dựa vào số đo cả bài 0-33,0 s: -14,0 LUFS, đỉnh -1,4 dB, giọng cao hơn nền 15,1 dB, dải động 2,2 LU, 3 chỗ chạm đỉnh. Tiếng vào đột ngột ở 0,0 s đã hết (mức đầu -87,8 dB)."
+    },
+    "pacing": {
+      "points": 7.75,
+      "evidence": "Bốn giây đầu nay có nhịp; chuỗi cú đớp 16,8 s, Titanic 17,8 s, Everest 19,7 s, chạm đáy 24,9 s chạy tốt. Trừ điểm: 4,2-7,7 s, 8-9,3 s và 12,5-15 s chậm; 27,5-28,4 s hình đứng."
+    },
+    "originality": {
+      "points": 3.25,
+      "evidence": "Rơi xuống đáy kèm bộ đếm ở 0-24 s vẫn là dạng quen; nét riêng là bay sát Titanic ở 17,8-19,6 s và con vật nhỏ ở 30-33 s."
+    },
+    "ending_rewatch": {
+      "points": 4,
+      "evidence": "Con giáp xác hiện rõ đúng lúc nói 'sống' ở 30,25 s rồi lớn dần tới 33 s. Trừ điểm: râu chạm mép trái ở 32,5-32,75 s; khung cuối không gợi quay lại cảnh đầu."
+    }
+  },
+  "findings": [
+    {
+      "check": "ca-nha-tang-kho-nhan",
+      "severity": "major",
+      "start": 12.5,
+      "end": 17.6,
+      "evidence": "Sửa một phần: đã có nếp nhăn, vết sẹo và không còn chạm chân tàu. Còn lại: đầu vẫn là khối xám trơn, tới khoảng 15 s chỉ thấy phần đầu, tiến gần như trượt. Đã xem từng khung 16,2-17,6 s: không thấy mảng vuông tối.",
+      "fix": "Cần dựng lại hình: cho cả con cá vào khung từ 13 s, đuôi quẫy rõ, da đầu gồ ghề hơn và ánh đèn tàu quét qua."
+    },
+    {
+      "check": "canh-san-moi-trong",
+      "severity": "minor",
+      "start": 12.5,
+      "end": 15.0,
+      "evidence": "Vẫn còn: tàu nhỏ ở góc trên trái, nửa dưới khung gần như đen.",
+      "fix": "Cần dựng lại hình: đưa máy gần hơn và hạ con tàu xuống khoảng 1/3 khung."
+    },
+    {
+      "check": "titanic-soc-than",
+      "severity": "minor",
+      "start": 19.2,
+      "end": 19.6,
+      "evidence": "Màu ngụy trang đã sửa. Vấn đề mới: thân tàu lúc sát máy có sọc cam đen như da hổ, lan can như hàng rào gỗ. Đã xem từng khung 17,6-19,7 s: không thấy chớp sáng tối.",
+      "fix": "Cần dựng lại hình: đổi sọc thành vệt gỉ chảy nhỏ, thêm đường ghép tấm thép và đinh tán, làm lan can mảnh."
+    },
+    {
+      "check": "ca-nham-voi-lap",
+      "severity": "minor",
+      "start": 2.25,
+      "end": 7.5,
+      "evidence": "Vấn đề mới: cá nhám voi đi qua ở 2,25-4,1 s rồi lại đi qua ở 4,25-7,5 s, cả hai lần sát phụ đề.",
+      "fix": "Cần dựng lại hình: bỏ một lần, hoặc để lần đầu chỉ là bóng lớn bên dưới."
+    },
+    {
+      "check": "nguoi-lai-khong-song",
+      "severity": "minor",
+      "start": 24.0,
+      "end": 33.0,
+      "evidence": "Sửa phần lớn: đã có mũ, tai nghe, tay và bàn điều khiển. Còn lại: không rõ mặt, gần như không phản ứng khi thấy con vật ở 30-33 s.",
+      "fix": "Cần dựng lại hình: cho người lái nghiêng về phía kính khi con vật tới gần ở 31 s."
+    },
+    {
+      "check": "sua-chong-tau",
+      "severity": "minor",
+      "start": 7.75,
+      "end": 12.5,
+      "evidence": "Sửa phần lớn: sứa đỏ đã rời tàu. Còn lại: sứa cam chạm chân vịt ở 10,25-12,5 s, sứa hồng bị mép phải cắt nửa ở 7,75-9,25 s.",
+      "fix": "Cần dựng lại hình: dời sứa cam xa thêm và đưa sứa hồng vào trong khung."
+    },
+    {
+      "check": "dam-bun-phang",
+      "severity": "minor",
+      "start": 25.75,
+      "end": 27.0,
+      "evidence": "Vấn đề mới ghi nhận: đám bùn phẳng, có mép cứng chỗ gặp gò cát phía trước.",
+      "fix": "Cần dựng lại hình: làm mềm mép và cho bùn tràn qua gò cát."
+    },
+    {
+      "check": "chu-de-len-tau",
+      "severity": "minor",
+      "start": 1.25,
+      "end": 2.25,
+      "evidence": "Vấn đề mới: phụ đề che người lái ở 1,25-2 s, số độ sâu đè mũi tàu ở 1,75-2,25 s.",
+      "fix": "Chỉ sửa chữ/âm thanh/thời gian: ẩn bộ đếm tới khoảng 2,3 s, hạ phụ đề thấp hơn."
+    }
+  ]
+}

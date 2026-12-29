@@ -11,7 +11,7 @@ Cập nhật ngày 29/12/2026. Nhánh `claude/creative-engine`.
 | 3. So sánh công nghệ | 40 repo |
 | 4. Creative Engine | Đủ thành phần, từ ô nhập chủ đề tới video. Đã bấm dựng thật trên trang ba phim (2D nháp, 2D đủ cỡ, 3D từ mẫu `.glb`). Phần viết kịch bản mới chạy với LLM giả |
 | 5. Thư viện mẫu | 8 kit, trong đó `model_stage` nhận mẫu `.glb` của người dùng: [MODELS_3D.md](MODELS_3D.md). Mục tiêu 20–30: [ROADMAP.md](ROADMAP.md) |
-| 6. Nhiều mô hình | Có lớp trừu tượng, thử lại, cache, sổ chi phí. Chưa cắt được theo ngân sách |
+| 6. Nhiều mô hình | Có lớp trừu tượng, thử lại, cache, sổ chi phí, mức chi tối đa theo giá người dùng nhập. Chưa so với hóa đơn thật |
 | 7. Năm video | Xem bảng dưới |
 | 8. Bàn giao | [HANDOFF_TO_CODEX.md](HANDOFF_TO_CODEX.md) |
 
@@ -19,13 +19,17 @@ Cập nhật ngày 29/12/2026. Nhánh `claude/creative-engine`.
 
 Kết quả chấm và lỗi theo từng giây: [QUALITY_REPORT.md](QUALITY_REPORT.md).
 
-Mốc cần đạt là 85/100. **Chưa video nào đạt.** Cả năm đã có bản 1080×1920 và đã sửa storyboard theo lỗi được chấm; bản mới của video 3, 2, 1, 4 và 5 đang render lần lượt. Bản video 3 vòng 5 bị bỏ, không chấm: xác tàu nháy sáng ở 18,2–19,6 s và cá nhà táng có ô tối chớp ở 17,2 s; cả hai đã sửa.
+Mốc cần đạt là 85/100. **Chưa video nào đạt.** Cả năm đã có bản 1080×1920.
+
+- **Video 1, 2, 3:** điểm dưới đây là của bản mới nhất. Lỗi xác tàu nháy sáng và ô tối chớp trên cá nhà táng (video 3) đã hết, người chấm xem từng khung hình.
+- **Video 4, 5:** storyboard đã sửa sau vòng 4 nhưng **chưa render và chưa chấm lại**. Người dùng yêu cầu dừng render tối 29/12/2026; chỉ render tiếp khi được yêu cầu.
+- **Lỗi bóng đổ còn lại ở video 1:** vách vực Mariana có mảng bóng vuông cạnh, 23,3–23,9 s. Chưa tìm nguyên nhân.
 
 | # | Storyboard | Ý tưởng | Điểm gần nhất |
 |---|---|---|---|
-| 1 | `drained_ocean.json` | Rút cạn đại dương, dùng địa hình đo thật | 77,5 (vòng 3) |
-| 2 | `what_passed_over.json` | Câu đố: con gì vừa bơi qua đầu người thợ lặn | 66,25 (vòng 3) |
-| 3 | `fall_to_the_abyss.json` | Rơi từ mặt biển xuống 10.935 m | 72,75 (vòng 4) |
+| 1 | `drained_ocean.json` | Rút cạn đại dương, dùng địa hình đo thật | 79 (vòng 4) |
+| 2 | `what_passed_over.json` | Câu đố: con gì vừa bơi qua đầu người thợ lặn | 68,5 (vòng 4) |
+| 3 | `fall_to_the_abyss.json` | Rơi từ mặt biển xuống 10.935 m | 75,75 (vòng 5) |
 | 4 | `lumo_glowing_world.json` | Cá Lumo tìm thấy khu vườn phát sáng | 71,5 (vòng 4) |
 | 5 | `reef_day_loop.json` | 24 giờ dưới rạn san hô, lặp không vết nối | 72,5 (vòng 4) |
 
@@ -40,7 +44,8 @@ Máy Mac, 29/12/2026:
 | planner, director, motion2d | 48, 247, 59 qua |
 | core, studio, page, sea | 71, 7, 14, 32 qua |
 | sound, quality, models | 63, 51, 34 qua |
-| `ruff check app cli.py main.py webui test docs/skill` | 3 lỗi có từ trước, không thuộc Creative Engine |
+| Sau khi nhận `main` (`aabfe23`): planner, studio, page, sound, quality, local_series, sitcom, tiếng Việt | 292 qua. `test_vietnamese_footage`, `_local`, `_profiles` không nạp được vì máy này thiếu `scipy` |
+| `ruff check app cli.py main.py webui test docs/skill` | 10 lỗi kiểu viết: 3 có từ trước, 7 đến cùng `aabfe23` (phần loạt phim local và sitcom) |
 
 Toàn bộ test chạy không cần mạng và không gọi LLM thật.
 

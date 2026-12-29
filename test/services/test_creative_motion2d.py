@@ -76,6 +76,20 @@ def test_captions_keep_a_noun_with_its_counter(sentence, whole):
     assert not any(t.startswith(("ấy ", "này ", "con.")) for t in shown), shown
 
 
+def test_numbers_and_names_stay_on_one_line():
+    for sentence, whole in (
+        ("Mới rút tám mươi mét,", "tám mươi mét,"),
+        ("Từng có cá nhà táng lặn tới tận đây, để săn mực.", "cá nhà táng"),
+    ):
+        overlay = Overlay(board(), words(sentence))
+        lines = {}
+        for k, caption in enumerate(overlay.captions):
+            for word, _, y, _ in caption["spots"]:
+                lines.setdefault((k, y), []).append(word)
+        lines = [" ".join(line) for line in lines.values()]
+        assert any(whole in line for line in lines), lines
+
+
 def test_captions_handle_no_words_and_one_word():
     assert group([]) == []
     assert group(words("Đi!")) == [(0, 1)]

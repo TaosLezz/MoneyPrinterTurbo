@@ -16,7 +16,7 @@ Storyboards carry data, never code: nothing here evaluates model output.
 
 from importlib import import_module
 
-KITS = ("globe", "trench_section", "abyss", "creature_lineup", "infographic", "stick_figure")
+KITS = ("globe", "trench_section", "thin_layers", "abyss", "creature_lineup", "infographic", "stick_figure")
 
 
 def kit(name: str):

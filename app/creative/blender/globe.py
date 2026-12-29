@@ -83,8 +83,9 @@ def surface(params, image, color, name):
     n.link(bump.outputs[0], rock.inputs["Normal"])
     ocean = n.new("ShaderNodeBsdfPrincipled")
     n.link(sea, ocean.inputs["Base Color"])
-    n.link(0.42, ocean.inputs["Roughness"])
-    n.link(0.1, ocean.inputs["Specular IOR Level"])
+    # Almost no gloss: from this far a sun glint reads as a smudge on the sea.
+    n.link(0.55, ocean.inputs["Roughness"])
+    n.link(0.015, ocean.inputs["Specular IOR Level"])
     n.link(ripple.outputs[0], ocean.inputs["Normal"])
     both = n.new("ShaderNodeMixShader")
     n.link(water, both.inputs[0])
@@ -223,7 +224,7 @@ def draw_route(route, height):
     return obj
 
 
-def ball():
+def ball(sun):
     """A classic stitched football of radius 1: 12 black pentagons, 20 hexagons."""
     g = (1 + math.sqrt(5)) / 2
     corners = np.array([(0, a, b * g) for a in (1, -1) for b in (1, -1)])
@@ -235,12 +236,13 @@ def ball():
     middles /= np.linalg.norm(middles, axis=1)[:, None]
     # Face planes of a truncated icosahedron, by distance from the centre.
     faces = np.concatenate([corners / 0.9393, middles / 0.9149])
-    lat, lon = np.linspace(-90, 90, 361), np.linspace(0, 360, 720, endpoint=False)
+    lat, lon = np.linspace(-90, 90, 541), np.linspace(0, 360, 1081)
     xyz, uv = sphere(lat, lon)
     reach = np.sort(xyz @ faces.T, -1)
-    seam = np.clip((reach[..., -1] - reach[..., -2]) / 0.05, 0, 1)
+    seam = np.clip((reach[..., -1] - reach[..., -2]) / 0.035, 0, 1)
     dark = (xyz @ faces.T).argmax(-1) < 12
-    xyz = xyz * (0.965 + 0.035 * np.sqrt(1 - (1 - seam) ** 2))[..., None]
+    # Shallow seams: deep ones would notch the outline.
+    xyz = xyz * (0.989 + 0.011 * np.sqrt(1 - (1 - seam) ** 2))[..., None]
     tone = np.stack([np.where(dark, 1.0, 0.0), seam], -1)
     obj = planet.grid_mesh("football", xyz, {"tone": tone}, wrap=False)
     mat, n = planet.material("football")
@@ -253,13 +255,25 @@ def ball():
     n.link(0.12, bump.inputs["Strength"])
     n.link(0.01, bump.inputs["Distance"])
     n.link(grain, bump.inputs["Height"])
+    # Lit from the sun's direction with a soft falloff: cast shadows would cut a
+    # grey crescent out of the edge and the ball would no longer look round.
+    day = n.new("ShaderNodeVectorMath", operation="DOT_PRODUCT")
+    n.link(bump.outputs[0], day.inputs[0])
+    day.inputs[1].default_value = sun
+    lit = n.math("POWER", n.map(day.outputs["Value"], -0.45, 1.0, smooth=False), 1.6)
     shader = n.new("ShaderNodeBsdfPrincipled")
-    n.link(color, shader.inputs["Base Color"])
+    n.link((0.0, 0.0, 0.0, 1.0), shader.inputs["Base Color"])
     n.link(0.38, shader.inputs["Roughness"])
     n.link(bump.outputs[0], shader.inputs["Normal"])
-    # Earthshine: without it the night side vanishes and the ball looks bitten off.
+    # Black panels at the edge need a rim, or they melt into the black sky.
+    facing = n.new("ShaderNodeVectorMath", operation="DOT_PRODUCT")
+    geometry = n.new("ShaderNodeNewGeometry")
+    n.link(geometry.outputs["Normal"], facing.inputs[0])
+    n.link(geometry.outputs["Incoming"], facing.inputs[1])
+    rim = n.map(facing.outputs["Value"], 0.42, 0.0)
+    color = n.mix(n.math("MULTIPLY", rim, 0.6), color, rgb("#8d97a6"))
     n.link(color, shader.inputs["Emission Color"])
-    n.link(0.045, shader.inputs["Emission Strength"])
+    n.link(n.math("ADD", n.math("MULTIPLY", lit, 0.95), 0.05), shader.inputs["Emission Strength"])
     n.link(shader.outputs[0], n.new("ShaderNodeOutputMaterial").inputs[0])
     obj.data.materials.append(mat)
     obj.rotation_mode = "QUATERNION"
@@ -276,6 +290,40 @@ def ball_offset(t, stay):
         u = max(0.0, t - enter)
         return BESIDE + (OUTSIDE - BESIDE) * math.exp(-4.2 * u) * math.cos(3.4 * u)
     return ml.keyed(t, [(leave, BESIDE), (leave + 0.9, OUTSIDE, "in")])
+
+
+def resample(z, lat, lon, to_lat, to_lon):
+    """Bilinear heights on another grid of degrees. Both grids run upwards."""
+    def between(axis, wanted):
+        at = np.interp(wanted, axis, np.arange(len(axis)))
+        low = np.minimum(at.astype(int), len(axis) - 2)
+        return low, (at - low).astype(np.float32)
+
+    i, u = between(lat, to_lat)
+    j, v = between(lon, to_lon)
+    z = z[i] * (1 - u[:, None]) + z[i + 1] * u[:, None]
+    return z[:, j] * (1 - v) + z[:, j + 1] * v
+
+
+def melt_edges(tile, data, margin=0.14):
+    """The heights of a fine tile, turning into the globe's coarser ones at its border.
+
+    Otherwise the rougher ground of the tile ends in a straight line.
+    """
+    fine = tile["z"].astype(np.float32)
+    # Blurred to about the globe's mesh; the mesh itself would show as facets.
+    coarse = data["z"].astype(np.float32)
+    for axis in (0, 1, 0, 1):
+        coarse = (np.roll(coarse, 1, axis) + 2 * coarse + np.roll(coarse, -1, axis)) / 4
+    coarse = resample(coarse, data["lat"], data["lon"], tile["lat"], tile["lon"])
+
+    def inner(n):
+        x = np.linspace(0, 1, n, dtype=np.float32)
+        x = np.clip(np.minimum(x, 1 - x) / margin, 0, 1)
+        return x * x * (3 - 2 * x)
+
+    weight = np.minimum.outer(inner(fine.shape[0]), inner(fine.shape[1]))
+    return coarse + (fine - coarse) * weight
 
 
 def build(ctx):
@@ -309,7 +357,7 @@ def build(ctx):
     grounds = [surface(params, planet.elevation_image(z), turned, "surface")]
     globe.data.materials.append(grounds[0])
     if tile is not None:
-        fine = tile["z"].astype(np.float32)
+        fine = melt_edges(tile, data)
         step = 2 if ctx["scale"] > 60 else 3
         a = np.linspace(0, fine.shape[0] - 1, fine.shape[0] // step)
         b = np.linspace(0, fine.shape[1] - 1, fine.shape[1] // step)
@@ -349,13 +397,12 @@ def build(ctx):
     cam.sensor_fit = "HORIZONTAL"
     cam.sensor_width = 36
     cam.lens = params["lens_mm"]
-    cam.shift_y = params["shift_y"]
     cam.clip_start, cam.clip_end = 0.001, 100
     camera = bpy.data.objects.new("camera", cam)
     scene.collection.objects.link(camera)
     scene.camera = camera
 
-    football = ball() if params["football"] else None
+    football = ball(tuple(sun_dir)) if params["football"] else None
     trail = None
     if params["route"]:
         source = tile if tile is not None else data
@@ -386,6 +433,7 @@ def build(ctx):
             eye = eye + Vector(ml.noise3(t, ctx["seed"], 0.25)) * reach
         planet.place_camera(camera, eye, target, ahead)
         cam.shift_x = float(ml.keyed(t, params["shift_x"]))
+        cam.shift_y = float(ml.keyed(t, params["shift_y"]))
         if trail:
             start, stop = params["route"]["draw"]
             done = float(ml.keyed(t, [(start, 0.0), (stop, 1.0)]))
@@ -393,10 +441,13 @@ def build(ctx):
             trail.hide_render = done <= 0
         if football:
             side = float(ball_offset(t, params["football"]))
-            right, _, back = camera.matrix_world.to_3x3().transposed()
-            football.location = target + right * side
+            right, top, back = camera.matrix_world.to_3x3().transposed()
+            path = right if params["football_at"] == "right" else (right - top) / math.sqrt(2)
+            football.location = target + path * side
             tilt = Quaternion(right, 0.5) @ Quaternion(back, -0.35)
-            football.rotation_quaternion = Quaternion(back, -side) @ tilt
+            # It keeps turning on the spot like a globe after it has rolled in.
+            spin = Quaternion(top, 0.9 * t)
+            football.rotation_quaternion = spin @ Quaternion(back, -side) @ tilt
             football.hide_render = side > OUTSIDE - 0.05
 
     return update

@@ -6,9 +6,10 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 SUMMARY = (
     "A cutaway of the real Mariana Trench: rock section, water column and surface. "
-    "Mount Everest, from real terrain and at the same vertical scale, sinks to the "
-    "trench floor and its summit stops about two kilometres under water. Use it for "
-    "one beat about how deep the deepest ocean is."
+    "The sea level can rise to fill an empty trench. Mount Everest, from real terrain "
+    "and at the same vertical scale, drops into the water, sinks to the trench floor "
+    "and its summit stops about two kilometres under water. Use it for one beat about "
+    "how deep the deepest ocean is."
 )
 METHOD = "blender"
 ASSETS = ("terrain_mariana", "everest")
@@ -32,7 +33,14 @@ class Eye(Strict):
 
 
 class Params(Strict):
-    sink: tuple[Time, Time] = (0.5, 4.5)
+    # When the mountain hits the water and when it lands. It falls into view during
+    # the half second before.
+    sink: tuple[Time, Time] = (0.6, 3)
+    # Sea level in metres: [seconds, level]. -6000 leaves a puddle in the trench.
+    level: Annotated[
+        list[tuple[Time, Annotated[float, Field(ge=-11000, le=0)]]],
+        Field(min_length=1, max_length=12),
+    ] = [(0, 0)]
     eyes: Annotated[list[Eye], Field(min_length=1, max_length=12)]
     vertical_scale: Annotated[float, Field(ge=1, le=8)] = 3
     lens_mm: Annotated[float, Field(ge=15, le=120)] = 40
@@ -44,6 +52,11 @@ class Params(Strict):
         times = [e.t for e in self.eyes]
         if times != sorted(set(times)) or self.sink[1] <= self.sink[0]:
             raise ValueError("times must increase")
+        times = [k[0] for k in self.level]
+        if times != sorted(set(times)):
+            raise ValueError("level: times must increase")
+        if self.level[-1][1] or self.sink[0] < times[-1]:
+            raise ValueError("level: the sea must be full (0) before the mountain hits it")
         if self.measure is not None and self.measure < self.sink[1]:
             raise ValueError("measure must start after the mountain has landed")
         return self

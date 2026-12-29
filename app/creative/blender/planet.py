@@ -186,6 +186,54 @@ def stars(scene, strength=1.0):
     n.link(back.outputs[0], n.new("ShaderNodeOutputWorld").inputs[0])
 
 
+def horizon_air(scene, low=-0.16, high=0.09, strength=0.9):
+    """Adds a thin blue line of air on the horizon to the ``stars`` sky."""
+    n = Nodes.__new__(Nodes)  # Keeps the nodes that are there.
+    n.tree = scene.world.node_tree
+    out = next(node for node in n.tree.nodes if node.type == "OUTPUT_WORLD")
+    sky = out.inputs[0].links[0].from_socket
+    split = n.new("ShaderNodeSeparateXYZ")
+    n.link(n.new("ShaderNodeTexCoord").outputs["Generated"], split.inputs[0])
+    glow = n.new("ShaderNodeBackground")
+    n.link(n.ramp(n.map(split.outputs[2], low, high, smooth=False),
+                  [(0, "#000000"), (0.3, "#2f6fd0"), (0.46, "#8fc8ff"), (0.54, "#3f86e6"),
+                   (0.7, "#0e2a5c"), (1, "#000000")]), glow.inputs[0])
+    n.link(strength, glow.inputs[1])
+    both = n.new("ShaderNodeAddShader")
+    n.link(sky, both.inputs[0])
+    n.link(glow.outputs[0], both.inputs[1])
+    n.link(both.outputs[0], out.inputs[0])
+
+
+def cut_rock(name, dark_from, dark_to, scale=1.0):
+    """A cut rock face: grain over faint folded beds, black between two heights."""
+    mat, n = material(name)
+    pos = n.new("ShaderNodeNewGeometry").outputs["Position"]
+    split = n.new("ShaderNodeSeparateXYZ")
+    n.link(pos, split.inputs[0])
+    coarse, fine = n.noise(pos, 0.7 * scale, 8, 0.62), n.noise(pos, 4.5 * scale, 12, 0.72)
+    bed = n.new("ShaderNodeCombineXYZ")
+    n.link(n.math("ADD", n.math("MULTIPLY", split.outputs[2], 0.8 * scale),
+                  n.math("MULTIPLY", coarse, 3.2)), bed.inputs[2])
+    beds = n.noise(bed.outputs[0], 1.4, 5, 0.65)
+    mixed = n.math("ADD", n.math("MULTIPLY", beds, 0.35), n.math("MULTIPLY", fine, 0.65))
+    color = n.ramp(mixed, [(0.36, "#241b16"), (0.46, "#4c3a2d"), (0.54, "#7d6249"),
+                           (0.66, "#a5875f")])
+    color = n.mix(n.map(split.outputs[2], dark_from, dark_to), color, rgb("#050404"))
+    bump = n.new("ShaderNodeBump")
+    n.link(1.0, bump.inputs["Strength"])
+    n.link(0.16 / scale, bump.inputs["Distance"])
+    n.link(mixed, bump.inputs["Height"])
+    shader = n.new("ShaderNodeBsdfPrincipled")
+    n.link(color, shader.inputs["Base Color"])
+    n.link(0.9, shader.inputs["Roughness"])
+    n.link(n.map(split.outputs[2], dark_from, dark_to, 0.3, 0.0),
+           shader.inputs["Specular IOR Level"])
+    n.link(bump.outputs[0], shader.inputs["Normal"])
+    n.link(shader.outputs[0], n.new("ShaderNodeOutputMaterial").inputs[0])
+    return mat
+
+
 def place_camera(obj, eye, target, up, roll=0.0):
     back = (eye - target).normalized()
     right = up.cross(back)

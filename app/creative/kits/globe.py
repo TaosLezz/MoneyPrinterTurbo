@@ -2,7 +2,7 @@
 
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import BaseModel, BeforeValidator, ConfigDict, Field, model_validator
 
 SUMMARY = (
     "The real Earth from space, built from measured terrain and sea-floor depth. "
@@ -63,6 +63,13 @@ class Route(Strict):
     color: Annotated[str, Field(pattern=r"^#[0-9a-fA-F]{6}$")] = "#FFC83D"
 
 
+Slide = Annotated[
+    list[tuple[Time, Annotated[float, Field(ge=-0.8, le=0.8)]]],
+    BeforeValidator(lambda v: [(0, v)] if isinstance(v, (int, float)) else v),
+    Field(min_length=1),
+]
+
+
 class Params(Strict):
     level: Annotated[
         list[tuple[Time, Annotated[float, Field(ge=-11000, le=100)]]],
@@ -77,14 +84,14 @@ class Params(Strict):
     air: Annotated[list[tuple[Time, Unit]], Field(min_length=1)] = [(0, 1)]
     exaggeration: Annotated[float, Field(ge=1, le=60)] = 18
     lens_mm: Annotated[float, Field(ge=12, le=200)] = 50
-    # Moves the subject up the vertical frame, clear of platform buttons.
-    shift_y: Annotated[float, Field(ge=-0.5, le=0.5)] = -0.04
-    # Slides the view sideways: 0.25 puts the planet a quarter frame to the left.
-    shift_x: Annotated[
-        list[tuple[Time, Annotated[float, Field(ge=-0.5, le=0.5)]]], Field(min_length=1)
-    ] = [(0, 0)]
+    # Slide the picture, in frame widths: shift_x 0.25 puts the planet a quarter
+    # frame to the left, shift_y 0.25 the same distance down. One number or keys.
+    shift_x: Slide = [(0, 0)]
+    shift_y: Slide = [(0, -0.04)]
     # A ball as large as the planet rolls in beside it and out again: (in, out).
     football: tuple[Time, Time] | None = None
+    # "below_right" leaves room for two larger balls in a vertical picture.
+    football_at: Literal["right", "below_right"] = "right"
     route: Route | None = None
     sway: Annotated[float, Field(ge=0, le=1)] = 0.15
     # A tile of 1.8 km terrain laid into the globe, for close views of that area.
@@ -92,7 +99,7 @@ class Params(Strict):
 
     @model_validator(mode="after")
     def ordered(self):
-        for name in ("level", "clouds", "dryness", "air", "shift_x"):
+        for name in ("level", "clouds", "dryness", "air", "shift_x", "shift_y"):
             times = [k[0] for k in getattr(self, name)]
             if times != sorted(set(times)):
                 raise ValueError(f"{name}: times must increase")

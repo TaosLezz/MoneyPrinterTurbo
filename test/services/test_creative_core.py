@@ -127,11 +127,38 @@ def test_kits_reject_unknown_and_unbounded_parameters(name):
     {"level": [[1, 0], [0, -10]]}, {"level": [[0, -20000]]}, {"detail": "/etc/passwd"},
     {"football": [2, 2.2]}, {"views": []}, {"extra": 1},
     {"route": {"points": [[0, 0]], "draw": [0, 1]}},
+    {"shift_y": [[1, 0], [0, 0.1]]}, {"shift_y": 0.9}, {"football_at": "above"},
 ])
 def test_globe_refuses_bad_parameters(change):
     params = {"views": [{"t": 0, "lat": 0, "lon": 0}], **change}
     with pytest.raises(ValueError, match="^a: "):
         kits.validate(board(shot(params=params)).shots[0])
+
+
+def test_the_globe_slides_by_one_number_or_by_keys():
+    params = kits.kit("globe").Params
+    views = [{"t": 0, "lat": 0, "lon": 0}]
+    assert params(views=views, shift_y=0.2).shift_y == [(0, 0.2)]
+    assert params(views=views, shift_y=[[0, 0.1], [2, 0.3]]).shift_y == [(0, 0.1), (2, 0.3)]
+
+
+WATER, PAPER = {"kind": "water", "micrometres": 64}, {"kind": "paper", "micrometres": 103}
+
+
+def test_thin_layers_keep_their_true_thickness():
+    made = kits.kit("thin_layers").Params(layers=[WATER, {**PAPER, "measure": 1.6}])
+    assert [layer.micrometres for layer in made.layers] == [64, 103]
+    assert made.layers[0].measure is None
+
+
+@pytest.mark.parametrize("change", [
+    {"layers": [WATER]}, {"layers": [WATER, {**PAPER, "kind": "steel"}]},
+    {"layers": [{**WATER, "micrometres": 10}, {**PAPER, "micrometres": 400}]},
+    {"width_mm": [[1, 5], [0, 0.4]]}, {"width_mm": [[0, 0.01]]}, {"path": "/etc/passwd"},
+])
+def test_thin_layers_refuse_bad_parameters(change):
+    with pytest.raises(ValidationError):
+        kits.kit("thin_layers").Params(**{"layers": [WATER, PAPER], **change})
 
 
 # Source data
@@ -281,6 +308,36 @@ def test_the_depth_line_waits_for_the_mountain():
     assert kit.Params(sink=(0.5, 2), measure=2, eyes=eyes).measure == 2
     with pytest.raises(ValidationError):
         kit.Params(sink=(0.5, 2), measure=1, eyes=eyes)
+
+
+def test_the_trench_is_full_before_the_mountain_hits_the_water():
+    eyes = [{"t": 0, "z": 1, "distance": 60}]
+    params = kits.kit("trench_section").Params
+    assert params(sink=(2, 4), level=[[0, -6000], [1.4, 0]], eyes=eyes).level[-1] == (1.4, 0)
+    for level in ([[0, -6000], [2.5, 0]], [[0, -6000], [1, -100]], [[1, -10], [0, 0]]):
+        with pytest.raises(ValidationError):
+            params(sink=(2, 4), level=level, eyes=eyes)
+
+
+def test_the_drained_ocean_shows_what_it_says():
+    path = next(p for p in BOARDS if p.stem == "drained_ocean")
+    b = load(Storyboard, path)
+    shots = {s.id: s for s in b.shots}
+    params = {s.id: kits.kit(s.kit).Params(**s.params) for s in b.shots}
+    # Empty when the opening line ends, and the last frame is the first one.
+    first, last = params["hook"], params["home"]
+    assert first.level[-1][0] <= 2.8 and first.level[-1][1] == -11000
+    start, end = first.views[0], last.views[-1]
+    assert end.model_copy(update={"t": 0}) == start and end.t == shots["home"].duration
+    assert (last.shift_y[-1][1], last.clouds[-1][1], last.level[-1][1], last.sun) == (
+        first.shift_y[0][1], first.clouds[0][1], first.level[0][1], first.sun)
+    assert last.clouds_from + end.t == first.clouds_from
+    # The walked distance is counted while its line is drawn.
+    walk = next(h for h in shots["sunda"].hud if h.unit == "km")
+    assert (walk.values[0][0], walk.values[-1][0]) == params["sunda"].route.draw
+    # Both thicknesses stay on screen long enough to compare.
+    assert all(shots["paper"].duration - h.values[-1][0] >= 1.2 for h in shots["paper"].hud)
+    assert len(shots["paper"].hud) == len(params["paper"].layers) == 2
 
 
 @pytest.mark.skipif(os.name == "nt", reason="Windows ends the process tree with taskkill")

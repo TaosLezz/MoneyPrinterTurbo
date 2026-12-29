@@ -11,7 +11,7 @@
    "id": "relief",
    "claim": "Hình dạng đáy biển trong video là số đo thật, độ cao được phóng đại để nhìn rõ",
    "kind": "fact",
-   "check": "Tính từ lưới địa hình NOAA ETOPO 2022 (60 giây cung) và ảnh NASA Blue Marble. Phóng đại 14-30 lần tùy cảnh."
+   "check": "Tính từ lưới địa hình NOAA ETOPO 2022 (60 giây cung) và ảnh NASA Blue Marble. Phóng đại 14-30 lần tùy cảnh, riêng lát cắt Mariana 4 lần. Cảnh đo tờ giấy không phóng đại."
   },
   {
    "id": "sunda",
@@ -34,7 +34,7 @@
   },
   {
    "id": "half",
-   "claim": "Rút 3.000 m thì khoảng 53% bề mặt Trái Đất vẫn là nước",
+   "claim": "Rút 3.000 m thì khoảng 53,5% bề mặt Trái Đất vẫn là nước",
    "kind": "estimate",
    "check": "Tính từ lưới địa hình NOAA ETOPO 2022: 53,5% diện tích nằm thấp hơn -3.000 m."
   },
@@ -86,7 +86,7 @@
   },
   {
    "id": "thickness",
-   "claim": "Thu Trái Đất về cỡ quả bóng đá, đại dương dày trung bình khoảng 0,06 mm, mỏng hơn tờ giấy 80 g/m2 dày khoảng 0,1 mm",
+   "claim": "Thu Trái Đất về cỡ quả bóng đá, đại dương dày trung bình khoảng 0,06 mm, mỏng hơn tờ giấy in thường (80 g/m2, khoảng 0,1 mm)",
    "kind": "estimate",
    "surprising": true,
    "sources": [
@@ -117,8 +117,8 @@
    "visual": "Cả hành tinh, biển đang cạn dần trước mắt",
    "subject": "Trái Đất",
    "environment": "Không gian đen, sao thưa",
-   "composition": "Địa cầu chiếm gần hết bề ngang, đặt hơi cao để chừa chỗ phụ đề",
-   "action": "Nước rút xuống, thềm lục địa và dãy núi ngầm nhô lên",
+   "composition": "Địa cầu tràn hai mép khung, số mực nước nằm trên nền đen phía trên",
+   "action": "Nước rút tới cạn, thềm lục địa, dãy núi ngầm rồi cả rãnh sâu lộ ra",
    "camera": {
     "size": "wide",
     "move": "dolly_in",
@@ -153,100 +153,92 @@
        0.0
       ],
       [
-       0.121,
-       -20.0
+       0.125,
+       -70.0
       ],
       [
-       0.242,
-       -60.0
+       0.25,
+       -260.0
       ],
       [
-       0.362,
-       -140.0
+       0.375,
+       -560.0
       ],
       [
-       0.483,
-       -240.0
+       0.5,
+       -960.0
       ],
       [
-       0.604,
-       -360.0
+       0.625,
+       -1450.0
       ],
       [
-       0.725,
-       -500.0
+       0.75,
+       -2010.0
       ],
       [
-       0.846,
-       -660.0
+       0.875,
+       -2630.0
       ],
       [
-       0.967,
-       -830.0
+       1.0,
+       -3310.0
       ],
       [
-       1.087,
-       -1010.0
+       1.125,
+       -4020.0
       ],
       [
-       1.208,
-       -1200.0
+       1.25,
+       -4750.0
       ],
       [
-       1.329,
-       -1400.0
+       1.375,
+       -5500.0
       ],
       [
-       1.45,
-       -1600.0
+       1.5,
+       -6250.0
       ],
       [
-       1.571,
-       -1800.0
+       1.625,
+       -6980.0
       ],
       [
-       1.692,
-       -2000.0
+       1.75,
+       -7690.0
       ],
       [
-       1.812,
-       -2190.0
+       1.875,
+       -8370.0
       ],
       [
-       1.933,
-       -2370.0
+       2.0,
+       -8990.0
       ],
       [
-       2.054,
-       -2540.0
+       2.125,
+       -9550.0
       ],
       [
-       2.175,
-       -2700.0
+       2.25,
+       -10040.0
       ],
       [
-       2.296,
-       -2840.0
+       2.375,
+       -10440.0
       ],
       [
-       2.417,
-       -2960.0
+       2.5,
+       -10740.0
       ],
       [
-       2.538,
-       -3060.0
+       2.625,
+       -10930.0
       ],
       [
-       2.658,
-       -3140.0
-      ],
-      [
-       2.779,
-       -3180.0
-      ],
-      [
-       2.9,
-       -3200.0
+       2.75,
+       -11000.0
       ]
      ],
      "unit": "m",
@@ -263,8 +255,8 @@
       0
      ],
      [
-      2.9,
-      -3200
+      2.75,
+      -11000
      ]
     ],
     "clouds": [
@@ -273,26 +265,40 @@
       0.6
      ],
      [
-      2.6,
-      0.28
+      2.2,
+      0.12
      ]
     ],
     "sun": {
      "azimuth": 300,
-     "elevation": 35
+     "elevation": 35,
+     "at": [
+      14,
+      118
+     ]
     },
+    "shift_y": [
+     [
+      0,
+      0.12
+     ],
+     [
+      3.1,
+      0.2
+     ]
+    ],
     "views": [
      {
       "t": 0,
       "lat": 14,
       "lon": 118,
-      "range": 3.1
+      "range": 2.35
      },
      {
       "t": 3.1,
       "lat": 9,
-      "lon": 129,
-      "range": 2.75
+      "lon": 131,
+      "range": 2.12
      }
     ]
    },
@@ -348,7 +354,7 @@
     {
      "kind": "counter",
      "text": "Mực nước biển",
-     "end": 3.6,
+     "end": 1.7,
      "values": [
       [
        0.0,
@@ -409,28 +415,128 @@
     {
      "kind": "label",
      "text": "Cà Mau",
-     "start": 2.6,
-     "x": 0.3,
-     "y": 0.405
+     "start": 2.7,
+     "x": 0.297,
+     "y": 0.438
     },
     {
      "kind": "label",
      "text": "Borneo",
      "start": 4.1,
      "x": 0.72,
-     "y": 0.525
+     "y": 0.553
     },
     {
      "kind": "counter",
      "text": "Đường đi bộ",
-     "start": 3.7,
+     "start": 1.75,
      "values": [
       [
-       3.7,
+       1.7,
        0.0
       ],
       [
-       4.5,
+       1.8,
+       0.0
+      ],
+      [
+       1.9,
+       20.0
+      ],
+      [
+       2.0,
+       40.0
+      ],
+      [
+       2.1,
+       70.0
+      ],
+      [
+       2.2,
+       110.0
+      ],
+      [
+       2.3,
+       160.0
+      ],
+      [
+       2.4,
+       210.0
+      ],
+      [
+       2.5,
+       260.0
+      ],
+      [
+       2.6,
+       320.0
+      ],
+      [
+       2.7,
+       380.0
+      ],
+      [
+       2.8,
+       450.0
+      ],
+      [
+       2.9,
+       510.0
+      ],
+      [
+       3.0,
+       580.0
+      ],
+      [
+       3.1,
+       650.0
+      ],
+      [
+       3.2,
+       710.0
+      ],
+      [
+       3.3,
+       780.0
+      ],
+      [
+       3.4,
+       840.0
+      ],
+      [
+       3.5,
+       900.0
+      ],
+      [
+       3.6,
+       950.0
+      ],
+      [
+       3.7,
+       1000.0
+      ],
+      [
+       3.8,
+       1050.0
+      ],
+      [
+       3.9,
+       1090.0
+      ],
+      [
+       4.0,
+       1120.0
+      ],
+      [
+       4.1,
+       1140.0
+      ],
+      [
+       4.2,
+       1160.0
+      ],
+      [
+       4.3,
        1160.0
       ]
      ],
@@ -441,6 +547,16 @@
    "method": "blender",
    "kit": "globe",
    "params": {
+    "shift_y": [
+     [
+      0,
+      0.1
+     ],
+     [
+      2.6,
+      0.02
+     ]
+    ],
     "level": [
      [
       0,
@@ -722,10 +838,10 @@
       "centre": 0
      },
      {
-      "t": 3.4,
+      "t": 2.7,
       "lat": 4.6,
       "lon": 107.2,
-      "range": 0.405,
+      "range": 0.4,
       "pitch": 50,
       "heading": 22,
       "centre": 0
@@ -748,25 +864,25 @@
   {
    "id": "ridge",
    "start": 8.5,
-   "duration": 5.5,
+   "duration": 6.8,
    "purpose": "Lộ ra thứ khổng lồ mà ít ai biết",
-   "visual": "Sống núi chạy tới tận chân trời cong",
+   "visual": "Một đoạn sống núi cận cảnh, sau đó là vệt núi chạy dọc Đại Tây Dương",
    "subject": "Sống núi giữa Đại Tây Dương",
    "environment": "Không gian đen, sao thưa",
-   "composition": "Dãy núi chạy từ góc dưới lên chân trời",
-   "action": "Dãy núi trồi lên khỏi mặt nước đang rút",
+   "composition": "Dãy núi chạy từ góc dưới lên chân trời, kết bằng quả cầu tràn khung",
+   "action": "Dãy núi trồi lên khỏi mặt nước đang rút, rồi máy lùi ra để thấy nó uốn dọc cả đại dương",
    "camera": {
     "size": "medium",
     "angle": "low",
-    "move": "follow",
+    "move": "crane",
     "lens_mm": 50.0,
-    "reason": "Bay dọc sống núi để cảm được chiều dài"
+    "reason": "Bay dọc một đoạn rồi lùi ra để con số 65.000 km có hình đi kèm"
    },
    "lighting": "Một mặt trời thấp từ một phía, nền trời đen, viền khí quyển xanh",
    "color": "Đại dương lam đậm, đáy biển nâu ấm, điểm nhấn vàng",
    "foreground": "Khí quyển và mây trôi trước bề mặt",
    "background": "Nền sao rất xa",
-   "narration": "Rút ba nghìn mét, dãy núi dài nhất hành tinh lộ ra: sáu mươi lăm nghìn ki lô mét.",
+   "narration": "Rút ba nghìn mét, lộ ra một đoạn của dãy núi dài nhất hành tinh. Cả dãy dài sáu mươi lăm nghìn ki lô mét.",
    "sounds": [
     {
      "at": 0.0,
@@ -776,134 +892,107 @@
     {
      "at": 0.3,
      "sound": "deep_rumble",
-     "duration": 5.0
+     "duration": 6.0
     },
     {
-     "at": 2.3,
+     "at": 1.0,
      "sound": "impact",
-     "gain_db": -5.0
+     "gain_db": -6.0
+    },
+    {
+     "at": 3.8,
+     "sound": "whoosh",
+     "gain_db": -7.0
     }
    ],
    "hud": [
     {
      "kind": "counter",
      "text": "Mực nước biển",
-     "end": 2.8,
+     "end": 3.7,
      "values": [
       [
        0.0,
-       -1700.0
+       -1500.0
       ],
       [
-       0.121,
-       -1700.0
+       0.12,
+       -1510.0
       ],
       [
-       0.243,
-       -1720.0
+       0.24,
+       -1540.0
       ],
       [
-       0.364,
-       -1740.0
+       0.36,
+       -1590.0
       ],
       [
-       0.486,
-       -1770.0
+       0.48,
+       -1660.0
       ],
       [
-       0.607,
-       -1810.0
+       0.6,
+       -1730.0
       ],
       [
-       0.729,
-       -1850.0
+       0.72,
+       -1820.0
       ],
       [
-       0.85,
-       -1900.0
+       0.84,
+       -1920.0
       ],
       [
-       0.971,
-       -1960.0
+       0.96,
+       -2030.0
       ],
       [
-       1.093,
-       -2020.0
-      ],
-      [
-       1.214,
-       -2080.0
-      ],
-      [
-       1.336,
+       1.08,
        -2140.0
       ],
       [
-       1.457,
-       -2210.0
+       1.2,
+       -2250.0
       ],
       [
-       1.579,
-       -2280.0
+       1.32,
+       -2360.0
       ],
       [
-       1.7,
-       -2350.0
+       1.44,
+       -2470.0
       ],
       [
-       1.821,
-       -2420.0
+       1.56,
+       -2580.0
       ],
       [
-       1.943,
-       -2490.0
-      ],
-      [
-       2.064,
-       -2560.0
-      ],
-      [
-       2.186,
-       -2620.0
-      ],
-      [
-       2.307,
+       1.68,
        -2680.0
       ],
       [
-       2.429,
-       -2740.0
+       1.8,
+       -2770.0
       ],
       [
-       2.55,
-       -2800.0
+       1.92,
+       -2840.0
       ],
       [
-       2.671,
-       -2850.0
+       2.04,
+       -2910.0
       ],
       [
-       2.793,
-       -2890.0
-      ],
-      [
-       2.914,
-       -2930.0
-      ],
-      [
-       3.036,
+       2.16,
        -2960.0
       ],
       [
-       3.157,
-       -2980.0
+       2.28,
+       -2990.0
       ],
       [
-       3.279,
-       -3000.0
-      ],
-      [
-       3.4,
+       2.4,
        -3000.0
       ]
      ],
@@ -912,15 +1001,71 @@
     },
     {
      "kind": "counter",
-     "text": "Sống núi giữa đại dương",
-     "start": 2.9,
+     "text": "Chiều dài cả dãy",
+     "start": 4.2,
      "values": [
       [
-       2.9,
+       4.2,
        0.0
       ],
       [
+       4.3,
+       800.0
+      ],
+      [
        4.4,
+       3200.0
+      ],
+      [
+       4.5,
+       6800.0
+      ],
+      [
+       4.6,
+       11400.0
+      ],
+      [
+       4.7,
+       16900.0
+      ],
+      [
+       4.8,
+       22900.0
+      ],
+      [
+       4.9,
+       29300.0
+      ],
+      [
+       5.0,
+       35700.0
+      ],
+      [
+       5.1,
+       42100.0
+      ],
+      [
+       5.2,
+       48100.0
+      ],
+      [
+       5.3,
+       53600.0
+      ],
+      [
+       5.4,
+       58200.0
+      ],
+      [
+       5.5,
+       61800.0
+      ],
+      [
+       5.6,
+       64200.0
+      ],
+      [
+       5.7,
        65000.0
       ]
      ],
@@ -934,10 +1079,10 @@
     "level": [
      [
       0,
-      -1700
+      -1500
      ],
      [
-      3.4,
+      2.4,
       -3000
      ]
     ],
@@ -951,8 +1096,26 @@
     "exaggeration": 14,
     "sun": {
      "azimuth": 285,
-     "elevation": 24
+     "elevation": 24,
+     "at": [
+      27,
+      -30
+     ]
     },
+    "shift_y": [
+     [
+      0,
+      -0.04
+     ],
+     [
+      3.4,
+      -0.08
+     ],
+     [
+      6.4,
+      -0.14
+     ]
+    ],
     "views": [
      {
       "t": 0,
@@ -964,12 +1127,21 @@
       "centre": 0
      },
      {
-      "t": 5.5,
-      "lat": 36,
-      "lon": -34,
-      "range": 0.42,
-      "pitch": 36,
-      "heading": 34,
+      "t": 3.7,
+      "lat": 35,
+      "lon": -36,
+      "range": 0.44,
+      "pitch": 38,
+      "heading": 30,
+      "centre": 0
+     },
+     {
+      "t": 6.8,
+      "lat": 12,
+      "lon": -31,
+      "range": 1.6,
+      "pitch": 62,
+      "heading": 10,
       "centre": 0
      }
     ]
@@ -980,13 +1152,13 @@
   },
   {
    "id": "half",
-   "start": 14.0,
+   "start": 15.3,
    "duration": 2.6,
    "purpose": "Lật lại cảm giác đã rút được nhiều",
    "visual": "Một mặt cầu gần như toàn nước",
    "subject": "Nửa Thái Bình Dương của Trái Đất",
    "environment": "Không gian đen, sao thưa",
-   "composition": "Địa cầu ở giữa, trống hai bên",
+   "composition": "Vòm địa cầu khổng lồ dâng từ đáy khung, con số nằm trên nền trời đen",
    "action": "Hành tinh xoay sang mặt Thái Bình Dương vẫn đầy nước",
    "camera": {
     "size": "wide",
@@ -1007,6 +1179,25 @@
      "gain_db": -6.0
     }
    ],
+   "hud": [
+    {
+     "kind": "counter",
+     "text": "Bề mặt vẫn là nước",
+     "start": 0.2,
+     "values": [
+      [
+       0.2,
+       0.0
+      ],
+      [
+       1.2,
+       53.5
+      ]
+     ],
+     "unit": "%",
+     "y": 0.13
+    }
+   ],
    "method": "blender",
    "kit": "globe",
    "params": {
@@ -1024,20 +1215,25 @@
     ],
     "sun": {
      "azimuth": 320,
-     "elevation": 50
+     "elevation": 50,
+     "at": [
+      10,
+      220
+     ]
     },
+    "shift_y": 0.64,
     "views": [
      {
       "t": 0,
-      "lat": -4,
-      "lon": -128,
-      "range": 3.3
+      "lat": -26,
+      "lon": -122,
+      "range": 1.78
      },
      {
       "t": 2.6,
-      "lat": 2,
+      "lat": -22,
       "lon": -158,
-      "range": 3.0
+      "range": 1.7
      }
     ]
    },
@@ -1047,14 +1243,14 @@
   },
   {
    "id": "cracks",
-   "start": 16.6,
+   "start": 17.9,
    "duration": 3.5,
    "purpose": "Đưa mắt tới nơi nước còn sót lại",
    "visual": "Đáy Thái Bình Dương khô, chỉ còn các rãnh xanh",
    "subject": "Các rãnh đại dương",
    "environment": "Không gian đen, sao thưa",
-   "composition": "Rãnh Mariana đi dần vào giữa khung",
-   "action": "Nước co lại thành những vệt xanh mảnh",
+   "composition": "Vòm địa cầu xoay, cung rãnh Mariana trôi vào giữa khung, số ở trên nền đen",
+   "action": "Nước co lại thành những vệt xanh mảnh và vài vũng",
    "camera": {
     "size": "medium",
     "move": "dolly_in",
@@ -1066,7 +1262,7 @@
    "foreground": "Khí quyển và mây trôi trước bề mặt",
    "background": "Nền sao rất xa",
    "transition": "match",
-   "narration": "Đến sáu nghìn mét, biển chỉ còn là vài khe nứt.",
+   "narration": "Đến sáu nghìn mét, biển chỉ còn vài khe nứt và vũng nước.",
    "sounds": [
     {
      "at": 0.0,
@@ -1196,28 +1392,34 @@
      ]
     ],
     "sun": {
-     "azimuth": 40,
-     "elevation": 55
+     "azimuth": 320,
+     "elevation": 50,
+     "at": [
+      10,
+      220
+     ]
     },
+    "exaggeration": 14,
     "detail": "mariana",
+    "shift_y": 0.64,
     "views": [
      {
       "t": 0,
-      "lat": 2,
+      "lat": -22,
       "lon": 202,
-      "range": 3.0
+      "range": 1.7
      },
      {
       "t": 2.0,
-      "lat": 10,
+      "lat": -20,
       "lon": 172,
-      "range": 2.6
+      "range": 1.66
      },
      {
       "t": 3.5,
-      "lat": 14,
-      "lon": 152,
-      "range": 1.9
+      "lat": -18,
+      "lon": 153,
+      "range": 1.62
      }
     ]
    },
@@ -1230,7 +1432,7 @@
   },
   {
    "id": "mariana",
-   "start": 20.1,
+   "start": 21.4,
    "duration": 2.3,
    "purpose": "Dẫn vào nơi sâu nhất",
    "visual": "Một vết cắt cong trên đáy biển",
@@ -1257,6 +1459,69 @@
      "sound": "deep_rumble",
      "gain_db": 3.0,
      "duration": 2.3
+    }
+   ],
+   "hud": [
+    {
+     "kind": "counter",
+     "text": "Điểm sâu nhất",
+     "start": 0.3,
+     "values": [
+      [
+       0.3,
+       0.0
+      ],
+      [
+       0.4,
+       215.0
+      ],
+      [
+       0.5,
+       810.0
+      ],
+      [
+       0.6,
+       1709.0
+      ],
+      [
+       0.7,
+       2835.0
+      ],
+      [
+       0.8,
+       4113.0
+      ],
+      [
+       0.9,
+       5467.0
+      ],
+      [
+       1.0,
+       6822.0
+      ],
+      [
+       1.1,
+       8100.0
+      ],
+      [
+       1.2,
+       9226.0
+      ],
+      [
+       1.3,
+       10125.0
+      ],
+      [
+       1.4,
+       10720.0
+      ],
+      [
+       1.5,
+       10935.0
+      ]
+     ],
+     "unit": "m",
+     "y": 0.13
     }
    ],
    "method": "blender",
@@ -1307,59 +1572,205 @@
   },
   {
    "id": "everest",
-   "start": 22.4,
-   "duration": 5.4,
+   "start": 23.7,
+   "duration": 6.3,
    "purpose": "Biến độ sâu thành thứ ai cũng biết",
    "visual": "Lát cắt vực Mariana với cả ngọn Everest bên trong",
    "subject": "Núi Everest",
-   "environment": "Lát cắt đất đá, cột nước xanh và mặt biển",
-   "composition": "Núi ở trục giữa, mặt nước ở phần ba trên",
-   "action": "Ngọn núi chìm qua mặt nước, sủi bọt, chạm đáy rãnh và nằm yên",
+   "environment": "Lát cắt đất đá, cột nước xanh và mặt biển dưới bầu trời đen",
+   "composition": "Núi ở trục giữa, mặt nước ở phần ba trên, vách đá dưới phụ đề",
+   "action": "Nước dâng đầy vực, ngọn núi rơi xuống, dựng cột sóng, chìm, chạm đáy tung bụi rồi nằm yên",
    "camera": {
     "size": "wide",
     "move": "crane",
     "lens_mm": 40.0,
-    "reason": "Đi xuống cùng ngọn núi, dừng lại để thấy khoảng nước phía trên đỉnh"
+    "reason": "Dâng lên cùng mặt nước rồi đi xuống cùng ngọn núi, dừng ở khoảng nước phía trên đỉnh"
    },
-   "lighting": "Nắng ấm trên mặt nước, xanh sâu dần xuống đáy",
-   "color": "Lam sâu, trắng tuyết, nâu đỏ của đất đá",
-   "foreground": "Vách đất đá bị cắt",
-   "background": "Sườn rãnh chìm trong nước",
-   "narration": "Thả cả núi Everest xuống đây, đỉnh núi vẫn ngập hơn hai ki lô mét.",
+   "lighting": "Một mặt trời thấp như cảnh rãnh Mariana, xanh sâu dần xuống đáy",
+   "color": "Lam sâu, trắng tuyết, nâu của đá",
+   "foreground": "Vách đá bị cắt",
+   "background": "Sườn rãnh chìm trong nước, viền khí quyển ở chân trời",
+   "narration": "Đổ đầy nước trở lại, rồi thả núi Everest xuống đây. Đỉnh núi vẫn ngập hơn hai ki lô mét.",
    "sounds": [
     {
-     "at": 0.2,
-     "sound": "impact",
-     "gain_db": -4.0
+     "at": 0.0,
+     "sound": "ocean_surface",
+     "gain_db": 2.0,
+     "duration": 2.2
     },
     {
-     "at": 0.4,
+     "at": 1.7,
+     "sound": "whoosh",
+     "gain_db": -3.0
+    },
+    {
+     "at": 2.2,
+     "sound": "impact",
+     "gain_db": 1.0
+    },
+    {
+     "at": 2.3,
      "sound": "bubbles",
      "gain_db": 5.0,
-     "duration": 4.6
+     "duration": 3.6
     },
     {
-     "at": 0.4,
+     "at": 2.3,
      "sound": "underwater",
-     "duration": 5.0
+     "duration": 4.0
     },
     {
-     "at": 2.35,
-     "sound": "impact"
+     "at": 4.0,
+     "sound": "impact",
+     "gain_db": -1.0
+    },
+    {
+     "at": 4.0,
+     "sound": "deep_rumble",
+     "duration": 2.2
     }
    ],
    "hud": [
     {
      "kind": "counter",
-     "text": "Nước phía trên đỉnh",
-     "start": 2.4,
+     "text": "Mực nước biển",
+     "end": 1.75,
      "values": [
       [
-       2.4,
+       0.0,
+       -6000.0
+      ],
+      [
+       0.127,
+       -5860.0
+      ],
+      [
+       0.255,
+       -5480.0
+      ],
+      [
+       0.382,
+       -4900.0
+      ],
+      [
+       0.509,
+       -4200.0
+      ],
+      [
+       0.636,
+       -3410.0
+      ],
+      [
+       0.764,
+       -2590.0
+      ],
+      [
+       0.891,
+       -1800.0
+      ],
+      [
+       1.018,
+       -1100.0
+      ],
+      [
+       1.145,
+       -520.0
+      ],
+      [
+       1.273,
+       -140.0
+      ],
+      [
+       1.4,
+       0.0
+      ]
+     ],
+     "unit": "m",
+     "y": 0.13
+    },
+    {
+     "kind": "counter",
+     "text": "Nước phía trên đỉnh",
+     "start": 4.15,
+     "values": [
+      [
+       4.15,
        0.0
       ],
       [
-       3.2,
+       4.2,
+       17.0
+      ],
+      [
+       4.25,
+       64.0
+      ],
+      [
+       4.3,
+       140.0
+      ],
+      [
+       4.35,
+       238.0
+      ],
+      [
+       4.4,
+       357.0
+      ],
+      [
+       4.45,
+       493.0
+      ],
+      [
+       4.5,
+       641.0
+      ],
+      [
+       4.55,
+       798.0
+      ],
+      [
+       4.6,
+       961.0
+      ],
+      [
+       4.65,
+       1125.0
+      ],
+      [
+       4.7,
+       1288.0
+      ],
+      [
+       4.75,
+       1445.0
+      ],
+      [
+       4.8,
+       1593.0
+      ],
+      [
+       4.85,
+       1729.0
+      ],
+      [
+       4.9,
+       1848.0
+      ],
+      [
+       4.95,
+       1946.0
+      ],
+      [
+       5.0,
+       2022.0
+      ],
+      [
+       5.05,
+       2069.0
+      ],
+      [
+       5.1,
        2086.0
       ]
      ],
@@ -1371,32 +1782,57 @@
    "kit": "trench_section",
    "params": {
     "vertical_scale": 4,
-    "sink": [
-     0.25,
-     2.4
+    "level": [
+     [
+      0,
+      -6000
+     ],
+     [
+      1.4,
+      0
+     ]
     ],
-    "measure": 2.4,
+    "sink": [
+     2.2,
+     4.0
+    ],
+    "measure": 4.1,
     "eyes": [
      {
       "t": 0,
-      "x": -2,
-      "z": 2.6,
-      "distance": 60,
-      "lift": 17,
-      "side": -14
+      "x": -3,
+      "z": -3.4,
+      "distance": 56,
+      "lift": 20,
+      "side": -16
      },
      {
-      "t": 1.8,
-      "z": -2.6,
+      "t": 1.4,
+      "x": -1,
+      "z": -1.8,
+      "distance": 62,
+      "lift": 18,
+      "side": -10
+     },
+     {
+      "t": 2.3,
+      "z": -0.8,
       "distance": 66,
-      "lift": 16,
-      "side": -4
+      "lift": 17,
+      "side": -6
      },
      {
-      "t": 5.4,
+      "t": 3.9,
+      "z": -4.2,
+      "distance": 62,
+      "lift": 18,
+      "side": 1
+     },
+     {
+      "t": 6.3,
       "z": -4.7,
-      "distance": 54,
-      "lift": 21.8,
+      "distance": 53,
+      "lift": 19,
       "side": 9
      }
     ]
@@ -1408,19 +1844,20 @@
   },
   {
    "id": "desert",
-   "start": 27.8,
-   "duration": 6.0,
+   "start": 30.0,
+   "duration": 5.7,
    "purpose": "Trả giá: điều gì mất đi cùng đại dương",
    "visual": "Hành tinh nâu, khô, trơ đáy biển",
    "subject": "Trái Đất không còn biển",
    "environment": "Không gian đen, sao thưa",
-   "composition": "Địa cầu thu nhỏ dần giữa khoảng đen",
-   "action": "Mây tan, màu xanh rút khỏi các lục địa, khí quyển ngả vàng",
+   "composition": "Đường chân trời cong ở phần ba trên, kết bằng hành tinh nâu tràn hai mép",
+   "action": "Vệt nước cuối cạn đi, máy lướt tới Việt Nam đang ngả từ xanh sang nâu, rồi lùi ra cả hành tinh khô",
    "camera": {
-    "size": "wide",
-    "move": "dolly_out",
+    "size": "medium",
+    "angle": "high",
+    "move": "crane",
     "lens_mm": 50.0,
-    "reason": "Lùi ra để thấy cả hành tinh đổi màu"
+    "reason": "Hạ xuống nơi người xem quen thuộc rồi lùi ra để thấy cả hành tinh đổi màu"
    },
    "lighting": "Một mặt trời thấp từ một phía, nền trời đen, viền khí quyển xanh",
    "color": "Từ lam và lục chuyển sang nâu cát",
@@ -1438,7 +1875,7 @@
      "at": 1.0,
      "sound": "dry_wind",
      "gain_db": 4.0,
-     "duration": 5.0
+     "duration": 4.7
     }
    ],
    "method": "blender",
@@ -1447,20 +1884,24 @@
     "level": [
      [
       0,
-      -6500
+      -5500
      ],
      [
-      1.2,
+      0.6,
+      -5950
+     ],
+     [
+      1.6,
       -11000
      ]
     ],
     "clouds": [
      [
       0,
-      0.5
+      0.3
      ],
      [
-      3.4,
+      2.4,
       0
      ]
     ],
@@ -1470,11 +1911,11 @@
       0.05
      ],
      [
-      1.2,
-      0.12
+      1.3,
+      0.1
      ],
      [
-      5.2,
+      4.2,
       1
      ]
     ],
@@ -1484,26 +1925,70 @@
       1
      ],
      [
-      5.4,
+      5.2,
       0.4
      ]
     ],
+    "detail": "sunda",
+    "exaggeration": 16,
     "sun": {
      "azimuth": 290,
-     "elevation": 34
+     "elevation": 42,
+     "at": [
+      12,
+      121
+     ]
     },
+    "shift_y": [
+     [
+      0,
+      0
+     ],
+     [
+      3.4,
+      0
+     ],
+     [
+      5.7,
+      0.1
+     ]
+    ],
     "views": [
      {
       "t": 0,
-      "lat": 14,
-      "lon": 140,
-      "range": 2.2
+      "lat": 11.5,
+      "lon": 126,
+      "range": 0.4,
+      "pitch": 46,
+      "heading": -24,
+      "centre": 0
      },
      {
-      "t": 6.0,
-      "lat": 12,
-      "lon": 104,
-      "range": 3.2
+      "t": 1.9,
+      "lat": 14,
+      "lon": 110.5,
+      "range": 0.46,
+      "pitch": 42,
+      "heading": -28,
+      "centre": 0
+     },
+     {
+      "t": 3.3,
+      "lat": 14.5,
+      "lon": 107.5,
+      "range": 0.42,
+      "pitch": 42,
+      "heading": -14,
+      "centre": 0
+     },
+     {
+      "t": 5.7,
+      "lat": 13,
+      "lon": 108,
+      "range": 2.4,
+      "pitch": 89,
+      "heading": 0,
+      "centre": 1
      }
     ]
    },
@@ -1512,80 +1997,59 @@
    ]
   },
   {
-   "id": "payoff",
-   "start": 33.8,
-   "duration": 5.6,
-   "purpose": "Đổi tỷ lệ: đại dương khổng lồ hóa ra là lớp màng mỏng",
-   "visual": "Hai quả cầu cạnh nhau trong khoảng đen",
+   "id": "ball",
+   "start": 35.7,
+   "duration": 2.3,
+   "purpose": "Đổi tỷ lệ để đại dương thành thứ cầm được",
+   "visual": "Hai quả cầu cùng cỡ đặt chéo khung",
    "subject": "Trái Đất và một quả bóng đá cùng cỡ",
    "environment": "Không gian đen, sao thưa",
-   "composition": "Trái Đất bên trái, quả bóng bên phải, cùng cỡ",
-   "action": "Quả bóng lăn vào cạnh Trái Đất, nước phủ trở lại như một lớp màng, rồi bóng lăn đi",
+   "composition": "Trái Đất trên trái, quả bóng dưới phải, cùng cỡ",
+   "action": "Quả bóng lăn tới và xoay cạnh Trái Đất, nước phủ trở lại, rồi máy lao vào mặt biển",
    "camera": {
     "size": "establishing",
-    "move": "dolly_out",
+    "move": "dolly_in",
     "lens_mm": 50.0,
-    "reason": "Lùi ra để so hai quả cầu rồi trở về đúng khung mở đầu"
+    "reason": "Lùi ra để so hai quả cầu rồi lao vào bề mặt"
    },
    "lighting": "Một mặt trời thấp từ một phía, nền trời đen, viền khí quyển xanh",
    "color": "Đại dương lam đậm, đáy biển nâu ấm, điểm nhấn vàng",
    "foreground": "Khí quyển mỏng quanh địa cầu",
    "background": "Nền sao rất xa",
    "transition": "match",
-   "narration": "Nếu Trái Đất chỉ bằng quả bóng đá, cả đại dương ấy còn mỏng hơn một tờ giấy.",
+   "narration": "Nếu Trái Đất chỉ bằng quả bóng đá,",
    "music_cue": "drop",
    "sounds": [
     {
-     "at": 0.2,
+     "at": 0.05,
      "sound": "whoosh"
     },
     {
-     "at": 1.9,
+     "at": 0.4,
      "sound": "ocean_surface",
-     "duration": 3.7
+     "duration": 1.9
     },
     {
-     "at": 1.9,
-     "sound": "shimmer",
-     "duration": 3.0
-    }
-   ],
-   "hud": [
-    {
-     "kind": "counter",
-     "text": "Bề dày đại dương ở cỡ này",
-     "start": 1.9,
-     "end": 4.3,
-     "values": [
-      [
-       1.9,
-       0.0
-      ],
-      [
-       3.1,
-       0.06
-      ]
-     ],
-     "unit": "mm",
-     "y": 0.13
+     "at": 1.75,
+     "sound": "whoosh",
+     "gain_db": -3.0
     }
    ],
    "method": "blender",
    "kit": "globe",
    "params": {
     "sway": 0,
-    "clouds_from": -5.6,
     "level": [
      [
       0,
       -11000
      ],
      [
-      1.9,
+      0.4,
       -11000
      ],
      [
-      3.1,
+      1.6,
       0
      ]
     ],
@@ -1595,11 +2059,7 @@
       1
      ],
      [
-      1.7,
-      1
-     ],
-     [
-      3.1,
+      1.4,
       0
      ]
     ],
@@ -1607,14 +2067,6 @@
      [
       0,
       0
-     ],
-     [
-      3,
-      0
-     ],
-     [
-      5.0,
-      0.6
      ]
     ],
     "air": [
@@ -1623,12 +2075,263 @@
       0.4
      ],
      [
-      1.9,
-      0.4
+      1.4,
+      1
+     ]
+    ],
+    "exaggeration": 16,
+    "sun": {
+     "azimuth": 300,
+     "elevation": 35,
+     "at": [
+      14,
+      118
+     ]
+    },
+    "football": [
+     0.05,
+     9
+    ],
+    "football_at": "below_right",
+    "shift_x": [
+     [
+      0,
+      0
      ],
      [
-      3.1,
-      1
+      0.8,
+      0.2
+     ],
+     [
+      1.85,
+      0.2
+     ],
+     [
+      2.3,
+      0
+     ]
+    ],
+    "shift_y": [
+     [
+      0,
+      0.1
+     ],
+     [
+      0.8,
+      -0.43
+     ],
+     [
+      1.85,
+      -0.43
+     ],
+     [
+      2.3,
+      0
+     ]
+    ],
+    "views": [
+     {
+      "t": 0,
+      "lat": 13,
+      "lon": 108,
+      "range": 2.4
+     },
+     {
+      "t": 0.85,
+      "lat": 13,
+      "lon": 111,
+      "range": 5.6
+     },
+     {
+      "t": 1.75,
+      "lat": 13,
+      "lon": 116,
+      "range": 5.75
+     },
+     {
+      "t": 2.3,
+      "lat": 13,
+      "lon": 121,
+      "range": 1.5
+     }
+    ]
+   },
+   "continuity": [
+    "Nối liền góc máy của cảnh desert"
+   ],
+   "fact_ids": [
+    "thickness",
+    "relief"
+   ]
+  },
+  {
+   "id": "paper",
+   "start": 38.0,
+   "duration": 3.3,
+   "purpose": "Câu chốt: thấy tận mắt đại dương mỏng hơn tờ giấy",
+   "visual": "Màng nước xanh nằm cạnh mép giấy đầy sợi, đúng tỷ lệ",
+   "subject": "Màng nước và mép một tờ giấy",
+   "environment": "Bề mặt quả cầu cỡ quả bóng, nhìn qua kính hiển vi",
+   "composition": "Màng nước bên trái, tờ giấy bên phải, hai số đo ở trên",
+   "action": "Máy lao vào mép cắt, hai thước vàng lần lượt đo màng nước rồi tờ giấy",
+   "camera": {
+    "size": "extreme_close_up",
+    "angle": "high",
+    "move": "dolly_in",
+    "lens_mm": 45.0,
+    "reason": "Chui vào tỷ lệ phần trăm mi li mét để so hai lớp"
+   },
+   "lighting": "Nắng thấp từ bên trái, lóe trên mặt nước",
+   "color": "Xanh ngọc, trắng ngà, nâu đá, vạch đo vàng",
+   "foreground": "Mặt đá bị cắt",
+   "background": "Chân trời cong của quả cầu và nền sao",
+   "transition": "match",
+   "narration": "thì cả đại dương còn mỏng hơn một tờ giấy.",
+   "sounds": [
+    {
+     "at": 0.0,
+     "sound": "whoosh",
+     "gain_db": -4.0
+    },
+    {
+     "at": 0.8,
+     "sound": "tick",
+     "gain_db": 4.0
+    },
+    {
+     "at": 1.6,
+     "sound": "tick",
+     "gain_db": 6.0
+    },
+    {
+     "at": 1.6,
+     "sound": "shimmer",
+     "gain_db": -2.0,
+     "duration": 1.7
+    }
+   ],
+   "hud": [
+    {
+     "kind": "counter",
+     "text": "Cả đại dương",
+     "start": 0.8,
+     "values": [
+      [
+       0.8,
+       0.0
+      ],
+      [
+       1.15,
+       0.06
+      ]
+     ],
+     "unit": "mm",
+     "x": 0.27,
+     "y": 0.17
+    },
+    {
+     "kind": "counter",
+     "text": "Tờ giấy",
+     "start": 1.6,
+     "values": [
+      [
+       1.6,
+       0.1
+      ]
+     ],
+     "unit": "mm",
+     "x": 0.72,
+     "y": 0.17
+    }
+   ],
+   "method": "blender",
+   "kit": "thin_layers",
+   "params": {
+    "layers": [
+     {
+      "kind": "water",
+      "micrometres": 64,
+      "measure": 0.8
+     },
+     {
+      "kind": "paper",
+      "micrometres": 103,
+      "measure": 1.6
+     }
+    ],
+    "ball_mm": 110,
+    "width_mm": [
+     [
+      0,
+      5
+     ],
+     [
+      0.8,
+      0.42
+     ],
+     [
+      3.3,
+      0.37
+     ]
+    ],
+    "pitch": 17
+   },
+   "fact_ids": [
+    "thickness"
+   ]
+  },
+  {
+   "id": "home",
+   "start": 41.3,
+   "duration": 1.5,
+   "purpose": "Trả hành tinh về như cũ và nối vòng lặp",
+   "visual": "Trái Đất xanh nguyên vẹn, đúng khung mở đầu",
+   "subject": "Trái Đất",
+   "environment": "Không gian đen, sao thưa",
+   "composition": "Trùng khung đầu tiên của video",
+   "action": "Máy vọt ra từ mặt biển tới khi thấy cả hành tinh, mây khép lại",
+   "camera": {
+    "size": "wide",
+    "move": "dolly_out",
+    "lens_mm": 50.0,
+    "reason": "Trở về đúng khung mở đầu để lặp"
+   },
+   "lighting": "Một mặt trời thấp từ một phía, nền trời đen, viền khí quyển xanh",
+   "color": "Đại dương lam đậm, đáy biển nâu ấm, điểm nhấn vàng",
+   "foreground": "Khí quyển và mây trôi trước bề mặt",
+   "background": "Nền sao rất xa",
+   "transition": "match",
+   "sounds": [
+    {
+     "at": 0.0,
+     "sound": "whoosh",
+     "gain_db": -3.0
+    },
+    {
+     "at": 0.0,
+     "sound": "ocean_surface",
+     "duration": 1.5
+    }
+   ],
+   "method": "blender",
+   "kit": "globe",
+   "params": {
+    "sway": 0,
+    "clouds_from": -1.5,
+    "level": [
+     [
+      0,
+      0
+     ]
+    ],
+    "clouds": [
+     [
+      0,
+      0.1
+     ],
+     [
+      1.4,
+      0.6
      ]
     ],
     "sun": {
@@ -1639,52 +2342,40 @@
       118
      ]
     },
-    "football": [
-     0.25,
-     4.2
-    ],
-    "shift_x": [
+    "shift_y": [
      [
       0,
       0
      ],
      [
-      1.1,
-      0.235
-     ],
-     [
-      4.1,
-      0.235
-     ],
-     [
-      5.5,
-      0
+      1.5,
+      0.12
      ]
     ],
     "views": [
      {
       "t": 0,
-      "lat": 12,
-      "lon": 104,
-      "range": 3.2
+      "lat": 11,
+      "lon": 123,
+      "range": 1.3
      },
      {
-      "t": 1.2,
-      "lat": 12,
-      "lon": 107,
-      "range": 6.3
+      "t": 0.55,
+      "lat": 12.8,
+      "lon": 120,
+      "range": 1.95
      },
      {
-      "t": 4.1,
-      "lat": 13,
-      "lon": 114,
-      "range": 6.3
+      "t": 1.05,
+      "lat": 13.8,
+      "lon": 118.4,
+      "range": 2.29
      },
      {
-      "t": 5.6,
+      "t": 1.5,
       "lat": 14,
       "lon": 118,
-      "range": 3.1
+      "range": 2.35
      }
     ]
    },
@@ -1692,7 +2383,6 @@
     "Kết thúc đúng góc máy, mây và mực nước của cảnh hook để lặp"
    ],
    "fact_ids": [
-    "thickness",
     "relief"
    ]
   }

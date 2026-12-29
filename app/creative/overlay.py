@@ -31,7 +31,7 @@ LEADING = set(
     "bằng về như thì mà nhưng nếu khi vì để không chưa đã đang sẽ sắp rất quá hơn "
     "bị được do hai ba bốn năm sáu bảy tám chín mười "
     "con cái chiếc tờ quả loài người còn vẫn chỉ cũng lại vừa cả ngay tận sang nhiều "
-    "hãy đừng tự cùng theo vài mấy trăm nghìn triệu tỷ "
+    "hãy đừng tự cùng theo vài mấy trăm nghìn triệu tỷ xuống "
     "the a an of to in on at by for and or but if is are was were be with from "
     "this that these those its his her their our your my not no very more".split()
 )
@@ -54,15 +54,28 @@ PAIRS = {
         "chiến tranh,vua chúa,ngôi nhà,thành phố,đáy biển,mặt nước,cá voi,cá mập,"
         "nghiền nát,sụp đổ,di chuyển,tốc độ,ki lô,lô mét,mét vuông,phần trăm,"
         "đi bộ,san hô,thợ lặn,cá con,đốm sáng,nín thở,xe buýt,bóng đá,tờ giấy,áp lực,"
-        "lòng đất,mặt đất,hơn nửa,rút cạn,mở mắt,nhắm mắt"
+        "lòng đất,mặt đất,hơn nửa,rút cạn,mở mắt,nhắm mắt,cá nhà,nhà táng,cá nhám,"
+        "nhám voi,con tàu,xác tàu,chiều cao,phát sáng,săn mực,tắt đèn,khe nứt,vũng nước"
     ).split(",")
 }
+# Spoken numbers are read as one thing: "tám mươi", "hai mươi mốt", "ba nghìn".
+ONES = set("một mốt hai ba bốn tư năm lăm sáu bảy tám chín mười mấy vài".split())
+TENS = set("mười mươi trăm nghìn ngàn triệu tỷ".split())
 FADE = 0.12
 LONGEST = 6  # Words in one caption.
 
 
 def _bare(word: str) -> str:
     return word.strip(".,;:!?…\"'“”‘’()[]–—-").lower()
+
+
+def _tie(before: str, after: str) -> float:
+    """How much two neighbouring words want to stay together, on screen and on a line."""
+    before, after = _bare(before), _bare(after)
+    cost = 2.0 * (after in TRAILING) + 2.0 * (before in LEADING) + 3.0 * ((before, after) in PAIRS)
+    if (before in ONES | TENS and after in TENS) or (before in TENS and after in ONES):
+        cost += 3.0
+    return cost
 
 
 def _break_cost(words, i, j) -> float:
@@ -73,14 +86,9 @@ def _break_cost(words, i, j) -> float:
     cost = {1: 9.0, 2: 1.4, 3: 0.3, 4: 0.0, 5: 0.2, 6: 0.9}[count]
     cost += max(0, letters - 23) * 0.35
     if j < len(words):
-        if _bare(words[j]["text"]) in TRAILING:
-            cost += 2.0
-        if _bare(words[j - 1]["text"]) in LEADING:
-            cost += 2.0
+        cost += _tie(words[j - 1]["text"], words[j]["text"])
         if re.search(r"\d", words[j - 1]["text"]):
             cost += 3.0  # keep a number with its unit
-        if (_bare(words[j - 1]["text"]), _bare(words[j]["text"])) in PAIRS:
-            cost += 3.0
     if words[j - 1]["end"] - words[i]["start"] < 0.45:
         cost += 1.5
     return cost
@@ -179,7 +187,8 @@ class Overlay:
             else:
                 cut = min(
                     range(1, len(parts)) or [0],
-                    key=lambda c: max(span(0, c), span(c, len(parts))),
+                    key=lambda c: (wide := max(span(0, c), span(c, len(parts))) / room)
+                    + 9 * (wide > 1) + 0.2 * _tie(parts[c - 1], parts[c]) if c else 0,
                 )
                 cuts = [(0, cut), (cut, len(parts))] if cut else [(0, len(parts))]
             if all(span(a, b) <= room for a, b in cuts) or size < 40 * self.unit:

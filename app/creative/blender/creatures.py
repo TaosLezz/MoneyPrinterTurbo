@@ -996,7 +996,7 @@ class SpermWhale(BlueWhale):
     def model(self):
         self.loft = Loft(self.PROFILE, 170, 112, self.sculpt)
         body = self.mat(skin("sperm_skin", paint("sperm", self.loft, self.brush, (4096, 2048)),
-                             rough=0.42, coat=0.25, bump=0.0035 * self.length, detail=0.3,
+                             rough=0.62, coat=0.06, bump=0.0045 * self.length, detail=0.45,
                              detail_scale=90))
         limb = self.mat(skin("sperm_limb", None, linear(self.DARK), rough=0.45, coat=0.15,
                              bump=0.0004 * self.length, detail=0.6, detail_scale=40))
@@ -1095,8 +1095,10 @@ class SpermWhale(BlueWhale):
         color = blend(color, light, 0.45 * smooth(-0.03, -0.075, z))
         # Prune-like folds behind the head: ridged noise stretched along the body.
         fold = 1 - np.abs(2 * fbm(p * [1, 3.4, 3.4], 22, 3, 14) - 1)
-        behind = smooth(0.27, 0.36, s) * smooth(0.92, 0.80, s)
-        color = color * (1 - 0.30 * behind * smooth(0.70, 0.95, fold))[..., None]
+        # The head is smoother, creased mostly low on the sides and around the eye.
+        crease = 0.45 * smooth(0.02, 0.06, s) * smooth(0.36, 0.27, s) * smooth(0.055, -0.02, z)
+        behind = np.maximum(smooth(0.27, 0.36, s) * smooth(0.92, 0.80, s), crease)
+        color = color * (1 - 0.36 * behind * smooth(0.66, 0.95, fold))[..., None]
         height = 0.5 - 0.35 * behind * smooth(0.55, 1.0, fold) + 0.08 * (blotch - 0.5)
         mouth = smooth(0.275, 0.25, s) * smooth(0.035, 0.05, s) * smooth(0.075, 0.04, half)
         color = blend(color, srgb("#c9c7be"), 0.75 * mouth)
@@ -1108,6 +1110,19 @@ class SpermWhale(BlueWhale):
             d = np.hypot(s[box] - cs, (v[box] - cv) * 0.40)
             mark = 0.45 * smooth(0.0007, 0.0002, np.abs(d - r))
             color[box] = blend(color[box], srgb("#b9bdbb"), mark)
+        # Long pale rakes from squid beaks and other bulls, in pairs, bent and broken.
+        for _ in range(22):
+            cs, cv, long = rng.uniform(0.03, 0.30), rng.uniform(0.12, 0.88), rng.uniform(0.015, 0.060)
+            tilt, bow = rng.uniform(-1.2, 1.2), rng.uniform(-6, 6)
+            box = (np.abs(s - cs) < 0.07) & (np.abs(v - cv) < 0.17)
+            x, y = s[box] - cs, (v[box] - cv) * 0.40
+            along, off = x * math.cos(tilt) + y * math.sin(tilt), y * math.cos(tilt) - x * math.sin(tilt)
+            off = off - bow * along**2
+            here = smooth(long, long * 0.7, np.abs(along)) * smooth(0.30, 0.45, blotch[box])
+            for gap in (0.0, rng.uniform(0.0022, 0.0040)):
+                line = smooth(0.0007, 0.0002, np.abs(off - gap))
+                color[box] = blend(color[box], srgb("#c3c6c2"), 0.55 * here * line)
+                height[box] = height[box] - 0.25 * here * line
         blow = np.hypot((s - 0.022) / 0.012, (p[..., 1] - 0.016) / 0.0022)
         blow = np.where(half > 0.3, blow, 9)
         color = blend(color, srgb("#121416"), smooth(1.2, 0.6, blow))
@@ -1870,13 +1885,7 @@ class Submersible(Animal):
         fan = np.stack([k, (k + 1) % 64, np.full(64, 64)], 1)
         self.parts.append(Part(np.full(65, 0.199), np.concatenate([ring, [[0, 0, 0.01]]]), [fan], warm,
                                np.stack([np.append(np.ones(64), 0), np.zeros(65)], 1)))
-        suit = self.mat(plain("sub_pilot", linear("#26303c"), rough=0.7))
-        # Head, neck, shoulders, headset and the console in front.
-        for size, at, stretch in ((0.031, (0, 0, 0.024), (1.05, 0.92, 1.18)), (0.015, (0, 0, -0.010), (1, 1, 1.6)),
-                                  (0.050, (0, 0, -0.064), (0.72, 1.62, 1.00)), (0.012, (0, 0.029, 0.020), (1, 0.7, 1.2)),
-                                  (0.012, (0, -0.029, 0.020), (1, 0.7, 1.2)), (0.056, (0.050, 0, -0.134), (0.7, 1.7, 0.30))):
-            p, f = dome(size, math.pi, 14, 24)
-            self.parts.append(Part(np.full(len(p), 0.165), p * stretch + at, [f], suit))
+        self.pilot()
         for k, tint in enumerate(("#63ffd0", "#ffe27a", "#63ffd0", "#ff5a3c", "#7fd6ff", "#63ffd0", "#ffe27a")):
             p, f = dome(0.0042, math.pi, 6, 10)
             turn = 0.62 + 0.72 * k
@@ -1891,6 +1900,53 @@ class Submersible(Animal):
         glass = self.mat(glass.finish(body, alpha=n.range(rim, 0.0, 1.0, 0.10, 0.92)))
         p, f = dome(0.158, 1.75, 26, 48)
         self.parts.append(Part(np.full(len(p), 0.200), p[:, [1, 0, 2]] + [0, 0, 0.01], [f[:, ::-1]], glass))
+
+    def pilot(self):
+        """Someone at the controls, who breathes, sways and looks where ``head`` points."""
+        skin_, cap, jacket, dark = (self.mat(plain(f"sub_{name}", linear(tint), rough=0.6, emit=glow)) for name, tint, glow in (
+            ("face", "#c98a63", 0.16), ("cap", "#1d3f57", 0.10), ("jacket", "#2c6277", 0.10), ("headset", "#11161b", 0.05)))
+        neck = np.array([0.0, 0.0, -0.004])
+
+        def add(p, f, mat, head=False):
+            def local(state):
+                t = state["t"]
+                breath, sway = 0.0011 * math.sin(TAU * 0.27 * t), 0.0030 * math.sin(TAU * 0.13 * t + self.seed)
+                q = p + 0.0
+                if head:
+                    turn, up = (float(np.clip(v, -0.9, 0.9)) * 0.85 for v in state["head"])
+                    c, d = math.cos(up), math.sin(up)
+                    q = (q - neck) @ np.array([[c, 0, d], [0, 1, 0], [-d, 0, c]])
+                    c, d = math.cos(turn), math.sin(turn)
+                    q = q @ np.array([[c, d, 0], [-d, c, 0], [0, 0, 1]]) + neck
+                # The upper body leans from the seat, so the head moves most.
+                return q + np.outer(np.clip(q[:, 2] + 0.12, 0, 0.2) / 0.14, [0.6 * sway, sway, breath])
+
+            self.parts.append(Part(np.full(len(p), 0.165), local, [f], mat))
+
+        def ball(size, at, stretch, mat, head=False, angle=math.pi):
+            p, f = dome(size, angle, 14, 24)
+            add(p[:, [0, 2, 1]] * stretch + at, f[:, ::-1], mat, head)
+
+        def rod(points, radius, mat, head=False):
+            ring = np.asarray(tube(points, radius, 10), float)
+            add(ring.reshape(-1, 3), grid_faces(ring.shape[0], ring.shape[1], wrap=True), mat, head)
+
+        ball(0.031, (0, 0, 0.024), (1.0, 0.86, 1.16), skin_, True)
+        ball(0.0325, (-0.001, 0, 0.031), (1.02, 0.92, 1.02), cap, True, 1.62)
+        ball(0.021, (0.027, 0, 0.034), (1.15, 1.05, 0.14), cap, True)
+        ball(0.0062, (0.030, 0, 0.018), (1, 0.8, 1.1), skin_, True)
+        for side in (1, -1):
+            ball(0.0034, (0.0272, side * 0.0105, 0.0255), (0.7, 1, 1.15), dark, True)
+            ball(0.0115, (0, side * 0.0275, 0.021), (1, 0.6, 1.2), dark, True)
+            shoulder, elbow, hand = (0.0, side * 0.066, -0.058), (0.030, side * 0.086, -0.104), (0.066, side * 0.040, -0.092)
+            rod([shoulder, elbow, hand], np.array([0.021, 0.016, 0.0115]), jacket)
+            ball(0.0115, hand, (1.2, 0.9, 0.8), skin_)
+        a = np.linspace(-0.15, math.pi + 0.15, 20)
+        rod(np.stack([0 * a, 0.0305 * np.cos(a), 0.027 + 0.0385 * np.sin(a)], 1), 0.0028, dark, True)
+        rod([[0.004, 0.028, 0.016], [0.024, 0.022, 0.004], [0.031, 0.008, 0.003]], 0.0018, dark, True)
+        ball(0.015, (0, 0, -0.012), (1, 1, 1.6), skin_)
+        ball(0.050, (0, 0, -0.066), (0.72, 1.50, 1.00), jacket)
+        ball(0.056, (0.050, 0, -0.134), (0.7, 1.7, 0.30), dark)
 
     def blade(self, s, y, z, turn, side, mat):
         r = np.linspace(0.012, 0.054, 6)

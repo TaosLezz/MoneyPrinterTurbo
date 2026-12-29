@@ -5,7 +5,7 @@ import math
 import numpy as np
 from creatures import tube
 from motionlib import look_at
-from oceanlib import Nodes, Surface, bpy, fbm, grid_faces, linear, make_mesh, smooth
+from oceanlib import Surface, bpy, fbm, grid_faces, linear, make_mesh, smooth
 
 FORE = 0.44  # where the raised deck at the bow ends
 
@@ -41,14 +41,15 @@ class Build:
 
 def wreck_bow(seed):
     """The first 60 m or so of an old liner, x forward from the break, upright and rusted."""
-    rust, dark, pale = linear("#6b3f22"), linear("#1b2322"), linear("#a89a78")
+    rust, dark, pale = linear("#6e3a1c"), linear("#241610"), linear("#a89a78")
+    orange, mud = linear("#a4561f"), linear("#6d6350")
     rng, g = np.random.default_rng(seed + 9), Build()
 
     def weathered(p):
-        streak = fbm(p * [60, 60, 5], 1.0, 4, 3)
-        blotch = fbm(p, 14, 4, 5)
-        col = dark + (rust - dark) * smooth(0.36, 0.66, streak)[..., None]
-        return col + (pale - col) * (0.55 * smooth(0.55, 0.75, blotch))[..., None]
+        # Iron runs down the plates, so every colour is stretched along the fall.
+        streak, run = fbm(p * [60, 60, 5], 1.0, 4, 3), fbm(p * [130, 130, 9], 1.0, 4, 6)
+        col = dark + (rust - dark) * smooth(0.32, 0.62, streak)[..., None]
+        return col + (orange - col) * (0.75 * smooth(0.55, 0.78, run))[..., None]
 
     s, v = np.meshgrid(np.linspace(0, 1, 420) ** 1.15, np.linspace(0, 1, 130), indexing="ij")
     for side in (1, -1):
@@ -65,6 +66,10 @@ def wreck_bow(seed):
             rim = np.exp(-(((port - 0.0052) / 0.0012) ** 2)) * (s > first)
             col = col * (0.08 + 0.92 * shut)[..., None] + pale * (0.35 * rim)[..., None]
         col = col * (1 - 0.6 * smooth(0.010, 0.004, np.abs(v - 0.90) * 0.33))[..., None]
+        # Plates the current has eaten through, ragged and black behind.
+        gone = smooth(0.655, 0.69, fbm(p * [1, 1, 1.6], 17, 5, 44)) * smooth(0.10, 0.2, s) * smooth(0.95, 0.80, v)
+        lip = smooth(0.625, 0.655, fbm(p * [1, 1, 1.6], 17, 5, 44)) * (1 - gone)
+        col = col * (1 - 0.97 * gone)[..., None] + orange * (0.35 * lip * smooth(0.10, 0.2, s))[..., None]
         faces = grid_faces(420, 130)
         g.add(p, faces if side < 0 else faces[:, ::-1], col.reshape(-1, 3))
     # Decks in two levels with the step between them.
@@ -72,8 +77,12 @@ def wreck_bow(seed):
         s, w = np.meshgrid(np.linspace(a, b, 160), np.linspace(-1, 1, 60), indexing="ij")
         p = np.stack([1 - s, w * beam(s) * 0.995, deck(s) - 0.004], -1)
         worn = smooth(0.38, 0.68, fbm(p * [1, 3, 1], 26, 5, 8))[..., None]
-        col = (dark * 1.9 + (pale * 0.42 - dark * 1.9) * worn) * (0.55 + 0.45 * smooth(1.0, 0.90, np.abs(w)))[..., None]
-        col = col + (rust - col) * (0.6 * smooth(0.52, 0.70, fbm(p, 11, 4, 31)))[..., None]
+        # A century of silt lies on the planks; rust shows where it slid off.
+        col = (rust * 0.7 + (mud - rust * 0.7) * worn) * (0.55 + 0.45 * smooth(1.0, 0.90, np.abs(w)))[..., None]
+        plank = 0.80 + 0.20 * smooth(0.0, 0.18, np.abs(np.mod(w * beam(s) / 0.0065, 1) - 0.5) * 2)
+        col = col * plank[..., None]
+        hole = smooth(0.66, 0.70, fbm(p, 12, 5, 47))[..., None]
+        col = col * (1 - 0.95 * hole)
         g.add(p, grid_faces(160, 60), col.reshape(-1, 3))
     w, z = np.meshgrid(np.linspace(-1, 1, 30), np.linspace(0, 1, 6), indexing="ij")
     p = np.stack([0 * w + 1 - FORE, w * beam(FORE), deck(1.0) + z * (deck(FORE - 1e-3) - deck(1.0))], -1)
@@ -136,19 +145,17 @@ def mountain(seed):
     snow = smooth(3.4, 1.9, steep) * smooth(0.10, 0.45, h + 0.25 * (folds - 0.6))
     sun = np.clip((0.75 * gy - 0.60 * gx + 0.30) / np.sqrt(1 + steep**2), 0, 1.0) ** 0.9
     col = (linear("#31485f") + (linear("#f2f8ff") - linear("#31485f")) * snow[..., None]) * (0.07 + 1.15 * sun)[..., None]
-    fade = smooth(0.0, 0.16, h)
-    mat = bpy.data.materials.new("ghost_mountain")
-    mat.use_nodes = True
-    mat.node_tree.nodes.clear()
-    nodes = Nodes(mat.node_tree)
-    light = nodes.add("ShaderNodeEmission", {0: nodes.attr("col"), 1: nodes.value("bright", 1.0)})
-    alpha = nodes.math("MULTIPLY", nodes.attr("solid", "Fac"), nodes.value("shown", 1.0))
+    # It fades into the colour of the water behind it: see-through pixels would show as grain.
+    fade = smooth(0.0, 0.22, h).reshape(-1, 1)
+    ghost = Surface("ghost_mountain")
+    mat, nodes = ghost.mat, ghost.n
     out = mat.node_tree.nodes.new("ShaderNodeOutputMaterial")
     nodes.put(out.inputs[0], nodes.add("ShaderNodeMixShader", {
-        0: alpha, 1: nodes.add("ShaderNodeBsdfTransparent"), 2: light}))
-    mat.surface_render_method = "DITHERED"
+        0: nodes.math("MULTIPLY", nodes.attr("solid", "Fac"), nodes.value("shown", 1.0)),
+        1: nodes.add("ShaderNodeEmission", {0: ghost.water().outputs["Color"], 1: 1.0}),
+        2: nodes.add("ShaderNodeEmission", {0: nodes.attr("col"), 1: nodes.value("bright", 1.0)})}))
     obj = make_mesh("mountain", verts, [grid_faces(n, n, flip=True)], [mat],
-                    colors={"col": col.reshape(-1, 3), "solid": np.repeat(fade.reshape(-1, 1), 3, 1)})
+                    colors={"col": col.reshape(-1, 3), "solid": np.repeat(fade, 3, 1)})
     obj.visible_shadow = False
     return obj
 
@@ -165,16 +172,21 @@ class Landmark:
         self.lamps = []
         if self.ghost:
             self.obj.data.materials[0].node_tree.nodes["bright"].outputs[0].default_value = 0.55 * spec["light"]
-        elif spec["light"]:  # its own soft light: the lamps of a small craft would not reach
-            for at, power, color in (((0.75, -0.55, 0.65), 1.0, (0.72, 0.90, 1.0)), ((0.2, 0.9, 0.5), 0.35, (0.35, 0.62, 0.85))):
-                data = bpy.data.lights.new("landmark", "AREA")
-                data.energy, data.color, data.size = 120 * power * spec["light"] * size**2, color, 0.35 * size
+        elif spec["light"]:  # its own light: the lamps of a small craft would not reach
+            # A searchlight from beside the camera sweeps the plates; a weak cold one keeps the outline.
+            for at, power, color in ((None, 1.0, (1.0, 0.95, 0.86)), ((0.2, 0.9, 0.5), 0.12, (0.35, 0.62, 0.85))):
+                data = bpy.data.lights.new("landmark", "AREA" if at else "SPOT")
+                if at:
+                    data.size = 0.35 * size
+                else:
+                    data.spot_size, data.spot_blend, data.shadow_soft_size = 1.9, 1.0, 0.3
+                data.energy, data.color = 120 * power * spec["light"] * size**2, color
                 lamp = bpy.data.objects.new("landmark", data)
                 bpy.context.scene.collection.objects.link(lamp)
                 only = bpy.data.collections.new("landmark")  # lights nothing else
                 only.objects.link(self.obj)
                 lamp.light_linking.receiver_collection = only
-                self.lamps.append((lamp, np.array(at) * size))
+                self.lamps.append((lamp, np.array(at) * size if at else None))
 
     def update(self, t):
         from mathutils import Matrix
@@ -185,9 +197,14 @@ class Landmark:
         self.obj.hide_render = not inside
         turn = self.obj.rotation_euler.to_matrix()
         for lamp, off in self.lamps:
-            eye = np.array(at) + np.array(turn) @ off
+            # The searchlight sits where the craft falls, at the origin, and looks a bit down.
+            eye = np.array([0.0, -1.0, 1.0]) if off is None else np.array(at) + np.array(turn) @ off
+            to = np.array(at) + [0, 0, 0.12 * self.spec["size"]] if off is None else np.array(at)
             m = np.eye(4)
-            m[:3, :3], m[:3, 3] = look_at(eye, np.array(at)), eye
+            m[:3, :3], m[:3, 3] = look_at(eye, to), eye
+            if off is None:  # dimmed as it comes near, as an exposure would
+                near = max(8.0, float(np.linalg.norm(to - eye)) - 0.3 * self.spec["size"])
+                lamp.data.energy = 170 * self.spec["light"] * near**2
             lamp.matrix_world, lamp.hide_render = Matrix(m), not inside
         if self.ghost:
             ends = self.spec["path"][0]["t"], self.spec["path"][-1]["t"]

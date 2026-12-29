@@ -19,7 +19,7 @@ Cập nhật ngày 29/12/2026. Nhánh `claude/creative-engine`.
 
 Kết quả chấm và lỗi theo từng giây: [QUALITY_REPORT.md](QUALITY_REPORT.md).
 
-Mốc cần đạt là 85/100. **Chưa video nào đạt.** Cả năm đã có bản 1080×1920 và đã sửa storyboard theo lỗi được chấm; bản sửa của video 2, 1, 5 và 4 đang render lần lượt.
+Mốc cần đạt là 85/100. **Chưa video nào đạt.** Cả năm đã có bản 1080×1920 và đã sửa storyboard theo lỗi được chấm; bản sửa của video 2, 1, 5, 4 và 3 đang render lần lượt.
 
 | # | Storyboard | Ý tưởng | Điểm gần nhất |
 |---|---|---|---|
@@ -58,4 +58,6 @@ Toàn bộ test chạy không cần mạng và không gọi LLM thật.
 - **Đêm nhìn từ dưới lên, trưa nhìn từ trên xuống (video 5).** Một góc ngang suốt 24 giây làm hai vòng chấm liền trừ điểm máy quay.
 - **Chỉ thấy mồi sáng trước chữ "răng" (video 4).** Hai vòng chấm đều bắt lỗi hàm răng lộ sớm. Thân cá giờ tan vào nước tối, chỉ còn bóng đèn, rồi hiện ra đúng chữ.
 - **Một khu vườn cho hai cảnh (video 4).** Cây tự tránh máy quay nên mỗi cảnh một kiểu vườn. Thêm `clearings` để cảnh tối và cảnh bừng sáng là cùng một chỗ.
+- **Người lái là một nhân vật (kit `abyss`).** Bản trước chỉ là hình tròn đặt trên hình bầu dục. Giờ có mặt, mũ, tai nghe, tay đặt lên bảng điều khiển, biết thở và quay đầu về phía con vật ghi ở `gaze`.
+- **Everest tan vào màu nước, không dùng điểm ảnh trong suốt (video 3).** Cách cũ làm sườn núi vỡ thành hạt.
 - **24 mẫu thay vì 48.** Lệch trung bình 0,13/255, nhanh gần gấp đôi.

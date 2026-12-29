@@ -133,6 +133,26 @@ def group(words: list[dict]) -> list[tuple[int, int]]:
     return out
 
 
+# Outlines in widths of the drawing, from its lower left corner upwards.
+ICONS = {
+    "ship": [
+        [(0.03, 0.0), (0.965, 0.0), (1.0, 0.085), (0.90, 0.075), (0.10, 0.072), (0.0, 0.082)],
+        [(0.17, 0.079), (0.80, 0.079), (0.80, 0.108), (0.17, 0.108)],
+        [(0.24, 0.114), (0.74, 0.114), (0.74, 0.134), (0.24, 0.134)],
+        *([(x, 0.139), (x + 0.045, 0.139), (x + 0.033, 0.245), (x - 0.012, 0.245)]
+          for x in (0.29, 0.40, 0.51, 0.62)),
+        [(0.115, 0.079), (0.123, 0.079), (0.113, 0.27), (0.108, 0.27)],
+        [(0.868, 0.079), (0.876, 0.079), (0.866, 0.27), (0.861, 0.27)],
+    ],
+    "mountain": [
+        [(0.0, 0.0), (0.16, 0.13), (0.24, 0.12), (0.33, 0.24), (0.37, 0.30), (0.46, 0.27),
+         (0.55, 0.21), (0.66, 0.235), (0.78, 0.13), (0.86, 0.12), (1.0, 0.0)],
+        [(0.385, 0.315), (0.445, 0.40), (0.468, 0.455), (0.492, 0.42), (0.512, 0.405), (0.60, 0.29),
+         (0.655, 0.25), (0.60, 0.245), (0.555, 0.225), (0.505, 0.27), (0.46, 0.288), (0.42, 0.302)],
+    ],
+}
+
+
 class Overlay:
     def __init__(self, board: Storyboard, words: list[dict], accent: str = ACCENT):
         self.board = board
@@ -413,16 +433,27 @@ class Overlay:
         share = clamp(age / stay)
         # Slow through the middle, where it is read.
         path = 0.5 * share + 0.5 * (0.5 + 4 * (share - 0.5) ** 3)
-        y = mix(hud.y, 0.17, path) * self.h
+        y = mix(hud.y, 0.30 if hud.icon else 0.17, path) * self.h
         alpha = smooth(age, 0, 0.12) * smooth(stay - age, 0, 0.22) * leave
-        low, high = 0.055 * self.w, 0.945 * self.w
+        low, high = 0.055 * self.w, (0.50 if hud.icon else 0.945) * self.w
         reach = low + (high - low) * out_cubic(age / 0.30)
         canvas.drawLine(low, y, reach, y, line(SHADE, 9 * u, 0.45 * alpha, 3 * u))
         canvas.drawLine(low, y, reach, y, line(self.accent, 4 * u, alpha))
-        size = 56 * u
-        while width(hud.text, size) > high - low:
-            size *= 0.94
-        self._shadowed(canvas, hud.text, low, y - 22 * u, size, WHITE, alpha)
+        if not hud.icon:
+            size = 56 * u
+            while width(hud.text, size) > high - low:
+                size *= 0.94
+            self._shadowed(canvas, hud.text, low, y - 22 * u, size, WHITE, alpha)
+            return True
+        size = 46 * u
+        for k, row in enumerate(wrap(hud.text, size, high - low)):
+            self._shadowed(canvas, row, low, y + (58 + 58 * k) * u, size, WHITE, alpha)
+        k = (high - low) * 0.92
+        shape = skia.Path()
+        for part in ICONS[hud.icon]:
+            shape.addPoly([skia.Point(low + px * k, y - 6 * u - py * k) for px, py in part], True)
+        canvas.drawPath(shape, line(SHADE, 10 * u, 0.5 * alpha, 5 * u))
+        canvas.drawPath(shape, fill(WHITE, 0.92 * alpha))
         return True
 
     def _title(self, canvas, hud, t, age, leave):

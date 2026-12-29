@@ -134,6 +134,14 @@ def test_counter_interpolates_and_uses_vietnamese_format():
     assert Overlay(b, []).draw(30) is not None
 
 
+@pytest.mark.parametrize("icon", ["ship", "mountain"])
+def test_a_drawn_milestone_keeps_to_the_left_half(icon):
+    hud = {"kind": "milestone", "text": "Xác tàu Titanic\n3.800 m", "icon": icon, "y": 0.6, "end": 2}
+    layer = np.asarray(Overlay(board(hud=[hud]), []).draw(30))[..., 3]
+    assert layer[:, : 540 + 20].max() > 200
+    assert layer[:, 540 + 20 :].max() == 0
+
+
 def test_a_counter_runs_on_through_a_cut():
     def two(second):
         b = board(hud=[{"kind": "counter", "text": "Sâu", "unit": "m", "values": [[0, 3], [2, 60]]}])

@@ -175,11 +175,11 @@
      "values": [
       [
        0.0,
-       3.0
+       6.0
       ],
       [
        0.8,
-       12.0
+       13.0
       ],
       [
        4.2,
@@ -196,11 +196,11 @@
     "depth": [
      {
       "t": 0,
-      "metres": 3
+      "metres": 6
      },
      {
       "t": 0.8,
-      "metres": 12
+      "metres": 13
      },
      {
       "t": 4.2,
@@ -225,9 +225,9 @@
        {
         "t": 0,
         "at": [
-         0.25,
-         0.4,
-         2.9
+         0.2,
+         0.35,
+         2.3
         ]
        },
        {
@@ -371,16 +371,17 @@
    "start": 4.2,
    "duration": 3.6,
    "purpose": "Cho thấy nắng biến mất nhanh thế nào",
-   "visual": "Cá nhám voi lướt ngang phía sau tàu, nền tối dần",
+   "visual": "Máy vòng xuống dưới mũi tàu, thấy tàu và bóng cá nhám voi trên nền nắng sắp tắt",
    "subject": "Tàu lặn và cá nhám voi",
    "environment": "Rìa tầng chạng vạng",
-   "composition": "Tàu giữ nguyên chỗ, con cá trôi ngang phía sau",
+   "composition": "Tàu ở giữa nhìn từ dưới lên, con cá lướt ngang phía trên",
    "action": "Cá nhám voi quẫy đuôi lướt qua, đàn cá bị bỏ lại phía trên",
    "camera": {
     "size": "wide",
-    "move": "follow",
+    "angle": "low",
+    "move": "orbit",
     "lens_mm": 30.0,
-    "reason": "Giữ nguyên khung để cả thế giới trôi ngược lên"
+    "reason": "Vòng xuống dưới để nhìn ngược về ánh nắng đang mất"
    },
    "lighting": "Nắng tắt dần, đèn tàu nổi lên",
    "color": "Lam đậm, vàng ấm từ buồng lái",
@@ -497,17 +498,17 @@
        {
         "t": 0,
         "at": [
-         7.5,
-         9.5,
-         -12.6
+         4.5,
+         15.5,
+         5.0
         ]
        },
        {
         "t": 3.6,
         "at": [
-         -2.6,
-         6.5,
-         -9.0
+         -8.0,
+         7.0,
+         7.4
         ]
        }
       ]
@@ -561,16 +562,42 @@
       ]
      },
      {
-      "t": 3.6,
+      "t": 0.5,
       "at": [
-       0,
-       -9,
-       0.9
+       0.25,
+       -8.95,
+       0.75
       ],
       "look": [
-       0.15,
+       0.12,
        0,
-       -1.3
+       -1.2
+      ]
+     },
+     {
+      "t": 2.6,
+      "at": [
+       4.5,
+       -7.3,
+       -2.5
+      ],
+      "look": [
+       -0.2,
+       0,
+       -0.35
+      ]
+     },
+     {
+      "t": 3.6,
+      "at": [
+       5.3,
+       -6.5,
+       -3.1
+      ],
+      "look": [
+       -0.3,
+       0,
+       -0.2
       ]
      }
     ]
@@ -599,7 +626,6 @@
    "color": "Đen, cam, hồng",
    "foreground": "Sứa lớn sát ống kính",
    "background": "Sứa nhỏ ở xa",
-   "transition": "dissolve",
    "narration": "Một nghìn mét. Tắt đèn đi, mới thấy biển tự phát sáng.",
    "music_cue": "soft",
    "sounds": [
@@ -610,15 +636,15 @@
      "duration": 4.8
     },
     {
-     "at": 1.6,
+     "at": 1.68,
      "sound": "impact",
-     "gain_db": -9.0
+     "gain_db": -7.0
     },
     {
-     "at": 2.0,
+     "at": 2.3,
      "sound": "shimmer",
      "gain_db": 5.0,
-     "duration": 2.8
+     "duration": 2.5
     }
    ],
    "hud": [
@@ -710,16 +736,16 @@
         "value": 1.1
        },
        {
-        "t": 1.55,
+        "t": 1.68,
         "value": 1.1
        },
        {
-        "t": 1.8,
-        "value": 0.22
+        "t": 1.76,
+        "value": 0
        },
        {
         "t": 4.8,
-        "value": 0.22
+        "value": 0
        }
       ]
      },
@@ -751,14 +777,14 @@
       "glow_keys": [
        {
         "t": 0,
-        "value": 0.25
+        "value": 0.1
        },
        {
-        "t": 1.8,
-        "value": 0.3
+        "t": 2.25,
+        "value": 0.04
        },
        {
-        "t": 2.6,
+        "t": 2.95,
         "value": 1.9
        }
       ]
@@ -791,14 +817,14 @@
       "glow_keys": [
        {
         "t": 0,
-        "value": 0.25
+        "value": 0.1
        },
        {
-        "t": 1.8,
-        "value": 0.3
+        "t": 2.25,
+        "value": 0.04
        },
        {
-        "t": 2.6,
+        "t": 2.95,
         "value": 1.8
        }
       ]
@@ -831,14 +857,14 @@
       "glow_keys": [
        {
         "t": 0,
-        "value": 0.25
+        "value": 0.1
        },
        {
-        "t": 1.8,
-        "value": 0.3
+        "t": 2.25,
+        "value": 0.04
        },
        {
-        "t": 2.6,
+        "t": 2.95,
         "value": 1.7
        }
       ]
@@ -871,14 +897,14 @@
       "glow_keys": [
        {
         "t": 0,
-        "value": 0.25
+        "value": 0.1
        },
        {
-        "t": 1.8,
-        "value": 0.3
+        "t": 2.25,
+        "value": 0.04
        },
        {
-        "t": 2.6,
+        "t": 2.95,
         "value": 1.7
        }
       ]
@@ -911,14 +937,14 @@
       "glow_keys": [
        {
         "t": 0,
-        "value": 0.25
+        "value": 0.1
        },
        {
-        "t": 1.8,
-        "value": 0.3
+        "t": 2.25,
+        "value": 0.04
        },
        {
-        "t": 2.6,
+        "t": 2.95,
         "value": 1.6
        }
       ]
@@ -928,27 +954,27 @@
      {
       "t": 0,
       "at": [
-       0,
-       -9,
-       0.9
+       -3.4,
+       -8.6,
+       3.4
       ],
       "look": [
        0.15,
        0,
-       -1.3
+       -1.1
       ]
      },
      {
       "t": 4.8,
       "at": [
-       0.1,
+       -1.6,
        -8.4,
-       0.4
+       1.0
       ],
       "look": [
-       0.15,
+       0.2,
        0,
-       -0.7
+       -0.5
       ]
      }
     ]
@@ -966,53 +992,46 @@
    "visual": "Mực phóng ngang luồng đèn, hàm cá nhà táng sập hụt ngay phía sau",
    "subject": "Cá nhà táng và mực khổng lồ",
    "environment": "Biển sâu tối đen",
-   "composition": "Tàu chiếu đèn vào giữa khung, con mồi chạy sang trái, kẻ săn từ phải",
+   "composition": "Cuộc săn ở ngay trước ống kính, con tàu rọi đèn từ phía sau",
    "action": "Tàu quay đèn, mực phóng qua, cá nhà táng đớp hụt",
    "camera": {
     "size": "wide",
     "move": "follow",
     "lens_mm": 30.0,
-    "reason": "Nhìn qua vai con tàu để thấy đúng thứ người lái thấy"
+    "reason": "Đứng yên ngay cạnh cuộc săn để người xem thấy nó sập hàm"
    },
    "lighting": "Đèn pha của tàu là nguồn sáng chính",
    "color": "Đen, đỏ của mực, xám của cá",
-   "foreground": "Tàu lặn nhìn từ sau",
-   "background": "Bóng tối",
-   "transition": "dissolve",
+   "foreground": "Mực và đầu cá nhà táng",
+   "background": "Tàu lặn rọi đèn",
    "narration": "Hai nghìn mét. Từng có cá nhà táng lặn tới tận đây, để săn mực.",
-   "music_cue": "swell",
+   "music_cue": "soft",
    "sounds": [
     {
      "at": 0.0,
      "sound": "underwater",
-     "gain_db": -2.0,
+     "gain_db": -5.0,
      "duration": 5.0
     },
     {
-     "at": 0.3,
+     "at": 0.4,
      "sound": "sonar_ping",
-     "gain_db": -2.0
+     "gain_db": -4.0
     },
     {
-     "at": 1.5,
+     "at": 1.2,
      "sound": "whoosh",
-     "gain_db": -2.0
-    },
-    {
-     "at": 2.0,
-     "sound": "sonar_ping",
      "gain_db": -5.0
     },
     {
-     "at": 2.9,
+     "at": 4.22,
      "sound": "impact",
      "gain_db": 2.0
     },
     {
-     "at": 3.0,
+     "at": 4.3,
      "sound": "bubbles",
-     "gain_db": 2.0,
-     "duration": 2.0
+     "duration": 0.7
     }
    ],
    "hud": [
@@ -1057,8 +1076,9 @@
     "visibility": 70,
     "scale": 2.5,
     "lens_mm": 30,
-    "fill": 3.2,
-    "key": 2.8,
+    "fill": 3.0,
+    "key": 2.6,
+    "headlight": 0.45,
     "snow": 1.0,
     "handheld": 0.04,
     "rush": 1.5,
@@ -1072,110 +1092,112 @@
        {
         "t": 0,
         "at": [
-         -0.35,
-         0,
-         0
-        ]
-       },
-       {
-        "t": 1.4,
-        "at": [
-         -0.75,
-         0,
-         1.4
+         -1.0,
+         3.5,
+         2.5
         ]
        },
        {
         "t": 5,
         "at": [
-         -0.9,
-         0.3,
-         1.8
+         -0.8,
+         3.4,
+         2.2
         ]
        }
       ],
       "facing": [
        {
         "t": 0,
-        "heading": -35,
-        "pitch": -10
+        "heading": -52,
+        "pitch": -6
        },
        {
-        "t": 0.5,
-        "heading": -35,
-        "pitch": -10
-       },
-       {
-        "t": 1.5,
-        "heading": 58,
-        "pitch": 4
-       },
-       {
-        "t": 3.0,
-        "heading": 64,
-        "pitch": 4
+        "t": 3.5,
+        "heading": -56,
+        "pitch": -8
        },
        {
         "t": 5,
-        "heading": 84,
-        "pitch": 2
+        "heading": -72,
+        "pitch": -6
        }
       ],
       "glow_keys": [
        {
         "t": 0,
-        "value": 0.22
+        "value": 0
        },
        {
-        "t": 0.3,
-        "value": 1.3
+        "t": 0.35,
+        "value": 0
+       },
+       {
+        "t": 0.45,
+        "value": 1.4
        }
       ]
      },
      {
       "id": "squid",
       "species": "giant_squid",
-      "length": 8.5,
-      "tempo": 2.2,
+      "length": 5,
+      "tempo": 2.4,
       "path": [
        {
         "t": 0,
         "at": [
-         5.6,
-         6.5,
-         -4.4
+         6.4,
+         -1.2,
+         -2.2
         ]
        },
        {
-        "t": 1.4,
+        "t": 1.2,
         "at": [
-         2.0,
-         5.0,
-         -3.0
+         2.6,
+         -1.3,
+         -1.75
         ]
        },
        {
-        "t": 2.9,
+        "t": 2.4,
         "at": [
-         -2.6,
-         3.4,
-         -1.7
+         0.9,
+         -1.4,
+         -1.5
         ]
        },
        {
-        "t": 3.6,
+        "t": 3.7,
         "at": [
-         -6.8,
-         2.4,
+         -0.3,
+         -1.5,
          -1.3
+        ]
+       },
+       {
+        "t": 4.12,
+        "at": [
+         -1.3,
+         -1.6,
+         -1.2
+        ]
+       },
+       {
+        "t": 4.5,
+        "at": [
+         -3.8,
+         -1.8,
+         -1.2
         ]
        },
        {
         "t": 5,
         "at": [
-         -17,
-         1,
-         0
+         -9,
+         -2.2,
+         -0.5
         ]
        }
       ]
@@ -1183,65 +1205,85 @@
      {
       "id": "whale",
       "species": "sperm_whale",
-      "length": 16,
-      "tempo": 1.3,
+      "length": 17,
+      "tempo": 1.2,
       "path": [
        {
         "t": 0,
         "at": [
-         20,
-         12.5,
-         -10.5
+         14.5,
+         -1.0,
+         -0.6
         ]
        },
        {
         "t": 1.4,
         "at": [
-         14.8,
-         10.2,
-         -8.2
+         10.3,
+         -1.1,
+         -0.35
         ]
        },
        {
-        "t": 2.9,
+        "t": 2.2,
         "at": [
-         8.1,
-         7.3,
-         -5.4
+         9.1,
+         -1.2,
+         -0.25
         ]
        },
        {
-        "t": 3.8,
+        "t": 3.0,
         "at": [
-         4.6,
-         6.4,
-         -4.1
+         8.2,
+         -1.3,
+         -0.2
+        ]
+       },
+       {
+        "t": 3.7,
+        "at": [
+         7.4,
+         -1.35,
+         -0.15
+        ]
+       },
+       {
+        "t": 4.2,
+        "at": [
+         6.3,
+         -1.45,
+         -0.1
         ]
        },
        {
         "t": 5,
         "at": [
-         2.0,
-         5.8,
-         -3.2
+         4.6,
+         -1.6,
+         0
         ]
        }
       ],
       "mouth_keys": [
        {
         "t": 0,
-        "value": 0
+        "value": 0.2
        },
        {
-        "t": 2.0,
-        "value": 0.1
+        "t": 1.6,
+        "value": 0.3
        },
        {
-        "t": 2.65,
+        "t": 2.4,
         "value": 1
        },
        {
-        "t": 2.95,
+        "t": 4.05,
+        "value": 1
+       },
+       {
+        "t": 4.27,
         "value": -1
        },
        {
@@ -1255,40 +1297,40 @@
      {
       "t": 0,
       "at": [
+       0.2,
+       -10.6,
+       0.5
+      ],
+      "look": [
+       0.1,
        0,
-       -9,
-       0.9
+       -0.95
+      ]
+     },
+     {
+      "t": 3.6,
+      "at": [
+       0.2,
+       -10.0,
+       0.3
       ],
       "look": [
        0.15,
        0,
-       -1.3
-      ]
-     },
-     {
-      "t": 1.5,
-      "at": [
-       0.5,
-       -9.4,
-       1.0
-      ],
-      "look": [
-       0.4,
-       0,
-       -1.0
+       -0.9
       ]
      },
      {
       "t": 5,
       "at": [
-       0.7,
-       -9.8,
-       1.3
+       0.1,
+       -9.7,
+       0.2
       ],
       "look": [
-       0.3,
        0,
-       -0.6
+       0,
+       -0.85
       ]
      }
     ]
@@ -1302,7 +1344,7 @@
    "start": 17.6,
    "duration": 6.4,
    "purpose": "Cho cảm giác độ sâu vô lý: rơi mãi không tới",
-   "visual": "Nhìn từ trên xuống, tàu lao vào khoảng đen, tuyết biển kéo thành vệt",
+   "visual": "Từ trên nhìn xuống, rồi máy vòng xuống trước mũi tàu, thấy người lái lao về phía mình",
    "subject": "Tàu lặn đang rơi",
    "environment": "Khoảng tối giữa đại dương",
    "composition": "Tàu ở giữa, vệt sáng tỏa ra từ tâm",
@@ -1310,9 +1352,9 @@
    "camera": {
     "size": "wide",
     "angle": "high",
-    "move": "follow",
-    "lens_mm": 26.0,
-    "reason": "Nhìn theo hướng rơi để thấy vực không đáy"
+    "move": "orbit",
+    "lens_mm": 24.0,
+    "reason": "Rơi theo tàu rồi vượt xuống trước để nhìn ngược lên"
    },
    "lighting": "Đèn pha đâm xuống bóng tối",
    "color": "Đen, trắng, vàng",
@@ -1384,17 +1426,19 @@
     },
     {
      "kind": "milestone",
-     "text": "Xác tàu Titanic: 3.800 m",
-     "start": 0.35,
-     "end": 2.0,
-     "y": 0.78
+     "text": "Xác tàu Titanic\n3.800 m",
+     "start": 0.2,
+     "end": 2.1,
+     "icon": "ship",
+     "y": 0.6
     },
     {
      "kind": "milestone",
-     "text": "Bằng chiều cao Everest: 8.849 m",
-     "start": 2.95,
-     "end": 4.6,
-     "y": 0.78
+     "text": "Chiều cao Everest\n8.849 m",
+     "start": 2.8,
+     "end": 4.7,
+     "icon": "mountain",
+     "y": 0.6
     }
    ],
    "method": "blender",
@@ -1441,9 +1485,9 @@
        {
         "t": 0,
         "at": [
-         -0.9,
-         0.3,
-         1.8
+         -0.4,
+         0.2,
+         1.7
         ]
        },
        {
@@ -1459,14 +1503,14 @@
         "at": [
          0,
          0,
-         -1.2
+         -0.3
         ]
        }
       ],
       "facing": [
        {
         "t": 0,
-        "heading": 60,
+        "heading": 66,
         "pitch": -30
        },
        {
@@ -1476,8 +1520,8 @@
        },
        {
         "t": 6.4,
-        "heading": 118,
-        "pitch": -64
+        "heading": 104,
+        "pitch": -60
        }
       ]
      }
@@ -1487,51 +1531,77 @@
       "t": 0,
       "at": [
        0.7,
-       -9.2,
-       2.2
+       -8.6,
+       2.6
       ],
       "look": [
-       0.3,
+       -0.4,
        0,
-       -0.6
+       0.4
       ]
      },
      {
       "t": 1.1,
       "at": [
-       0.3,
-       -2.0,
-       6.6
+       -0.3,
+       -2.6,
+       6.8
       ],
       "look": [
-       0.17,
+       -1.3,
        -0.5,
-       -0.5
+       -0.4
+      ]
+     },
+     {
+      "t": 2.4,
+      "at": [
+       0.6,
+       -2.6,
+       6.4
+      ],
+      "look": [
+       -1.05,
+       -0.5,
+       -0.4
+      ]
+     },
+     {
+      "t": 4.1,
+      "at": [
+       6.6,
+       -1.4,
+       0.9
+      ],
+      "look": [
+       0,
+       -1.0,
+       -0.4
       ]
      },
      {
       "t": 5.4,
       "at": [
-       -0.3,
-       -1.2,
-       6.9
+       5.0,
+       3.6,
+       -3.6
       ],
       "look": [
-       -0.12,
-       -0.35,
+       0,
+       -0.2,
        -0.5
       ]
      },
      {
       "t": 6.4,
       "at": [
-       -0.3,
-       -1.6,
-       5.6
+       3.7,
+       3.4,
+       -3.9
       ],
       "look": [
-       -0.12,
-       -0.5,
+       0,
+       0.1,
        -0.5
       ]
      }
@@ -1550,13 +1620,14 @@
    "visual": "Đáy vực hiện lên trong luồng đèn, tàu dừng lơ lửng ngay trên mặt bùn",
    "subject": "Tàu lặn và đáy vực Challenger",
    "environment": "Đáy vực Challenger, bùn mịn",
-   "composition": "Tàu ở giữa, vệt sáng loang trên mặt bùn",
+   "composition": "Máy đặt sát bùn, tàu hạ xuống giữa khung, buồng lái hướng về người xem",
    "action": "Đáy biển trồi lên, tàu hãm lại rồi lơ lửng",
    "camera": {
-    "size": "wide",
-    "move": "follow",
+    "size": "medium",
+    "angle": "low",
+    "move": "dolly_in",
     "lens_mm": 30.0,
-    "reason": "Dừng hẳn để cảm nhận đã hết đường rơi"
+    "reason": "Đón con tàu từ dưới đáy để thấy nó chạm nơi sâu nhất"
    },
    "lighting": "Đèn tàu loang trên bùn",
    "color": "Đen, xám nâu, vàng",
@@ -1592,6 +1663,7 @@
     {
      "kind": "counter",
      "text": "Độ sâu",
+     "end": 2.2,
      "values": [
       [
        0.0,
@@ -1604,6 +1676,13 @@
      ],
      "unit": "m",
      "y": 0.13
+    },
+    {
+     "kind": "title",
+     "text": "Trieste, năm 1960\nrơi gần 5 tiếng",
+     "start": 2.35,
+     "end": 4.4,
+     "y": 0.15
     }
    ],
    "method": "blender",
@@ -1637,7 +1716,7 @@
       "id": "sub",
       "species": "submersible",
       "length": 4,
-      "glow": 1.3,
+      "glow": 1.1,
       "path": [
        {
         "t": 0,
@@ -1680,6 +1759,24 @@
         "heading": -48,
         "pitch": 0
        }
+      ],
+      "glow_keys": [
+       {
+        "t": 0,
+        "value": 1.2
+       },
+       {
+        "t": 1.2,
+        "value": 1.1
+       },
+       {
+        "t": 1.8,
+        "value": 0.75
+       },
+       {
+        "t": 4.4,
+        "value": 0.75
+       }
       ]
      }
     ],
@@ -1687,40 +1784,40 @@
      {
       "t": 0,
       "at": [
-       0,
-       -9,
-       1.4
+       3.6,
+       -6.2,
+       -1.9
       ],
       "look": [
-       0.15,
+       -0.3,
        0,
-       -1.3
+       0.5
       ]
      },
      {
       "t": 1.8,
       "at": [
-       0,
-       -8.8,
-       0.4
+       3.4,
+       -5.9,
+       -2.0
       ],
       "look": [
-       0.1,
+       -0.25,
        0,
-       -1.2
+       -0.7
       ]
      },
      {
       "t": 4.4,
       "at": [
-       -0.2,
-       -8.0,
-       -0.2
+       2.3,
+       -5.7,
+       -1.95
       ],
       "look": [
-       0.1,
+       -0.3,
        0,
-       -1.2
+       -0.7
       ]
      }
     ]
@@ -1751,7 +1848,6 @@
    "color": "Nâu xám, trắng ngà, vàng ấm phía xa",
    "foreground": "Giáp xác",
    "background": "Tàu lặn ngoài nét",
-   "transition": "dissolve",
    "narration": "Vậy mà ở đây, vẫn có thứ đang sống.",
    "music_cue": "swell",
    "sounds": [
@@ -1766,20 +1862,6 @@
      "sound": "shimmer",
      "gain_db": 3.0,
      "duration": 3.0
-    }
-   ],
-   "hud": [
-    {
-     "kind": "counter",
-     "text": "Độ sâu",
-     "values": [
-      [
-       0.0,
-       10935.0
-      ]
-     ],
-     "unit": "m",
-     "y": 0.13
     }
    ],
    "method": "blender",
@@ -1854,31 +1936,31 @@
        {
         "t": 0,
         "at": [
-         0.62,
-         0.28,
+         0.4,
+         0.2,
          -2.7
         ]
        },
        {
-        "t": 1.0,
+        "t": 1.2,
         "at": [
-         0.5,
-         0.22,
+         0.27,
+         0.13,
          -2.7
         ]
        },
        {
-        "t": 3.0,
+        "t": 3.2,
         "at": [
          0.06,
-         0,
+         0.01,
          -2.7
         ]
        },
        {
         "t": 4.6,
         "at": [
-         -0.05,
+         -0.06,
          -0.05,
          -2.7
         ]

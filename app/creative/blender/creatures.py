@@ -995,8 +995,8 @@ class SpermWhale(BlueWhale):
         ivory = self.mat(plain("sperm_tooth", linear("#efe6cd"), rough=0.3, coat=0.4))
         x = np.linspace(0, 1, 40)
         ring = tube(np.stack([x * 0, x * 0, x * 0], 1) + np.stack([x, 0 * x, 0 * x], 1), 1.0, 14)
-        wide = pchip([0, 0.04, 0.5, 0.85, 1], [0.0, 0.0085, 0.0085, 0.020, 0.030], x)
-        tall = pchip([0, 0.04, 0.5, 0.85, 1], [0.0, 0.0075, 0.0095, 0.014, 0.020], x)
+        wide = pchip([0, 0.04, 0.5, 0.8, 1], [0.0, 0.0105, 0.0125, 0.027, 0.044], x)
+        tall = pchip([0, 0.04, 0.5, 0.8, 1], [0.0, 0.0085, 0.0125, 0.022, 0.034], x)
         across, up = ring[..., 1] * wide[:, None], ring[..., 2] * tall[:, None]
         s = np.repeat(0.050 + 0.225 * x, 14)
         hinge = 0.275
@@ -1018,6 +1018,22 @@ class SpermWhale(BlueWhale):
             ts = ts + np.tile(p[:, 2], 14) * 0.0014
             faces = (f[None] + np.arange(14)[:, None, None] * len(p)).reshape(-1, 4)
             self.parts.append(Part(ts, lambda state, a=(ts, ty, tz): drop(*a, state), [faces], ivory))
+        # The corner of the mouth: a cheek stretched between the head and the jaw, so the
+        # open jaw hangs from the head instead of floating under it.
+        flesh = self.mat(skin("sperm_cheek", None, linear("#8d7f7a"), rough=0.4, coat=0.4,
+                              bump=0.002, detail=0.5, detail_scale=50))
+        a, b = np.meshgrid(np.linspace(0, 1, 18), np.linspace(0, 1, 9), indexing="ij")
+        for side in (1, -1):
+            # The free edge in front is hollow: it reaches further along the gums than between.
+            cs = (0.262 - 0.115 * a * (1 - 0.55 * np.sin(np.pi * b))).ravel()
+            half = np.interp(cs, s[::14], wide) * 0.92
+            roof = np.stack([0 * cs, side * (half + 0.006), np.full(len(cs), -0.046)], 1)
+
+            def cheek(state, cs=cs, half=half, roof=roof, side=side, b=b.ravel()[:, None]):
+                return roof * (1 - b) + drop(cs, side * half, 0.002, state) * b
+
+            faces = grid_faces(18, 9)
+            self.parts.append(Part(cs, cheek, [faces, faces[:, ::-1]], flesh))
 
     def sculpt(self, s, v, p):
         half, mid = half_turn(v), np.abs(p[..., 1])
@@ -1818,7 +1834,8 @@ class Submersible(Animal):
         n = cabin.n
         away = n.add("ShaderNodeSeparateXYZ", {0: n.add("ShaderNodeUVMap", uv_map="uv")}, 0)
         color = n.mix(n.range(away, 0.15, 0.95), rgba(linear("#ffcf8a")), rgba(linear("#7a2f0c")))
-        warm = self.mat(cabin.finish(n.add("ShaderNodeEmission", {0: color, 1: n.range(away, 0.1, 1.0, 1.15, 0.30)})))
+        lit = n.math("MULTIPLY", n.range(away, 0.1, 1.0, 1.15, 0.30), n.range(cabin.glow, 0.0, 0.5, 0.16, 1.0))
+        warm = self.mat(cabin.finish(n.add("ShaderNodeEmission", {0: color, 1: lit})))
         ring = np.stack([0 * a[:-1], 0.150 * np.cos(a[:-1]), 0.01 + 0.150 * np.sin(a[:-1])], 1)
         k = np.arange(64)
         fan = np.stack([k, (k + 1) % 64, np.full(64, 64)], 1)
@@ -1828,7 +1845,7 @@ class Submersible(Animal):
         # Head, neck, shoulders, headset and the console in front.
         for size, at, stretch in ((0.031, (0, 0, 0.024), (1.05, 0.92, 1.18)), (0.015, (0, 0, -0.010), (1, 1, 1.6)),
                                   (0.050, (0, 0, -0.064), (0.72, 1.62, 1.00)), (0.012, (0, 0.029, 0.020), (1, 0.7, 1.2)),
-                                  (0.012, (0, -0.029, 0.020), (1, 0.7, 1.2)), (0.062, (0.050, 0, -0.125), (0.8, 1.6, 0.42))):
+                                  (0.012, (0, -0.029, 0.020), (1, 0.7, 1.2)), (0.056, (0.050, 0, -0.134), (0.7, 1.7, 0.30))):
             p, f = dome(size, math.pi, 14, 24)
             self.parts.append(Part(np.full(len(p), 0.165), p * stretch + at, [f], suit))
         for k, tint in enumerate(("#63ffd0", "#ffe27a", "#63ffd0", "#ff5a3c", "#7fd6ff", "#63ffd0", "#ffe27a")):

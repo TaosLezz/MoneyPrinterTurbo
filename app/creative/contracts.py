@@ -233,6 +233,8 @@ class Hud(Model):
     # counter: value keyframes as [seconds from shot start, value].
     values: list[tuple[float, float]] = []
     unit: Annotated[str, Field(max_length=12)] = ""
+    # milestone: a drawing that rises with the line; the text then keeps to the left half.
+    icon: Literal["", "ship", "mountain"] = ""
     # Screen position of the anchor, 0-1 from the top left.
     x: Annotated[float, Field(ge=0, le=1)] = 0.5
     y: Annotated[float, Field(ge=0, le=1)] = 0.2

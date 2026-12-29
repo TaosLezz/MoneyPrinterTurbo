@@ -14,6 +14,7 @@ import { useLocalDraft } from "@/hooks/use-local-draft";
 import { useT } from "@/i18n";
 import { useLocalOptions, useLocalSuggestions, useLocalVoices, useStartLocal, type RunStart } from "./api";
 import { LocalFormFields, consentFor } from "./form";
+import { LatestVideo } from "./latest";
 import { LocalReport } from "./local-report";
 import { messages } from "./messages";
 import {
@@ -64,7 +65,6 @@ function LocalPage() {
   const [started, setStarted] = useState<RunStart | null>(null);
   const [problem, setProblem] = useState<ApiError | null>(null);
   const idempotency = useRef<string>(newIdempotencyKey());
-  const lastBody = useRef<ReturnType<typeof buildStartBody> | null>(null);
   const start = useStartLocal();
 
   // A script handed over from the scripts page fills the own-script mode once.
@@ -105,7 +105,6 @@ function LocalPage() {
   const submit = async () => {
     setProblem(null);
     const body = buildStartBody(form, apiKey, consent, idempotency.current);
-    lastBody.current = body;
     try {
       const run = await start.mutateAsync(body);
       setStarted(run);
@@ -118,21 +117,6 @@ function LocalPage() {
     }
   };
 
-  const again = () => {
-    if (!lastBody.current) return;
-    const body = { ...lastBody.current, fresh: true, idempotency_key: newIdempotencyKey() };
-    idempotency.current = body.idempotency_key;
-    lastBody.current = body;
-    setProblem(null);
-    start
-      .mutateAsync(body)
-      .then((run) => {
-        setStarted(run);
-        router.replace(`/create/local?run=${encodeURIComponent(run.run_id)}`, { scroll: false });
-      })
-      .catch((error: unknown) => setProblem(asApiError(error)));
-  };
-
   if (runId) {
     return (
       <Page width="wide" intro={form.topic || undefined} actions={
@@ -140,7 +124,7 @@ function LocalPage() {
           {t("back")}
         </Button>
       }>
-        <LocalReport runId={runId} onRerun={again} />
+        <LocalReport runId={runId} onRestarted={(id) => router.replace(`/create/local?run=${encodeURIComponent(id)}`, { scroll: false })} />
       </Page>
     );
   }
@@ -192,7 +176,7 @@ function LocalPage() {
           {start.isPending ? t("creating") : t("create")}
         </Button>
       }
-      note={t("draftKept")}
+      note={<><span className="block">{t("draftKept")}</span><LatestVideo /></>}
     >
       <LocalFormFields
         value={form}

@@ -31,29 +31,37 @@ Real agents, each with its own files. The main session integrates, reviews, comm
 | Agent | Task | Status |
 |---|---|---|
 | 01-A, 01-B | Feature parity audit (classic, Studio) | done: `parity/classic.md`, `parity/studio.md` |
-| 02 | Design system; Voice Studio screen | components done, `/voices` in progress |
-| 02-B | Video, audio and progress components | in progress |
-| 03 | App shell, proxy client, home page | shell done, home in progress |
-| 04 | Jobs, background runner, projects, queue backend | in progress |
-| 04-B / 09-B | Media, uploads, system state; security review | API done, review round 1 done (`SECURITY_REVIEW.md`), round 2 planned |
-| 05 | Studio Việt and scripts | backend done, screens in progress |
-| 05-B2, 05-E | Classic engine API (`/classic/*`) | catalogue, check, generate done; previews, restore, uploads in progress |
-| 05-C, 05-F | Creative Engine and batches | backend done, screens in progress |
-| 05-D | Sitcom, product ads, anime, video analysis | sitcom and product backend done, screens in progress; anime and analysis planned |
-| 06, 06-B | Voices, characters, trends | voices and characters backend done, trends in progress |
-| 07, 07-C | Library | backend done, screen in progress |
-| 07-B | Projects, queue, history | in progress |
-| 08 | Settings, configuration safety | save path and first screens done, rest in progress |
-| 09-A | Launcher, CI, Windows check | done on the Mac; Windows UNVERIFIED |
-| 10-A | End-to-end stack, mandatory tests 01, 06, 07, accessibility, screenshots | in progress |
+| 02, 02-B | Design system, video/audio/progress components | done |
+| 02-C | Voice Studio screen, `/characters` | in progress |
+| 03 | App shell, proxy client | done; the main session maintains it |
+| 04, 04-B, 04-C | Jobs, background runner, projects, media, uploads, system; one heavy-work policy, API contract | first two done, 04-C in progress |
+| 05 | Studio Việt and scripts | screens done, third round in progress |
+| 05-B2, 05-E | Classic engine API: check, generate with uploads and rollback, restore | done |
+| 05-J, 05-K | Classic engine: paid providers, full option catalogue, narration preview | in progress |
+| 05-H | Screen `/create/sources` | in progress |
+| 05-C, 05-F | Creative Engine API and screen `/create/creative` | done |
+| 05-L, 05-M | Batches (engine and screen); film page, voice lock for characters | in progress |
+| 05-D | Sitcom, product ads | done |
+| 05-G | Anime, video analysis | in progress |
+| 05-I | Home page: from a topic to a finished video | in progress |
+| 06, 06-B | Voices, characters and trends API, `/trends` | done |
+| 07, 07-C | Library API and screen | done, polish open |
+| 07-B, 07-D | Projects, queue, history | first round done, second in progress |
+| 08, 08-B | Settings, configuration safety | save path, screens, backup done; logins, connection test, model lists, caches in progress |
+| 09-A, 09-B | Launcher, CI, Windows check; security review round 1 | done on the Mac; Windows UNVERIFIED |
+| 10-A, 10-B | End-to-end stack, mandatory tests, accessibility, screenshots | in progress |
 
 ## Milestones
 
 | Date | Commit | Content |
 |---|---|---|
 | 2026-12-30 | `fcf93b4` … `ca5c250` | Next.js application, design system, studio API, launcher, audit documents; first screens |
+| 2026-12-30 | `00029d3`, `bc3aac0`, `d8a3bce` | Bilingual shell, library, voice trends, Creative Engine screen with storyboard editor and 3D models |
 
 ## Open points
+
+- Interface languages: Vietnamese and English are complete in the shell; several feature screens still have Vietnamese text in the code (sweep planned after the features are finished).
+  The twelve other languages of the old page show English (the old page translated only its classic part into them).
 
 - The default UI stays Streamlit (`vn/launch.py: DEFAULT_UI = "legacy"`) until the parity table is complete.
 - Everything that needs an NVIDIA GPU, Ollama, VieNeu/F5 or a paid key is UNVERIFIED on this Mac.

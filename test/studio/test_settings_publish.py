@@ -50,20 +50,31 @@ def test_publish_invalid_choice_and_switch_are_refused_and_nothing_written(live)
     assert live.read_bytes() == before
 
 
-def test_log_level_is_a_top_level_key_and_keeps_the_rest(live):  # noqa: F811
-    service.save({"log_level": "WARNING"}, [], _rev(live))
+def test_log_level_writes_the_key_the_old_page_writes(live):  # noqa: F811
+    """The old page writes diagnostics.log_level; the Studio writes the same key and keeps the rest."""
+    service.save({"diagnostics.log_level": "WARNING"}, [], _rev(live))
     disk = _disk(live)
-    assert disk["log_level"] == "WARNING"
+    assert disk["diagnostics"]["log_level"] == "WARNING"
+    assert "log_level" not in disk or disk["log_level"] != "WARNING"
     assert disk["app"]["hide_config"] is False
     assert disk["app"]["custom_unknown_flag"] == "giữ nguyên"
-    assert "log_level" not in disk["app"]
     view = service.read_view()
-    assert view["values"]["log_level"] == "WARNING"
+    assert view["values"]["diagnostics.log_level"] == "WARNING"
+
+
+def test_effective_log_level_shows_top_level_only_when_section_key_is_missing(live):  # noqa: F811
+    """diagnostics.log_level has priority (app/config/__init__.py); the screen shows the value that runs."""
+    cfg._cfg["log_level"] = "ERROR"
+    cfg._cfg.get("diagnostics", {}).pop("log_level", None)
+    view = service.read_view()
+    assert view["values"]["diagnostics.log_level"] == "ERROR"
+    service.save({"diagnostics.log_level": "INFO"}, [], _rev(live))
+    assert service.read_view()["values"]["diagnostics.log_level"] == "INFO"
 
 
 def test_log_level_refuses_unknown_level(live):  # noqa: F811
     with pytest.raises(StudioError):
-        service.save({"log_level": "TRACE"}, [], _rev(live))
+        service.save({"diagnostics.log_level": "TRACE"}, [], _rev(live))
 
 
 def test_ui_language_only_offers_vi_and_en(live):  # noqa: F811

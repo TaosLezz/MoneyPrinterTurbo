@@ -162,3 +162,32 @@ def test_rule_key_not_edited_keeps_its_value(fake):
     r = c.patch("/api/v1/studio/settings", json={"revision": _rev(c), "changes": {"app.hide_config": False}, "clear": []})
     assert r.status_code == 200
     assert _toml(fake)["app"]["api_key"] == "sk-fake-SECRET0001"
+
+
+def test_studio_save_changes_only_the_named_line_byte_for_byte(tmp_path, monkeypatch):
+    """With MPT_STUDIO=1 (main's save path) a save replaces only the changed value: comments, order,
+    unknown keys, inline comments and Vietnamese text stay byte for byte. Sections the file does not
+    hold yet are appended after the file's own text; nothing already there is rewritten or repeated."""
+    import re
+
+    from app.config import config as cfg
+    from app.studio.settings import service, store
+    from test.studio.test_settings_store import REALISTIC, _reload
+
+    text = "# đầu tệp: ghi chú giữ nguyên\n" + REALISTIC.replace("\ufeff", "").replace(
+        "hide_config = false", "hide_config = false  # giữ dòng này", 1)
+    assert "hide_config = false  # giữ dòng này" in text, "fixture must hold the key"
+    path = tmp_path / "config.toml"
+    path.write_bytes(text.encode("utf-8"))
+    monkeypatch.setattr(cfg, "config_file", str(path))
+    monkeypatch.setattr(cfg, "root_dir", str(tmp_path))
+    monkeypatch.setenv("MPT_STUDIO", "1")
+    _reload(path)
+    service.save({"app.hide_config": True}, [], store.revision_of(path))
+    actual = path.read_bytes().decode("utf-8")
+    expected = text.replace("hide_config = false  # giữ dòng này", "hide_config = true  # giữ dòng này", 1)
+    assert actual.startswith(expected), "the file's own text must survive byte for byte"
+    appended = actual[len(expected):]
+    assert "# " not in appended.replace("# giữ", ""), "no comment of the file is lost or repeated"
+    for header in re.findall(r"^\[[^\]]+\]$", text, flags=re.M):
+        assert actual.count(header + "\n") == 1, f"section {header} written twice"

@@ -32,9 +32,9 @@ export function useSettingsValues() {
 export function useSaveSettings() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async ({ draft, revision }: { draft: Draft; revision: string }) => {
+    mutationFn: async ({ draft, revision, confirmHosts = [] }: { draft: Draft; revision: string; confirmHosts?: string[] }) => {
       const { changes, clear, remove } = buildPatch(draft);
-      return unwrap(api.PATCH("/api/v1/studio/settings", { body: { revision, changes, clear, remove } }));
+      return unwrap(api.PATCH("/api/v1/studio/settings", { body: { revision, changes, clear, remove, confirm_hosts: confirmHosts } }));
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: settingsKeys.values }),
   });
@@ -66,7 +66,7 @@ export function useCancelLlmTest() {
   });
 }
 
-export function useModelList(kind: "llm" | "tts" | "video", provider: string, enabled: boolean) {
+export function useModelList(kind: "llm" | "tts" | "video" | "image", provider: string, enabled: boolean) {
   return useQuery({
     queryKey: ["settings", "models", kind, provider],
     enabled: enabled && Boolean(provider),
@@ -123,5 +123,41 @@ export function useStudioStatus() {
   return useQuery({
     queryKey: ["settings", "studio"],
     queryFn: ({ signal }) => unwrap<S["StudioStatusOut"]>(api.GET("/api/v1/studio/settings/studio", { signal })),
+  });
+}
+
+/* ---- storage folder of the desktop app (outside the configuration file) ----------------------- */
+
+export function useDesktopStorage() {
+  return useQuery({
+    queryKey: ["settings", "desktop-storage"],
+    queryFn: ({ signal }) => unwrap<S["DesktopStorageOut"]>(api.GET("/api/v1/studio/settings/desktop-storage", { signal })),
+  });
+}
+
+export function useSaveDesktopStorage() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (path: string) =>
+      unwrap<S["DesktopStorageOut"]>(api.PUT("/api/v1/studio/settings/desktop-storage", { body: { path } })),
+    onSuccess: (data) => qc.setQueryData(["settings", "desktop-storage"], data),
+  });
+}
+
+/* ---- free connection checks of the music services (no credits, no music made) ----------------- */
+
+export function useRunMusicCheck() {
+  return useMutation({
+    mutationFn: (check: string) =>
+      unwrap<S["app__controllers__studio__settings__CheckOut"]>(api.POST("/api/v1/studio/settings/checks/{check_id}", { params: { path: { check_id: check } } })),
+  });
+}
+
+/** Free disk space per disk (S-009). Read only. */
+export function useDiskStatus() {
+  return useQuery({
+    queryKey: ["settings", "disks"],
+    queryFn: ({ signal }) => unwrap(api.GET("/api/v1/studio/system/status", { signal })),
+    staleTime: 30_000,
   });
 }

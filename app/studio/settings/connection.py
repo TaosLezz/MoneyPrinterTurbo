@@ -56,12 +56,28 @@ class Job:
         }
 
 
+def _llm_provider_or_none(provider_id: str):
+    from app.models.llm_provider import LLM_PROVIDER_REGISTRY
+
+    return next((p for p in LLM_PROVIDER_REGISTRY if p.provider_id == provider_id), None)
+
+
 def _known_provider(provider_id: str) -> None:
     from app.models.llm_provider import LLM_PROVIDER_REGISTRY
 
     if provider_id not in {p.provider_id for p in LLM_PROVIDER_REGISTRY}:
         raise StudioError(422, "unknown_provider", "Nhà cung cấp này không có trong danh sách.",
                           "Chọn nhà cung cấp khác trong danh sách.")
+
+
+def _check_address(provider_id: str) -> None:
+    """The stored key is never sent over plain http to a public host (SECURITY_REVIEW S-2)."""
+    from app.studio.settings import address
+
+    p = _llm_provider_or_none(provider_id)
+    if p is not None and p.show_base_url:
+        saved = config.snapshot_config_with_pending(config.app).get(p.config_key("base_url"), "")
+        address.refuse_plain_http_to_public(str(saved or p.effective_default_base_url))
 
 
 def _test_config(provider_id: str) -> dict:
@@ -99,6 +115,7 @@ def start_llm_test(provider_id: str, confirm_paid: bool) -> dict:
         raise StudioError(422, "confirm_required", "Hãy xác nhận trước khi kiểm tra.",
                           "Đánh dấu ô đồng ý: kiểm tra có thể tính phí của nhà cung cấp.")
     _known_provider(provider_id)
+    _check_address(provider_id)
     with _lock:
         _prune()
         for job in _jobs.values():

@@ -40,6 +40,12 @@ def check(f: Field, value):
         if not isinstance(value, list) or not all(isinstance(v, str) for v in value):
             raise invalid(f, "Danh sách khóa phải là các dòng chữ.")
         return [v.strip() for v in value if v.strip()]
+    if f.type == "text_list":
+        if isinstance(value, str):
+            value = value.split(",")
+        if not isinstance(value, list) or not all(isinstance(v, str) for v in value):
+            raise invalid(f, "Danh sách giọng phải là các chữ, cách nhau bằng dấu phẩy.")
+        return [v.strip() for v in value if v.strip()]
     if f.type == "switch":
         if not isinstance(value, bool):
             raise invalid(f, "Giá trị phải là bật hoặc tắt.")

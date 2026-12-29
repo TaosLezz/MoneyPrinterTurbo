@@ -2,11 +2,11 @@
 import * as React from "react";
 import { useTheme } from "next-themes";
 
-import { Field, SegmentedControl } from "@/components/ui";
+import { Button, Field, Input, SegmentedControl } from "@/components/ui";
 import { useT } from "@/i18n";
 import { usePreferences } from "@/stores/preferences";
 
-import { useSaveSettings, useSettingsValues } from "./api";
+import { useDesktopStorage, useSaveDesktopStorage, useSaveSettings, useSettingsValues } from "./api";
 import { messages } from "./messages";
 import { EMPTY_DRAFT } from "./model";
 
@@ -54,13 +54,61 @@ export function GeneralPanel() {
             value={locale}
             onValueChange={(v) => void chooseLanguage(v as "vi" | "en")}
             options={[
-              { value: "vi", label: "Tiếng Việt" },
-              { value: "en", label: "English" },
+              { value: "vi", label: t("languageNameVi") },
+              { value: "en", label: t("languageNameEn") },
             ]}
           />
         )}
       </Field>
       {note ? <p role="status" className="text-sm text-warning">{note}</p> : null}
+      <DesktopStorage />
+    </div>
+  );
+}
+
+/** Folder of the desktop app. Read only in the browser; the save refuses while a video runs. */
+function DesktopStorage() {
+  const t = useT(messages);
+  const storage = useDesktopStorage();
+  const save = useSaveDesktopStorage();
+  const [path, setPath] = React.useState<string | null>(null);
+  const [error, setError] = React.useState<string | null>(null);
+  if (storage.isPending) return null;
+  if (storage.isError || !storage.data) return <p className="text-sm text-muted-foreground">{t("desktopStorageLoadFailed")}</p>;
+  const info = storage.data;
+  const shown = path ?? (info.configured || info.current);
+  const changed = path !== null && path.trim() !== (info.configured || info.current);
+  if (!info.available) {
+    return (
+      <Field id="setting-desktop-storage" label={t("desktopStorageLabel")} hint={t("desktopStorageUnavailable")}>
+        {() => <Input id="setting-desktop-storage" mono value={info.current} readOnly disabled />}
+      </Field>
+    );
+  }
+  const submit = async () => {
+    setError(null);
+    try {
+      await save.mutateAsync(shown.trim());
+      setPath(null);
+    } catch {
+      setError(t("desktopStorageSaveFailed"));
+    }
+  };
+  return (
+    <div className="flex flex-col gap-2">
+      <Field id="setting-desktop-storage" label={t("desktopStorageLabel")}
+        hint={info.busy ? t("desktopStorageBusy") : info.restart_needed ? t("desktopStorageRestart") : t("desktopStorageHint")}>
+        {() => (
+          <div className="flex flex-wrap items-center gap-2">
+            <Input id="setting-desktop-storage" mono className="min-w-0 flex-1" value={shown} disabled={info.busy}
+              onChange={(e) => setPath(e.target.value)} />
+            {changed ? (
+              <Button size="sm" onClick={() => void submit()} disabled={info.busy || save.isPending}>{t("desktopStorageSave")}</Button>
+            ) : null}
+          </div>
+        )}
+      </Field>
+      {error ? <p role="status" className="text-sm text-danger">{error}</p> : null}
     </div>
   );
 }

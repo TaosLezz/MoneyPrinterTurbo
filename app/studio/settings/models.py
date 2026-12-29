@@ -7,6 +7,8 @@ available here says so in plain words; the free input still works.
 
 import requests
 
+from app.studio.settings.address import plain_http_to_public
+
 from app.studio.errors import StudioError
 from app.studio.settings import service
 
@@ -44,6 +46,8 @@ def list_llm_models(provider_id: str) -> dict:
         return _unsupported("Nhập khóa API trước để tải danh sách model.")
     base = p.resolve_base_url(service._live_value("app", p.config_key("base_url")) or "")
     url = base.rstrip("/") + "/models"
+    if plain_http_to_public(url):
+        return _unsupported("Không gửi khóa qua http tới máy chủ công cộng. Đổi địa chỉ API sang https.", error=True)
     try:
         response = requests.get(url, headers={"Authorization": f"Bearer {key.strip()}"}, timeout=TIMEOUT_SECONDS)
     except requests.RequestException:
@@ -82,6 +86,16 @@ def list_media_models(kind: str, provider_id: str) -> dict:
     """TTS and video providers: the options the old UI offers, when it has a fixed list.
 
     Providers that choose their model on their own service (for example a voice per video) return a
-    plain reason instead of a made-up list.
+    plain reason instead of a made-up list. Codex images use the Codex catalogue the old page loads
+    (``app/services/codex_models.py``, cached, refreshed on TTL), filtered the same way.
     """
+    if kind == "image" and provider_id == "codex_image":
+        from app.services import codex_models
+
+        try:
+            catalog = codex_models.get_catalog()
+        except codex_models.CatalogError:
+            return _unsupported("Không tải được danh sách model Codex. Nhập tên model vào ô bên dưới.", error=True)
+        ids = sorted({m.id for m in catalog.models if m.id}, key=str.lower)
+        return {"supported": True, "models": ids[:MAX_MODELS], "reason": "", "error": False}
     return _unsupported("Nhà cung cấp này không có danh sách model cố định. Chọn giọng hoặc model trong màn hình tạo video.")

@@ -1,10 +1,10 @@
 "use client";
 import * as React from "react";
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { ArrowLeft, Search } from "lucide-react";
 
-import { Button, EmptyState, ErrorState, Input, Skeleton } from "@/components/ui";
+import { Button, Checkbox, EmptyState, ErrorState, Input, Skeleton } from "@/components/ui";
 import { PageWorkspace } from "@/components/layout/page";
 import { useT } from "@/i18n";
 import { ApiError } from "@/lib/api/errors";
@@ -12,7 +12,7 @@ import { usePreferences } from "@/stores/preferences";
 
 import { useSaveSettings, useSettingsCatalogue, useSettingsValues } from "./api";
 import { CachesPanel, StudioPanel } from "./MaintenancePanels";
-import { LlmConnectionTest, LoginPanel, ModelPicker } from "./ProviderExtras";
+import { LlmConnectionTest, LoginPanel, ModelPicker, MusicConnectionCheck } from "./ProviderExtras";
 import { BackupPanel } from "./BackupPanel";
 import { PublishGuide } from "./PublishGuide";
 import { GeneralPanel } from "./GeneralPanel";
@@ -39,6 +39,9 @@ import {
 import { LOGIN_FOR_PROVIDER } from "./model";
 import type { FieldOut, ProviderEntryOut, SectionOut, SettingsOut } from "./types";
 
+/** Free checks of background-music services, shown next to their key (old bgm_panel.py). */
+const MUSIC_CHECK_FOR: Record<string, string> = { sonilo: "sonilo", elevenlabs: "elevenlabs_music", useapi: "useapi_music" };
+
 type Notice = { tone: "success" | "warning" | "danger"; text: string };
 
 /** Sections that exist only in the browser (theme, language, backup). Server sections come from the catalogue. */
@@ -46,6 +49,8 @@ const LOCAL_SECTIONS = [
   { id: "general", titleKey: "general" },
   { id: "backup", titleKey: "backupTitle" },
 ] as const;
+
+const LAST_SECTION_KEY = "mpt.settings.section";
 
 const isLocalId = (id: string) => LOCAL_SECTIONS.some((s) => s.id === id);
 
@@ -59,6 +64,8 @@ export function SettingsPage({ sectionId }: { sectionId: string }) {
   const [draft, setDraft] = React.useState<Draft>(EMPTY_DRAFT);
   const [query, setQuery] = React.useState("");
   const [notice, setNotice] = React.useState<Notice | null>(null);
+  const [pendingHost, setPendingHost] = React.useState<string | null>(null);
+  const [hostOk, setHostOk] = React.useState(false);
   const dirty = isDirty(draft);
   const dirtyCount = countDirty(draft);
   const detailOnPhone = Boolean(params.get("provider"));
@@ -69,6 +76,21 @@ export function SettingsPage({ sectionId }: { sectionId: string }) {
     window.addEventListener("beforeunload", handler);
     return () => window.removeEventListener("beforeunload", handler);
   }, [dirty]);
+
+  // C-181: the last tab is remembered in this browser (no key, no data). /settings opens it again.
+  const pathname = usePathname();
+  React.useEffect(() => {
+    try {
+      if (pathname === "/settings") {
+        const last = localStorage.getItem(LAST_SECTION_KEY);
+        if (last && /^[a-z]+$/.test(last)) router.replace(`/settings/${last}`);
+      } else if (sectionId) {
+        localStorage.setItem(LAST_SECTION_KEY, sectionId);
+      }
+    } catch {
+      /* storage blocked: nothing is remembered */
+    }
+  }, [pathname, sectionId, router]);
 
   const aliasTarget = catalogue.data?.aliases?.[sectionId];
   const qsNow = params.toString();
@@ -96,8 +118,11 @@ export function SettingsPage({ sectionId }: { sectionId: string }) {
   const onSave = async () => {
     setNotice(null);
     try {
-      const result = await save.mutateAsync({ draft, revision: settings.revision });
+      const confirmHosts = pendingHost && hostOk ? [pendingHost] : [];
+      const result = await save.mutateAsync({ draft, revision: settings.revision, confirmHosts });
       setDraft(EMPTY_DRAFT);
+      setPendingHost(null);
+      setHostOk(false);
       if (result.status === "pending") {
         setNotice({ tone: "warning", text: t("pendingNotice") });
       } else {
@@ -105,6 +130,14 @@ export function SettingsPage({ sectionId }: { sectionId: string }) {
         setNotice({ tone: "success", text: kept > 0 ? t("savedMerged", { count: kept }) : t("saved") });
       }
     } catch (err) {
+      if (err instanceof ApiError && err.code === "key_to_new_host") {
+        // The address changed while a stored key stays: the person confirms the new host inline (no dialog).
+        const host = err.message.replace(/^.*tới\s*/u, "").replace(/\?$/u, "").trim();
+        setPendingHost(host);
+        setHostOk(false);
+        setNotice({ tone: "warning", text: t("keyHostNotice") });
+        return;
+      }
       setNotice({ tone: "danger", text: err instanceof ApiError ? `${err.message} ${err.hint ?? ""}`.trim() : t("saveFailed") });
     }
   };
@@ -141,19 +174,31 @@ export function SettingsPage({ sectionId }: { sectionId: string }) {
           <ProviderArea section={section} allFields={allFields} providers={catalogue.data.providers ?? []} settings={settings} activeId={activeProvider} draft={draft} canActivate={section.id === "llm"}
             setDraft={setDraft} notice={notice} hasDetail={detailOnPhone} onBack={() => router.push("/settings/llm")} />
         ) : isLocal && current === "general" ? (
-          <main className="min-w-0 flex-1 overflow-y-auto px-4 pb-24 pt-5 sm:px-6 lg:px-8">
-            <div className="max-w-[640px]"><GeneralPanel /></div>
-          </main>
+          <section aria-label={t("regionLabel")} tabIndex={0} className="min-w-0 flex-1 overflow-y-auto px-4 pb-24 pt-5 sm:px-6 lg:px-8 rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40">
+            <div className="flex max-w-[640px] flex-col gap-6">
+              <GeneralPanel />
+              {/* Server fields of this section. The language is chosen in GeneralPanel above. */}
+              {section ? fieldsOf(section).filter((f) => f.path !== "ui.language").map((f) => (
+                <FieldRowFor key={f.path} field={f} settings={settings} draft={draft} setDraft={setDraft} />
+              )) : null}
+            </div>
+          </section>
         ) : isLocal && current === "backup" ? (
-          <main className="min-w-0 flex-1 overflow-y-auto px-4 pb-24 pt-5 sm:px-6 lg:px-8">
+          <section aria-label={t("regionLabel")} tabIndex={0} className="min-w-0 flex-1 overflow-y-auto px-4 pb-24 pt-5 sm:px-6 lg:px-8 rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40">
             <div className="max-w-[640px]"><BackupPanel /></div>
-          </main>
+          </section>
         ) : section ? (
-          <main className="min-w-0 flex-1 overflow-y-auto px-4 pb-24 pt-5 sm:px-6 lg:px-8">
+          <section aria-label={t("regionLabel")} tabIndex={0} className="min-w-0 flex-1 overflow-y-auto px-4 pb-24 pt-5 sm:px-6 lg:px-8 rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40">
             <div className="flex max-w-[640px] flex-col gap-6">
               <h2 className="text-base font-semibold">{section.title}</h2>
               {current === "publish" ? <PublishGuide /> : null}
               {notice ? <p role="status" className={`text-sm ${notice.tone === "danger" ? "text-danger" : notice.tone === "warning" ? "text-warning" : "text-success"}`}>{notice.text}</p> : null}
+              {pendingHost ? (
+                <label className="flex min-h-9 items-center gap-2 text-sm">
+                  <Checkbox checked={hostOk} onCheckedChange={(v) => setHostOk(v === true)} />
+                  <span>{t("keyHostCheck", { host: pendingHost })}</span>
+                </label>
+              ) : null}
               {fieldsOf(section).length === 0 && current !== "studio" && current !== "performance" ? <EmptyState title={t("empty")} /> : null}
               {fieldsOf(section).map((f) => (
                 <FieldRowFor key={f.path} field={f} settings={settings} draft={draft} setDraft={setDraft} />
@@ -161,7 +206,7 @@ export function SettingsPage({ sectionId }: { sectionId: string }) {
               {current === "performance" ? <CachesPanel /> : null}
               {current === "studio" ? <StudioPanel /> : null}
             </div>
-          </main>
+          </section>
         ) : (
           <EmptyState title={t("empty")} className="flex-1" />
         )}
@@ -212,7 +257,7 @@ function SearchResults({ sections, query, draft, settings, setDraft, fieldsOf }:
   const t = useT(messages);
   const hits = sections.flatMap((s) => fieldsOf(s).map((f) => ({ f, s })));
   return (
-    <main className="min-w-0 flex-1 overflow-y-auto px-4 pb-24 pt-5 sm:px-6 lg:px-8">
+    <section aria-label={t("regionLabel")} tabIndex={0} className="min-w-0 flex-1 overflow-y-auto px-4 pb-24 pt-5 sm:px-6 lg:px-8 rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40">
       <div className="flex max-w-[640px] flex-col gap-6">
         {hits.length === 0 ? <EmptyState title={t("searchEmpty", { query })} /> : null}
         {hits.map(({ f, s }) => (
@@ -222,7 +267,7 @@ function SearchResults({ sections, query, draft, settings, setDraft, fieldsOf }:
           </div>
         ))}
       </div>
-    </main>
+    </section>
   );
 }
 
@@ -246,48 +291,66 @@ function ProviderArea({ section, allFields, providers, settings, activeId, canAc
       id: p.id,
       label: p.label,
       hasFields: p.has_fields,
+      lane: p.lane,
+      help: p.help,
+      keyUrl: p.key_url,
       status: providerStatus(p.id, allFields, settings, active) as ProviderStatus,
     }));
     return sortProviders(list);
   }, [sectionProviders, allFields, settings, active]);
   const visible = rows.filter((p) => matchesQuery(`${p.label} ${p.id}`, q));
-  const selected = params.get("provider") ?? active;
+  // No provider in the link: open the one in use, else the first free or suggested one (no empty pane).
+  const firstShown = rows.find((p) => p.status === "active") ?? rows.find((p) => p.lane === "free") ?? rows.find((p) => p.lane === "recommended") ?? rows[0];
+  const selected = params.get("provider") ?? (active || firstShown?.id || "");
   const current = rows.find((p) => p.id === selected);
   const ownFields = section.fields.filter((f) => f.group === selected);
-  const groups = [
-    { key: "active", title: "", items: visible.filter((p) => p.status === "active") },
-    { key: "ready", title: t("readyGroup"), items: visible.filter((p) => p.status === "configured") },
-    { key: "rest", title: t("notSetupGroup"), items: visible.filter((p) => p.status === "none" || p.status === "missing") },
+  // Short lists first (no search): the one in use, free or on this machine, then the suggested ones.
+  // Everything else sits under "Tất cả nhà cung cấp" with the search field above it.
+  const inUse = rows.filter((p) => p.status === "active");
+  const free = rows.filter((p) => p.status !== "active" && p.lane === "free");
+  const suggested = rows.filter((p) => p.status !== "active" && p.lane !== "free" && p.lane === "recommended");
+  const shortGroups = [
+    { key: "active", title: t("inUse"), items: inUse },
+    { key: "free", title: t("freeGroup"), items: free },
+    { key: "suggested", title: t("recommendedGroup"), items: suggested },
   ];
+  // State words only where the state differs from normal: a missing key, or a key that is ready.
+  const stateWord = (status: ProviderStatus) =>
+    status === "configured" ? t("stateReady") : status === "missing" ? t("stateMissingKey") : "";
+  const renderRow = (p: (typeof rows)[number]) => (
+    <li key={p.id}>
+      <Link href={`/settings/${section.id}?provider=${encodeURIComponent(p.id)}`} aria-current={p.id === selected ? "true" : undefined}
+        className={`flex items-center justify-between gap-2 rounded-md px-2 py-2 text-sm ${p.id === selected ? "bg-accent-soft" : "hover:bg-hover"}`}>
+        <span className="truncate">{p.label}</span>
+        {stateWord(p.status) ? <span className={`shrink-0 text-xs ${p.status === "missing" ? "text-warning" : "text-muted-foreground"}`}>{stateWord(p.status)}</span> : null}
+      </Link>
+    </li>
+  );
   const incompleteActive = current?.status === "active" && readiness.get(current.id)?.ready === false;
 
   return (
     <>
       <div className={`flex min-h-0 w-full flex-col border-border lg:w-72 lg:shrink-0 lg:border-r ${hasDetail ? "hidden lg:flex" : "flex"}`}>
-        <div className="px-4 pt-3 sm:px-6 lg:px-4">
-          <Input aria-label={t("providerSearch")} placeholder={t("providerSearch")} value={q} onChange={(e) => setQ(e.target.value)} />
-        </div>
-        <ul className="flex min-h-0 flex-1 flex-col overflow-y-auto px-2 pb-4 pt-2 lg:max-h-none">
-          {groups.map((g) => g.items.length > 0 && (
+        <ul className="flex flex-none flex-col px-2 pb-2 pt-3">
+          {shortGroups.map((g) => g.items.length > 0 && (
             <li key={g.key} className="flex flex-col">
-              {g.title ? <span className="px-2 pb-1 pt-3 text-xs text-muted-foreground">{g.title}</span> : null}
-              <ul>
-                {g.items.map((p) => (
-                  <li key={p.id}>
-                    <Link href={`/settings/${section.id}?provider=${encodeURIComponent(p.id)}`} aria-current={p.id === selected ? "true" : undefined}
-                      className={`flex items-center justify-between gap-2 rounded-md px-2 py-2 text-sm ${p.id === selected ? "bg-accent-soft" : "hover:bg-hover"}`}>
-                      <span className="truncate">{p.label}</span>
-                      {p.status === "active" ? <span className="shrink-0 text-xs font-medium text-foreground">{t("inUse")}</span> : null}
-                    </Link>
-                  </li>
-                ))}
-              </ul>
+              <span className="px-2 pb-1 pt-3 text-xs text-muted-foreground">{g.title}</span>
+              <ul>{g.items.map(renderRow)}</ul>
             </li>
           ))}
         </ul>
+        <div className="border-t border-border px-4 pb-2 pt-3 sm:px-6 lg:px-4">
+          <span className="px-2 pb-1 text-xs text-muted-foreground">{t("allProviders")}</span>
+          <div className="pt-1">
+            <Input aria-label={t("providerSearch")} placeholder={t("providerSearch")} value={q} onChange={(e) => setQ(e.target.value)} />
+          </div>
+        </div>
+        <ul className="flex max-h-[40vh] min-h-0 flex-col overflow-y-auto px-2 pb-4 lg:flex-1">
+          {visible.map(renderRow)}
+        </ul>
       </div>
 
-      <main className={`min-w-0 flex-1 overflow-y-auto px-4 pb-24 pt-5 sm:px-6 lg:px-8 ${hasDetail ? "" : "hidden lg:block"}`}>
+      <section aria-label={t("regionLabel")} tabIndex={0} className={`min-w-0 flex-1 overflow-y-auto px-4 pb-24 pt-5 sm:px-6 lg:px-8 rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40 ${hasDetail ? "" : "hidden lg:block"}`}>
         <div className="flex max-w-[640px] flex-col gap-6">
           <button type="button" onClick={onBack} className="flex items-center gap-1 text-sm text-muted-foreground lg:hidden">
             <ArrowLeft className="size-4" aria-hidden />{t("back")}
@@ -309,18 +372,30 @@ function ProviderArea({ section, allFields, providers, settings, activeId, canAc
                 <FieldRowFor key={f.path} field={f} settings={settings} draft={draft} setDraft={setDraft} />
               ))}
               {current.hasFields === false ? <p className="text-sm text-muted-foreground">{ta("noKeyProvider")}</p> : null}
+              {current.help ? <p className="text-sm text-muted-foreground">{current.help}</p> : null}
+              {current.keyUrl ? (
+                <a href={current.keyUrl} target="_blank" rel="noopener noreferrer" className="self-start text-sm text-accent underline underline-offset-2">
+                  {t("getKeyLink")}
+                </a>
+              ) : null}
               {section.id === "llm" && current.id ? (
                 <ModelPicker provider={current.id} enabled
                   value={String(draft.values["app." + current.id + "_model_name"] ?? "")}
                   onChange={(v) => setDraft((d) => setDraftValue(d, "app." + current.id + "_model_name", v))} />
               ) : null}
               {section.id === "llm" && current.id ? <LlmConnectionTest key={current.id} provider={current.id} /> : null}
+              {current.id === "codex_image" ? (
+                <ModelPicker provider="codex_image" kind="image" enabled
+                  value={String(draft.values["app.codex_image_model_name"] ?? "")}
+                  onChange={(v) => setDraft((d) => setDraftValue(d, "app.codex_image_model_name", v))} />
+              ) : null}
+              {MUSIC_CHECK_FOR[current.id] ? <MusicConnectionCheck key={current.id} check={MUSIC_CHECK_FOR[current.id]} /> : null}
               {section.id === "llm" && LOGIN_FOR_PROVIDER[current.id] ? <LoginPanel provider={LOGIN_FOR_PROVIDER[current.id]} /> : null}
             </>
           )}
           {notice ? <p role="status" className="text-sm text-secondary-foreground">{notice.text}</p> : null}
         </div>
-      </main>
+      </section>
     </>
   );
 }

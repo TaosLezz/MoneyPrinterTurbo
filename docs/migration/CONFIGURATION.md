@@ -18,7 +18,7 @@ Tests: `test/studio/test_settings_preservation.py` (fake config with comments, u
 | 9. No secret in any answer the screen reads | `test_rule_no_secret_in_frontend_answers` |
 | 10. A key not edited keeps its value | `test_rule_key_not_edited_keeps_its_value` |
 
-Comments in `config.toml` are still lost on a save (see above); the rules are about values, keys and sections.
+Comments in `config.toml` are kept on a save when `MPT_STUDIO=1` (the Studio server sets it): only the changed value is replaced in place (`app/config/toml_patch.py`). Without it the old full rewrite runs and comments are lost. `test_studio_save_changes_only_the_named_line_byte_for_byte` checks this.
 
 ## New actions and what protects them
 - Connection test (`app/studio/settings/connection.py`): refused without `confirm_paid`; one running test per provider (double click returns the same job); cancel drops a late answer; the screen stops waiting after 45 s (`timeout`). It does not hold the config lock during the call; it works on a snapshot. Tests: `test_settings_actions.py` (`test_llm_test_*`).
@@ -53,7 +53,7 @@ Comments in `config.toml` are still lost on a save (see above); the rules are ab
 
 ## What a save does to the file (measured, not assumed)
 - Every key and value that the save did not change is kept, including unknown keys, arrays, Windows paths and Vietnamese text.
-- Comments are NOT kept. The writer is `toml.dumps` with `_ConfigTomlEncoder`, the same as the existing `save_config()`. Today's behaviour is therefore kept, and comments in `config.toml` are lost on the first save through the Studio. Comments in `config.example.toml` are unaffected.
+- Comments ARE kept on a Studio save (`MPT_STUDIO=1`): `save_config` patches only the changed lines (`toml_patch.patch`); comment lines, order, unknown keys, inline comments and line ends stay. If the patch cannot be done safely it falls back to the old `toml.dumps` rewrite (`_ConfigTomlEncoder`), which loses comments. The Streamlit page keeps the old rewrite.
 - Starting the server never writes the file. Reading never writes the file.
 - Repeated BOMs are stripped on read (as `_load_toml_config` does). The saved file has no BOM.
 

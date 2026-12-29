@@ -6,7 +6,7 @@ import { Button, Checkbox, Input, Skeleton } from "@/components/ui";
 import { useT } from "@/i18n";
 
 import { actionMessages } from "./messages-actions";
-import { useCancelLlmTest, useLlmTestJob, useLogin, useLoginAction, useModelList, useStartLlmTest } from "./api";
+import { useCancelLlmTest, useLlmTestJob, useLogin, useLoginAction, useModelList, useRunMusicCheck, useStartLlmTest } from "./api";
 import { matchesQuery } from "./model";
 
 /** Connection test of one LLM provider. Billed by the provider, so consent is asked for each test. */
@@ -59,11 +59,11 @@ export function LlmConnectionTest({ provider }: { provider: string }) {
 }
 
 /** Model list of a provider with search. The free input stays in the field next to it. */
-export function ModelPicker({ provider, value, onChange, enabled }: { provider: string; value: string; onChange: (v: string) => void; enabled: boolean }) {
+export function ModelPicker({ provider, value, onChange, enabled, kind = "llm" }: { provider: string; value: string; onChange: (v: string) => void; enabled: boolean; kind?: "llm" | "image" }) {
   const t = useT(actionMessages);
   const [open, setOpen] = React.useState(false);
   const [q, setQ] = React.useState("");
-  const list = useModelList("llm", provider, enabled && open);
+  const list = useModelList(kind, provider, enabled && open);
   const models = list.data?.supported ? list.data.models : [];
   const visible = models.filter((m) => matchesQuery(m, q)).slice(0, 200);
   return (
@@ -139,6 +139,26 @@ export function LoginPanel({ provider }: { provider: string }) {
       {data.message ? <p role="status" className={`text-sm ${data.level === "error" ? "text-danger" : data.level === "warning" ? "text-warning" : "text-success"}`}>{data.message}</p> : null}
       {data.error ? <p role="alert" className="text-sm text-danger">{data.error}</p> : null}
       {act.isError ? <p role="alert" className="text-sm text-danger">{t("loginFailed")}</p> : null}
+    </section>
+  );
+}
+
+/** Free check of a music service, next to its key. Same button and result line as the LLM test. */
+export function MusicConnectionCheck({ check }: { check: string }) {
+  const t = useT(actionMessages);
+  const run = useRunMusicCheck();
+  const result = run.data ? { ok: run.data.ok, text: run.data.message } : run.isError ? { ok: false, text: t("checkFailed") } : null;
+  return (
+    <section aria-labelledby={`music-check-${check}`} className="flex flex-col gap-3">
+      <h3 id={`music-check-${check}`} className="text-sm font-medium">{t("testTitle")}</h3>
+      <div className="flex flex-wrap items-center gap-2">
+        <Button variant="secondary" disabled={run.isPending} loading={run.isPending} onClick={() => run.mutate(check)}>
+          {t("checkRun")}
+        </Button>
+      </div>
+      {result ? (
+        <p role="status" aria-live="polite" className={`text-sm ${result.ok ? "text-success" : "text-danger"}`}>{result.text}</p>
+      ) : null}
     </section>
   );
 }

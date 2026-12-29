@@ -6,11 +6,11 @@ import { useT } from "@/i18n";
 
 import type { components } from "@/lib/api/schema";
 
-import { useCaches, useClearCache, useStudioStatus } from "./api";
+import { useCaches, useClearCache, useDiskStatus, useStudioStatus } from "./api";
 import { actionMessages } from "./messages-actions";
 import { formatBytes } from "./model";
 
-const RANGE_LABEL: Record<string, string> = { "7": "7 ngày trước", "30": "30 ngày trước", "90": "90 ngày trước", all: "Tất cả" };
+const RANGE_KEYS: Record<string, "range7" | "range30" | "range90" | "rangeAll"> = { "7": "range7", "30": "range30", "90": "range90", all: "rangeAll" };
 
 export function CachesPanel() {
   const t = useT(actionMessages);
@@ -40,10 +40,10 @@ export function CachesPanel() {
         ))}
       </ul>
       <div role="radiogroup" aria-label={t("cachesRange")} className="flex flex-wrap gap-2">
-        {Object.entries(RANGE_LABEL).map(([value, label]) => (
+        {Object.entries(RANGE_KEYS).map(([value, key]) => (
           <button key={value} type="button" role="radio" aria-checked={range === value} onClick={() => { setRange(value); setConfirmed(false); }}
             className={`min-h-9 rounded-md border px-3 text-sm transition-colors duration-150 ${range === value ? "border-accent bg-accent-soft text-foreground" : "border-border text-muted-foreground hover:text-foreground"}`}>
-            {label}
+            {t(key)}
           </button>
         ))}
       </div>
@@ -83,6 +83,39 @@ type StudioView = Omit<components["schemas"]["StudioStatusOut"], "gpu" | "capabi
   desktop: { available: boolean; note: string };
 };
 
+/** Free space per disk: one line with a thin meter, amber when low (the shell notice links here). */
+function DiskSpace() {
+  const t = useT(actionMessages);
+  const disks = useDiskStatus();
+  const list = (disks.data?.disks ?? []) as { label: string; free_gb: number; total_gb: number; low: boolean }[];
+  if (disks.isPending) return <Skeleton className="h-10 w-full" />;
+  if (list.length === 0) return null;
+  return (
+    <section id="disks" aria-labelledby="disk-title" className="flex flex-col gap-2">
+      <h3 id="disk-title" className="text-sm font-medium">{t("diskTitle")}</h3>
+      <ul className="flex flex-col gap-2">
+        {list.map((disk) => {
+          const used = disk.total_gb > 0 ? Math.min(100, Math.max(0, 100 - (disk.free_gb / disk.total_gb) * 100)) : 0;
+          return (
+            <li key={disk.label} className="flex flex-col gap-1 text-sm">
+              <span className="flex justify-between gap-3">
+                <span>{disk.label}</span>
+                <span className={`font-mono tabular-nums ${disk.low ? "text-warning" : "text-muted-foreground"}`}>
+                  {t("diskFree", { free: disk.free_gb.toFixed(1), total: disk.total_gb.toFixed(1) })}
+                </span>
+              </span>
+              <span role="meter" aria-label={disk.label} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(used)}
+                className="h-1 w-full overflow-hidden rounded-full bg-border">
+                <span className={`block h-full ${disk.low ? "bg-warning" : "bg-accent"}`} style={{ width: `${used}%` }} />
+              </span>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
+}
+
 export function StudioPanel() {
   const t = useT(actionMessages);
   const status = useStudioStatus();
@@ -92,6 +125,7 @@ export function StudioPanel() {
   const stateLabel = (s: string) => (s === "ready" ? t("stateReady") : s === "missing" ? t("stateMissing") : t("stateUnknown"));
   return (
     <section aria-labelledby="studio-title" className="flex flex-col gap-5">
+      <DiskSpace />
       <div className="flex flex-col gap-1">
         <h3 id="studio-title" className="text-sm font-medium">{t("studioTitle")}</h3>
         <p className="text-sm text-muted-foreground">{t("studioNote")}</p>
@@ -122,7 +156,7 @@ export function StudioPanel() {
           {d.vn_folders.map((f) => (
             <li key={f.key} className="flex flex-col">
               <span>{f.label}</span>
-              <span className="font-mono text-xs text-muted-foreground break-all">{f.where}{f.exists ? "" : " · chưa có"}</span>
+              <span className="font-mono text-xs text-muted-foreground break-all">{f.where}{f.exists ? "" : t("notYetSuffix")}</span>
             </li>
           ))}
         </ul>

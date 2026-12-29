@@ -11,9 +11,10 @@ from typing import Literal
 
 from app.models.llm_provider import LLM_PROVIDER_CATEGORIES, LLM_PROVIDER_REGISTRY
 from app.providers.material.registry import MATERIAL_PROVIDER_REGISTRY
-from app.providers.tts.registry import TTS_PROVIDER_REGISTRY
+from app.providers.tts.registry import DEFAULT_TTS_PROVIDER_ID, TTS_PROVIDER_REGISTRY
+from app.studio.settings.provider_fields import PROVIDER_KEYS, TTS_KEYS
 
-FieldType = Literal["text", "secret", "secret_list", "number", "switch", "choice", "multi", "url", "model"]
+FieldType = Literal["text", "secret", "secret_list", "number", "switch", "choice", "multi", "url", "model", "text_list"]
 
 
 @dataclass(frozen=True)
@@ -78,25 +79,71 @@ def _llm_fields() -> tuple[Field, ...]:
     return tuple(out)
 
 
+_SECRET_LABEL = {"speech_region": "Vùng dịch vụ", "speech_key": "Khóa API", "api_key": "Khóa API",
+                 "token": "Mã truy cập", "base_url": "Địa chỉ API", "model_id": "Tên model",
+                 "model": "Tên model"}
+
+
+PROVIDER_LABELS = {"sonilo": "Sonilo (nhạc nền theo video)"}
+
+
 def _material_fields() -> tuple[Field, ...]:
-    out = []
+    """Key lists of the material registry, then each provider's keys (PROVIDER_KEYS, in registry order)."""
+    out: list[Field] = []
     for spec in MATERIAL_PROVIDER_REGISTRY:
         if spec.key_list_field:
             out.append(Field(f"app.{spec.key_list_field}", f"Khóa API {spec.default_label}", "secret_list",
                              group=spec.provider_id, group_label=spec.default_label, sends=spec.default_label))
+        for pid, key, label, kind, default, options, placeholder, required in PROVIDER_KEYS:
+            if pid != spec.provider_id:
+                continue
+            ftype = kind
+            out.append(Field(f"app.{key}", label, ftype, default,
+                             options=tuple(str(o) for o in options), group=spec.provider_id,
+                             group_label=spec.default_label, required=required,
+                             placeholder=str(placeholder or ""), sends=spec.default_label))
+    # Providers of PROVIDER_KEYS that are not in the material registry (Sonilo music).
+    known = {spec.provider_id for spec in MATERIAL_PROVIDER_REGISTRY}
+    for pid, key, label, kind, default, options, placeholder, required in PROVIDER_KEYS:
+        if pid in known:
+            continue
+        out.append(Field(f"app.{key}", label, kind, default, options=tuple(str(o) for o in options),
+                         group=pid, group_label=PROVIDER_LABELS.get(pid, pid), required=required,
+                         placeholder=str(placeholder or ""), sends=PROVIDER_LABELS.get(pid, pid)))
     return tuple(out)
 
 
-def _tts_fields() -> tuple[Field, ...]:
-    """Keys that TTS providers need. The active voice is chosen per video, not stored here."""
+def _material_paths() -> set[str]:
+    return {f.path for f in _material_fields()}
+
+
+def _tts_fields(taken: set[str]) -> tuple[Field, ...]:
+    """Keys of the TTS registry (required, credential, model) and the endpoint keys of TTS_KEYS."""
     seen: dict[str, Field] = {}
+
+    def add(provider, path, label, kind, default="", options=(), placeholder="", required=False):
+        if path in seen or path in taken:
+            return
+        seen[path] = Field(path, label, kind, default, options=tuple(str(o) for o in options),
+                           group=provider.provider_id, group_label=provider.label, required=required,
+                           placeholder=str(placeholder or ""), sends=provider.label)
+
     for p in TTS_PROVIDER_REGISTRY:
-        for section, key in p.required_fields:
+        for section, key in (*p.required_fields, *p.credential_fields):
             path = f"{section}.{key}"
-            if path in seen:
-                continue
-            kind = "secret" if key.endswith(("key", "token")) else "text"
-            seen[path] = Field(path, key.replace("_", " "), kind, group=p.provider_id, group_label=p.label)
+            leaf = key.rsplit("_", 1)[-1]
+            kind = "secret" if key.endswith(("key", "token")) else ("url" if key.endswith("url") else "text")
+            label = _SECRET_LABEL.get(key, _SECRET_LABEL.get(leaf, key.replace("_", " ")))
+            add(p, path, label, kind, required=(section, key) in p.required_fields)
+        if p.model_field:
+            section, key = p.model_field
+            if p.model_choices:
+                add(p, f"{section}.{key}", "Tên model", "choice", p.default_model, p.model_choices)
+            else:
+                add(p, f"{section}.{key}", "Tên model", "model", p.default_model)
+    provider_by_id = {p.provider_id: p for p in TTS_PROVIDER_REGISTRY}
+    for pid, path, label, kind, default, options, placeholder, required in TTS_KEYS:
+        add(provider_by_id[pid], path, label, kind, default, options, placeholder, required)
     return tuple(seen.values())
 
 
@@ -109,6 +156,11 @@ CATALOGUE: tuple[Section, ...] = (
     Section("general", "Chung", (
         Field("ui.language", "Ngôn ngữ giao diện", "choice", "vi", options=("vi", "en"),
               help="Ghi vào cấu hình để giao diện cũ cũng dùng ngôn ngữ này.", runtime_only=True),
+        Field("ui.hide_log", "Ẩn nhật ký trong giao diện cũ", "switch", False, runtime_only=True,
+              help="Ẩn khung nhật ký ở giao diện Streamlit cũ."),
+        Field("ui.tts_server", "Nhà cung cấp giọng đọc mặc định", "choice", DEFAULT_TTS_PROVIDER_ID,
+              options=tuple(p.provider_id for p in TTS_PROVIDER_REGISTRY), runtime_only=True,
+              help="Nhà cung cấp giọng đọc được chọn khi mở trang giọng đọc."),
     )),
     Section("advanced", "Nâng cao", (
         Field("app.hide_config", "Ẩn bảng cấu hình cơ bản", "switch", False,
@@ -118,7 +170,7 @@ CATALOGUE: tuple[Section, ...] = (
     )),
     Section("llm", "Nhà cung cấp AI", _llm_fields()),
     Section("material", "Tư liệu hình ảnh và video", _material_fields()),
-    Section("tts", "Giọng đọc", _tts_fields()),
+    Section("tts", "Giọng đọc", _tts_fields({f.path for f in _llm_fields()} | _material_paths())),
     Section("studio", "Mô hình và công cụ", ()),
     Section("publish", "Đăng tải", (
         Field("app.upload_post_enabled", "Bật đăng tải qua Upload-Post", "switch", False,
@@ -138,11 +190,18 @@ CATALOGUE: tuple[Section, ...] = (
     Section("privacy", "Riêng tư và nhật ký", (
         Field("diagnostics.log_requests", "Ghi nhật ký yêu cầu API", "switch", False,
               help="Ghi lại các yêu cầu API để tìm lỗi. Nhật ký không chứa khóa API."),
-        Field("log_level", "Mức nhật ký", "choice", "DEBUG", options=LOG_LEVELS,
-              help="Có hiệu lực sau khi khởi động lại ứng dụng."),
+        Field("diagnostics.log_level", "Mức nhật ký", "choice", "DEBUG", options=LOG_LEVELS, runtime_only=True,
+              help="Có hiệu lực sau khi khởi động lại ứng dụng. Ghi cùng khóa mà giao diện cũ ghi."),
     )),
     Section("performance", "Hiệu năng", (
         Field("app.max_concurrent_tasks", "Số video chạy cùng lúc", "number", 1, min=1, max=8),
+        Field("app.material_concurrency", "Số tải tư liệu cùng lúc", "number", 1, min=1, max=8, runtime_only=True,
+              help="Nên dùng 1, 2, 4, 6 hoặc 8. Tăng có thể bị nhà cung cấp giới hạn tốc độ."),
+        Field("app.video_clip_concurrency", "Số đoạn xử lý cùng lúc", "number", 1, min=1, max=8, runtime_only=True,
+              help="Nên dùng 1, 2, 4, 6 hoặc 8. Tăng dùng nhiều CPU và RAM hơn."),
+        Field("app.video_codec", "Bộ mã hóa video", "choice", "libx264",
+              options=("libx264", "h264_nvenc", "h264_amf", "h264_qsv", "h264_mf", "h264_videotoolbox"), runtime_only=True,
+              help="Bộ mã hóa phần cứng chỉ dùng được nếu máy có. Không hỗ trợ thì tự dùng libx264."),
     )),
 )
 

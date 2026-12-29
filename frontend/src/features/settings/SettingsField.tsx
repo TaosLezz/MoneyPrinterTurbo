@@ -159,6 +159,20 @@ export function SettingsField({ field, value, secret, list, draft, dirty, onChan
     );
   }
 
+  if (field.type === "text_list") {
+    // Shown as "a, b, c". While typing the raw text is the draft; the server splits it on save.
+    const raw = dirty ? draft : value;
+    const text = Array.isArray(raw) ? (raw as string[]).join(", ") : typeof raw === "string" ? raw : "";
+    return (
+      <Field id={id} label={field.label} hint={hint ?? t("listCommaHint")} required={field.required}>
+        {({ invalid, describedBy }) => (
+          <Input id={id} invalid={invalid} aria-describedby={describedBy} placeholder={placeholder} value={text}
+            onChange={(e) => onChange(e.target.value)} />
+        )}
+      </Field>
+    );
+  }
+
   const current = String((dirty ? draft : value) ?? "");
   return (
     <Field id={id} label={field.label} hint={hint} required={field.required}>

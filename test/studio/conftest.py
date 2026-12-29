@@ -1,8 +1,25 @@
 """Shared fixtures for Studio API tests: offline, everything under tmp_path."""
 
+import copy
+
 import pytest
 
 from app.config import config as cfg
+
+
+@pytest.fixture(autouse=True)
+def config_is_put_back():
+    """config.py keeps its sections in module state: a test must not leave a key in them for the next one."""
+    names = [name for name in dir(cfg) if isinstance(getattr(cfg, name), cfg._SynchronizedConfig)]
+    before = {name: copy.deepcopy(dict(getattr(cfg, name))) for name in names}
+    base = copy.deepcopy(dict(cfg._cfg))
+    yield
+    for name in names:
+        section = getattr(cfg, name)
+        dict.clear(section)
+        dict.update(section, before[name])
+    cfg._cfg.clear()
+    cfg._cfg.update(base)
 
 
 @pytest.fixture

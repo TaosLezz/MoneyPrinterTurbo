@@ -70,6 +70,9 @@ def read_view() -> dict:
     for f in all_fields():
         section, key = _split(f.path)
         raw = _live_value(section, key)
+        if f.path == "diagnostics.log_level" and raw in (None, ""):
+            # diagnostics.log_level has priority over the top-level key (app/config/__init__.py).
+            raw = config._cfg.get("log_level")
         if f.type == "secret":
             values[f.path] = store.mask(raw if isinstance(raw, str) else "")
         elif f.type == "secret_list":
@@ -154,13 +157,49 @@ def _merge_external(changed: set[str]) -> list[str]:
     return merged
 
 
-def save(changes: dict, clear: list[str], revision: str, remove: dict[str, list[int]] | None = None) -> dict:
+def _check_key_addresses(changes: dict, confirm_hosts: list[str]) -> None:
+    """A changed address must not take a stored key to a new host without the person's confirmation.
+
+    Same provider group (``Field.group``): when its address changes, the host is compared with the one
+    saved before. A different host needs the host in ``confirm_hosts`` (409 ``key_to_new_host``). Plain
+    http to a public host is refused (422). A key typed in the same request is the person's own new key
+    for that address, so it needs no confirmation.
+    """
+    from app.studio.settings import address
+
+    for path, value in changes.items():
+        f = find(path)
+        if f is None or f.type != "url" or not isinstance(value, str):
+            continue
+        group_keys = [g for g in all_fields() if g.group == f.group and g.type in ("secret", "secret_list")]
+        if not any(g.path not in changes and _has_stored_value(g) for g in group_keys):
+            continue
+        target = value or f.placeholder or str(f.default or "")
+        address.refuse_plain_http_to_public(target)
+        new_host = address.host_of(target)
+        section, key = _split(path)
+        old_raw = _live_value(section, key)
+        old = old_raw if isinstance(old_raw, str) and old_raw.strip() else (f.default or f.placeholder or "")
+        if new_host and new_host != address.host_of(str(old)) and new_host not in confirm_hosts:
+            raise StudioError(409, "key_to_new_host", f"Gửi khóa đã lưu tới {new_host}?",
+                              "Đánh dấu ô xác nhận địa chỉ mới, rồi lưu lại.")
+
+
+def _has_stored_value(f: Field) -> bool:
+    section, key = _split(f.path)
+    raw = _live_value(section, key)
+    return bool(raw) if f.type == "secret_list" else isinstance(raw, str) and bool(raw.strip())
+
+
+def save(changes: dict, clear: list[str], revision: str, remove: dict[str, list[int]] | None = None,
+         confirm_hosts: list[str] | None = None) -> dict:
     """Validate, then apply and save. Returns status saved | pending and what was merged.
 
     ``remove`` drops single items of a key list (``{"app.pexels_api_keys": [1]}``). The list is read
     under the same lock as the write, so the index always refers to the list that is saved.
     """
     global _last_seen_revision
+    _check_key_addresses(changes, confirm_hosts or [])
     items: dict[str, object] = {}
     fields: dict[str, Field] = {}
     for p, value in changes.items():

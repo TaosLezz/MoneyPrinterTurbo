@@ -1,10 +1,10 @@
 """Settings routes: catalogue, live values and a partial save through app/config/config.py."""
 
 from fastapi import Query
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 from app.studio.errors import StudioError
-from app.studio.settings import labels, links, service
+from app.studio.settings import desktop, labels, links, service
 from app.studio.settings.catalogue import CATALOGUE, all_fields, find
 from app.controllers.studio import new_router
 
@@ -40,6 +40,9 @@ class ProviderEntryOut(BaseModel):
     label: str
     section: str = Field(description="Section that lists it: llm | tts | material")
     has_fields: bool = Field(description="False: nothing to fill in on this screen; the row still selects it")
+    lane: str = Field("", description="free: free or on this machine | recommended: suggested first | '' otherwise")
+    help: str = Field("", description="One plain sentence on what the provider is, from the old guide text")
+    key_url: str = Field("", description="Where to get a key (Lấy khóa ở đâu); empty when unknown")
 
 
 class CatalogueOut(BaseModel):
@@ -65,11 +68,15 @@ class SettingsOut(BaseModel):
 
 
 class PatchIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
     revision: str = Field("", description="Revision the edit was based on (informational)")
     changes: dict = Field(default_factory=dict, description="Only the fields the user edited")
     clear: list[str] = Field(default_factory=list, description="Explicitly emptied secrets or text")
     remove: dict[str, list[int]] = Field(default_factory=dict,
                                          description="Single items to delete from a key list, by position")
+    confirm_hosts: list[str] = Field(default_factory=list,
+                                     description="Hosts the person confirmed for a stored key (key_to_new_host)")
 
 
 class PatchOut(BaseModel):
@@ -95,19 +102,51 @@ def get_catalogue(lang: str = Query("vi", max_length=8)):
     ], providers=_provider_entries(), aliases=dict(links.ALIASES))
 
 
+# Providers the old settings page put first (the top of its LLM list and its featured video sources).
+RECOMMENDED_LLM = ("moonshot", "kimi_code")
+# Free stock sources and the local TTS voices: usable without a paid key.
+FREE_MATERIAL = ("pexels", "pixabay", "coverr", "local")
+FREE_TTS_GROUPS = ("TTS No Key Required", "TTS Self Hosted")
+
+
+def _lane_llm(provider_id: str, category: str) -> str:
+    if category == "local":
+        return "free"
+    return "recommended" if provider_id in RECOMMENDED_LLM else ""
+
+
+def _lane_material(spec) -> str:
+    if spec.provider_id in FREE_MATERIAL or spec.group == "local":
+        return "free"
+    return "recommended" if spec.featured else ""
+
+
 def _provider_entries() -> list[ProviderEntryOut]:
     """Every provider the screen can select with ?provider=, including the ones that need no key."""
-    from app.models.llm_provider import LLM_PROVIDER_REGISTRY
+    from app.models.llm_provider import LLM_PROVIDER_CATEGORIES, LLM_PROVIDER_REGISTRY
     from app.providers.material.registry import MATERIAL_PROVIDER_REGISTRY
     from app.providers.tts.registry import TTS_PROVIDER_REGISTRY
 
     with_fields = {(f.group) for f in all_fields()}
+    from app.studio.settings import provider_help
+
     out = [ProviderEntryOut(id=p.provider_id, label=p.default_label, section="llm",
-                            has_fields=p.provider_id in with_fields) for p in LLM_PROVIDER_REGISTRY]
+                            has_fields=p.provider_id in with_fields,
+                            lane=_lane_llm(p.provider_id, LLM_PROVIDER_CATEGORIES.get(p.provider_id, "")),
+                            key_url=p.effective_api_key_url())
+           for p in LLM_PROVIDER_REGISTRY]
     out += [ProviderEntryOut(id=p.provider_id, label=p.label, section="tts",
-                             has_fields=p.provider_id in with_fields) for p in TTS_PROVIDER_REGISTRY]
-    out += [ProviderEntryOut(id=p.provider_id, label=p.default_label, section="material",
-                             has_fields=p.provider_id in with_fields) for p in MATERIAL_PROVIDER_REGISTRY]
+                             has_fields=p.provider_id in with_fields,
+                             lane="free" if p.group in FREE_TTS_GROUPS else "")
+            for p in TTS_PROVIDER_REGISTRY]
+    for p in MATERIAL_PROVIDER_REGISTRY:
+        sentence, url = provider_help.for_provider("material", p.provider_id)
+        out.append(ProviderEntryOut(id=p.provider_id, label=p.default_label, section="material",
+                                    has_fields=p.provider_id in with_fields, lane=_lane_material(p),
+                                    help=sentence, key_url=url))
+    out.append(ProviderEntryOut(id="sonilo", label="Sonilo (nhạc nền theo video)", section="material",
+                                has_fields=True, lane="",
+                                help="Nhạc nền do AI tạo theo nội dung từng video."))
     return out
 
 
@@ -119,7 +158,7 @@ def get_settings():
 @router.patch("", response_model=PatchOut)
 def patch_settings(body: PatchIn):
     try:
-        result = service.save(body.changes, body.clear, body.revision, body.remove)
+        result = service.save(body.changes, body.clear, body.revision, body.remove, body.confirm_hosts)
     except OSError as exc:
         raise StudioError(500, "save_failed", "Không lưu được cài đặt vào máy.",
                           "Kiểm tra quyền ghi vào thư mục chạy ứng dụng, rồi thử lại.") from exc
@@ -153,6 +192,8 @@ class BackupPreviewOut(BaseModel):
 
 
 class BackupApplyIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
     file_text: str = Field(description="The same file content that was previewed")
     paths: list[str] = Field(description="The fields the user chose to apply")
 
@@ -221,6 +262,8 @@ from app.studio.settings import caches, connection, models, oauth, studio_status
 
 
 class ConnectionIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
     provider: str = Field(description="LLM provider id, as the screen shows it")
     confirm_paid: bool = Field(False, description="Required: the test may be billed by the provider")
 
@@ -258,11 +301,11 @@ class ModelListOut(BaseModel):
 
 
 @router.get("/models/{kind}", response_model=ModelListOut, operation_id="settings_model_list",
-            summary="Models of a provider: kind = llm | tts | video. Free input always stays possible.")
+            summary="Models of a provider: kind = llm | tts | video | image. Free input always stays possible.")
 def list_models(kind: str, provider: str = Query(..., min_length=1, max_length=120)):
     if kind == "llm":
         return ModelListOut(**models.list_llm_models(provider))
-    if kind in ("tts", "video"):
+    if kind in ("tts", "video", "image"):
         return ModelListOut(**models.list_media_models(kind, provider))
     raise StudioError(404, "unknown_kind", "Không có loại model này.", "Tải lại trang cài đặt.")
 
@@ -281,6 +324,8 @@ class LoginStateOut(BaseModel):
 
 
 class LoginStartIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
     region: str = Field("", max_length=32, description="Kimi Code region id; empty = default")
 
 
@@ -322,6 +367,8 @@ class CachesOut(BaseModel):
 
 
 class CacheClearIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
     max_age_days: int | None = Field(None, description="None = everything; otherwise 7, 30 or 90")
     confirm: bool = Field(False, description="Required before anything is deleted")
 
@@ -357,3 +404,44 @@ class StudioStatusOut(BaseModel):
             summary="Read-only: GPU, Ollama, FFmpeg, Vietnamese studio folders. Nothing is changed here.")
 def read_studio_status():
     return StudioStatusOut(**studio_status.view())
+
+
+class DesktopStorageOut(BaseModel):
+    available: bool
+    current: str
+    configured: str
+    can_pick: bool
+    busy: bool
+    restart_needed: bool
+
+
+class DesktopStorageIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    path: str = Field(min_length=1, max_length=1024)
+
+
+@router.get("/desktop-storage", response_model=DesktopStorageOut, operation_id="settings_desktop_storage",
+            summary="Storage folder of the desktop app (read only outside the desktop app)")
+def get_desktop_storage():
+    return desktop.state()
+
+
+@router.put("/desktop-storage", response_model=DesktopStorageOut, operation_id="settings_save_desktop_storage",
+            summary="Save the storage folder of the desktop app (refused while a video runs)")
+def put_desktop_storage(body: DesktopStorageIn):
+    return desktop.save(body.path)
+
+
+class CheckOut(BaseModel):
+    ok: bool
+    message: str
+
+
+@router.post("/checks/{check_id}", response_model=CheckOut, operation_id="settings_run_music_check",
+             summary="Free connection check of a background-music service (no credits, no music made)")
+def run_music_check(check_id: str):
+    from app.studio.settings import music_checks
+
+    result = music_checks.run(check_id)
+    return CheckOut(ok=result.ok, message=result.message)

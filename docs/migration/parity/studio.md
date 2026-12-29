@@ -681,24 +681,24 @@ Routes asked for: `/` (quick create), `/create/{local,creative,batch,sitcom,prod
 | S-012 | Tasks | /queue | planned |
 | S-013 | Tasks | /queue | planned |
 | S-014 | Settings | /settings/studio | planned |
-| S-020 | Quick create | /create/local | planned |
-| S-021 | Quick create | /create/local | planned |
-| S-022 | Quick create | /create/local | planned |
-| S-023 | Quick create | /create/local | planned |
-| S-024 | Advanced | /create/local | planned |
-| S-025 | Quick create | /create/local | planned |
-| S-026 | Quick create | /create/local | planned |
-| S-027 | Quick create | /create/local (picker from /voices) | planned |
-| S-028 | Quick create | /create/local | planned |
-| S-029 | Quick create | /create/local | planned |
-| S-030 | Quick create | /create/local | planned |
-| S-031 | Quick create | /create/local | planned |
-| S-032 | Script | /scripts | planned |
-| S-033 | B-roll | /create/local | planned |
-| S-034 | Render | /create/local | planned |
-| S-035 | Render | /create/local | planned |
-| S-036 | Render | /create/local | planned |
-| S-037 | Render | /create/local | planned |
+| S-020 | Quick create | /create/local | built · UNVERIFIED (Ollama not running here) |
+| S-021 | Quick create | /create/local | built · UNVERIFIED (API calls not made) |
+| S-022 | Quick create | /create/local | built · UNVERIFIED (no GPU/Hermes here) |
+| S-023 | Quick create | /create/local | built · UNVERIFIED (Codex not run) |
+| S-024 | Advanced | /create/local | built (suggestions list; empty until library catalog is read) |
+| S-025 | Quick create | /create/local | built |
+| S-026 | Quick create | /create/local | built |
+| S-027 | Quick create | /create/local (picker from /voices) | built · UNVERIFIED (no VieNeu voices here) |
+| S-028 | Quick create | /create/local | built · UNVERIFIED |
+| S-029 | Quick create | /create/local | built |
+| S-030 | Quick create | /create/local | built |
+| S-031 | Quick create | /create/local | built |
+| S-032 | Script | /scripts | built (script validated against seconds//5 lines) |
+| S-033 | B-roll | /create/local | partial: 'Thư viện local' option disabled until library API (agent 07) |
+| S-034 | Render | /create/local | built |
+| S-035 | Render | /create/local | built |
+| S-036 | Render | /create/local | built |
+| S-037 | Render | /create/local | built · start path tested with fake queue; real queue run UNVERIFIED |
 | S-038 | Render | /queue | planned |
 | S-039 | Render | /queue | planned |
 | S-040 | Render | /projects/[id] | planned |
@@ -708,45 +708,46 @@ Routes asked for: `/` (quick create), `/create/{local,creative,batch,sitcom,prod
 | S-044 | Render | /projects/[id] | planned |
 | S-045 | Render | /projects/[id] | planned |
 | S-046 | Layout | /library | planned |
-| S-047 | Layout | /analysis | planned |
+| S-047 | Layout | /analysis | built · report, shots, player and exports; live run UNVERIFIED on this Mac (no GPU-free fake engine on shared servers; checked once on a private server with fake engines) |
 | S-048 | Layout | /settings/studio | planned |
-| S-050 | Voice | /voices | planned |
-| S-051 | Voice | /voices | planned |
-| S-052 | Voice | /voices | planned |
-| S-053 | Voice | /voices | planned |
-| S-054 | Voice | /voices | planned |
-| S-055 | Voice | /voices | planned |
+| S-050 | Voice | /voices | Xong (nghe thử, có xác nhận trước khi gửi ra dịch vụ ngoài) |
+| S-051 | Voice | /voices | Xong |
+| S-052 | Voice | /voices | Một phần (qua job API; UNVERIFIED trên Windows CUDA) |
+| S-053 | Voice | /voices | Xong (chọn đoạn trên sóng 3–12 s, nghe đoạn cắt trước khi lưu; UNVERIFIED: nhận dạng lời) |
+| S-054 | Voice | /voices | Xong |
+| S-055 | Voice | /voices | Xong (so sánh có xác nhận; UNVERIFIED với giọng local không có CUDA) |
 | S-056 | Voice trends | /trends | planned |
 | S-057 | Voice trends | /trends | planned |
 | S-058 | Voice trends | /trends | planned |
-| S-060 | Script | /scripts | planned |
-| S-061 | Script | /scripts | planned |
-| S-062 | Script | /create/batch | planned |
+| S-060 | Script | /scripts | built on /scripts (list, trash, editor, undo, autosave) · LoomLoom UNVERIFIED |
+| S-062 | Script | /scripts (per-scene regenerate: not built) | Not in the old UI either: grep of webui/features/vietnamese.py and webui/features/sitcom.py finds no per-scene regenerate. Not offered in the new UI. Trash has no purge endpoint: test trash entries stay until one is added. |
+| S-061 | Script | /scripts | partial: generate runs as background job; real writers UNVERIFIED |
+| S-062 | Script | /create/batch | Một phần: lô có ý tưởng riêng cho từng video, dựng lần lượt. Kịch bản từng video chưa sửa được trước khi dựng (API chưa đưa kịch bản ra). Giọng do máy chọn, chưa có ô chọn giọng. Local series: giữ nguyên, không trong lô. UNVERIFIED với AI viết thật |
 | S-063 | Script | /create/creative | Một phần |
 | S-064 | Script | /create/creative | Một phần |
-| S-065 | Voices | /voices | planned |
-| S-066 | Voices | /voices | planned |
-| S-067 | Voices | /voices | planned |
-| S-070 | Creative | /create/creative | planned |
-| S-071 | Creative | /create/creative | planned |
-| S-072 | Creative | /create/creative | planned |
-| S-073 | Creative | /queue | planned |
-| S-074 | Creative | /projects/[id] | planned |
+| S-065 | Voices | /voices | Xong |
+| S-066 | Voices | /voices | Xong (hiển thị trạng thái và lý do) |
+| S-067 | Voices | /voices | Xong |
+| S-070 | Creative | /create/creative | Một phần |
+| S-071 | Creative | /create/creative | Một phần |
+| S-072 | Creative | /create/creative | Một phần |
+| S-073 | Creative | /create/creative | Một phần |
+| S-074 | Creative | /create/creative | Một phần |
 | S-075 | Creative | /projects/[id] | planned |
 | S-076 | Creative | /create/creative | planned |
-| S-080 | 3D models | /create/creative (3D asset panel) | planned |
+| S-080 | 3D models | /create/creative | Xong |
 | S-081 | 3D models | /settings/studio | planned |
-| S-090 | Batch | /create/batch | planned |
-| S-091 | Batch | /create/batch | planned |
+| S-090 | Batch | /create/batch | Một phần, máy kiểm tra bằng API thật: lô được tạo, dừng, thử lại video lỗi. Video dựng xong chỉ đã kiểm tra bằng bản giả (pytest). Hàng đợi chưa gom lô theo id cha (07-D) |
+| S-091 | Batch | /create/batch | Một phần: số video, độ dài, khung hình, phong cách, tự làm luôn, đồng ý trả phí, giới hạn chi phí cho mỗi video. Đồng ý dùng chung cho cả lô, không lưu lại. UNVERIFIED với AI trả phí thật |
 | S-092 | Sitcom | /create/sitcom | planned |
-| S-093 | Sitcom | /characters | planned |
-| S-100 | Product ad | /create/product | planned |
-| S-101 | Product ad | /create/product | planned |
-| S-102 | Product ad | /create/product | planned |
-| S-103 | Anime | /create/anime | planned |
-| S-104 | Animation | /create/anime | planned |
-| S-105 | Animation | /create/anime | planned |
-| S-106 | Analysis | /analysis | planned |
+| S-093 | Sitcom | /characters | Một phần (danh sách, sửa, tự chọn giọng theo quy tắc. Khóa giọng chưa tới bản dựng sitcom: chờ 05-D) |
+| S-100 | Done in UI | `/create/product` | Photo: jpg, png, webp, avif, bmp up to 32 MB (`product_photo`), decoded by the ad's own decoder. Progress, history, "Tạo bản khác". Render UNVERIFIED (needs Ollama and FFmpeg run). |
+| S-101 | Done in UI | `/create/product` | Copy fields with "Ẩn" per line; a blank field lets AI decide. |
+| S-102 | Partly, render UNVERIFIED | `/create/product` | Palette, motif and shot moves from the direction are shown. The progress text of the old page is replaced by frame counts. |
+| S-103 | Done in UI, real film UNVERIFIED | `/create/anime` (mode "Anime từ mô tả") | Story, three scenes (Ollama, ChatGPT through Codex with consent, or own), seed and size, durable render, history. Scenes show only when needed. Real film needs GPU and models. |
+| S-104 | Done in UI, Blender render UNVERIFIED | `/create/anime?mode=scene3d` | Scene read locally or by ChatGPT (consent), nine choices in plain words, Full HD or preview, durable render with real progress, cancel, player, download, history. Blender 4.5 is not on PATH on the test Mac: missing reason shown. |
+| S-105 | Done in UI, render UNVERIFIED | `/create/anime?mode=duel` | Light choice, durable render with the frame progress of `vn.duel.render`, player, download, history. Worker tested with a stub; no full render run. |
+| S-106 | Not built, never existed | `/analysis` | The old UI had no comparison with an own video; the analysis page covers library or upload, report and exports. |
 | S-110 | Library | /library | planned |
 | S-111 | Library | /library | planned |
 | S-112 | Library | /library | planned |
@@ -779,9 +780,6 @@ This table adds the Status and New UI location columns for the rows above; the r
 |---|---|---|---|
 | S-092 | Done in UI, render UNVERIFIED | `/create/sitcom` | Topic, local writer, dialogue editing with the engine's limits, cancel, player, files, "Sửa lời và dựng lại", history. Render needs Ollama, voice bundle and NVIDIA GPU: not run on this Mac. |
 | S-093 | Partly | `/create/sitcom` (cast strip) | Manual voice per role from the engine's own list; "Máy tự chọn" keeps the engine's casting. Voice preview per line: not supported (no sitcom preview endpoint). |
-| S-100 | Done in UI | `/create/product` | Upload is `product_photo`: jpg, png, webp, 20 MB. avif and bmp (32 MB in the old page) need the uploads change (agent 04-B). |
-| S-101 | Done | `/create/product` | Blank = AI or style decides; "Ẩn" sends an empty string, as before. |
-| S-102 | Partly, render UNVERIFIED | `/create/product` | Shows palette, motif and shot moves from the direction. Render not run here. |
 | Music | Not applicable | — | The old page generated the music itself; no choice was offered. |
 | Consent | Not applicable | — | Both engines are local; no paid provider. |
 
@@ -790,15 +788,42 @@ Bảng gốc không có cột Trạng thái; các dòng dưới đây là trạn
 
 | ID | Trạng thái | Ghi chú |
 |---|---|---|
-| S-050 | Xong (nghe thử) | Chọn giọng trong danh sách, Space hoặc nút Nghe thử. Dùng trong video mới: nút "Dùng trong video mới" ghi vào danh sách gần đây. |
-| S-051 | Xong | Câu nghe thử một dòng, giữ bản nháp; mặc định theo ngôn ngữ của giọng. |
-| S-052 | Một phần | Nghe thử chạy qua API job, không bấm được khi đang bận. Đường dẫn cũ chạy GPU trực tiếp; mới dùng `/voices/preview`. UNVERIFIED trên Windows CUDA. |
-| S-053 | Một phần | Luồng tạo hồ sơ (Tệp → Chọn đoạn → Lời thoại → Quyền sử dụng → Lưu) đã có. Bước "Chọn đoạn" dùng số giây, chưa có thanh sóng để kéo. |
-| S-054 | Xong | Danh sách hồ sơ và mẫu tham chiếu lấy từ `/voices/profiles` và `/voices/references`. |
-| S-055 | Xong (chưa có blind test trên thiết bị) | So sánh 2–4 giọng cùng một câu; "Ẩn tên" để nghe không biết tên. Chỉ số giống viết bằng chữ. UNVERIFIED với giọng local không có CUDA. |
-| S-056, S-057, S-058 | Không thuộc màn /voices | Thuộc màn xu hướng (`/trends`), làm ở bước sau. |
+| S-050 | Xong (nghe thử) | Chọn giọng trong danh sách, Space hoặc nút Nghe thử. Giọng của dịch vụ ngoài máy cần xác nhận một lần cho mỗi dịch vụ trong phiên; máy chủ cũng từ chối nếu thiếu xác nhận (402). |
+| S-051 | Xong | Câu nghe thử nhiều dòng trên điện thoại, giữ bản nháp. |
+| S-052 | Một phần | Nghe thử chạy qua API job, không bấm được khi đang bận. UNVERIFIED trên Windows CUDA. |
+| S-053 | Xong | Tệp → chọn đoạn trên sóng (3–12 s, bàn phím) → nghe đoạn cắt → lời thoại → quyền sử dụng → lưu. Sau khi lưu: Nghe thử và So sánh. Mọi thứ ở trên máy này. Chưa đổi tên hoặc xóa hồ sơ: máy chủ chưa hỗ trợ. |
+| S-054 | Xong | Danh sách hồ sơ và mẫu tham chiếu từ `/voices/profiles` và `/voices/references`. |
+| S-055 | Xong | So sánh 2–4 giọng cùng một câu; “Ẩn tên” để nghe không biết tên. Giọng dịch vụ ngoài máy cần xác nhận. Chỉ số giống viết bằng chữ. UNVERIFIED với giọng local không có CUDA. |
+| S-056, S-057, S-058 | Xem mục "Xu hướng giọng" bên dưới | Đã chuyển sang `/trends` (agent 06-B). |
+
+## Nhân vật (agent 02-C, màn /characters)
+
+| ID | Trạng thái | Ghi chú |
+| --- | --- | --- |
+| CH-1 | Xong | Danh sách, sửa, thêm. Mọi lần ghi gửi kèm số phiên bản đã đọc; nếu danh sách đã đổi ở nơi khác, máy chủ từ chối (409) và màn hình hiện “Tải lại” mà không ghi đè. |
+| CH-2 | Xong | Xóa có xác nhận. Nhân vật có sẵn (Bố Bình, Mẹ Ly, Vinh) không xóa được, và màn hình nói rõ điều đó. |
+| CH-3 | Xong | Tự chọn giọng theo quy tắc, chạy ngay, không cần GPU. Mỗi vai có lý do bằng lời. Có nút áp dụng từng nhân vật, bỏ qua nhân vật đã khóa. |
+| CH-4 | Một phần | Thử giọng bằng máy: chạy nền qua job, tối đa 3 nhân vật chưa khóa. Khi thiếu mô hình V3 Turbo, nút bị tắt và lý do hiện trước khi bấm. UNVERIFIED trên máy có GPU. |
+| CH-5 | Một phần | Khóa giọng chỉ áp dụng cho “Tự chọn giọng”. Sitcom và sáng tạo chưa đọc kho nhân vật (`used_by` trống), nên khóa chưa tới các máy đó: chờ 05-D và 05. |
+| CH-6 | Xong | Gán giọng: đổi giọng, chọn giọng bằng bộ chọn giọng dùng chung (yêu thích và gần đây trước, nghe thử trong danh sách, trên điện thoại là bảng dưới). |
+
+## Xu hướng giọng (agent 06-B, màn /trends)
+Vị trí mới: `/trends`. Backend: `app/studio/trends/**`, `app/controllers/studio/trends.py`. Dữ liệu thử: `frontend/tests/e2e/trends_seed.py`.
+
+| ID | Trạng thái | Ghi chú |
+|---|---|---|
+| S-056 | Một phần | "Quét ngay" chỉ chạy khi bấm, ghi rõ là gửi đến YouTube; có trạng thái job và thông báo khi lỗi, giữ kết quả cũ. Quét thật UNVERIFIED (cần mạng, không chạy trên máy này). Công tắc hằng tuần ghi cùng tệp `paused` mà bộ hẹn giờ đọc; có kiểm thử. |
+| S-057 | Xong (dữ liệu giả) | Danh sách video với kênh, lượt xem, ngày; khung chi tiết; ba lượt thử có trình phát, số liệu, lời Whisper nghe được; độ giống viết bằng số kèm "Đạt mức để lưu" theo ngưỡng của engine. Cảnh báo giấy phép F5 giữ nguyên. |
+| S-058 | Một phần | Quyền sử dụng (cùng câu với bản cũ), tách 40 giây, thử 3 lượt với đoạn mẫu và câu thử, lưu cho thể loại, dùng giọng đã lưu. Mọi bước GPU bị tắt kèm lý do trên máy không có GPU; chưa chạy trên máy có GPU (UNVERIFIED). "Đang sử dụng" không hiện: engine không ghi trạng thái này, chỉ chọn giọng theo chủ đề lúc dựng. |
+
 | S-063 | Một phần | `/create/creative`: chủ đề, số phim 1–10, độ dài, khung hình, phong cách, dựng ngay hay chỉ viết; nguồn viết sẵn sàng hay còn thiếu (một lần, có liên kết Cài đặt); số lần gọi dự kiến; đồng ý theo từng lượt; danh sách lần viết với ý tưởng, lỗi và "Làm tiếp phần còn thiếu". Chưa: kịch bản đầy đủ và cảnh trong chi tiết, chưa thấy nguồn trả phí thật (UNVERIFIED). |
 | S-064 | Một phần | Giới hạn chi tiêu (USD, 0 là không giới hạn) và giá đọc vào/viết ra của từng nguồn trả phí; server từ chối nếu thiếu giá. Chưa kiểm tra với nguồn trả phí thật. |
+| S-070 | Một phần | Tab "Phân cảnh" (`?tab=scenes`): danh sách kịch bản có hình thật lấy từ phim đã dựng (poster), mẫu có sẵn gộp lại. Trình sửa 3 phần: cảnh | hình và xem trước | thuộc tính; chỉ sửa lời đọc, độ dài cảnh và tên (đúng những gì engine nhận). Lưu thành bản mới, bản gốc giữ nguyên, lỗi kiểm tra nhóm theo cảnh, xung đột phiên bản (409) có nút tải lại. Chưa: sửa nhãn trên hình (không có trong dữ liệu chi tiết); "Dựng lại một cảnh" chưa có. Chưa dựng thật: UNVERIFIED. |
+| S-071 | Một phần | Dựng bản nháp và dựng bản đầy đủ đều trong giao diện; chặn khi còn lỗi kiểm tra, chưa lưu, hoặc đang dựng. Chưa chạy thật (không dựng phim trong thử nghiệm): UNVERIFIED. |
+| S-072 | Một phần | Dừng dựng qua nút "Dừng" (gọi API stop). Chưa thử trên máy có engine: UNVERIFIED. |
+| S-073 | Một phần | Tiến trình lấy từ engine (phần trăm 0–1, tên bước, dòng cuối). Engine không báo phần trăm thì hiện tên bước, không đoán. Tiến trình theo từng cảnh chưa tách riêng: engine chỉ báo tổng. |
+| S-074 | Một phần | Bảng cảnh đổi thành danh sách cảnh có thời lượng và mô tả hình; số liệu và nguồn hiện trong thuộc tính, có "Chưa kiểm chứng". Chưa có "Số liệu và nguồn" đầy đủ trên màn phim (xem bước 3). |
+| S-080 | Xong | Tab "Mô hình 3D": danh sách, thêm .glb (tải lên, giấy phép, người tạo, nguồn, chiều cao), xóa có xác nhận, hướng dẫn. Ảnh xem trước chưa có (engine chưa tạo), hiện "Chưa có ảnh xem trước". |
 | S-065 | Xong | Danh sách gộp từ mọi nguồn qua `/voices`. |
-| S-066 | Xong (hiển thị trạng thái) | Giọng V3 hiện "Chưa dùng được" kèm lý do khi thiếu mô hình. |
+| S-066 | Xong (hiển thị trạng thái) | Giọng V3 hiện “Chưa dùng được” kèm lý do khi thiếu mô hình. |
 | S-067 | Xong | Ghi chú giấy phép lấy từ `licence`; hồ sơ tự tạo ghi trên máy. |

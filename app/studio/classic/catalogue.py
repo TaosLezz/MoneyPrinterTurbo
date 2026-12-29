@@ -18,7 +18,22 @@ from app.models.schema import TaskVideoRequest, VideoParams
 from app.providers.material.registry import MATERIAL_PROVIDER_REGISTRY
 from app.providers.tts.registry import TTS_PROVIDER_REGISTRY
 from app.utils import utils
+from app.studio.create.languages import SUPPORT_LOCALES
 from app.studio.settings.links import settings_link
+
+# Names the old page shows for each script language (its locale list is SUPPORT_LOCALES).
+_LANGUAGE_NAMES: dict[str, str] = {
+    "ca-ES": "Tiếng Catalan", "zh-CN": "Tiếng Trung (giản thể)", "zh-HK": "Tiếng Trung (Hồng Kông)",
+    "zh-TW": "Tiếng Trung (phồn thể)", "de-DE": "Tiếng Đức", "en-US": "Tiếng Anh (Mỹ)",
+    "es-ES": "Tiếng Tây Ban Nha", "fr-FR": "Tiếng Pháp", "id-ID": "Tiếng Indonesia", "it-IT": "Tiếng Ý",
+    "ru-RU": "Tiếng Nga", "uk-UA": "Tiếng Ukraina", "vi-VN": "Tiếng Việt", "th-TH": "Tiếng Thái",
+    "tr-TR": "Tiếng Thổ Nhĩ Kỳ",
+}
+# Background music sources of the old page (webui/features/audio/bgm_panel.py), in its order.
+_BGM_TYPES: tuple[tuple[str, str], ...] = (
+    ("", "Không có nhạc"), ("random", "Ngẫu nhiên"), ("preset", "Bài có sẵn"), ("custom", "File của tôi"),
+    ("sonilo", "Sonilo"), ("elevenlabs", "ElevenLabs"), ("useapi", "useapi.net"),
+)
 
 I18N_DIR = Path(__file__).resolve().parents[3] / "webui" / "i18n"
 
@@ -26,19 +41,19 @@ I18N_DIR = Path(__file__).resolve().parents[3] / "webui" / "i18n"
 EXCLUDED_PARAMS: dict[str, str] = {
     "video_materials": "Uploaded clips are sent through the uploads API (separate step), not as form fields.",
     "custom_audio_file": "Own voiceover is an uploaded file (separate step).",
-    "video_language": "Language list is a later step: free text for now.",
     "video_script_prompt": "Shown in the script group in a later step with the LLM settings.",
     "custom_system_prompt": "Shown in the script group in a later step with the LLM settings.",
     "video_terms": "Keywords are a later step with the script generation flow.",
     "video_subject": "Topic field is owned by the script step of the Studio UI.",
     "video_script": "Script text is owned by the script step of the Studio UI.",
     "paragraph_number": "Script generation option, owned by the script step.",
-    "video_fit_mode": "Fit mode is not exposed by the old Streamlit page; kept for API callers.",
-    "image_motion": "Image motion is not exposed by the old Streamlit page; kept for API callers.",
     "video_music_prompt": "AI music prompt is part of the music group in a later step (needs consent flow).",
     "sonilo_bgm_prompt": "Sonilo prompt is part of the music group in a later step (needs consent flow).",
     "voice_name": "Voice list comes from the shared voice picker (agent 06).",
 }
+
+# Sources whose items are still pictures (the old page shows "Image motion" only for them).
+STILL_IMAGE_SOURCES = ("local", "openai_image", "codex_image", "useapi_image", "clipcloud_image")
 
 _GROUP_TITLES = {
     "script": "Kịch bản",
@@ -68,6 +83,11 @@ class SourceOut(BaseModel):
     paid: PaidMode = "none"
     fields: list[FieldOut] = Field(default_factory=list)
     no_options_note: str = ""
+    # Clip lengths per model id ("" when the source has no model choice) and the default for each.
+    clip_durations: dict[str, list[int]] = Field(default_factory=dict)
+    clip_duration_default: dict[str, int] = Field(default_factory=dict)
+    # Aspect ratios each model accepts (only where the service's registry states them).
+    aspects: dict[str, list[str]] = Field(default_factory=dict)
 
 
 class TTSOut(BaseModel):
@@ -83,6 +103,7 @@ class TTSOut(BaseModel):
 class FontOut(BaseModel):
     value: str
     label: str
+    url: str = ""  # media URL of the font file: the browser draws the real preview with it
 
 
 class CatalogueOut(BaseModel):
@@ -213,7 +234,9 @@ def _build_sources(t) -> list[SourceOut]:
         label = t(spec.label_key, spec.default_label) if spec.label_key else spec.default_label
         ready, missing = readiness[spec.provider_id]
         model = sources.material_model_field(spec.provider_id, t)
-        fields = [model] if model else []
+        fields = ([model] if model else []) + sources.source_extra_fields(spec.provider_id, t)
+        durations = sources.clip_durations(spec.provider_id)
+        aspects = sources.model_aspects(spec.provider_id)
         note = "" if fields else sources.NO_MODEL_NOTES.get(spec.provider_id, sources.DEFAULT_NO_MODEL_NOTE)
         out.append(SourceOut(
             id=spec.provider_id,
@@ -226,6 +249,9 @@ def _build_sources(t) -> list[SourceOut]:
             paid=paid_map.get(spec.provider_id, "none"),
             fields=fields,
             no_options_note=note,
+            clip_durations={key: options for key, (options, _) in durations.items()},
+            clip_duration_default={key: default for key, (_, default) in durations.items()},
+            aspects=aspects,
         ))
     return out
 
@@ -261,6 +287,15 @@ def _build_tts(t) -> list[TTSOut]:
     for spec in TTS_PROVIDER_REGISTRY:
         ready, missing = _tts_ready(spec, t)
         fields = sources.tts_fields(spec, t)
+        if spec.provider_id == "useapi-kling":
+            # Config-only: the emotion list depends on the chosen Kling voice (fetched from useapi.net), so the
+            # catalogue only names the saved setting. The old page offers the list per voice.
+            fields.append(FieldOut(
+                param="useapi_kling_tts_emotion", label=t("Kling voice emotion", "Cảm xúc giọng Kling"),
+                type="text", writes="app.useapi_kling_tts_emotion", advanced=True,
+                help=t("Empty uses the voice default. The list depends on the voice.",
+                       "Để trống để dùng mặc định của giọng. Danh sách cảm xúc tùy theo giọng."),
+            ))
         out.append(TTSOut(
             id=spec.provider_id, label=spec.label, ready=ready, missing=missing,
             settings_link="" if ready else settings_link("voice", spec.provider_id),
@@ -276,7 +311,12 @@ def _fonts(lang: str) -> list[FontOut]:
     font_dir = utils.font_dir()
     ids = discover_fonts(font_dir)
     font_ids, labels = font_choices(font_dir, ids, lang)
-    return [FontOut(value=font_id, label=labels[font_id]) for font_id in font_ids]
+    from app.studio import media
+
+    return [
+        FontOut(value=font_id, label=labels[font_id], url=media.media_url("fonts", font_id))
+        for font_id in font_ids
+    ]
 
 
 def _field(
@@ -307,6 +347,22 @@ def _field(
         advanced=advanced,
         visible_when=visible_when,
     )
+
+
+def _language_label(code: str, t) -> str:
+    return t(f"Language {code}", _LANGUAGE_NAMES.get(code, code))
+
+
+def _builtin_songs() -> list[OptionOut]:
+    """Preset songs the old page offers: the same lister as the background music service."""
+    try:
+        from app.services import bgm
+
+        paths = bgm.list_builtin_bgm_files()
+    except Exception:  # a missing songs folder means no preset list, not a failed catalogue
+        paths = []
+    return [OptionOut(value=os.path.basename(path), label=os.path.splitext(os.path.basename(path))[0])
+            for path in paths]
 
 
 def build_groups(t) -> list[GroupOut]:
@@ -352,6 +408,15 @@ def build_groups(t) -> list[GroupOut]:
                 lo=1,
                 hi=10,
                 step=1,
+            ),
+            _field(
+                "video_language",
+                t,
+                t("Script language", "Ngôn ngữ kịch bản"),
+                t("Auto detect when empty.", "Để trống để tự nhận diện."),
+                "choice",
+                options=[OptionOut(value="", label=t("Auto detect", "Tự nhận diện"))]
+                + [OptionOut(value=code, label=_language_label(code, t)) for code in SUPPORT_LOCALES],
             ),
         ],
     )
@@ -419,6 +484,32 @@ def build_groups(t) -> list[GroupOut]:
                     OptionOut(value=v, label=transition_labels.get(v, v))
                     for v in _enum_options("video_transition_mode")
                 ],
+                advanced=True,
+            ),
+            _field(
+                "video_fit_mode",
+                t,
+                t("Source frame fit", "Khung hình clip"),
+                t("Fill uses the whole frame and crops the edges. Fit keeps the whole clip and adds black bars.",
+                  "Lấp đầy cắt mép clip. Vừa khung giữ toàn bộ clip và thêm viền đen."),
+                "choice",
+                options=[
+                    OptionOut(value="cover", label=t("Fill (center crop)", "Lấp đầy (cắt giữa)")),
+                    OptionOut(value="contain", label=t("Fit (black bars)", "Vừa khung (viền đen)")),
+                ],
+                advanced=True,
+            ),
+            _field(
+                "image_motion",
+                t,
+                t("Image motion", "Chuyển động ảnh"),
+                t("Only for still images (AI images, local pictures).", "Chỉ dùng cho ảnh tĩnh (ảnh AI, ảnh tải lên)."),
+                "choice",
+                options=[
+                    OptionOut(value="static", label=t("Static", "Tĩnh")),
+                    OptionOut(value="zoom", label=t("Slow zoom", "Zoom chậm")),
+                ],
+                visible_when={"video_source": list(STILL_IMAGE_SOURCES)},
                 advanced=True,
             ),
             _field(
@@ -503,11 +594,7 @@ def build_groups(t) -> list[GroupOut]:
                 t("Background music", "Nhạc nền"),
                 "",
                 "choice",
-                options=[
-                    OptionOut(value="random", label=t("Random", "Ngẫu nhiên")),
-                    OptionOut(value="custom", label=t("My file", "File của tôi")),
-                    OptionOut(value="", label=t("No music", "Không có nhạc")),
-                ],
+                options=[OptionOut(value=v, label=t(f"Music {v or 'none'}", label)) for v, label in _BGM_TYPES],
             ),
             _field(
                 "bgm_volume",
@@ -527,6 +614,27 @@ def build_groups(t) -> list[GroupOut]:
                 "file",
                 visible_when={"bgm_type": ["custom"]},
                 advanced=True,
+            ),
+            FieldOut(
+                param="preset_song", label=t("Preset song", "Bài có sẵn"), type="choice",
+                help=t("Built-in song the video uses.", "Bài nhạc có sẵn của ứng dụng."),
+                options=_builtin_songs(), visible_when={"bgm_type": ["preset"]}, writes="ui.preset_song",
+            ),
+            _field(
+                "sonilo_bgm_prompt",
+                t,
+                t("Music description (Sonilo)", "Mô tả nhạc (Sonilo)"),
+                t("Describe the music to create.", "Mô tả nhạc cần tạo."),
+                "textarea",
+                visible_when={"bgm_type": ["sonilo"]},
+            ),
+            _field(
+                "video_music_prompt",
+                t,
+                t("Music description", "Mô tả nhạc"),
+                t("Describe the music to create.", "Mô tả nhạc cần tạo."),
+                "textarea",
+                visible_when={"bgm_type": ["useapi", "elevenlabs"]},
             ),
         ],
     )

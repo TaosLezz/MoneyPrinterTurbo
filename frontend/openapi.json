@@ -52,6 +52,428 @@
     "title": "AddIn",
     "type": "object"
    },
+   "AnalysisAudio": {
+    "properties": {
+     "bpm_est": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Estimated tempo, only when the beat is clear",
+      "title": "Bpm Est"
+     },
+     "pauses": {
+      "default": [],
+      "items": {
+       "$ref": "#/components/schemas/AnalysisPause"
+      },
+      "title": "Pauses",
+      "type": "array"
+     },
+     "peak_dbfs": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Peak Dbfs"
+     },
+     "present": {
+      "title": "Present",
+      "type": "boolean"
+     },
+     "rms_dbfs": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Rms Dbfs"
+     }
+    },
+    "required": [
+     "present"
+    ],
+    "title": "AnalysisAudio",
+    "type": "object"
+   },
+   "AnalysisFinding": {
+    "properties": {
+     "at": {
+      "description": "Second in the video to jump to",
+      "title": "At",
+      "type": "number"
+     },
+     "kind": {
+      "enum": [
+       "motion",
+       "dark",
+       "short"
+      ],
+      "title": "Kind",
+      "type": "string"
+     },
+     "shot_id": {
+      "title": "Shot Id",
+      "type": "integer"
+     },
+     "text": {
+      "title": "Text",
+      "type": "string"
+     }
+    },
+    "required": [
+     "shot_id",
+     "at",
+     "kind",
+     "text"
+    ],
+    "title": "AnalysisFinding",
+    "type": "object"
+   },
+   "AnalysisOptions": {
+    "properties": {
+     "blocked_reason": {
+      "default": "",
+      "title": "Blocked Reason",
+      "type": "string"
+     },
+     "can_run": {
+      "title": "Can Run",
+      "type": "boolean"
+     },
+     "limits": {
+      "$ref": "#/components/schemas/Limits"
+     },
+     "local_videos": {
+      "items": {
+       "$ref": "#/components/schemas/LocalVideo"
+      },
+      "title": "Local Videos",
+      "type": "array"
+     },
+     "readiness": {
+      "items": {
+       "$ref": "#/components/schemas/Check"
+      },
+      "title": "Readiness",
+      "type": "array"
+     },
+     "rights_note": {
+      "default": "Xử lý trên máy với FFmpeg. Không gọi API. Ảnh trích từ video bạn tải lên; chỉ dùng video bạn có quyền sử dụng. JSON chỉ chứa số liệu và mốc thời gian.",
+      "title": "Rights Note",
+      "type": "string"
+     },
+     "upload_purpose": {
+      "default": "sample_video",
+      "title": "Upload Purpose",
+      "type": "string"
+     }
+    },
+    "required": [
+     "limits",
+     "local_videos",
+     "readiness",
+     "can_run"
+    ],
+    "title": "AnalysisOptions",
+    "type": "object"
+   },
+   "AnalysisPause": {
+    "properties": {
+     "end": {
+      "title": "End",
+      "type": "number"
+     },
+     "start": {
+      "title": "Start",
+      "type": "number"
+     }
+    },
+    "required": [
+     "start",
+     "end"
+    ],
+    "title": "AnalysisPause",
+    "type": "object"
+   },
+   "AnalysisReport": {
+    "properties": {
+     "audio": {
+      "$ref": "#/components/schemas/AnalysisAudio"
+     },
+     "duration": {
+      "title": "Duration",
+      "type": "number"
+     },
+     "findings": {
+      "items": {
+       "$ref": "#/components/schemas/AnalysisFinding"
+      },
+      "title": "Findings",
+      "type": "array"
+     },
+     "has_narration": {
+      "title": "Has Narration",
+      "type": "boolean"
+     },
+     "height": {
+      "title": "Height",
+      "type": "integer"
+     },
+     "rhythm": {
+      "$ref": "#/components/schemas/AnalysisRhythm"
+     },
+     "shots": {
+      "items": {
+       "$ref": "#/components/schemas/AnalysisShot"
+      },
+      "title": "Shots",
+      "type": "array"
+     },
+     "source": {
+      "enum": [
+       "studio",
+       "estimate"
+      ],
+      "title": "Source",
+      "type": "string"
+     },
+     "source_label": {
+      "title": "Source Label",
+      "type": "string"
+     },
+     "width": {
+      "title": "Width",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "duration",
+     "width",
+     "height",
+     "source",
+     "source_label",
+     "shots",
+     "rhythm",
+     "audio",
+     "findings",
+     "has_narration"
+    ],
+    "title": "AnalysisReport",
+    "type": "object"
+   },
+   "AnalysisRhythm": {
+    "properties": {
+     "average_seconds": {
+      "title": "Average Seconds",
+      "type": "number"
+     },
+     "cuts_per_minute": {
+      "title": "Cuts Per Minute",
+      "type": "number"
+     },
+     "longest_seconds": {
+      "title": "Longest Seconds",
+      "type": "number"
+     },
+     "median_seconds": {
+      "title": "Median Seconds",
+      "type": "number"
+     },
+     "shortest_seconds": {
+      "title": "Shortest Seconds",
+      "type": "number"
+     },
+     "shot_count": {
+      "title": "Shot Count",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "shot_count",
+     "average_seconds",
+     "median_seconds",
+     "shortest_seconds",
+     "longest_seconds",
+     "cuts_per_minute"
+    ],
+    "title": "AnalysisRhythm",
+    "type": "object"
+   },
+   "AnalysisRun": {
+    "properties": {
+     "exports": {
+      "default": [],
+      "description": "html, pdf and json, when the run is done",
+      "items": {
+       "type": "string"
+      },
+      "title": "Exports",
+      "type": "array"
+     },
+     "job": {
+      "$ref": "#/components/schemas/Job"
+     },
+     "report": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/AnalysisReport"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "source": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/MediaRef"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "The analysed video, to play next to the report"
+     },
+     "source_label": {
+      "default": "",
+      "title": "Source Label",
+      "type": "string"
+     },
+     "strips": {
+      "default": [],
+      "items": {
+       "$ref": "#/components/schemas/Strip"
+      },
+      "title": "Strips",
+      "type": "array"
+     },
+     "wave": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/MediaRef"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Loudness strip with the cut marks"
+     }
+    },
+    "required": [
+     "job"
+    ],
+    "title": "AnalysisRun",
+    "type": "object"
+   },
+   "AnalysisShot": {
+    "properties": {
+     "checks": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Checks",
+      "type": "array"
+     },
+     "duration": {
+      "title": "Duration",
+      "type": "number"
+     },
+     "end": {
+      "title": "End",
+      "type": "number"
+     },
+     "id": {
+      "title": "Id",
+      "type": "integer"
+     },
+     "narration": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Narration"
+     },
+     "start": {
+      "title": "Start",
+      "type": "number"
+     }
+    },
+    "required": [
+     "id",
+     "start",
+     "end",
+     "duration",
+     "checks"
+    ],
+    "title": "AnalysisShot",
+    "type": "object"
+   },
+   "AnalysisStart": {
+    "properties": {
+     "idempotency_key": {
+      "maxLength": 80,
+      "minLength": 8,
+      "title": "Idempotency Key",
+      "type": "string"
+     },
+     "kind": {
+      "enum": [
+       "local",
+       "upload"
+      ],
+      "title": "Kind",
+      "type": "string"
+     },
+     "name": {
+      "anyOf": [
+       {
+        "maxLength": 200,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "For kind=local: a Video-*.mp4 from the library",
+      "title": "Name"
+     },
+     "upload_id": {
+      "anyOf": [
+       {
+        "maxLength": 80,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "For kind=upload: from POST /uploads/sample_video",
+      "title": "Upload Id"
+     }
+    },
+    "required": [
+     "kind",
+     "idempotency_key"
+    ],
+    "title": "AnalysisStart",
+    "type": "object"
+   },
    "AnimeOptions": {
     "properties": {
      "blocked_reason": {
@@ -322,6 +744,29 @@
     "title": "AudioRequest",
     "type": "object"
    },
+   "AuditionReady": {
+    "properties": {
+     "action": {
+      "default": "",
+      "title": "Action",
+      "type": "string"
+     },
+     "ready": {
+      "title": "Ready",
+      "type": "boolean"
+     },
+     "reason": {
+      "default": "",
+      "title": "Reason",
+      "type": "string"
+     }
+    },
+    "required": [
+     "ready"
+    ],
+    "title": "AuditionReady",
+    "type": "object"
+   },
    "AuditionStatusOut": {
     "properties": {
      "error": {
@@ -455,8 +900,15 @@
    },
    "BatchIn": {
     "properties": {
+     "auto": {
+      "default": false,
+      "description": "Tự làm luôn: build every idea without the stop to review",
+      "title": "Auto",
+      "type": "boolean"
+     },
      "budget_usd": {
       "default": 0,
+      "description": "Limit per video; 0 means no limit",
       "maximum": 100.0,
       "minimum": 0.0,
       "title": "Budget Usd",
@@ -464,11 +916,12 @@
      },
      "consent": {
       "default": false,
-      "description": "Paid writers: consent for this run only, never stored",
+      "description": "Paid writers: consent for this batch, never a standing setting",
       "title": "Consent",
       "type": "boolean"
      },
      "engine": {
+      "default": "creative",
       "pattern": "^(creative|series)$",
       "title": "Engine",
       "type": "string"
@@ -477,7 +930,6 @@
       "$ref": "#/components/schemas/BatchOptions",
       "default": {
        "aspect_ratio": "9:16",
-       "build": false,
        "count": 1,
        "seconds": 30,
        "style": ""
@@ -485,8 +937,7 @@
      },
      "prices": {
       "additionalProperties": {
-       "additionalProperties": true,
-       "type": "object"
+       "$ref": "#/components/schemas/PriceIn"
       },
       "default": {},
       "title": "Prices",
@@ -500,7 +951,6 @@
      }
     },
     "required": [
-     "engine",
      "topic"
     ],
     "title": "BatchIn",
@@ -603,11 +1053,6 @@
       "pattern": "^(9:16|16:9|1:1)$",
       "title": "Aspect Ratio",
       "type": "string"
-     },
-     "build": {
-      "default": false,
-      "title": "Build",
-      "type": "boolean"
      },
      "count": {
       "default": 1,
@@ -981,21 +1426,27 @@
    },
    "BuildIn": {
     "properties": {
-     "draft": {
-      "default": true,
-      "description": "Half-size preview, faster",
-      "title": "Draft",
+     "budget_usd": {
+      "default": 0,
+      "maximum": 100.0,
+      "minimum": 0.0,
+      "title": "Budget Usd",
+      "type": "number"
+     },
+     "consent": {
+      "default": false,
+      "title": "Consent",
       "type": "boolean"
      },
-     "token": {
-      "description": "Storyboard token from /creative/storyboards",
-      "title": "Token",
-      "type": "string"
+     "prices": {
+      "additionalProperties": {
+       "$ref": "#/components/schemas/PriceIn"
+      },
+      "default": {},
+      "title": "Prices",
+      "type": "object"
      }
     },
-    "required": [
-     "token"
-    ],
     "title": "BuildIn",
     "type": "object"
    },
@@ -1097,6 +1548,128 @@
      "updated"
     ],
     "title": "BulkTagOut",
+    "type": "object"
+   },
+   "CacheClearIn": {
+    "properties": {
+     "confirm": {
+      "default": false,
+      "description": "Required before anything is deleted",
+      "title": "Confirm",
+      "type": "boolean"
+     },
+     "max_age_days": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "None = everything; otherwise 7, 30 or 90",
+      "title": "Max Age Days"
+     }
+    },
+    "title": "CacheClearIn",
+    "type": "object"
+   },
+   "CacheClearOut": {
+    "properties": {
+     "before_count": {
+      "title": "Before Count",
+      "type": "integer"
+     },
+     "cache": {
+      "title": "Cache",
+      "type": "string"
+     },
+     "deleted_count": {
+      "title": "Deleted Count",
+      "type": "integer"
+     },
+     "deleted_size": {
+      "title": "Deleted Size",
+      "type": "integer"
+     },
+     "failed_count": {
+      "title": "Failed Count",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "cache",
+     "deleted_count",
+     "deleted_size",
+     "failed_count",
+     "before_count"
+    ],
+    "title": "CacheClearOut",
+    "type": "object"
+   },
+   "CacheOut": {
+    "properties": {
+     "cache": {
+      "title": "Cache",
+      "type": "string"
+     },
+     "file_count": {
+      "title": "File Count",
+      "type": "integer"
+     },
+     "oldest_mtime": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Oldest Mtime"
+     },
+     "total_size": {
+      "title": "Total Size",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "cache",
+     "file_count",
+     "total_size"
+    ],
+    "title": "CacheOut",
+    "type": "object"
+   },
+   "CachesOut": {
+    "properties": {
+     "caches": {
+      "items": {
+       "$ref": "#/components/schemas/CacheOut"
+      },
+      "title": "Caches",
+      "type": "array"
+     },
+     "ranges": {
+      "items": {
+       "anyOf": [
+        {
+         "type": "integer"
+        },
+        {
+         "type": "null"
+        }
+       ]
+      },
+      "title": "Ranges",
+      "type": "array"
+     }
+    },
+    "required": [
+     "caches",
+     "ranges"
+    ],
+    "title": "CachesOut",
     "type": "object"
    },
    "CallEstimate": {
@@ -1295,6 +1868,10 @@
    },
    "CastOut": {
     "properties": {
+     "audition": {
+      "$ref": "#/components/schemas/AuditionReady",
+      "description": "Whether 'Thử giọng bằng máy' can run here, before the click"
+     },
      "items": {
       "items": {
        "$ref": "#/components/schemas/CharacterOut"
@@ -1309,7 +1886,8 @@
     },
     "required": [
      "revision",
-     "items"
+     "items",
+     "audition"
     ],
     "title": "CastOut",
     "type": "object"
@@ -1479,6 +2057,14 @@
        "type": "string"
       },
       "title": "Traits",
+      "type": "array"
+     },
+     "used_by": {
+      "description": "Engines that really read this character's voice. Empty: none reads the store yet.",
+      "items": {
+       "type": "string"
+      },
+      "title": "Used By",
       "type": "array"
      },
      "voice_id": {
@@ -2029,6 +2615,77 @@
     "title": "ComparisonRow",
     "type": "object"
    },
+   "ConnectionIn": {
+    "properties": {
+     "confirm_paid": {
+      "default": false,
+      "description": "Required: the test may be billed by the provider",
+      "title": "Confirm Paid",
+      "type": "boolean"
+     },
+     "provider": {
+      "description": "LLM provider id, as the screen shows it",
+      "title": "Provider",
+      "type": "string"
+     }
+    },
+    "required": [
+     "provider"
+    ],
+    "title": "ConnectionIn",
+    "type": "object"
+   },
+   "ConnectionOut": {
+    "properties": {
+     "elapsed_seconds": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Elapsed Seconds"
+     },
+     "id": {
+      "title": "Id",
+      "type": "string"
+     },
+     "message": {
+      "default": "",
+      "title": "Message",
+      "type": "string"
+     },
+     "ok": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Ok"
+     },
+     "provider": {
+      "title": "Provider",
+      "type": "string"
+     },
+     "state": {
+      "description": "running | done | cancelled | timeout",
+      "title": "State",
+      "type": "string"
+     }
+    },
+    "required": [
+     "id",
+     "provider",
+     "state"
+    ],
+    "title": "ConnectionOut",
+    "type": "object"
+   },
    "Consent": {
     "properties": {
      "provider": {
@@ -2047,7 +2704,32 @@
     "title": "Consent",
     "type": "object"
    },
-   "ConsentOut": {
+   "ConsentIn": {
+    "description": "A consent the person gave: its consent id and the signature the check returned for it.",
+    "properties": {
+     "id": {
+      "maxLength": 96,
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9_]+$",
+      "title": "Id",
+      "type": "string"
+     },
+     "signature": {
+      "maxLength": 64,
+      "minLength": 64,
+      "pattern": "^[0-9a-f]+$",
+      "title": "Signature",
+      "type": "string"
+     }
+    },
+    "required": [
+     "id",
+     "signature"
+    ],
+    "title": "ConsentIn",
+    "type": "object"
+   },
+   "ConsentNeeded": {
     "properties": {
      "cost": {
       "title": "Cost",
@@ -2061,12 +2743,68 @@
       "title": "Label",
       "type": "string"
      },
+     "signature": {
+      "default": "",
+      "title": "Signature",
+      "type": "string"
+     }
+    },
+    "required": [
+     "flag",
+     "label",
+     "cost"
+    ],
+    "title": "ConsentNeeded",
+    "type": "object"
+   },
+   "ConsentOut": {
+    "properties": {
+     "cost": {
+      "title": "Cost",
+      "type": "string"
+     },
+     "estimate": {
+      "$ref": "#/components/schemas/EstimateOut"
+     },
+     "flag": {
+      "title": "Flag",
+      "type": "string"
+     },
+     "kind": {
+      "default": "field",
+      "enum": [
+       "field",
+       "named"
+      ],
+      "title": "Kind",
+      "type": "string"
+     },
+     "label": {
+      "title": "Label",
+      "type": "string"
+     },
+     "part": {
+      "default": "material",
+      "enum": [
+       "material",
+       "voice",
+       "music",
+       "script"
+      ],
+      "title": "Part",
+      "type": "string"
+     },
      "provider": {
       "title": "Provider",
       "type": "string"
      },
      "sent": {
       "title": "Sent",
+      "type": "string"
+     },
+     "signature": {
+      "default": "",
+      "title": "Signature",
       "type": "string"
      }
     },
@@ -2096,6 +2834,24 @@
      }
     },
     "title": "Consents",
+    "type": "object"
+   },
+   "DefaultPromptOut": {
+    "properties": {
+     "max_length": {
+      "title": "Max Length",
+      "type": "integer"
+     },
+     "system_prompt": {
+      "title": "System Prompt",
+      "type": "string"
+     }
+    },
+    "required": [
+     "system_prompt",
+     "max_length"
+    ],
+    "title": "DefaultPromptOut",
     "type": "object"
    },
    "DialogueLine": {
@@ -2260,6 +3016,117 @@
      "ids"
     ],
     "title": "DownloadIn",
+    "type": "object"
+   },
+   "DuelOptions": {
+    "properties": {
+     "blocked_reason": {
+      "default": "",
+      "title": "Blocked Reason",
+      "type": "string"
+     },
+     "can_render": {
+      "title": "Can Render",
+      "type": "boolean"
+     },
+     "fps": {
+      "title": "Fps",
+      "type": "integer"
+     },
+     "height": {
+      "title": "Height",
+      "type": "integer"
+     },
+     "palettes": {
+      "items": {
+       "$ref": "#/components/schemas/PaletteOption"
+      },
+      "title": "Palettes",
+      "type": "array"
+     },
+     "readiness": {
+      "items": {
+       "$ref": "#/components/schemas/Check"
+      },
+      "title": "Readiness",
+      "type": "array"
+     },
+     "seconds": {
+      "title": "Seconds",
+      "type": "integer"
+     },
+     "width": {
+      "title": "Width",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "palettes",
+     "seconds",
+     "fps",
+     "width",
+     "height",
+     "readiness",
+     "can_render"
+    ],
+    "title": "DuelOptions",
+    "type": "object"
+   },
+   "DuelRun": {
+    "properties": {
+     "job": {
+      "$ref": "#/components/schemas/Job"
+     },
+     "palette": {
+      "title": "Palette",
+      "type": "string"
+     },
+     "palette_label": {
+      "title": "Palette Label",
+      "type": "string"
+     },
+     "video": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/MediaRef"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "The finished film, only when it is done"
+     }
+    },
+    "required": [
+     "job",
+     "palette",
+     "palette_label"
+    ],
+    "title": "DuelRun",
+    "type": "object"
+   },
+   "DuelStart": {
+    "properties": {
+     "idempotency_key": {
+      "maxLength": 80,
+      "minLength": 8,
+      "title": "Idempotency Key",
+      "type": "string"
+     },
+     "palette": {
+      "default": "sunset",
+      "enum": [
+       "sunset",
+       "moon"
+      ],
+      "title": "Palette",
+      "type": "string"
+     }
+    },
+    "required": [
+     "idempotency_key"
+    ],
+    "title": "DuelStart",
     "type": "object"
    },
    "EditIn": {
@@ -2516,6 +3383,49 @@
     "title": "EpisodeItem",
     "type": "object"
    },
+   "EstimateOut": {
+    "properties": {
+     "amount": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Amount"
+     },
+     "currency": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Currency"
+     },
+     "sure": {
+      "default": "unknown",
+      "enum": [
+       "unknown",
+       "quoted",
+       "fixed"
+      ],
+      "title": "Sure",
+      "type": "string"
+     },
+     "text": {
+      "default": "chưa biết giá",
+      "title": "Text",
+      "type": "string"
+     }
+    },
+    "title": "EstimateOut",
+    "type": "object"
+   },
    "EvaluateIn": {
     "properties": {
      "duration": {
@@ -2719,8 +3629,75 @@
     "title": "FileData",
     "type": "object"
    },
+   "FilmBuildIn": {
+    "properties": {
+     "draft": {
+      "default": true,
+      "description": "Half-size preview, faster",
+      "title": "Draft",
+      "type": "boolean"
+     },
+     "token": {
+      "description": "Storyboard token from /creative/storyboards",
+      "title": "Token",
+      "type": "string"
+     }
+    },
+    "required": [
+     "token"
+    ],
+    "title": "FilmBuildIn",
+    "type": "object"
+   },
+   "FilmCharacter": {
+    "properties": {
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "role": {
+      "default": "",
+      "title": "Role",
+      "type": "string"
+     },
+     "shots": {
+      "default": [],
+      "description": "Ids of the shots where the character appears",
+      "items": {
+       "type": "string"
+      },
+      "title": "Shots",
+      "type": "array"
+     }
+    },
+    "required": [
+     "name"
+    ],
+    "title": "FilmCharacter",
+    "type": "object"
+   },
    "FilmDetail": {
     "properties": {
+     "board_token": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Token to open the storyboard in the scene editor; null when not editable",
+      "title": "Board Token"
+     },
+     "characters": {
+      "default": [],
+      "items": {
+       "$ref": "#/components/schemas/FilmCharacter"
+      },
+      "title": "Characters",
+      "type": "array"
+     },
      "created_at": {
       "title": "Created At",
       "type": "string"
@@ -2805,6 +3782,18 @@
       },
       "title": "Shots",
       "type": "array"
+     },
+     "sound": {
+      "$ref": "#/components/schemas/SoundFacts",
+      "default": {
+       "music": "",
+       "voice": ""
+      }
+     },
+     "subtitles": {
+      "default": false,
+      "title": "Subtitles",
+      "type": "boolean"
      },
      "title": {
       "title": "Title",
@@ -2966,6 +3955,11 @@
     "properties": {
      "label": {
       "title": "Label",
+      "type": "string"
+     },
+     "url": {
+      "default": "",
+      "title": "Url",
       "type": "string"
      },
      "value": {
@@ -3321,8 +4315,9 @@
    },
    "Item": {
     "properties": {
-     "engine": {
-      "title": "Engine",
+     "child_id": {
+      "default": "",
+      "title": "Child Id",
       "type": "string"
      },
      "error": {
@@ -3342,14 +4337,19 @@
       ],
       "title": "Film"
      },
+     "hint": {
+      "default": "",
+      "title": "Hint",
+      "type": "string"
+     },
+     "hook": {
+      "default": "",
+      "title": "Hook",
+      "type": "string"
+     },
      "idea": {
       "default": "",
       "title": "Idea",
-      "type": "string"
-     },
-     "job_id": {
-      "default": "",
-      "title": "Job Id",
       "type": "string"
      },
      "n": {
@@ -3367,17 +4367,6 @@
       ],
       "title": "Percent"
      },
-     "project_id": {
-      "anyOf": [
-       {
-        "type": "string"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Project Id"
-     },
      "provider": {
       "default": "",
       "title": "Provider",
@@ -3394,28 +4383,19 @@
       ],
       "title": "Score"
      },
-     "script": {
-      "default": "",
-      "title": "Script",
-      "type": "string"
-     },
      "stage": {
       "default": "",
       "title": "Stage",
       "type": "string"
      },
      "state": {
+      "description": "queued, starting, running, done, failed or cancelled",
       "title": "State",
       "type": "string"
      },
      "style": {
       "default": "",
       "title": "Style",
-      "type": "string"
-     },
-     "title": {
-      "default": "",
-      "title": "Title",
       "type": "string"
      },
      "voice": {
@@ -3426,7 +4406,6 @@
     },
     "required": [
      "n",
-     "engine",
      "state"
     ],
     "title": "Item",
@@ -3647,6 +4626,41 @@
      "used_in"
     ],
     "title": "ItemDetail",
+    "type": "object"
+   },
+   "ItemEdit": {
+    "properties": {
+     "idea": {
+      "maxLength": 300,
+      "minLength": 1,
+      "title": "Idea",
+      "type": "string"
+     }
+    },
+    "required": [
+     "idea"
+    ],
+    "title": "ItemEdit",
+    "type": "object"
+   },
+   "ItemIn": {
+    "properties": {
+     "consent": {
+      "default": false,
+      "title": "Consent",
+      "type": "boolean"
+     },
+     "idea": {
+      "maxLength": 300,
+      "minLength": 1,
+      "title": "Idea",
+      "type": "string"
+     }
+    },
+    "required": [
+     "idea"
+    ],
+    "title": "ItemIn",
     "type": "object"
    },
    "ItemPage": {
@@ -4263,6 +5277,32 @@
     "title": "LibraryStatus",
     "type": "object"
    },
+   "Limits": {
+    "properties": {
+     "formats": {
+      "default": "MP4 H.264",
+      "title": "Formats",
+      "type": "string"
+     },
+     "max_mb": {
+      "default": 150,
+      "title": "Max Mb",
+      "type": "integer"
+     },
+     "max_seconds": {
+      "default": 120,
+      "title": "Max Seconds",
+      "type": "integer"
+     },
+     "max_side_px": {
+      "default": 4096,
+      "title": "Max Side Px",
+      "type": "integer"
+     }
+    },
+    "title": "Limits",
+    "type": "object"
+   },
    "LineProblem": {
     "properties": {
      "chars": {
@@ -4369,6 +5409,28 @@
     "title": "LocalOptions",
     "type": "object"
    },
+   "LocalVideo": {
+    "properties": {
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "size": {
+      "title": "Size",
+      "type": "integer"
+     },
+     "video": {
+      "$ref": "#/components/schemas/MediaRef"
+     }
+    },
+    "required": [
+     "name",
+     "size",
+     "video"
+    ],
+    "title": "LocalVideo",
+    "type": "object"
+   },
    "Location": {
     "properties": {
      "credit": {
@@ -4455,6 +5517,80 @@
      }
     },
     "title": "LogicEdit",
+    "type": "object"
+   },
+   "LoginStartIn": {
+    "properties": {
+     "region": {
+      "default": "",
+      "description": "Kimi Code region id; empty = default",
+      "maxLength": 32,
+      "title": "Region",
+      "type": "string"
+     }
+    },
+    "title": "LoginStartIn",
+    "type": "object"
+   },
+   "LoginStateOut": {
+    "properties": {
+     "account": {
+      "default": "",
+      "title": "Account",
+      "type": "string"
+     },
+     "authorized": {
+      "title": "Authorized",
+      "type": "boolean"
+     },
+     "connected": {
+      "title": "Connected",
+      "type": "boolean"
+     },
+     "error": {
+      "default": "",
+      "title": "Error",
+      "type": "string"
+     },
+     "level": {
+      "default": "",
+      "description": "success | warning | error | empty",
+      "title": "Level",
+      "type": "string"
+     },
+     "message": {
+      "default": "",
+      "title": "Message",
+      "type": "string"
+     },
+     "open_url": {
+      "default": "",
+      "description": "Address the person opens to approve the login",
+      "title": "Open Url",
+      "type": "string"
+     },
+     "pending": {
+      "default": false,
+      "title": "Pending",
+      "type": "boolean"
+     },
+     "provider": {
+      "title": "Provider",
+      "type": "string"
+     },
+     "user_code": {
+      "default": "",
+      "description": "Short code for the device flows (Codex, Kimi)",
+      "title": "User Code",
+      "type": "string"
+     }
+    },
+    "required": [
+     "provider",
+     "connected",
+     "authorized"
+    ],
+    "title": "LoginStateOut",
     "type": "object"
    },
    "LoomCandidate": {
@@ -5000,6 +6136,225 @@
     "title": "ModelItem",
     "type": "object"
    },
+   "ModelListOut": {
+    "properties": {
+     "error": {
+      "default": false,
+      "title": "Error",
+      "type": "boolean"
+     },
+     "models": {
+      "default": [],
+      "items": {
+       "type": "string"
+      },
+      "title": "Models",
+      "type": "array"
+     },
+     "reason": {
+      "default": "",
+      "title": "Reason",
+      "type": "string"
+     },
+     "supported": {
+      "title": "Supported",
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "supported"
+    ],
+    "title": "ModelListOut",
+    "type": "object"
+   },
+   "NarrationConsentIn": {
+    "description": "A paid consent the person gave: its id and the signature the consent check returned for it (same shape as /generate).",
+    "properties": {
+     "id": {
+      "maxLength": 96,
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9_]+$",
+      "title": "Id",
+      "type": "string"
+     },
+     "signature": {
+      "maxLength": 64,
+      "minLength": 64,
+      "pattern": "^[0-9a-f]+$",
+      "title": "Signature",
+      "type": "string"
+     }
+    },
+    "required": [
+     "id",
+     "signature"
+    ],
+    "title": "NarrationConsentIn",
+    "type": "object"
+   },
+   "NarrationIn": {
+    "properties": {
+     "consents": {
+      "items": {
+       "$ref": "#/components/schemas/NarrationConsentIn"
+      },
+      "maxItems": 8,
+      "title": "Consents",
+      "type": "array"
+     },
+     "sample": {
+      "default": true,
+      "title": "Sample",
+      "type": "boolean"
+     },
+     "text": {
+      "default": "",
+      "maxLength": 20000,
+      "title": "Text",
+      "type": "string"
+     },
+     "voice_name": {
+      "maxLength": 200,
+      "minLength": 1,
+      "title": "Voice Name",
+      "type": "string"
+     },
+     "voice_rate": {
+      "default": 1.0,
+      "maximum": 2.0,
+      "minimum": 0.5,
+      "title": "Voice Rate",
+      "type": "number"
+     },
+     "voice_volume": {
+      "default": 1.0,
+      "maximum": 3.0,
+      "minimum": 0.0,
+      "title": "Voice Volume",
+      "type": "number"
+     }
+    },
+    "required": [
+     "voice_name"
+    ],
+    "title": "NarrationIn",
+    "type": "object"
+   },
+   "NarrationOut": {
+    "properties": {
+     "cached": {
+      "default": false,
+      "title": "Cached",
+      "type": "boolean"
+     },
+     "cancelable": {
+      "default": false,
+      "title": "Cancelable",
+      "type": "boolean"
+     },
+     "duration": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Duration"
+     },
+     "error": {
+      "default": "",
+      "title": "Error",
+      "type": "string"
+     },
+     "fingerprint": {
+      "title": "Fingerprint",
+      "type": "string"
+     },
+     "hint": {
+      "default": "",
+      "title": "Hint",
+      "type": "string"
+     },
+     "id": {
+      "default": "",
+      "title": "Id",
+      "type": "string"
+     },
+     "media_url": {
+      "default": "",
+      "title": "Media Url",
+      "type": "string"
+     },
+     "sample": {
+      "title": "Sample",
+      "type": "boolean"
+     },
+     "state": {
+      "enum": [
+       "queued",
+       "running",
+       "done",
+       "failed",
+       "cancelled",
+       "interrupted"
+      ],
+      "title": "State",
+      "type": "string"
+     }
+    },
+    "required": [
+     "fingerprint",
+     "state",
+     "sample"
+    ],
+    "title": "NarrationOut",
+    "type": "object"
+   },
+   "NoticeOut": {
+    "description": "A paid part the old page ran without a tick: shown, never blocking, no signature needed.",
+    "properties": {
+     "cost": {
+      "title": "Cost",
+      "type": "string"
+     },
+     "estimate": {
+      "$ref": "#/components/schemas/EstimateOut"
+     },
+     "label": {
+      "title": "Label",
+      "type": "string"
+     },
+     "part": {
+      "enum": [
+       "material",
+       "voice",
+       "music",
+       "script"
+      ],
+      "title": "Part",
+      "type": "string"
+     },
+     "provider": {
+      "title": "Provider",
+      "type": "string"
+     },
+     "sent": {
+      "title": "Sent",
+      "type": "string"
+     }
+    },
+    "required": [
+     "provider",
+     "part",
+     "label",
+     "sent",
+     "cost"
+    ],
+    "title": "NoticeOut",
+    "type": "object"
+   },
    "Offsets": {
     "properties": {
      "duration": {
@@ -5026,6 +6381,24 @@
      "length"
     ],
     "title": "Offsets",
+    "type": "object"
+   },
+   "Option": {
+    "properties": {
+     "id": {
+      "title": "Id",
+      "type": "string"
+     },
+     "label": {
+      "title": "Label",
+      "type": "string"
+     }
+    },
+    "required": [
+     "id",
+     "label"
+    ],
+    "title": "Option",
     "type": "object"
    },
    "OptionOut": {
@@ -5075,6 +6448,33 @@
     "title": "OptionOut",
     "type": "object"
    },
+   "PaletteOption": {
+    "properties": {
+     "id": {
+      "enum": [
+       "sunset",
+       "moon"
+      ],
+      "title": "Id",
+      "type": "string"
+     },
+     "label": {
+      "title": "Label",
+      "type": "string"
+     },
+     "moon": {
+      "title": "Moon",
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "id",
+     "label",
+     "moon"
+    ],
+    "title": "PaletteOption",
+    "type": "object"
+   },
    "PatchIn": {
     "properties": {
      "changes": {
@@ -5090,6 +6490,17 @@
       },
       "title": "Clear",
       "type": "array"
+     },
+     "remove": {
+      "additionalProperties": {
+       "items": {
+        "type": "integer"
+       },
+       "type": "array"
+      },
+      "description": "Single items to delete from a key list, by position",
+      "title": "Remove",
+      "type": "object"
      },
      "revision": {
       "default": "",
@@ -5256,6 +6667,7 @@
      },
      "voice": {
       "default": "auto",
+      "maxLength": 120,
       "title": "Voice",
       "type": "string"
      }
@@ -5308,12 +6720,30 @@
       "title": "Reason",
       "type": "string"
      },
+     "script_used": {
+      "default": false,
+      "description": "True when the pasted script is what the engine will read",
+      "title": "Script Used",
+      "type": "boolean"
+     },
      "seconds": {
       "title": "Seconds",
       "type": "integer"
      },
      "style": {
       "title": "Style",
+      "type": "string"
+     },
+     "voice_id": {
+      "default": "",
+      "description": "Voice the engine will use; empty when the style has none",
+      "title": "Voice Id",
+      "type": "string"
+     },
+     "voice_name": {
+      "default": "",
+      "description": "Name of that voice, shown in the plan line",
+      "title": "Voice Name",
       "type": "string"
      },
      "warnings": {
@@ -5339,67 +6769,32 @@
     "title": "PlanOut",
     "type": "object"
    },
-   "PlanResult": {
+   "PlanRow": {
     "properties": {
-     "job": {
-      "$ref": "#/components/schemas/Job"
-     },
-     "shots": {
-      "anyOf": [
-       {
-        "items": {
-         "type": "string"
-        },
-        "type": "array"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "description": "Three shot prompts once the planner has finished",
-      "title": "Shots"
-     }
-    },
-    "required": [
-     "job"
-    ],
-    "title": "PlanResult",
-    "type": "object"
-   },
-   "PlanStart": {
-    "properties": {
-     "brief": {
-      "maxLength": 1200,
-      "title": "Brief",
+     "key": {
+      "title": "Key",
       "type": "string"
      },
-     "consent_chatgpt": {
-      "default": false,
-      "description": "Required for codex: the brief is sent to ChatGPT",
-      "title": "Consent Chatgpt",
-      "type": "boolean"
-     },
-     "idempotency_key": {
-      "maxLength": 80,
-      "minLength": 8,
-      "title": "Idempotency Key",
+     "label": {
+      "title": "Label",
       "type": "string"
      },
-     "planner": {
-      "enum": [
-       "local",
-       "codex"
-      ],
-      "title": "Planner",
+     "value": {
+      "title": "Value",
+      "type": "string"
+     },
+     "value_label": {
+      "title": "Value Label",
       "type": "string"
      }
     },
     "required": [
-     "brief",
-     "planner",
-     "idempotency_key"
+     "key",
+     "label",
+     "value",
+     "value_label"
     ],
-    "title": "PlanStart",
+    "title": "PlanRow",
     "type": "object"
    },
    "Planner": {
@@ -5473,6 +6868,31 @@
      "recents"
     ],
     "title": "PrefsOut",
+    "type": "object"
+   },
+   "PresetPreviewOut": {
+    "properties": {
+     "count": {
+      "title": "Count",
+      "type": "integer"
+     },
+     "note": {
+      "default": "Thiết lập này dùng trên trang Tạo video, không thay đổi cài đặt.",
+      "title": "Note",
+      "type": "string"
+     },
+     "params": {
+      "additionalProperties": true,
+      "description": "Generation settings of the old preset; not written to configuration",
+      "title": "Params",
+      "type": "object"
+     }
+    },
+    "required": [
+     "params",
+     "count"
+    ],
+    "title": "PresetPreviewOut",
     "type": "object"
    },
    "PreviewIn": {
@@ -6067,23 +7487,193 @@
       "title": "Can Reveal",
       "type": "boolean"
      },
+     "engine_files": {
+      "anyOf": [
+       {
+        "items": {
+         "$ref": "#/components/schemas/ProjectFile"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Files in the engine folder with sizes",
+      "title": "Engine Files"
+     },
      "files": {
       "default": [],
-      "description": "Files in the engine folder that the Studio may show",
+      "description": "Videos and stills the Studio may show",
       "items": {
        "$ref": "#/components/schemas/MediaRef"
       },
       "title": "Files",
       "type": "array"
      },
+     "findings": {
+      "anyOf": [
+       {
+        "items": {
+         "$ref": "#/components/schemas/ProjectFinding"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Quality checks and warnings the engine wrote",
+      "title": "Findings"
+     },
      "project": {
       "$ref": "#/components/schemas/Job"
+     },
+     "scenes": {
+      "anyOf": [
+       {
+        "items": {
+         "$ref": "#/components/schemas/ProjectScene"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Shots or cues with start and end, when the engine wrote them",
+      "title": "Scenes"
+     },
+     "script": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Script or narration text, when the engine kept it",
+      "title": "Script"
+     },
+     "sources": {
+      "anyOf": [
+       {
+        "items": {
+         "$ref": "#/components/schemas/ProjectSource"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Sources the engine named; licence only when written",
+      "title": "Sources"
+     },
+     "versions": {
+      "anyOf": [
+       {
+        "items": {
+         "$ref": "#/components/schemas/ProjectVersion"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Versions"
+     },
+     "voices": {
+      "anyOf": [
+       {
+        "items": {
+         "$ref": "#/components/schemas/ProjectVoice"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Voices"
      }
     },
     "required": [
      "project"
     ],
     "title": "ProjectDetail",
+    "type": "object"
+   },
+   "ProjectFile": {
+    "properties": {
+     "modified_at": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Modified At"
+     },
+     "name": {
+      "description": "Path inside the engine folder, with / separators",
+      "title": "Name",
+      "type": "string"
+     },
+     "size": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Size"
+     }
+    },
+    "required": [
+     "name"
+    ],
+    "title": "ProjectFile",
+    "type": "object"
+   },
+   "ProjectFinding": {
+    "properties": {
+     "at": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Seconds into the video, when the finding has a time",
+      "title": "At"
+     },
+     "level": {
+      "enum": [
+       "info",
+       "warning"
+      ],
+      "title": "Level",
+      "type": "string"
+     },
+     "text": {
+      "title": "Text",
+      "type": "string"
+     }
+    },
+    "required": [
+     "level",
+     "text"
+    ],
+    "title": "ProjectFinding",
     "type": "object"
    },
    "ProjectPage": {
@@ -6116,6 +7706,210 @@
      "total"
     ],
     "title": "ProjectPage",
+    "type": "object"
+   },
+   "ProjectPatch": {
+    "properties": {
+     "title": {
+      "maxLength": 120,
+      "minLength": 1,
+      "title": "Title",
+      "type": "string"
+     }
+    },
+    "required": [
+     "title"
+    ],
+    "title": "ProjectPatch",
+    "type": "object"
+   },
+   "ProjectScene": {
+    "properties": {
+     "end": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Seconds from the start of the video, when the engine wrote it",
+      "title": "End"
+     },
+     "index": {
+      "description": "1-based order the engine used",
+      "title": "Index",
+      "type": "integer"
+     },
+     "name": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "The engine's own name for the shot, when it has one",
+      "title": "Name"
+     },
+     "start": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Seconds from the start of the video, when the engine wrote it",
+      "title": "Start"
+     },
+     "text": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Spoken or on-screen text of the scene",
+      "title": "Text"
+     }
+    },
+    "required": [
+     "index"
+    ],
+    "title": "ProjectScene",
+    "type": "object"
+   },
+   "ProjectSource": {
+    "properties": {
+     "licence": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Only when the engine wrote a licence",
+      "title": "Licence"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "url": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Only when the engine wrote a link",
+      "title": "Url"
+     }
+    },
+    "required": [
+     "name"
+    ],
+    "title": "ProjectSource",
+    "type": "object"
+   },
+   "ProjectVersion": {
+    "properties": {
+     "created_at": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Created At"
+     },
+     "final": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "True for the file the engine marked as the result",
+      "title": "Final"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "size": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Size"
+     }
+    },
+    "required": [
+     "name"
+    ],
+    "title": "ProjectVersion",
+    "type": "object"
+   },
+   "ProjectVoice": {
+    "properties": {
+     "name": {
+      "title": "Name",
+      "type": "string"
+     }
+    },
+    "required": [
+     "name"
+    ],
+    "title": "ProjectVoice",
+    "type": "object"
+   },
+   "ProviderEntryOut": {
+    "properties": {
+     "has_fields": {
+      "description": "False: nothing to fill in on this screen; the row still selects it",
+      "title": "Has Fields",
+      "type": "boolean"
+     },
+     "id": {
+      "title": "Id",
+      "type": "string"
+     },
+     "label": {
+      "title": "Label",
+      "type": "string"
+     },
+     "section": {
+      "description": "Section that lists it: llm | tts | material",
+      "title": "Section",
+      "type": "string"
+     }
+    },
+    "required": [
+     "id",
+     "label",
+     "section",
+     "has_fields"
+    ],
+    "title": "ProviderEntryOut",
     "type": "object"
    },
    "ProvidersOut": {
@@ -6185,6 +7979,7 @@
      },
      "voice": {
       "default": "auto",
+      "maxLength": 120,
       "title": "Voice",
       "type": "string"
      }
@@ -6233,6 +8028,29 @@
      "batch_id"
     ],
     "title": "QuickOut",
+    "type": "object"
+   },
+   "ReadyOut": {
+    "properties": {
+     "action": {
+      "default": "",
+      "title": "Action",
+      "type": "string"
+     },
+     "ok": {
+      "title": "Ok",
+      "type": "boolean"
+     },
+     "reason": {
+      "default": "",
+      "title": "Reason",
+      "type": "string"
+     }
+    },
+    "required": [
+     "ok"
+    ],
+    "title": "ReadyOut",
     "type": "object"
    },
    "ReferenceOut": {
@@ -6363,47 +8181,6 @@
      "refreshed_at"
     ],
     "title": "RefreshOut",
-    "type": "object"
-   },
-   "RenderStart": {
-    "properties": {
-     "idempotency_key": {
-      "maxLength": 80,
-      "minLength": 8,
-      "title": "Idempotency Key",
-      "type": "string"
-     },
-     "seed": {
-      "maximum": 99999999.0,
-      "minimum": 0.0,
-      "title": "Seed",
-      "type": "integer"
-     },
-     "shots": {
-      "items": {
-       "type": "string"
-      },
-      "maxItems": 3,
-      "minItems": 3,
-      "title": "Shots",
-      "type": "array"
-     },
-     "size": {
-      "default": "standard",
-      "enum": [
-       "standard",
-       "light"
-      ],
-      "title": "Size",
-      "type": "string"
-     }
-    },
-    "required": [
-     "shots",
-     "seed",
-     "idempotency_key"
-    ],
-    "title": "RenderStart",
     "type": "object"
    },
    "RequestDetail": {
@@ -6564,6 +8341,19 @@
       "description": "Build the draft right after the storyboards are written",
       "title": "Build",
       "type": "boolean"
+     },
+     "character_id": {
+      "anyOf": [
+       {
+        "maxLength": 64,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Character of the store whose voice narrates. Null: default voice",
+      "title": "Character Id"
      },
      "consent": {
       "default": false,
@@ -7048,9 +8838,11 @@
      },
      "state": {
       "enum": [
+       "queued",
        "running",
        "done",
        "failed",
+       "cancelled",
        "unknown"
       ],
       "title": "State",
@@ -7132,9 +8924,11 @@
      },
      "state": {
       "enum": [
+       "queued",
        "running",
        "done",
        "failed",
+       "cancelled",
        "unknown"
       ],
       "title": "State",
@@ -7211,6 +9005,150 @@
     "title": "SampleOut",
     "type": "object"
    },
+   "Scene3DOptions": {
+    "properties": {
+     "blocked_reason": {
+      "default": "",
+      "title": "Blocked Reason",
+      "type": "string"
+     },
+     "brief_max_chars": {
+      "title": "Brief Max Chars",
+      "type": "integer"
+     },
+     "can_render": {
+      "title": "Can Render",
+      "type": "boolean"
+     },
+     "codex_link": {
+      "default": "",
+      "title": "Codex Link",
+      "type": "string"
+     },
+     "codex_ready": {
+      "title": "Codex Ready",
+      "type": "boolean"
+     },
+     "codex_reason": {
+      "default": "",
+      "title": "Codex Reason",
+      "type": "string"
+     },
+     "example": {
+      "title": "Example",
+      "type": "string"
+     },
+     "fields": {
+      "items": {
+       "$ref": "#/components/schemas/SceneField"
+      },
+      "title": "Fields",
+      "type": "array"
+     },
+     "readiness": {
+      "items": {
+       "$ref": "#/components/schemas/Check"
+      },
+      "title": "Readiness",
+      "type": "array"
+     },
+     "resolutions": {
+      "items": {
+       "$ref": "#/components/schemas/Option"
+      },
+      "title": "Resolutions",
+      "type": "array"
+     }
+    },
+    "required": [
+     "example",
+     "brief_max_chars",
+     "fields",
+     "resolutions",
+     "readiness",
+     "can_render",
+     "codex_ready"
+    ],
+    "title": "Scene3DOptions",
+    "type": "object"
+   },
+   "Scene3DPlan": {
+    "properties": {
+     "rows": {
+      "items": {
+       "$ref": "#/components/schemas/PlanRow"
+      },
+      "title": "Rows",
+      "type": "array"
+     },
+     "values": {
+      "additionalProperties": {
+       "type": "string"
+      },
+      "title": "Values",
+      "type": "object"
+     }
+    },
+    "required": [
+     "rows",
+     "values"
+    ],
+    "title": "Scene3DPlan",
+    "type": "object"
+   },
+   "Scene3DRun": {
+    "properties": {
+     "job": {
+      "$ref": "#/components/schemas/Job"
+     },
+     "plan": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Scene3DPlan"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "resolution": {
+      "title": "Resolution",
+      "type": "string"
+     }
+    },
+    "required": [
+     "job",
+     "resolution"
+    ],
+    "title": "Scene3DRun",
+    "type": "object"
+   },
+   "SceneField": {
+    "properties": {
+     "key": {
+      "title": "Key",
+      "type": "string"
+     },
+     "label": {
+      "title": "Label",
+      "type": "string"
+     },
+     "options": {
+      "items": {
+       "$ref": "#/components/schemas/Option"
+      },
+      "title": "Options",
+      "type": "array"
+     }
+    },
+    "required": [
+     "key",
+     "label",
+     "options"
+    ],
+    "title": "SceneField",
+    "type": "object"
+   },
    "Score": {
     "properties": {
      "evidence": {
@@ -7237,6 +9175,35 @@
      "evidence"
     ],
     "title": "Score",
+    "type": "object"
+   },
+   "ScriptBeat": {
+    "properties": {
+     "id": {
+      "title": "Id",
+      "type": "string"
+     },
+     "narration": {
+      "default": "",
+      "description": "Words the voice says; empty for a silent beat",
+      "title": "Narration",
+      "type": "string"
+     },
+     "purpose": {
+      "title": "Purpose",
+      "type": "string"
+     },
+     "visual_intent": {
+      "title": "Visual Intent",
+      "type": "string"
+     }
+    },
+    "required": [
+     "id",
+     "purpose",
+     "visual_intent"
+    ],
+    "title": "ScriptBeat",
     "type": "object"
    },
    "ScriptBody": {
@@ -7424,6 +9391,57 @@
      "total"
     ],
     "title": "ScriptPage",
+    "type": "object"
+   },
+   "ScriptPromptIn": {
+    "description": "What the script prompt is built from. Nothing is saved: the preview only reads.",
+    "properties": {
+     "custom_system_prompt": {
+      "default": "",
+      "maxLength": 8000,
+      "title": "Custom System Prompt",
+      "type": "string"
+     },
+     "language": {
+      "default": "",
+      "maxLength": 20,
+      "title": "Language",
+      "type": "string"
+     },
+     "paragraph_number": {
+      "default": 1,
+      "maximum": 10.0,
+      "minimum": 1.0,
+      "title": "Paragraph Number",
+      "type": "integer"
+     },
+     "video_script_prompt": {
+      "default": "",
+      "maxLength": 2000,
+      "title": "Video Script Prompt",
+      "type": "string"
+     },
+     "video_subject": {
+      "default": "",
+      "maxLength": 2000,
+      "title": "Video Subject",
+      "type": "string"
+     }
+    },
+    "title": "ScriptPromptIn",
+    "type": "object"
+   },
+   "ScriptPromptOut": {
+    "properties": {
+     "prompt": {
+      "title": "Prompt",
+      "type": "string"
+     }
+    },
+    "required": [
+     "prompt"
+    ],
+    "title": "ScriptPromptOut",
     "type": "object"
    },
    "ScriptRecord": {
@@ -7622,6 +9640,46 @@
      "updated_at"
     ],
     "title": "ScriptSummary",
+    "type": "object"
+   },
+   "ScriptText": {
+    "description": "The whole script of one video, read from the engine's result.json (read only).",
+    "properties": {
+     "beats": {
+      "items": {
+       "$ref": "#/components/schemas/ScriptBeat"
+      },
+      "title": "Beats",
+      "type": "array"
+     },
+     "hooks": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Hooks",
+      "type": "array"
+     },
+     "language": {
+      "title": "Language",
+      "type": "string"
+     },
+     "selected_hook": {
+      "title": "Selected Hook",
+      "type": "integer"
+     },
+     "title": {
+      "title": "Title",
+      "type": "string"
+     }
+    },
+    "required": [
+     "title",
+     "language",
+     "hooks",
+     "selected_hook",
+     "beats"
+    ],
+    "title": "ScriptText",
     "type": "object"
    },
    "SecondsRange": {
@@ -7880,6 +9938,12 @@
       "title": "Id",
       "type": "string"
      },
+     "index": {
+      "default": 0,
+      "description": "Position in the storyboard, from 0",
+      "title": "Index",
+      "type": "integer"
+     },
      "kit": {
       "title": "Kit",
       "type": "string"
@@ -7895,6 +9959,18 @@
      "start": {
       "title": "Start",
       "type": "number"
+     },
+     "still_url": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Real still from the film, at the middle of the shot",
+      "title": "Still Url"
      },
      "visual": {
       "title": "Visual",
@@ -8038,6 +10114,30 @@
    },
    "SitcomStart": {
     "properties": {
+     "character_ids": {
+      "anyOf": [
+       {
+        "items": {
+         "anyOf": [
+          {
+           "type": "string"
+          },
+          {
+           "type": "null"
+          }
+         ]
+        },
+        "maxItems": 3,
+        "minItems": 3,
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Character of the store per role (bố, mẹ, con). Its voice wins over the audition; null entries are chosen by the engine. Null list: no lock, as before.",
+      "title": "Character Ids"
+     },
      "idempotency_key": {
       "maxLength": 80,
       "minLength": 8,
@@ -8129,6 +10229,24 @@
      "default"
     ],
     "title": "SizeOption",
+    "type": "object"
+   },
+   "SoundFacts": {
+    "properties": {
+     "music": {
+      "default": "",
+      "description": "Mood of the music cue, empty when none",
+      "title": "Music",
+      "type": "string"
+     },
+     "voice": {
+      "default": "",
+      "description": "Voice the whole film is narrated with, as the engine names it",
+      "title": "Voice",
+      "type": "string"
+     }
+    },
+    "title": "SoundFacts",
     "type": "object"
    },
    "SourceIn": {
@@ -8419,6 +10537,80 @@
      "job"
     ],
     "title": "StoryResult",
+    "type": "object"
+   },
+   "Strip": {
+    "properties": {
+     "image": {
+      "$ref": "#/components/schemas/MediaRef",
+      "description": "One picture with the frames at 10%, 50% and 90% of the shot"
+     },
+     "shot_id": {
+      "title": "Shot Id",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "shot_id",
+     "image"
+    ],
+    "title": "Strip",
+    "type": "object"
+   },
+   "StudioStatusOut": {
+    "properties": {
+     "capabilities": {
+      "items": {
+       "additionalProperties": true,
+       "type": "object"
+      },
+      "title": "Capabilities",
+      "type": "array"
+     },
+     "comfyui": {
+      "additionalProperties": true,
+      "title": "Comfyui",
+      "type": "object"
+     },
+     "desktop": {
+      "additionalProperties": true,
+      "title": "Desktop",
+      "type": "object"
+     },
+     "gpu": {
+      "anyOf": [
+       {
+        "additionalProperties": true,
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Gpu"
+     },
+     "settings_link": {
+      "title": "Settings Link",
+      "type": "string"
+     },
+     "vn_folders": {
+      "items": {
+       "additionalProperties": true,
+       "type": "object"
+      },
+      "title": "Vn Folders",
+      "type": "array"
+     }
+    },
+    "required": [
+     "gpu",
+     "capabilities",
+     "vn_folders",
+     "comfyui",
+     "desktop",
+     "settings_link"
+    ],
+    "title": "StudioStatusOut",
     "type": "object"
    },
    "StyleOut": {
@@ -10161,6 +12353,17 @@
       "title": "Script",
       "type": "string"
      },
+     "script_text": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/ScriptText"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Full script: hooks and every beat's words"
+     },
      "storyboard": {
       "default": "",
       "description": "Token for /creative/storyboards/{token}, empty if none",
@@ -11169,9 +13372,16 @@
     "properties": {
      "consents": {
       "items": {
-       "type": "string"
+       "anyOf": [
+        {
+         "$ref": "#/components/schemas/ConsentIn"
+        },
+        {
+         "type": "string"
+        }
+       ]
       },
-      "maxItems": 8,
+      "maxItems": 16,
       "title": "Consents",
       "type": "array"
      },
@@ -11249,6 +13459,14 @@
       "description": "Old section names → canonical section id",
       "title": "Aliases",
       "type": "object"
+     },
+     "providers": {
+      "default": [],
+      "items": {
+       "$ref": "#/components/schemas/ProviderEntryOut"
+      },
+      "title": "Providers",
+      "type": "array"
      },
      "sections": {
       "items": {
@@ -11490,8 +13708,219 @@
     "title": "ProviderOut",
     "type": "object"
    },
+   "app__studio__anime__scene3d__PlanResult": {
+    "properties": {
+     "job": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Job"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Only for a ChatGPT plan: the run that writes it"
+     },
+     "plan": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Scene3DPlan"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "title": "PlanResult",
+    "type": "object"
+   },
+   "app__studio__anime__scene3d__PlanStart": {
+    "properties": {
+     "brief": {
+      "maxLength": 1200,
+      "title": "Brief",
+      "type": "string"
+     },
+     "consent_chatgpt": {
+      "default": false,
+      "description": "Required for codex: the brief is sent to ChatGPT",
+      "title": "Consent Chatgpt",
+      "type": "boolean"
+     },
+     "idempotency_key": {
+      "maxLength": 80,
+      "minLength": 8,
+      "title": "Idempotency Key",
+      "type": "string"
+     },
+     "source": {
+      "enum": [
+       "local",
+       "codex"
+      ],
+      "title": "Source",
+      "type": "string"
+     }
+    },
+    "required": [
+     "brief",
+     "source",
+     "idempotency_key"
+    ],
+    "title": "PlanStart",
+    "type": "object"
+   },
+   "app__studio__anime__scene3d__RenderStart": {
+    "properties": {
+     "idempotency_key": {
+      "maxLength": 80,
+      "minLength": 8,
+      "title": "Idempotency Key",
+      "type": "string"
+     },
+     "plan": {
+      "additionalProperties": {
+       "type": "string"
+      },
+      "title": "Plan",
+      "type": "object"
+     },
+     "resolution": {
+      "default": "full",
+      "enum": [
+       "full",
+       "preview"
+      ],
+      "title": "Resolution",
+      "type": "string"
+     }
+    },
+    "required": [
+     "plan",
+     "idempotency_key"
+    ],
+    "title": "RenderStart",
+    "type": "object"
+   },
+   "app__studio__anime__service__PlanResult": {
+    "properties": {
+     "job": {
+      "$ref": "#/components/schemas/Job"
+     },
+     "shots": {
+      "anyOf": [
+       {
+        "items": {
+         "type": "string"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Three shot prompts once the planner has finished",
+      "title": "Shots"
+     }
+    },
+    "required": [
+     "job"
+    ],
+    "title": "PlanResult",
+    "type": "object"
+   },
+   "app__studio__anime__service__PlanStart": {
+    "properties": {
+     "brief": {
+      "maxLength": 1200,
+      "title": "Brief",
+      "type": "string"
+     },
+     "consent_chatgpt": {
+      "default": false,
+      "description": "Required for codex: the brief is sent to ChatGPT",
+      "title": "Consent Chatgpt",
+      "type": "boolean"
+     },
+     "idempotency_key": {
+      "maxLength": 80,
+      "minLength": 8,
+      "title": "Idempotency Key",
+      "type": "string"
+     },
+     "planner": {
+      "enum": [
+       "local",
+       "codex"
+      ],
+      "title": "Planner",
+      "type": "string"
+     }
+    },
+    "required": [
+     "brief",
+     "planner",
+     "idempotency_key"
+    ],
+    "title": "PlanStart",
+    "type": "object"
+   },
+   "app__studio__anime__service__RenderStart": {
+    "properties": {
+     "brief": {
+      "default": "",
+      "description": "The story; its first line names the film",
+      "maxLength": 1200,
+      "title": "Brief",
+      "type": "string"
+     },
+     "idempotency_key": {
+      "maxLength": 80,
+      "minLength": 8,
+      "title": "Idempotency Key",
+      "type": "string"
+     },
+     "seed": {
+      "maximum": 99999999.0,
+      "minimum": 0.0,
+      "title": "Seed",
+      "type": "integer"
+     },
+     "shots": {
+      "items": {
+       "type": "string"
+      },
+      "maxItems": 3,
+      "minItems": 3,
+      "title": "Shots",
+      "type": "array"
+     },
+     "size": {
+      "default": "standard",
+      "enum": [
+       "standard",
+       "light"
+      ],
+      "title": "Size",
+      "type": "string"
+     }
+    },
+    "required": [
+     "shots",
+     "seed",
+     "idempotency_key"
+    ],
+    "title": "RenderStart",
+    "type": "object"
+   },
    "app__studio__batches__BatchDetail": {
     "properties": {
+     "auto": {
+      "default": false,
+      "title": "Auto",
+      "type": "boolean"
+     },
      "created_at": {
       "title": "Created At",
       "type": "string"
@@ -11502,6 +13931,16 @@
      },
      "engine": {
       "title": "Engine",
+      "type": "string"
+     },
+     "error": {
+      "default": "",
+      "title": "Error",
+      "type": "string"
+     },
+     "hint": {
+      "default": "",
+      "title": "Hint",
       "type": "string"
      },
      "id": {
@@ -11518,6 +13957,11 @@
      },
      "options": {
       "$ref": "#/components/schemas/BatchOptions"
+     },
+     "phase": {
+      "default": "",
+      "title": "Phase",
+      "type": "string"
      },
      "state": {
       "title": "State",
@@ -11639,6 +14083,13 @@
       "title": "Consents",
       "type": "array"
      },
+     "notices": {
+      "items": {
+       "$ref": "#/components/schemas/NoticeOut"
+      },
+      "title": "Notices",
+      "type": "array"
+     },
      "ok": {
       "title": "Ok",
       "type": "boolean"
@@ -11746,6 +14197,33 @@
    },
    "app__studio__classic__catalogue__SourceOut": {
     "properties": {
+     "aspects": {
+      "additionalProperties": {
+       "items": {
+        "type": "string"
+       },
+       "type": "array"
+      },
+      "title": "Aspects",
+      "type": "object"
+     },
+     "clip_duration_default": {
+      "additionalProperties": {
+       "type": "integer"
+      },
+      "title": "Clip Duration Default",
+      "type": "object"
+     },
+     "clip_durations": {
+      "additionalProperties": {
+       "items": {
+        "type": "integer"
+       },
+       "type": "array"
+      },
+      "title": "Clip Durations",
+      "type": "object"
+     },
      "fields": {
       "items": {
        "$ref": "#/components/schemas/app__studio__classic__models__FieldOut"
@@ -11912,6 +14390,11 @@
        }
       ],
       "title": "Visible When"
+     },
+     "writes": {
+      "default": "",
+      "title": "Writes",
+      "type": "string"
      }
     },
     "required": [
@@ -12827,6 +15310,404 @@
     ]
    }
   },
+  "/api/v1/studio/analysis/history": {
+   "get": {
+    "operationId": "analysis_history",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/AnalysisRun"
+         },
+         "title": "Response Analysis History",
+         "type": "array"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Earlier analyses, newest first",
+    "tags": [
+     "Studio · analysis"
+    ]
+   }
+  },
+  "/api/v1/studio/analysis/options": {
+   "get": {
+    "operationId": "analysis_options",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/AnalysisOptions"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Limits, library videos, upload purpose and what this machine can read",
+    "tags": [
+     "Studio · analysis"
+    ]
+   }
+  },
+  "/api/v1/studio/analysis/runs": {
+   "post": {
+    "operationId": "analysis_start",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/AnalysisStart"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Job"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Analyse one MP4 from the library or an upload (background run, idempotent)",
+    "tags": [
+     "Studio · analysis"
+    ]
+   }
+  },
+  "/api/v1/studio/analysis/runs/{local}": {
+   "get": {
+    "operationId": "analysis_run_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "local",
+      "required": true,
+      "schema": {
+       "title": "Local",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/AnalysisRun"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "State of one analysis, and its report once it is done",
+    "tags": [
+     "Studio · analysis"
+    ]
+   }
+  },
+  "/api/v1/studio/analysis/runs/{local}/cancel": {
+   "post": {
+    "operationId": "analysis_run_cancel",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "local",
+      "required": true,
+      "schema": {
+       "title": "Local",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Job"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Stop the analysis",
+    "tags": [
+     "Studio · analysis"
+    ]
+   }
+  },
+  "/api/v1/studio/analysis/runs/{local}/export/{fmt}": {
+   "get": {
+    "operationId": "analysis_export",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "local",
+      "required": true,
+      "schema": {
+       "title": "Local",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "fmt",
+      "required": true,
+      "schema": {
+       "enum": [
+        "html",
+        "pdf",
+        "json"
+       ],
+       "title": "Fmt",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       },
+       "application/pdf": {},
+       "text/html": {}
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Report as HTML, PDF or JSON, the same files as the old page",
+    "tags": [
+     "Studio · analysis"
+    ]
+   }
+  },
+  "/api/v1/studio/anime/duel/history": {
+   "get": {
+    "operationId": "duel_history",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/DuelRun"
+         },
+         "title": "Response Duel History",
+         "type": "array"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Duel animations, newest first",
+    "tags": [
+     "Studio · anime"
+    ]
+   }
+  },
+  "/api/v1/studio/anime/duel/options": {
+   "get": {
+    "operationId": "duel_options",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/DuelOptions"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Light choices and what this machine can render",
+    "tags": [
+     "Studio · anime"
+    ]
+   }
+  },
+  "/api/v1/studio/anime/duel/render": {
+   "post": {
+    "operationId": "duel_render_start",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/DuelStart"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Job"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Render the duel animation (background run, idempotent)",
+    "tags": [
+     "Studio · anime"
+    ]
+   }
+  },
+  "/api/v1/studio/anime/duel/runs/{local}": {
+   "get": {
+    "operationId": "duel_run_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "local",
+      "required": true,
+      "schema": {
+       "title": "Local",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/DuelRun"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "One duel animation: state, progress and the film once done",
+    "tags": [
+     "Studio · anime"
+    ]
+   }
+  },
+  "/api/v1/studio/anime/duel/runs/{local}/cancel": {
+   "post": {
+    "operationId": "duel_run_cancel",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "local",
+      "required": true,
+      "schema": {
+       "title": "Local",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Job"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Stop the duel render",
+    "tags": [
+     "Studio · anime"
+    ]
+   }
+  },
   "/api/v1/studio/anime/history": {
    "get": {
     "operationId": "anime_history",
@@ -12880,7 +15761,7 @@
      "content": {
       "application/json": {
        "schema": {
-        "$ref": "#/components/schemas/PlanStart"
+        "$ref": "#/components/schemas/app__studio__anime__service__PlanStart"
        }
       }
      },
@@ -12933,7 +15814,7 @@
       "content": {
        "application/json": {
         "schema": {
-         "$ref": "#/components/schemas/PlanResult"
+         "$ref": "#/components/schemas/app__studio__anime__service__PlanResult"
         }
        }
       },
@@ -12963,7 +15844,7 @@
      "content": {
       "application/json": {
        "schema": {
-        "$ref": "#/components/schemas/RenderStart"
+        "$ref": "#/components/schemas/app__studio__anime__service__RenderStart"
        }
       }
      },
@@ -13081,6 +15962,260 @@
     ]
    }
   },
+  "/api/v1/studio/anime/scene3d/history": {
+   "get": {
+    "operationId": "scene3d_history",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/Scene3DRun"
+         },
+         "title": "Response Scene3D History",
+         "type": "array"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "3D films, newest first",
+    "tags": [
+     "Studio · anime"
+    ]
+   }
+  },
+  "/api/v1/studio/anime/scene3d/options": {
+   "get": {
+    "operationId": "scene3d_options",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Scene3DOptions"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Scene choices, Blender and FFmpeg readiness, ChatGPT availability",
+    "tags": [
+     "Studio · anime"
+    ]
+   }
+  },
+  "/api/v1/studio/anime/scene3d/plan": {
+   "post": {
+    "operationId": "scene3d_plan_start",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/app__studio__anime__scene3d__PlanStart"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/app__studio__anime__scene3d__PlanResult"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Read a scene from the brief (local, at once) or write it with ChatGPT (background run)",
+    "tags": [
+     "Studio · anime"
+    ]
+   }
+  },
+  "/api/v1/studio/anime/scene3d/plan/{local}": {
+   "get": {
+    "operationId": "scene3d_plan_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "local",
+      "required": true,
+      "schema": {
+       "title": "Local",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/app__studio__anime__scene3d__PlanResult"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "State of a ChatGPT scene run and its plan once written",
+    "tags": [
+     "Studio · anime"
+    ]
+   }
+  },
+  "/api/v1/studio/anime/scene3d/render": {
+   "post": {
+    "operationId": "scene3d_render_start",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/app__studio__anime__scene3d__RenderStart"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Job"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Render the 3D bridge film with Blender (background run, idempotent)",
+    "tags": [
+     "Studio · anime"
+    ]
+   }
+  },
+  "/api/v1/studio/anime/scene3d/runs/{local}": {
+   "get": {
+    "operationId": "scene3d_run_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "local",
+      "required": true,
+      "schema": {
+       "title": "Local",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Scene3DRun"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "One 3D film: state, stage, progress, plan and video",
+    "tags": [
+     "Studio · anime"
+    ]
+   }
+  },
+  "/api/v1/studio/anime/scene3d/runs/{local}/cancel": {
+   "post": {
+    "operationId": "scene3d_run_cancel",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "local",
+      "required": true,
+      "schema": {
+       "title": "Local",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Job"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Stop the 3D render and everything it started",
+    "tags": [
+     "Studio · anime"
+    ]
+   }
+  },
   "/api/v1/studio/batches": {
    "get": {
     "operationId": "list_batches_api_v1_studio_batches_get",
@@ -13139,7 +16274,7 @@
       "description": "Validation Error"
      }
     },
-    "summary": "Start a batch of films from one topic",
+    "summary": "Write ideas for a batch of films from one topic",
     "tags": [
      "Studio · batches"
     ]
@@ -13187,6 +16322,58 @@
     ]
    }
   },
+  "/api/v1/studio/batches/{batch_id}/build": {
+   "post": {
+    "operationId": "build_api_v1_studio_batches__batch_id__build_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "batch_id",
+      "required": true,
+      "schema": {
+       "title": "Batch Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/BuildIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/app__studio__batches__BatchDetail"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Build the ideas, one video after another",
+    "tags": [
+     "Studio · batches"
+    ]
+   }
+  },
   "/api/v1/studio/batches/{batch_id}/cancel": {
    "post": {
     "operationId": "cancel_api_v1_studio_batches__batch_id__cancel_post",
@@ -13224,6 +16411,219 @@
      }
     },
     "summary": "Stop the rest of the batch",
+    "tags": [
+     "Studio · batches"
+    ]
+   }
+  },
+  "/api/v1/studio/batches/{batch_id}/items": {
+   "post": {
+    "operationId": "add_item_api_v1_studio_batches__batch_id__items_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "batch_id",
+      "required": true,
+      "schema": {
+       "title": "Batch Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ItemIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/app__studio__batches__BatchDetail"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Add one more video to the batch",
+    "tags": [
+     "Studio · batches"
+    ]
+   }
+  },
+  "/api/v1/studio/batches/{batch_id}/items/{n}": {
+   "delete": {
+    "operationId": "remove_item_api_v1_studio_batches__batch_id__items__n__delete",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "batch_id",
+      "required": true,
+      "schema": {
+       "title": "Batch Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "n",
+      "required": true,
+      "schema": {
+       "title": "N",
+       "type": "integer"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/app__studio__batches__BatchDetail"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Remove a video not built yet",
+    "tags": [
+     "Studio · batches"
+    ]
+   },
+   "patch": {
+    "operationId": "edit_item_api_v1_studio_batches__batch_id__items__n__patch",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "batch_id",
+      "required": true,
+      "schema": {
+       "title": "Batch Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "n",
+      "required": true,
+      "schema": {
+       "title": "N",
+       "type": "integer"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ItemEdit"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/app__studio__batches__BatchDetail"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Change the idea of a video not built yet",
+    "tags": [
+     "Studio · batches"
+    ]
+   }
+  },
+  "/api/v1/studio/batches/{batch_id}/items/{n}/cancel": {
+   "post": {
+    "operationId": "cancel_item_api_v1_studio_batches__batch_id__items__n__cancel_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "batch_id",
+      "required": true,
+      "schema": {
+       "title": "Batch Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "n",
+      "required": true,
+      "schema": {
+       "title": "N",
+       "type": "integer"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/app__studio__batches__BatchDetail"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Stop one video",
     "tags": [
      "Studio · batches"
     ]
@@ -13274,7 +16674,7 @@
       "description": "Validation Error"
      }
     },
-    "summary": "Write or build again one item",
+    "summary": "Build again one video that failed",
     "tags": [
      "Studio · batches"
     ]
@@ -13668,6 +17068,246 @@
     ]
    }
   },
+  "/api/v1/studio/classic/narration": {
+   "post": {
+    "description": "Listen to the voice before the video: a short sample or the full script, as a background job.",
+    "operationId": "start_narration_api_v1_studio_classic_narration_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/NarrationIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/NarrationOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Start Narration",
+    "tags": [
+     "Studio · classic"
+    ]
+   }
+  },
+  "/api/v1/studio/classic/narration/consents": {
+   "post": {
+    "description": "The paid consents of this preview with the signature each one must carry (reads only, nothing is started).",
+    "operationId": "studio_classic_narration_consents",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/NarrationIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/ConsentNeeded"
+         },
+         "title": "Response Studio Classic Narration Consents",
+         "type": "array"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Narration Consents",
+    "tags": [
+     "Studio · classic"
+    ]
+   }
+  },
+  "/api/v1/studio/classic/narration/{job_id}": {
+   "get": {
+    "operationId": "get_narration_api_v1_studio_classic_narration__job_id__get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "job_id",
+      "required": true,
+      "schema": {
+       "maxLength": 64,
+       "minLength": 8,
+       "title": "Job Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/NarrationOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Narration",
+    "tags": [
+     "Studio · classic"
+    ]
+   }
+  },
+  "/api/v1/studio/classic/narration/{job_id}/cancel": {
+   "post": {
+    "operationId": "cancel_narration_api_v1_studio_classic_narration__job_id__cancel_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "job_id",
+      "required": true,
+      "schema": {
+       "maxLength": 64,
+       "minLength": 8,
+       "title": "Job Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/NarrationOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Cancel Narration",
+    "tags": [
+     "Studio · classic"
+    ]
+   }
+  },
+  "/api/v1/studio/classic/script-prompt/default": {
+   "get": {
+    "description": "The default system prompt of the script step (the text the old page's \"Restore default\" puts back).",
+    "operationId": "studio_classic_default_prompt",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/DefaultPromptOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Default Script Prompt",
+    "tags": [
+     "Studio · classic"
+    ]
+   }
+  },
+  "/api/v1/studio/classic/script-prompt/preview": {
+   "post": {
+    "description": "The full prompt the script step sends to the language model (the old page's \"Preview Final Prompt\").",
+    "operationId": "studio_classic_preview_prompt",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ScriptPromptIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ScriptPromptOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Preview Script Prompt",
+    "tags": [
+     "Studio · classic"
+    ]
+   }
+  },
   "/api/v1/studio/classic/tasks/{task_id}/restore": {
    "get": {
     "operationId": "restore_task_api_v1_studio_classic_tasks__task_id__restore_get",
@@ -13916,7 +17556,7 @@
      "content": {
       "application/json": {
        "schema": {
-        "$ref": "#/components/schemas/BuildIn"
+        "$ref": "#/components/schemas/FilmBuildIn"
        }
       }
      },
@@ -14064,6 +17704,53 @@
      }
     },
     "summary": "Stop the build",
+    "tags": [
+     "Studio · creative"
+    ]
+   }
+  },
+  "/api/v1/studio/creative/films/{name}/stills/{index}": {
+   "get": {
+    "operationId": "film_still_api_v1_studio_creative_films__name__stills__index__get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "name",
+      "required": true,
+      "schema": {
+       "title": "Name",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "index",
+      "required": true,
+      "schema": {
+       "title": "Index",
+       "type": "integer"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "image/jpeg": {}
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Real still of one shot",
     "tags": [
      "Studio · creative"
     ]
@@ -16987,6 +20674,56 @@
     "tags": [
      "Studio · projects"
     ]
+   },
+   "patch": {
+    "operationId": "rename_project_api_v1_studio_projects__project_id__patch",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "project_id",
+      "required": true,
+      "schema": {
+       "title": "Project Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ProjectPatch"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ProjectDetail"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Rename a project (title only; engine files are not changed)",
+    "tags": [
+     "Studio · projects"
+    ]
    }
   },
   "/api/v1/studio/projects/{project_id}/reveal": {
@@ -17938,11 +21675,22 @@
     "parameters": [
      {
       "in": "query",
-      "name": "include_secrets",
+      "name": "format",
+      "required": false,
+      "schema": {
+       "default": "settings",
+       "pattern": "^(settings|keys)$",
+       "title": "Format",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "confirm",
       "required": false,
       "schema": {
        "default": false,
-       "title": "Include Secrets",
+       "title": "Confirm",
        "type": "boolean"
       }
      }
@@ -17967,7 +21715,7 @@
       "description": "Validation Error"
      }
     },
-    "summary": "Export settings as a file (secrets only when asked)",
+    "summary": "Export settings: studio file (no secrets) or the old key file (secrets, after confirm)",
     "tags": [
      "Studio · settings"
     ]
@@ -18014,6 +21762,27 @@
     ]
    }
   },
+  "/api/v1/studio/settings/backup/creation-params/preview": {
+   "post": {
+    "operationId": "settings_creation_params_preview",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/PresetPreviewOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Preview Preset",
+    "tags": [
+     "Studio · settings"
+    ]
+   }
+  },
   "/api/v1/studio/settings/backup/preview": {
    "post": {
     "operationId": "preview_backup_api_v1_studio_settings_backup_preview_post",
@@ -18030,6 +21799,79 @@
      }
     },
     "summary": "Preview Backup",
+    "tags": [
+     "Studio · settings"
+    ]
+   }
+  },
+  "/api/v1/studio/settings/caches": {
+   "get": {
+    "operationId": "settings_caches",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/CachesOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "List Caches",
+    "tags": [
+     "Studio · settings"
+    ]
+   }
+  },
+  "/api/v1/studio/settings/caches/{cache}/clear": {
+   "post": {
+    "operationId": "settings_cache_clear",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "cache",
+      "required": true,
+      "schema": {
+       "title": "Cache",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/CacheClearIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/CacheClearOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Clear Cache",
     "tags": [
      "Studio · settings"
     ]
@@ -18074,6 +21916,432 @@
      }
     },
     "summary": "Get Catalogue",
+    "tags": [
+     "Studio · settings"
+    ]
+   }
+  },
+  "/api/v1/studio/settings/connection/llm": {
+   "post": {
+    "operationId": "settings_start_llm_test",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ConnectionIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ConnectionOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Start a connection test for an LLM provider (billed; needs confirm_paid)",
+    "tags": [
+     "Studio · settings"
+    ]
+   }
+  },
+  "/api/v1/studio/settings/connection/{job_id}": {
+   "get": {
+    "operationId": "settings_get_llm_test",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "job_id",
+      "required": true,
+      "schema": {
+       "title": "Job Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ConnectionOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Llm Test",
+    "tags": [
+     "Studio · settings"
+    ]
+   }
+  },
+  "/api/v1/studio/settings/connection/{job_id}/cancel": {
+   "post": {
+    "operationId": "settings_cancel_llm_test",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "job_id",
+      "required": true,
+      "schema": {
+       "title": "Job Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ConnectionOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Cancel Llm Test",
+    "tags": [
+     "Studio · settings"
+    ]
+   }
+  },
+  "/api/v1/studio/settings/logins/{provider}": {
+   "get": {
+    "operationId": "settings_login_status",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "provider",
+      "required": true,
+      "schema": {
+       "title": "Provider",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/LoginStateOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Login Status",
+    "tags": [
+     "Studio · settings"
+    ]
+   }
+  },
+  "/api/v1/studio/settings/logins/{provider}/cancel": {
+   "post": {
+    "operationId": "settings_login_cancel",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "provider",
+      "required": true,
+      "schema": {
+       "title": "Provider",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/LoginStateOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Login Cancel",
+    "tags": [
+     "Studio · settings"
+    ]
+   }
+  },
+  "/api/v1/studio/settings/logins/{provider}/disconnect": {
+   "post": {
+    "operationId": "settings_login_disconnect",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "provider",
+      "required": true,
+      "schema": {
+       "title": "Provider",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/LoginStateOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Login Disconnect",
+    "tags": [
+     "Studio · settings"
+    ]
+   }
+  },
+  "/api/v1/studio/settings/logins/{provider}/poll": {
+   "post": {
+    "operationId": "settings_login_poll",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "provider",
+      "required": true,
+      "schema": {
+       "title": "Provider",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/LoginStateOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Login Poll",
+    "tags": [
+     "Studio · settings"
+    ]
+   }
+  },
+  "/api/v1/studio/settings/logins/{provider}/start": {
+   "post": {
+    "operationId": "settings_login_start",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "provider",
+      "required": true,
+      "schema": {
+       "title": "Provider",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "anyOf": [
+         {
+          "$ref": "#/components/schemas/LoginStartIn"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "title": "Body"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/LoginStateOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Login Start",
+    "tags": [
+     "Studio · settings"
+    ]
+   }
+  },
+  "/api/v1/studio/settings/models/{kind}": {
+   "get": {
+    "operationId": "settings_model_list",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "kind",
+      "required": true,
+      "schema": {
+       "title": "Kind",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "provider",
+      "required": true,
+      "schema": {
+       "maxLength": 120,
+       "minLength": 1,
+       "title": "Provider",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ModelListOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Models of a provider: kind = llm | tts | video. Free input always stays possible.",
+    "tags": [
+     "Studio · settings"
+    ]
+   }
+  },
+  "/api/v1/studio/settings/studio": {
+   "get": {
+    "operationId": "settings_studio_status",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/StudioStatusOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Read-only: GPU, Ollama, FFmpeg, Vietnamese studio folders. Nothing is changed here.",
     "tags": [
      "Studio · settings"
     ]
@@ -18520,6 +22788,27 @@
      }
     },
     "summary": "Status and current step of one trend job",
+    "tags": [
+     "Studio · trends"
+    ]
+   }
+  },
+  "/api/v1/studio/trends/readiness": {
+   "get": {
+    "operationId": "readiness_api_v1_studio_trends_readiness_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ReadyOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Whether this machine can run the GPU steps",
     "tags": [
      "Studio · trends"
     ]

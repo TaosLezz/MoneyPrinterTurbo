@@ -1,12 +1,13 @@
 """Classic catalogue options: every source and TTS server is described, values validate, no secret leaks."""
 
 import pytest
+from urllib.parse import quote
 
 from app.config import config
 from app.models.schema import TaskVideoRequest
 from app.providers.material.registry import MATERIAL_PROVIDER_REGISTRY
 from app.providers.tts.registry import TTS_PROVIDER_REGISTRY
-from app.studio.classic.catalogue import build_catalogue
+from app.studio.classic.catalogue import EXCLUDED_PARAMS, build_catalogue
 from app.studio.classic.sources import MODEL_SELECTORS, model_options
 
 
@@ -115,7 +116,7 @@ def test_real_readiness_follows_saved_keys(monkeypatch):
     monkeypatch.setitem(config.app, "pexels_api_keys", [])
     before = next(s for s in build_catalogue("vi").sources if s.id == "pexels")
     assert before.ready is False
-    assert before.settings_link == "/settings/video?provider=pexels"
+    assert before.settings_link == "/settings/material?provider=pexels"
     assert before.missing
 
     monkeypatch.setitem(config.app, "pexels_api_keys", ["k-test"])
@@ -133,7 +134,7 @@ def test_local_source_is_always_ready():
 def test_tts_readiness_reads_required_settings(monkeypatch):
     server = next(t for t in build_catalogue("vi").tts if t.id == "siliconflow")
     assert server.ready is False
-    assert server.settings_link == "/settings/voice?provider=siliconflow"
+    assert server.settings_link == "/settings/tts?provider=siliconflow"
     edge = next(t for t in build_catalogue("vi").tts if t.id == "azure-tts-v1")
     assert edge.ready is True
 
@@ -144,3 +145,109 @@ def test_labels_exist_in_both_languages(lang):
     assert catalogue.lang == lang
     for group in catalogue.groups:
         assert group.label.strip()
+
+
+# ---- catalogue options: restore round trip and the new option entries (step 3 and the gaps of step 1) ----
+
+def _alternative(field):
+    """A value different from the default for one shown field (None when the type has no simple choice)."""
+    default = field.default
+    if field.type == "choice":
+        others = [o.value for o in field.options if str(o.value) != str(default)]
+        return others[0] if others else None
+    if field.type == "switch":
+        return not bool(default)
+    if field.type in {"number", "slider"}:
+        low = field.min if field.min is not None else 0
+        high = field.max if field.max is not None else low + 1
+        target = high if float(default if default is not None else low) != float(high) else low
+        return int(target) if field.type == "number" and float(target).is_integer() else float(target)
+    return None
+
+
+def test_every_shown_option_round_trips_through_restore(monkeypatch, tmp_path):
+    """Save a run with a non-default value for every shown option, restore it, and get the same value back."""
+    from app.models.schema import TaskVideoRequest
+    from app.services import task as task_service
+    from app.studio.classic import restore as classic_restore
+    from app.studio.classic.catalogue import build_catalogue
+    from app.utils import utils
+
+    monkeypatch.setattr(utils, "task_dir", lambda sub_dir="": str(tmp_path / "tasks" / sub_dir)
+                        if sub_dir else str(tmp_path / "tasks"))
+    catalogue = build_catalogue("vi")
+    fields = [f for g in catalogue.groups for f in g.fields]
+    values = {}
+    for field in fields:
+        value = _alternative(field)
+        if value is not None and field.param in TaskVideoRequest.model_fields:
+            values[field.param] = value
+    assert len(values) >= 15, "the walk must cover the real options, not a handful"
+
+    base = {"video_subject": "Đại dương", "video_source": "local", "voice_name": "vi-VN-HoaiMyNeural-Female"}
+    base.update(values)
+    params = TaskVideoRequest(**base)
+    (tmp_path / "tasks" / "roundtrip0001").mkdir(parents=True)
+    task_service.save_script_data("roundtrip0001", "Đại dương rộng lớn.", ["ocean"], params)
+    restored = classic_restore.restore("roundtrip0001").params
+    for name, value in values.items():
+        got = restored.get(name)
+        if hasattr(got, "value"):
+            got = got.value
+        assert got == value or str(got) == str(value), f"{name}: saved {value!r}, restored {got!r}"
+
+
+def test_catalogue_lists_script_languages_bgm_sources_and_font_urls():
+    catalogue = build_catalogue("vi")
+    fields = {f.param: f for g in catalogue.groups for f in g.fields}
+    languages = {o.value for o in fields["video_language"].options}
+    assert {"", "vi-VN", "en-US", "zh-CN"} <= languages
+    assert "video_language" not in EXCLUDED_PARAMS
+    bgm = {o.value for o in fields["bgm_type"].options}
+    assert {"", "random", "preset", "custom", "sonilo", "elevenlabs", "useapi"} <= bgm
+    assert fields["sonilo_bgm_prompt"].visible_when == {"bgm_type": ["sonilo"]}
+    assert fields["video_music_prompt"].visible_when == {"bgm_type": ["useapi", "elevenlabs"]}
+    assert fields["preset_song"].writes == "ui.preset_song"
+    for font in catalogue.fonts:
+        assert font.url == "/api/v1/studio/media/fonts/" + quote(font.value, safe="/")
+
+
+def test_kling_emotion_is_a_config_only_option():
+    catalogue = build_catalogue("vi")
+    kling = next(t for t in catalogue.tts if t.id == "useapi-kling")
+    emotion = next(f for f in kling.fields if f.param == "useapi_kling_tts_emotion")
+    assert emotion.writes == "app.useapi_kling_tts_emotion"
+
+
+def test_every_source_clip_length_round_trips_through_restore(monkeypatch, tmp_path):
+    """Each clip length a source offers (per model) is a valid run value and comes back from restore."""
+    from app.models.schema import TaskVideoRequest
+    from app.services import task as task_service
+    from app.studio.classic import restore as classic_restore
+    from app.utils import utils
+
+    monkeypatch.setattr(utils, "task_dir", lambda sub_dir="": str(tmp_path / "tasks" / sub_dir)
+                        if sub_dir else str(tmp_path / "tasks"))
+    catalogue = _catalogue()
+    cap = TaskVideoRequest.model_fields["video_clip_duration"].metadata
+    api_max = next(m.le for m in cap if hasattr(m, "le"))
+    checked = 0
+    above_api_cap: set[tuple[str, int]] = set()
+    for source in catalogue.sources:
+        for model, options in source.clip_durations.items():
+            assert source.clip_duration_default[model] in options, f"{source.id}/{model}: default not offered"
+            for seconds in options[:2] + options[-1:]:
+                if seconds > api_max:
+                    # The old page offers these (useapi.net Kling and Seedance up to 30 s); the API request model
+                    # caps the length at api_max, so /generate refuses them. Reported as a gap, not hidden.
+                    above_api_cap.add((source.id, seconds))
+                    continue
+                tid = f"rt{source.id.replace('_', '')[:6]}{checked:04d}"[:16].ljust(12, "x")
+                (tmp_path / "tasks" / tid).mkdir(parents=True, exist_ok=True)
+                params = TaskVideoRequest(video_subject="Đại dương", video_source=source.id,
+                                          video_clip_duration=seconds)
+                task_service.save_script_data(tid, "Đại dương rộng lớn.", ["ocean"], params)
+                assert classic_restore.restore(tid).params["video_clip_duration"] == seconds
+                checked += 1
+    assert checked > 60
+    print("\nGAP clip lengths offered but refused by TaskVideoRequest (le=%d):" % api_max, sorted(above_api_cap))

@@ -17,7 +17,8 @@ from pydantic import BaseModel, Field
 from app.models.schema import TaskVideoRequest
 from app.providers.material.registry import MATERIAL_PROVIDERS
 from app.config import config
-from app.studio.classic.catalogue import _material_ready, _paid_modes, _tts_ready, translator
+from app.studio.classic import charges
+from app.studio.classic.catalogue import _material_ready, _tts_ready, translator
 from app.studio.settings.links import settings_link
 
 CONSENT_TEXT = "Dịch vụ này có thể tính phí trên tài khoản của bạn khi tạo video."
@@ -29,20 +30,60 @@ class ProblemOut(BaseModel):
     link: str = ""
 
 
+class EstimateOut(BaseModel):
+    amount: float | None = None
+    currency: str | None = None
+    sure: Literal["unknown", "quoted", "fixed"] = "unknown"
+    text: str = "chưa biết giá"
+
+
+QUOTE_SECONDS = 300  # the old page re-checks a price after five minutes too
+QUOTED = frozenset({"clipcloud_image"})  # providers whose old page shows a live price before the charge
+
+
 class ConsentOut(BaseModel):
     provider: str
-    flag: str
+    flag: str  # consent id: a VideoParams confirm field (kind "field") or a named consent (kind "named")
+    kind: Literal["field", "named"] = "field"
+    label: str
+    sent: str
+    cost: str  # what is bought or spent, in people words
+    part: Literal["material", "voice", "music", "script"] = "material"
+    signature: str = ""  # salted digest over the charge inputs; the browser returns it with the consent
+    estimate: EstimateOut = Field(default_factory=EstimateOut)
+
+
+def _estimate(quote: dict) -> EstimateOut:
+    usd = quote.get("usd")
+    if usd is None:
+        return EstimateOut(**charges.unpriced_estimate())
+    return EstimateOut(amount=float(usd), currency="USD", sure="quoted",
+                       text=f"{float(usd):g} USD mỗi ảnh (báo giá có hạn {QUOTE_SECONDS // 60} phút)")
+
+
+class NoticeOut(BaseModel):
+    """A paid part the old page ran without a tick: shown, never blocking, no signature needed."""
+
+    provider: str
+    part: Literal["material", "voice", "music", "script"]
     label: str
     sent: str
     cost: str
+    estimate: EstimateOut = Field(default_factory=EstimateOut)
 
 
 class CheckOut(BaseModel):
     ok: bool
     problems: list[ProblemOut] = Field(default_factory=list)
     consents: list[ConsentOut] = Field(default_factory=list)
+    notices: list[NoticeOut] = Field(default_factory=list)
     signature: str
     quotes: Literal["none"] = "none"
+
+
+def charge_settings() -> dict:
+    """The settings a charge is priced from: the same snapshot the old page used at submit time."""
+    return config.snapshot_config_with_pending(config.app)
 
 
 def input_signature(params: TaskVideoRequest) -> str:
@@ -82,12 +123,44 @@ def _tts_spec(provider_id: str):
     return next((spec for spec in TTS_PROVIDER_REGISTRY if spec.provider_id == provider_id), None)
 
 
-def check(params: TaskVideoRequest, lang: str = "vi") -> CheckOut:
+_quotes: dict[str, dict] = {}
+_quotes_lock = threading.Lock()
+
+
+def issue_quote(provider: str, facts: dict) -> tuple[str, float]:
+    """Keep the facts of a live quote for ``QUOTE_SECONDS``. Returns (quote id, expiry as a unix time)."""
+    import time
+    import uuid
+
+    quote_id = uuid.uuid4().hex
+    expires = time.time() + QUOTE_SECONDS
+    with _quotes_lock:
+        for key in [k for k, v in _quotes.items() if v["expires"] < time.time()]:
+            _quotes.pop(key, None)
+        _quotes[quote_id] = {"provider": provider, "facts": dict(facts), "expires": expires}
+    return quote_id, expires
+
+
+def live_quote(quote_id: str | None, provider: str) -> dict | None:
+    """The facts of a quote that is still valid for this provider, else None (expired or unknown)."""
+    import time
+
+    if not quote_id:
+        return None
+    with _quotes_lock:
+        entry = _quotes.get(quote_id)
+    if not entry or entry["provider"] != provider or entry["expires"] < time.time():
+        return None
+    return dict(entry["facts"])
+
+
+def check(params: TaskVideoRequest, lang: str = "vi", quote_id: str | None = None) -> CheckOut:
     from app.providers.tts.registry import qualified_provider_id
 
     t = translator(lang)
     problems: list[ProblemOut] = []
     consents: list[ConsentOut] = []
+    notices: list[NoticeOut] = []
 
     if not (params.video_subject or params.video_script or params.video_terms):
         problems.append(ProblemOut(
@@ -108,16 +181,10 @@ def check(params: TaskVideoRequest, lang: str = "vi") -> CheckOut:
                 field="video_source", message=missing,
                 link=settings_link("video", source) if spec.group != "local" else "",
             ))
-    if spec is not None and _paid_modes().get(source) == "may_charge":
-        consents.append(ConsentOut(
-            provider=source, flag=f"confirm_{source}_charge", label=spec.default_label,
-            sent=t("The script and the video settings are sent to this service.",
-                   "Kịch bản và thông số video được gửi tới dịch vụ này."),
-            cost=CONSENT_TEXT,
-        ))
-    for value in params.video_materials or []:
+    for item in params.video_materials or []:
+        value = getattr(item, "url", item)
         if value:
-            problem = _upload_problem(value, "material", "video_materials", t)
+            problem = _upload_problem(str(value), "material", "video_materials", t)
             if problem:
                 problems.append(problem)
 
@@ -170,14 +237,6 @@ def check(params: TaskVideoRequest, lang: str = "vi") -> CheckOut:
                         field="bgm_type", message=missing,
                         link=settings_link("voice", AI_MUSIC_PROVIDERS[bgm]),
                     ))
-        # Paid per run. The schema has no confirm flag for these yet, so the run stays refused until it does.
-        consents.append(ConsentOut(
-            provider=bgm, flag=f"confirm_{bgm}_charge", label=bgm,
-            sent=t("The music prompt and the video length are sent to this service.",
-                   "Mô tả nhạc và độ dài video được gửi tới dịch vụ này."),
-            cost=CONSENT_TEXT,
-        ))
-
     # Subtitles.
     if params.subtitle_enabled:
         from app.studio.classic.catalogue import _fonts
@@ -187,8 +246,48 @@ def check(params: TaskVideoRequest, lang: str = "vi") -> CheckOut:
             problems.append(ProblemOut(field="font_name", message=t(
                 "Choose a font from the list.", "Chọn phông chữ có trong danh sách.")))
 
-    ok = not problems and all(bool(getattr(params, c.flag, False)) for c in consents)
-    return CheckOut(ok=ok, problems=problems, consents=consents, signature=input_signature(params))
+    # Every paid part of the run: one consent each, with its own signature over the charge inputs.
+    snapshot = charge_settings()
+    for charge in charges.paid_charges(params):
+        raw = charge.raw(params, snapshot)
+        quote = None
+        if charge.provider in QUOTED and raw is not None:
+            quote = live_quote(quote_id, charge.provider)
+            if quote is None:
+                problems.append(ProblemOut(
+                    field="video_source", message=t(
+                        "Check the price again: the quote is missing or has expired.",
+                        "Xem giá lại: báo giá chưa có hoặc đã hết hạn."),
+                ))
+                continue
+        if raw is None:
+            problems.append(ProblemOut(
+                field="video_source" if charge.part == "material" else (
+                    "voice_name" if charge.part == "voice" else "bgm_type"),
+                message=(t("This source is not available on this page yet.",
+                           "Nguồn này chưa dùng được trên trang này.") if charge.provider == "loomloom"
+                         else t("Missing key or settings", "Chưa có khóa API hoặc cấu hình cho dịch vụ này.")),
+                link=settings_link("video" if charge.part == "material" else "voice", charge.provider)
+                if charge.provider != "loomloom" else "",
+            ))
+            continue
+        if not charges.needs_tick(charge):
+            notices.append(NoticeOut(
+                provider=charge.provider, part=charge.part, label=charge.label, sent=charge.sent,
+                cost=charge.billed, estimate=EstimateOut(**charges.unpriced_estimate()),
+            ))
+            continue
+        consents.append(ConsentOut(
+            provider=charge.provider, flag=charge.field or charge.consent,
+            kind="field" if charge.field else "named", label=charge.label,
+            sent=charge.sent, cost=charge.billed, part=charge.part,
+            signature=charge.signature(params, snapshot, quote) or "",
+            estimate=_estimate(quote) if quote else EstimateOut(**charges.unpriced_estimate()),
+        ))
+
+    ok = not problems
+    return CheckOut(ok=ok, problems=problems, consents=consents, notices=notices,
+                    signature=input_signature(params))
 
 
 _lock = threading.Lock()
@@ -207,7 +306,33 @@ def claim(signature: str, new_task_id: str) -> tuple[str, bool]:
         return new_task_id, False
 
 
+# Consent signatures of runs already submitted. The engine keeps no per-task purchase record it could resume
+# from, so a retry must be confirmed again: the old signature is spent. Process-local, like the salt.
+_spent: set[str] = set()
+
+
+def spent(signatures: list[str]) -> bool:
+    with _lock:
+        return any(sig in _spent for sig in signatures)
+
+
+def spend(signatures: list[str]) -> None:
+    with _lock:
+        _spent.update(sig for sig in signatures if sig)
+
+
 def release(signature: str, task_id: str) -> None:
     with _lock:
         if _active.get(signature) == task_id:
             _active.pop(signature, None)
+
+
+def worker_charge_kwargs(params: TaskVideoRequest) -> dict:
+    """The keywords ``submit_generation`` takes for each paid part, as ``webui/features/generation/submission.py`` passes them."""
+    snapshot = charge_settings()
+    kwargs: dict = {}
+    for charge in charges.paid_charges(params):
+        if charge.worker is None:
+            continue
+        kwargs[charge.worker] = charge.worker_value(params, snapshot)
+    return kwargs

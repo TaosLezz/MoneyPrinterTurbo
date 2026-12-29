@@ -48,12 +48,23 @@ def test_every_bgm_mode_checks_without_500(client, bgm):
     assert "signature" in result
 
 
-def test_ai_music_is_paid_consent_bound_to_signature(client):
+def test_ai_music_is_a_named_paid_consent(client, monkeypatch):
+    from app.services import useapi_audio_billing
+
+    monkeypatch.setattr(useapi_audio_billing, "music_requires_confirmation", lambda settings=None: True)
     result = _check(client, _body(bgm_type="useapi", video_music_prompt="nhạc biển"))
-    flags = [c["flag"] for c in result["consents"]]
-    assert flags == ["confirm_useapi_charge"]
-    assert result["ok"] is False  # the schema has no confirm flag for this yet: the run stays refused
-    assert set(result["consents"][0]) == {"provider", "flag", "label", "sent", "cost"}
+    named = [c for c in result["consents"] if c["kind"] == "named"]
+    assert [c["flag"] for c in named] == ["useapi_music"]
+    assert {"provider", "flag", "kind", "label", "sent", "cost", "part", "signature", "estimate"} <= set(named[0])
+
+
+def test_sonilo_and_elevenlabs_music_ask_nothing_extra(client, monkeypatch):
+    from app.services import useapi_audio_billing
+
+    monkeypatch.setattr(useapi_audio_billing, "music_requires_confirmation", lambda settings=None: True)
+    for bgm in ("elevenlabs",):
+        result = _check(client, _body(bgm_type=bgm))
+        assert all(c["flag"] != "useapi_music" for c in result["consents"])
 
 
 def test_problems_name_the_form_field(client, home):

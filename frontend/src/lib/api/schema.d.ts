@@ -124,6 +124,193 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/studio/analysis/history": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Earlier analyses, newest first */
+    get: operations["analysis_history"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/studio/analysis/options": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Limits, library videos, upload purpose and what this machine can read */
+    get: operations["analysis_options"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/studio/analysis/runs": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Analyse one MP4 from the library or an upload (background run, idempotent) */
+    post: operations["analysis_start"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/studio/analysis/runs/{local}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** State of one analysis, and its report once it is done */
+    get: operations["analysis_run_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/studio/analysis/runs/{local}/cancel": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Stop the analysis */
+    post: operations["analysis_run_cancel"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/studio/analysis/runs/{local}/export/{fmt}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Report as HTML, PDF or JSON, the same files as the old page */
+    get: operations["analysis_export"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/studio/anime/duel/history": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Duel animations, newest first */
+    get: operations["duel_history"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/studio/anime/duel/options": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Light choices and what this machine can render */
+    get: operations["duel_options"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/studio/anime/duel/render": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Render the duel animation (background run, idempotent) */
+    post: operations["duel_render_start"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/studio/anime/duel/runs/{local}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** One duel animation: state, progress and the film once done */
+    get: operations["duel_run_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/studio/anime/duel/runs/{local}/cancel": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Stop the duel render */
+    post: operations["duel_run_cancel"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/studio/anime/history": {
     parameters: {
       query?: never;
@@ -243,6 +430,125 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/studio/anime/scene3d/history": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** 3D films, newest first */
+    get: operations["scene3d_history"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/studio/anime/scene3d/options": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Scene choices, Blender and FFmpeg readiness, ChatGPT availability */
+    get: operations["scene3d_options"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/studio/anime/scene3d/plan": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Read a scene from the brief (local, at once) or write it with ChatGPT (background run) */
+    post: operations["scene3d_plan_start"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/studio/anime/scene3d/plan/{local}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** State of a ChatGPT scene run and its plan once written */
+    get: operations["scene3d_plan_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/studio/anime/scene3d/render": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Render the 3D bridge film with Blender (background run, idempotent) */
+    post: operations["scene3d_render_start"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/studio/anime/scene3d/runs/{local}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** One 3D film: state, stage, progress, plan and video */
+    get: operations["scene3d_run_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/studio/anime/scene3d/runs/{local}/cancel": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Stop the 3D render and everything it started */
+    post: operations["scene3d_run_cancel"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/studio/batches": {
     parameters: {
       query?: never;
@@ -253,7 +559,7 @@ export interface paths {
     /** Batches, newest first */
     get: operations["list_batches_api_v1_studio_batches_get"];
     put?: never;
-    /** Start a batch of films from one topic */
+    /** Write ideas for a batch of films from one topic */
     post: operations["create_api_v1_studio_batches_post"];
     delete?: never;
     options?: never;
@@ -278,6 +584,23 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/studio/batches/{batch_id}/build": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Build the ideas, one video after another */
+    post: operations["build_api_v1_studio_batches__batch_id__build_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/studio/batches/{batch_id}/cancel": {
     parameters: {
       query?: never;
@@ -295,6 +618,58 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/studio/batches/{batch_id}/items": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Add one more video to the batch */
+    post: operations["add_item_api_v1_studio_batches__batch_id__items_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/studio/batches/{batch_id}/items/{n}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    /** Remove a video not built yet */
+    delete: operations["remove_item_api_v1_studio_batches__batch_id__items__n__delete"];
+    options?: never;
+    head?: never;
+    /** Change the idea of a video not built yet */
+    patch: operations["edit_item_api_v1_studio_batches__batch_id__items__n__patch"];
+    trace?: never;
+  };
+  "/api/v1/studio/batches/{batch_id}/items/{n}/cancel": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Stop one video */
+    post: operations["cancel_item_api_v1_studio_batches__batch_id__items__n__cancel_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/studio/batches/{batch_id}/items/{n}/retry": {
     parameters: {
       query?: never;
@@ -304,7 +679,7 @@ export interface paths {
     };
     get?: never;
     put?: never;
-    /** Write or build again one item */
+    /** Build again one video that failed */
     post: operations["retry_api_v1_studio_batches__batch_id__items__n__retry_post"];
     delete?: never;
     options?: never;
@@ -427,6 +802,120 @@ export interface paths {
     put?: never;
     /** Generate */
     post: operations["generate_api_v1_studio_classic_generate_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/studio/classic/narration": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Start Narration
+     * @description Listen to the voice before the video: a short sample or the full script, as a background job.
+     */
+    post: operations["start_narration_api_v1_studio_classic_narration_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/studio/classic/narration/consents": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Narration Consents
+     * @description The paid consents of this preview with the signature each one must carry (reads only, nothing is started).
+     */
+    post: operations["studio_classic_narration_consents"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/studio/classic/narration/{job_id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Get Narration */
+    get: operations["get_narration_api_v1_studio_classic_narration__job_id__get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/studio/classic/narration/{job_id}/cancel": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Cancel Narration */
+    post: operations["cancel_narration_api_v1_studio_classic_narration__job_id__cancel_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/studio/classic/script-prompt/default": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Default Script Prompt
+     * @description The default system prompt of the script step (the text the old page's "Restore default" puts back).
+     */
+    get: operations["studio_classic_default_prompt"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/studio/classic/script-prompt/preview": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Preview Script Prompt
+     * @description The full prompt the script step sends to the language model (the old page's "Preview Final Prompt").
+     */
+    post: operations["studio_classic_preview_prompt"];
     delete?: never;
     options?: never;
     head?: never;
@@ -598,6 +1087,23 @@ export interface paths {
     put?: never;
     /** Stop the build */
     post: operations["build_stop_api_v1_studio_creative_films__name__build_stop_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/studio/creative/films/{name}/stills/{index}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Real still of one shot */
+    get: operations["film_still_api_v1_studio_creative_films__name__stills__index__get"];
+    put?: never;
+    post?: never;
     delete?: never;
     options?: never;
     head?: never;
@@ -1459,7 +1965,8 @@ export interface paths {
     delete: operations["delete_project_api_v1_studio_projects__project_id__delete"];
     options?: never;
     head?: never;
-    patch?: never;
+    /** Rename a project (title only; engine files are not changed) */
+    patch: operations["rename_project_api_v1_studio_projects__project_id__patch"];
     trace?: never;
   };
   "/api/v1/studio/projects/{project_id}/reveal": {
@@ -1764,7 +2271,7 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /** Export settings as a file (secrets only when asked) */
+    /** Export settings: studio file (no secrets) or the old key file (secrets, after confirm) */
     get: operations["export_backup_api_v1_studio_settings_backup_get"];
     put?: never;
     post?: never;
@@ -1791,6 +2298,23 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/studio/settings/backup/creation-params/preview": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Preview Preset */
+    post: operations["settings_creation_params_preview"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/studio/settings/backup/preview": {
     parameters: {
       query?: never;
@@ -1808,6 +2332,40 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/studio/settings/caches": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** List Caches */
+    get: operations["settings_caches"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/studio/settings/caches/{cache}/clear": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Clear Cache */
+    post: operations["settings_cache_clear"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/studio/settings/catalogue": {
     parameters: {
       query?: never;
@@ -1817,6 +2375,176 @@ export interface paths {
     };
     /** Get Catalogue */
     get: operations["get_catalogue_api_v1_studio_settings_catalogue_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/studio/settings/connection/llm": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Start a connection test for an LLM provider (billed; needs confirm_paid) */
+    post: operations["settings_start_llm_test"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/studio/settings/connection/{job_id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Get Llm Test */
+    get: operations["settings_get_llm_test"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/studio/settings/connection/{job_id}/cancel": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Cancel Llm Test */
+    post: operations["settings_cancel_llm_test"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/studio/settings/logins/{provider}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Login Status */
+    get: operations["settings_login_status"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/studio/settings/logins/{provider}/cancel": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Login Cancel */
+    post: operations["settings_login_cancel"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/studio/settings/logins/{provider}/disconnect": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Login Disconnect */
+    post: operations["settings_login_disconnect"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/studio/settings/logins/{provider}/poll": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Login Poll */
+    post: operations["settings_login_poll"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/studio/settings/logins/{provider}/start": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Login Start */
+    post: operations["settings_login_start"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/studio/settings/models/{kind}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Models of a provider: kind = llm | tts | video. Free input always stays possible. */
+    get: operations["settings_model_list"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/studio/settings/studio": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Read-only: GPU, Ollama, FFmpeg, Vietnamese studio folders. Nothing is changed here. */
+    get: operations["settings_studio_status"];
     put?: never;
     post?: never;
     delete?: never;
@@ -2038,6 +2766,23 @@ export interface paths {
     };
     /** Status and current step of one trend job */
     get: operations["job_api_v1_studio_trends_jobs__job_id__get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/studio/trends/readiness": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Whether this machine can run the GPU steps */
+    get: operations["readiness_api_v1_studio_trends_readiness_get"];
     put?: never;
     post?: never;
     delete?: never;
@@ -2598,6 +3343,173 @@ export interface components {
       /** Upload Id */
       upload_id: string;
     };
+    /** AnalysisAudio */
+    AnalysisAudio: {
+      /**
+       * Bpm Est
+       * @description Estimated tempo, only when the beat is clear
+       */
+      bpm_est?: number | null;
+      /**
+       * Pauses
+       * @default []
+       */
+      pauses: components["schemas"]["AnalysisPause"][];
+      /** Peak Dbfs */
+      peak_dbfs?: number | null;
+      /** Present */
+      present: boolean;
+      /** Rms Dbfs */
+      rms_dbfs?: number | null;
+    };
+    /** AnalysisFinding */
+    AnalysisFinding: {
+      /**
+       * At
+       * @description Second in the video to jump to
+       */
+      at: number;
+      /**
+       * Kind
+       * @enum {string}
+       */
+      kind: "motion" | "dark" | "short";
+      /** Shot Id */
+      shot_id: number;
+      /** Text */
+      text: string;
+    };
+    /** AnalysisOptions */
+    AnalysisOptions: {
+      /**
+       * Blocked Reason
+       * @default
+       */
+      blocked_reason: string;
+      /** Can Run */
+      can_run: boolean;
+      limits: components["schemas"]["Limits"];
+      /** Local Videos */
+      local_videos: components["schemas"]["LocalVideo"][];
+      /** Readiness */
+      readiness: components["schemas"]["Check"][];
+      /**
+       * Rights Note
+       * @default Xử lý trên máy với FFmpeg. Không gọi API. Ảnh trích từ video bạn tải lên; chỉ dùng video bạn có quyền sử dụng. JSON chỉ chứa số liệu và mốc thời gian.
+       */
+      rights_note: string;
+      /**
+       * Upload Purpose
+       * @default sample_video
+       */
+      upload_purpose: string;
+    };
+    /** AnalysisPause */
+    AnalysisPause: {
+      /** End */
+      end: number;
+      /** Start */
+      start: number;
+    };
+    /** AnalysisReport */
+    AnalysisReport: {
+      audio: components["schemas"]["AnalysisAudio"];
+      /** Duration */
+      duration: number;
+      /** Findings */
+      findings: components["schemas"]["AnalysisFinding"][];
+      /** Has Narration */
+      has_narration: boolean;
+      /** Height */
+      height: number;
+      rhythm: components["schemas"]["AnalysisRhythm"];
+      /** Shots */
+      shots: components["schemas"]["AnalysisShot"][];
+      /**
+       * Source
+       * @enum {string}
+       */
+      source: "studio" | "estimate";
+      /** Source Label */
+      source_label: string;
+      /** Width */
+      width: number;
+    };
+    /** AnalysisRhythm */
+    AnalysisRhythm: {
+      /** Average Seconds */
+      average_seconds: number;
+      /** Cuts Per Minute */
+      cuts_per_minute: number;
+      /** Longest Seconds */
+      longest_seconds: number;
+      /** Median Seconds */
+      median_seconds: number;
+      /** Shortest Seconds */
+      shortest_seconds: number;
+      /** Shot Count */
+      shot_count: number;
+    };
+    /** AnalysisRun */
+    AnalysisRun: {
+      /**
+       * Exports
+       * @description html, pdf and json, when the run is done
+       * @default []
+       */
+      exports: string[];
+      job: components["schemas"]["Job"];
+      report?: components["schemas"]["AnalysisReport"] | null;
+      /** @description The analysed video, to play next to the report */
+      source?: components["schemas"]["MediaRef"] | null;
+      /**
+       * Source Label
+       * @default
+       */
+      source_label: string;
+      /**
+       * Strips
+       * @default []
+       */
+      strips: components["schemas"]["Strip"][];
+      /** @description Loudness strip with the cut marks */
+      wave?: components["schemas"]["MediaRef"] | null;
+    };
+    /** AnalysisShot */
+    AnalysisShot: {
+      /** Checks */
+      checks: string[];
+      /** Duration */
+      duration: number;
+      /** End */
+      end: number;
+      /** Id */
+      id: number;
+      /** Narration */
+      narration?: string | null;
+      /** Start */
+      start: number;
+    };
+    /** AnalysisStart */
+    AnalysisStart: {
+      /** Idempotency Key */
+      idempotency_key: string;
+      /**
+       * Kind
+       * @enum {string}
+       */
+      kind: "local" | "upload";
+      /**
+       * Name
+       * @description For kind=local: a Video-*.mp4 from the library
+       */
+      name?: string | null;
+      /**
+       * Upload Id
+       * @description For kind=upload: from POST /uploads/sample_video
+       */
+      upload_id?: string | null;
+    };
     /** AnimeOptions */
     AnimeOptions: {
       /**
@@ -2702,6 +3614,21 @@ export interface components {
        */
       voice_volume: number | null;
     };
+    /** AuditionReady */
+    AuditionReady: {
+      /**
+       * Action
+       * @default
+       */
+      action: string;
+      /** Ready */
+      ready: boolean;
+      /**
+       * Reason
+       * @default
+       */
+      reason: string;
+    };
     /** AuditionStatusOut */
     AuditionStatusOut: {
       /**
@@ -2767,22 +3694,31 @@ export interface components {
     /** BatchIn */
     BatchIn: {
       /**
+       * Auto
+       * @description Tự làm luôn: build every idea without the stop to review
+       * @default false
+       */
+      auto: boolean;
+      /**
        * Budget Usd
+       * @description Limit per video; 0 means no limit
        * @default 0
        */
       budget_usd: number;
       /**
        * Consent
-       * @description Paid writers: consent for this run only, never stored
+       * @description Paid writers: consent for this batch, never a standing setting
        * @default false
        */
       consent: boolean;
-      /** Engine */
+      /**
+       * Engine
+       * @default creative
+       */
       engine: string;
       /**
        * @default {
        *       "aspect_ratio": "9:16",
-       *       "build": false,
        *       "count": 1,
        *       "seconds": 30,
        *       "style": ""
@@ -2794,9 +3730,7 @@ export interface components {
        * @default {}
        */
       prices: {
-        [key: string]: {
-          [key: string]: unknown;
-        };
+        [key: string]: components["schemas"]["PriceIn"];
       };
       /** Topic */
       topic: string;
@@ -2854,11 +3788,6 @@ export interface components {
        * @default 9:16
        */
       aspect_ratio: string;
-      /**
-       * Build
-       * @default false
-       */
-      build: boolean;
       /**
        * Count
        * @description Films for a creative batch; ignored for a series
@@ -3061,16 +3990,22 @@ export interface components {
     /** BuildIn */
     BuildIn: {
       /**
-       * Draft
-       * @description Half-size preview, faster
-       * @default true
+       * Budget Usd
+       * @default 0
        */
-      draft: boolean;
+      budget_usd: number;
       /**
-       * Token
-       * @description Storyboard token from /creative/storyboards
+       * Consent
+       * @default false
        */
-      token: string;
+      consent: boolean;
+      /**
+       * Prices
+       * @default {}
+       */
+      prices: {
+        [key: string]: components["schemas"]["PriceIn"];
+      };
     };
     /** BuildStatus */
     BuildStatus: {
@@ -3126,6 +4061,51 @@ export interface components {
     BulkTagOut: {
       /** Updated */
       updated: number;
+    };
+    /** CacheClearIn */
+    CacheClearIn: {
+      /**
+       * Confirm
+       * @description Required before anything is deleted
+       * @default false
+       */
+      confirm: boolean;
+      /**
+       * Max Age Days
+       * @description None = everything; otherwise 7, 30 or 90
+       */
+      max_age_days?: number | null;
+    };
+    /** CacheClearOut */
+    CacheClearOut: {
+      /** Before Count */
+      before_count: number;
+      /** Cache */
+      cache: string;
+      /** Deleted Count */
+      deleted_count: number;
+      /** Deleted Size */
+      deleted_size: number;
+      /** Failed Count */
+      failed_count: number;
+    };
+    /** CacheOut */
+    CacheOut: {
+      /** Cache */
+      cache: string;
+      /** File Count */
+      file_count: number;
+      /** Oldest Mtime */
+      oldest_mtime?: number | null;
+      /** Total Size */
+      total_size: number;
+    };
+    /** CachesOut */
+    CachesOut: {
+      /** Caches */
+      caches: components["schemas"]["CacheOut"][];
+      /** Ranges */
+      ranges: (number | null)[];
     };
     /** CallEstimate */
     CallEstimate: {
@@ -3221,6 +4201,8 @@ export interface components {
     };
     /** CastOut */
     CastOut: {
+      /** @description Whether 'Thử giọng bằng máy' can run here, before the click */
+      audition: components["schemas"]["AuditionReady"];
       /** Items */
       items: components["schemas"]["CharacterOut"][];
       /** Revision */
@@ -3326,6 +4308,11 @@ export interface components {
        * @default []
        */
       traits: string[];
+      /**
+       * Used By
+       * @description Engines that really read this character's voice. Empty: none reads the store yet.
+       */
+      used_by?: string[];
       /** Voice Id */
       voice_id?: string | null;
     };
@@ -3541,6 +4528,41 @@ export interface components {
       /** Words */
       words?: number | null;
     };
+    /** ConnectionIn */
+    ConnectionIn: {
+      /**
+       * Confirm Paid
+       * @description Required: the test may be billed by the provider
+       * @default false
+       */
+      confirm_paid: boolean;
+      /**
+       * Provider
+       * @description LLM provider id, as the screen shows it
+       */
+      provider: string;
+    };
+    /** ConnectionOut */
+    ConnectionOut: {
+      /** Elapsed Seconds */
+      elapsed_seconds?: number | null;
+      /** Id */
+      id: string;
+      /**
+       * Message
+       * @default
+       */
+      message: string;
+      /** Ok */
+      ok?: boolean | null;
+      /** Provider */
+      provider: string;
+      /**
+       * State
+       * @description running | done | cancelled | timeout
+       */
+      state: string;
+    };
     /** Consent */
     Consent: {
       /** Provider */
@@ -3548,18 +4570,60 @@ export interface components {
       /** What Is Sent */
       what_is_sent: string;
     };
-    /** ConsentOut */
-    ConsentOut: {
+    /**
+     * ConsentIn
+     * @description A consent the person gave: its consent id and the signature the check returned for it.
+     */
+    ConsentIn: {
+      /** Id */
+      id: string;
+      /** Signature */
+      signature: string;
+    };
+    /** ConsentNeeded */
+    ConsentNeeded: {
       /** Cost */
       cost: string;
       /** Flag */
       flag: string;
       /** Label */
       label: string;
+      /**
+       * Signature
+       * @default
+       */
+      signature: string;
+    };
+    /** ConsentOut */
+    ConsentOut: {
+      /** Cost */
+      cost: string;
+      estimate?: components["schemas"]["EstimateOut"];
+      /** Flag */
+      flag: string;
+      /**
+       * Kind
+       * @default field
+       * @enum {string}
+       */
+      kind: "field" | "named";
+      /** Label */
+      label: string;
+      /**
+       * Part
+       * @default material
+       * @enum {string}
+       */
+      part: "material" | "voice" | "music" | "script";
       /** Provider */
       provider: string;
       /** Sent */
       sent: string;
+      /**
+       * Signature
+       * @default
+       */
+      signature: string;
     };
     /** Consents */
     Consents: {
@@ -3575,6 +4639,13 @@ export interface components {
        * @default false
        */
       codex: boolean;
+    };
+    /** DefaultPromptOut */
+    DefaultPromptOut: {
+      /** Max Length */
+      max_length: number;
+      /** System Prompt */
+      system_prompt: string;
     };
     /** DialogueLine */
     DialogueLine: {
@@ -3636,6 +4707,49 @@ export interface components {
     DownloadIn: {
       /** Ids */
       ids: string[];
+    };
+    /** DuelOptions */
+    DuelOptions: {
+      /**
+       * Blocked Reason
+       * @default
+       */
+      blocked_reason: string;
+      /** Can Render */
+      can_render: boolean;
+      /** Fps */
+      fps: number;
+      /** Height */
+      height: number;
+      /** Palettes */
+      palettes: components["schemas"]["PaletteOption"][];
+      /** Readiness */
+      readiness: components["schemas"]["Check"][];
+      /** Seconds */
+      seconds: number;
+      /** Width */
+      width: number;
+    };
+    /** DuelRun */
+    DuelRun: {
+      job: components["schemas"]["Job"];
+      /** Palette */
+      palette: string;
+      /** Palette Label */
+      palette_label: string;
+      /** @description The finished film, only when it is done */
+      video?: components["schemas"]["MediaRef"] | null;
+    };
+    /** DuelStart */
+    DuelStart: {
+      /** Idempotency Key */
+      idempotency_key: string;
+      /**
+       * Palette
+       * @default sunset
+       * @enum {string}
+       */
+      palette: "sunset" | "moon";
     };
     /** EditIn */
     EditIn: {
@@ -3751,6 +4865,24 @@ export interface components {
       topic: string;
       video: components["schemas"]["MediaRef"] | null;
     };
+    /** EstimateOut */
+    EstimateOut: {
+      /** Amount */
+      amount?: number | null;
+      /** Currency */
+      currency?: string | null;
+      /**
+       * Sure
+       * @default unknown
+       * @enum {string}
+       */
+      sure: "unknown" | "quoted" | "fixed";
+      /**
+       * Text
+       * @default chưa biết giá
+       */
+      text: string;
+    };
     /** EvaluateIn */
     EvaluateIn: {
       /**
@@ -3848,8 +4980,48 @@ export interface components {
       /** Size */
       size: number;
     };
+    /** FilmBuildIn */
+    FilmBuildIn: {
+      /**
+       * Draft
+       * @description Half-size preview, faster
+       * @default true
+       */
+      draft: boolean;
+      /**
+       * Token
+       * @description Storyboard token from /creative/storyboards
+       */
+      token: string;
+    };
+    /** FilmCharacter */
+    FilmCharacter: {
+      /** Name */
+      name: string;
+      /**
+       * Role
+       * @default
+       */
+      role: string;
+      /**
+       * Shots
+       * @description Ids of the shots where the character appears
+       * @default []
+       */
+      shots: string[];
+    };
     /** FilmDetail */
     FilmDetail: {
+      /**
+       * Board Token
+       * @description Token to open the storyboard in the scene editor; null when not editable
+       */
+      board_token?: string | null;
+      /**
+       * Characters
+       * @default []
+       */
+      characters: components["schemas"]["FilmCharacter"][];
       /** Created At */
       created_at: string;
       /**
@@ -3909,6 +5081,18 @@ export interface components {
        * @default []
        */
       shots: components["schemas"]["Shot"][];
+      /**
+       * @default {
+       *       "music": "",
+       *       "voice": ""
+       *     }
+       */
+      sound: components["schemas"]["SoundFacts"];
+      /**
+       * Subtitles
+       * @default false
+       */
+      subtitles: boolean;
       /** Title */
       title: string;
       /** Total */
@@ -3974,6 +5158,11 @@ export interface components {
     FontOut: {
       /** Label */
       label: string;
+      /**
+       * Url
+       * @default
+       */
+      url: string;
       /** Value */
       value: string;
     };
@@ -4123,8 +5312,11 @@ export interface components {
     };
     /** Item */
     Item: {
-      /** Engine */
-      engine: string;
+      /**
+       * Child Id
+       * @default
+       */
+      child_id: string;
       /**
        * Error
        * @default
@@ -4135,21 +5327,24 @@ export interface components {
         [key: string]: unknown;
       } | null;
       /**
+       * Hint
+       * @default
+       */
+      hint: string;
+      /**
+       * Hook
+       * @default
+       */
+      hook: string;
+      /**
        * Idea
        * @default
        */
       idea: string;
-      /**
-       * Job Id
-       * @default
-       */
-      job_id: string;
       /** N */
       n: number;
       /** Percent */
       percent?: number | null;
-      /** Project Id */
-      project_id?: string | null;
       /**
        * Provider
        * @default
@@ -4158,27 +5353,20 @@ export interface components {
       /** Score */
       score?: number | null;
       /**
-       * Script
-       * @default
-       */
-      script: string;
-      /**
        * Stage
        * @default
        */
       stage: string;
-      /** State */
+      /**
+       * State
+       * @description queued, starting, running, done, failed or cancelled
+       */
       state: string;
       /**
        * Style
        * @default
        */
       style: string;
-      /**
-       * Title
-       * @default
-       */
-      title: string;
       /**
        * Voice
        * @default
@@ -4265,6 +5453,21 @@ export interface components {
       voice: string;
       /** Width */
       width: number | null;
+    };
+    /** ItemEdit */
+    ItemEdit: {
+      /** Idea */
+      idea: string;
+    };
+    /** ItemIn */
+    ItemIn: {
+      /**
+       * Consent
+       * @default false
+       */
+      consent: boolean;
+      /** Idea */
+      idea: string;
     };
     /** ItemPage */
     ItemPage: {
@@ -4510,6 +5713,29 @@ export interface components {
       /** Status */
       status: string;
     };
+    /** Limits */
+    Limits: {
+      /**
+       * Formats
+       * @default MP4 H.264
+       */
+      formats: string;
+      /**
+       * Max Mb
+       * @default 150
+       */
+      max_mb: number;
+      /**
+       * Max Seconds
+       * @default 120
+       */
+      max_seconds: number;
+      /**
+       * Max Side Px
+       * @default 4096
+       */
+      max_side_px: number;
+    };
     /** LineProblem */
     LineProblem: {
       /** Chars */
@@ -4564,6 +5790,14 @@ export interface components {
       /** Writers */
       writers: components["schemas"]["WriterOption"][];
     };
+    /** LocalVideo */
+    LocalVideo: {
+      /** Name */
+      name: string;
+      /** Size */
+      size: number;
+      video: components["schemas"]["MediaRef"];
+    };
     /** Location */
     Location: {
       /**
@@ -4604,6 +5838,62 @@ export interface components {
        * @default
        */
       reason: string;
+    };
+    /** LoginStartIn */
+    LoginStartIn: {
+      /**
+       * Region
+       * @description Kimi Code region id; empty = default
+       * @default
+       */
+      region: string;
+    };
+    /** LoginStateOut */
+    LoginStateOut: {
+      /**
+       * Account
+       * @default
+       */
+      account: string;
+      /** Authorized */
+      authorized: boolean;
+      /** Connected */
+      connected: boolean;
+      /**
+       * Error
+       * @default
+       */
+      error: string;
+      /**
+       * Level
+       * @description success | warning | error | empty
+       * @default
+       */
+      level: string;
+      /**
+       * Message
+       * @default
+       */
+      message: string;
+      /**
+       * Open Url
+       * @description Address the person opens to approve the login
+       * @default
+       */
+      open_url: string;
+      /**
+       * Pending
+       * @default false
+       */
+      pending: boolean;
+      /** Provider */
+      provider: string;
+      /**
+       * User Code
+       * @description Short code for the device flows (Codex, Kimi)
+       * @default
+       */
+      user_code: string;
     };
     /** LoomCandidate */
     LoomCandidate: {
@@ -4838,6 +6128,127 @@ export interface components {
       /** Triangles */
       triangles: number;
     };
+    /** ModelListOut */
+    ModelListOut: {
+      /**
+       * Error
+       * @default false
+       */
+      error: boolean;
+      /**
+       * Models
+       * @default []
+       */
+      models: string[];
+      /**
+       * Reason
+       * @default
+       */
+      reason: string;
+      /** Supported */
+      supported: boolean;
+    };
+    /**
+     * NarrationConsentIn
+     * @description A paid consent the person gave: its id and the signature the consent check returned for it (same shape as /generate).
+     */
+    NarrationConsentIn: {
+      /** Id */
+      id: string;
+      /** Signature */
+      signature: string;
+    };
+    /** NarrationIn */
+    NarrationIn: {
+      /** Consents */
+      consents?: components["schemas"]["NarrationConsentIn"][];
+      /**
+       * Sample
+       * @default true
+       */
+      sample: boolean;
+      /**
+       * Text
+       * @default
+       */
+      text: string;
+      /** Voice Name */
+      voice_name: string;
+      /**
+       * Voice Rate
+       * @default 1
+       */
+      voice_rate: number;
+      /**
+       * Voice Volume
+       * @default 1
+       */
+      voice_volume: number;
+    };
+    /** NarrationOut */
+    NarrationOut: {
+      /**
+       * Cached
+       * @default false
+       */
+      cached: boolean;
+      /**
+       * Cancelable
+       * @default false
+       */
+      cancelable: boolean;
+      /** Duration */
+      duration?: number | null;
+      /**
+       * Error
+       * @default
+       */
+      error: string;
+      /** Fingerprint */
+      fingerprint: string;
+      /**
+       * Hint
+       * @default
+       */
+      hint: string;
+      /**
+       * Id
+       * @default
+       */
+      id: string;
+      /**
+       * Media Url
+       * @default
+       */
+      media_url: string;
+      /** Sample */
+      sample: boolean;
+      /**
+       * State
+       * @enum {string}
+       */
+      state: "queued" | "running" | "done" | "failed" | "cancelled" | "interrupted";
+    };
+    /**
+     * NoticeOut
+     * @description A paid part the old page ran without a tick: shown, never blocking, no signature needed.
+     */
+    NoticeOut: {
+      /** Cost */
+      cost: string;
+      estimate?: components["schemas"]["EstimateOut"];
+      /** Label */
+      label: string;
+      /**
+       * Part
+       * @enum {string}
+       */
+      part: "material" | "voice" | "music" | "script";
+      /** Provider */
+      provider: string;
+      /** Sent */
+      sent: string;
+    };
     /** Offsets */
     Offsets: {
       /** Duration */
@@ -4848,6 +6259,13 @@ export interface components {
       other: number;
       /** Start */
       start: number;
+    };
+    /** Option */
+    Option: {
+      /** Id */
+      id: string;
+      /** Label */
+      label: string;
     };
     /** OptionOut */
     OptionOut: {
@@ -4863,6 +6281,18 @@ export interface components {
       /** Value */
       value: string | number | boolean;
     };
+    /** PaletteOption */
+    PaletteOption: {
+      /**
+       * Id
+       * @enum {string}
+       */
+      id: "sunset" | "moon";
+      /** Label */
+      label: string;
+      /** Moon */
+      moon: boolean;
+    };
     /** PatchIn */
     PatchIn: {
       /**
@@ -4877,6 +6307,13 @@ export interface components {
        * @description Explicitly emptied secrets or text
        */
       clear?: string[];
+      /**
+       * Remove
+       * @description Single items to delete from a key list, by position
+       */
+      remove?: {
+        [key: string]: number[];
+      };
       /**
        * Revision
        * @description Revision the edit was based on (informational)
@@ -5002,39 +6439,41 @@ export interface components {
       ratio: string;
       /** Reason */
       reason: string;
+      /**
+       * Script Used
+       * @description True when the pasted script is what the engine will read
+       * @default false
+       */
+      script_used: boolean;
       /** Seconds */
       seconds: number;
       /** Style */
       style: string;
+      /**
+       * Voice Id
+       * @description Voice the engine will use; empty when the style has none
+       * @default
+       */
+      voice_id: string;
+      /**
+       * Voice Name
+       * @description Name of that voice, shown in the plan line
+       * @default
+       */
+      voice_name: string;
       /** Warnings */
       warnings: string[];
     };
-    /** PlanResult */
-    PlanResult: {
-      job: components["schemas"]["Job"];
-      /**
-       * Shots
-       * @description Three shot prompts once the planner has finished
-       */
-      shots?: string[] | null;
-    };
-    /** PlanStart */
-    PlanStart: {
-      /** Brief */
-      brief: string;
-      /**
-       * Consent Chatgpt
-       * @description Required for codex: the brief is sent to ChatGPT
-       * @default false
-       */
-      consent_chatgpt: boolean;
-      /** Idempotency Key */
-      idempotency_key: string;
-      /**
-       * Planner
-       * @enum {string}
-       */
-      planner: "local" | "codex";
+    /** PlanRow */
+    PlanRow: {
+      /** Key */
+      key: string;
+      /** Label */
+      label: string;
+      /** Value */
+      value: string;
+      /** Value Label */
+      value_label: string;
     };
     /** Planner */
     Planner: {
@@ -5075,6 +6514,23 @@ export interface components {
       favourites: string[];
       /** Recents */
       recents: string[];
+    };
+    /** PresetPreviewOut */
+    PresetPreviewOut: {
+      /** Count */
+      count: number;
+      /**
+       * Note
+       * @default Thiết lập này dùng trên trang Tạo video, không thay đổi cài đặt.
+       */
+      note: string;
+      /**
+       * Params
+       * @description Generation settings of the old preset; not written to configuration
+       */
+      params: {
+        [key: string]: unknown;
+      };
     };
     /** PreviewIn */
     PreviewIn: {
@@ -5334,12 +6790,68 @@ export interface components {
        */
       can_reveal: boolean;
       /**
+       * Engine Files
+       * @description Files in the engine folder with sizes
+       */
+      engine_files?: components["schemas"]["ProjectFile"][] | null;
+      /**
        * Files
-       * @description Files in the engine folder that the Studio may show
+       * @description Videos and stills the Studio may show
        * @default []
        */
       files: components["schemas"]["MediaRef"][];
+      /**
+       * Findings
+       * @description Quality checks and warnings the engine wrote
+       */
+      findings?: components["schemas"]["ProjectFinding"][] | null;
       project: components["schemas"]["Job"];
+      /**
+       * Scenes
+       * @description Shots or cues with start and end, when the engine wrote them
+       */
+      scenes?: components["schemas"]["ProjectScene"][] | null;
+      /**
+       * Script
+       * @description Script or narration text, when the engine kept it
+       */
+      script?: string | null;
+      /**
+       * Sources
+       * @description Sources the engine named; licence only when written
+       */
+      sources?: components["schemas"]["ProjectSource"][] | null;
+      /** Versions */
+      versions?: components["schemas"]["ProjectVersion"][] | null;
+      /** Voices */
+      voices?: components["schemas"]["ProjectVoice"][] | null;
+    };
+    /** ProjectFile */
+    ProjectFile: {
+      /** Modified At */
+      modified_at?: number | null;
+      /**
+       * Name
+       * @description Path inside the engine folder, with / separators
+       */
+      name: string;
+      /** Size */
+      size?: number | null;
+    };
+    /** ProjectFinding */
+    ProjectFinding: {
+      /**
+       * At
+       * @description Seconds into the video, when the finding has a time
+       */
+      at?: number | null;
+      /**
+       * Level
+       * @enum {string}
+       */
+      level: "info" | "warning";
+      /** Text */
+      text: string;
     };
     /** ProjectPage */
     ProjectPage: {
@@ -5349,6 +6861,90 @@ export interface components {
       projects: components["schemas"]["Job"][];
       /** Total */
       total: number;
+    };
+    /** ProjectPatch */
+    ProjectPatch: {
+      /** Title */
+      title: string;
+    };
+    /** ProjectScene */
+    ProjectScene: {
+      /**
+       * End
+       * @description Seconds from the start of the video, when the engine wrote it
+       */
+      end?: number | null;
+      /**
+       * Index
+       * @description 1-based order the engine used
+       */
+      index: number;
+      /**
+       * Name
+       * @description The engine's own name for the shot, when it has one
+       */
+      name?: string | null;
+      /**
+       * Start
+       * @description Seconds from the start of the video, when the engine wrote it
+       */
+      start?: number | null;
+      /**
+       * Text
+       * @description Spoken or on-screen text of the scene
+       */
+      text?: string | null;
+    };
+    /** ProjectSource */
+    ProjectSource: {
+      /**
+       * Licence
+       * @description Only when the engine wrote a licence
+       */
+      licence?: string | null;
+      /** Name */
+      name: string;
+      /**
+       * Url
+       * @description Only when the engine wrote a link
+       */
+      url?: string | null;
+    };
+    /** ProjectVersion */
+    ProjectVersion: {
+      /** Created At */
+      created_at?: number | null;
+      /**
+       * Final
+       * @description True for the file the engine marked as the result
+       */
+      final?: boolean | null;
+      /** Name */
+      name: string;
+      /** Size */
+      size?: number | null;
+    };
+    /** ProjectVoice */
+    ProjectVoice: {
+      /** Name */
+      name: string;
+    };
+    /** ProviderEntryOut */
+    ProviderEntryOut: {
+      /**
+       * Has Fields
+       * @description False: nothing to fill in on this screen; the row still selects it
+       */
+      has_fields: boolean;
+      /** Id */
+      id: string;
+      /** Label */
+      label: string;
+      /**
+       * Section
+       * @description Section that lists it: llm | tts | material
+       */
+      section: string;
     };
     /** ProvidersOut */
     ProvidersOut: {
@@ -5409,6 +7005,21 @@ export interface components {
       /** Project Id */
       project_id: string | null;
     };
+    /** ReadyOut */
+    ReadyOut: {
+      /**
+       * Action
+       * @default
+       */
+      action: string;
+      /** Ok */
+      ok: boolean;
+      /**
+       * Reason
+       * @default
+       */
+      reason: string;
+    };
     /** ReferenceOut */
     ReferenceOut: {
       /**
@@ -5466,21 +7077,6 @@ export interface components {
       provider: string;
       /** Refreshed At */
       refreshed_at: string | null;
-    };
-    /** RenderStart */
-    RenderStart: {
-      /** Idempotency Key */
-      idempotency_key: string;
-      /** Seed */
-      seed: number;
-      /** Shots */
-      shots: string[];
-      /**
-       * Size
-       * @default standard
-       * @enum {string}
-       */
-      size: "standard" | "light";
     };
     /** RequestDetail */
     RequestDetail: {
@@ -5586,6 +7182,11 @@ export interface components {
        * @default false
        */
       build: boolean;
+      /**
+       * Character Id
+       * @description Character of the store whose voice narrates. Null: default voice
+       */
+      character_id?: string | null;
       /**
        * Consent
        * @description Explicit consent for paid writers, for this run only
@@ -5800,7 +7401,7 @@ export interface components {
        * State
        * @enum {string}
        */
-      state: "running" | "done" | "failed" | "unknown";
+      state: "queued" | "running" | "done" | "failed" | "cancelled" | "unknown";
       /**
        * Step
        * @description Last stage key the engine printed; empty before the first
@@ -5845,7 +7446,7 @@ export interface components {
        * State
        * @enum {string}
        */
-      state: "running" | "done" | "failed" | "unknown";
+      state: "queued" | "running" | "done" | "failed" | "cancelled" | "unknown";
       /** Topic */
       topic: string;
       /** Voice */
@@ -5874,6 +7475,63 @@ export interface components {
       /** Seconds */
       seconds: number;
     };
+    /** Scene3DOptions */
+    Scene3DOptions: {
+      /**
+       * Blocked Reason
+       * @default
+       */
+      blocked_reason: string;
+      /** Brief Max Chars */
+      brief_max_chars: number;
+      /** Can Render */
+      can_render: boolean;
+      /**
+       * Codex Link
+       * @default
+       */
+      codex_link: string;
+      /** Codex Ready */
+      codex_ready: boolean;
+      /**
+       * Codex Reason
+       * @default
+       */
+      codex_reason: string;
+      /** Example */
+      example: string;
+      /** Fields */
+      fields: components["schemas"]["SceneField"][];
+      /** Readiness */
+      readiness: components["schemas"]["Check"][];
+      /** Resolutions */
+      resolutions: components["schemas"]["Option"][];
+    };
+    /** Scene3DPlan */
+    Scene3DPlan: {
+      /** Rows */
+      rows: components["schemas"]["PlanRow"][];
+      /** Values */
+      values: {
+        [key: string]: string;
+      };
+    };
+    /** Scene3DRun */
+    Scene3DRun: {
+      job: components["schemas"]["Job"];
+      plan?: components["schemas"]["Scene3DPlan"] | null;
+      /** Resolution */
+      resolution: string;
+    };
+    /** SceneField */
+    SceneField: {
+      /** Key */
+      key: string;
+      /** Label */
+      label: string;
+      /** Options */
+      options: components["schemas"]["Option"][];
+    };
     /** Score */
     Score: {
       /** Evidence */
@@ -5884,6 +7542,21 @@ export interface components {
       name: string;
       /** Points */
       points: number;
+    };
+    /** ScriptBeat */
+    ScriptBeat: {
+      /** Id */
+      id: string;
+      /**
+       * Narration
+       * @description Words the voice says; empty for a silent beat
+       * @default
+       */
+      narration: string;
+      /** Purpose */
+      purpose: string;
+      /** Visual Intent */
+      visual_intent: string;
     };
     /** ScriptBody */
     ScriptBody: {
@@ -5964,6 +7637,42 @@ export interface components {
       items: components["schemas"]["ScriptSummary"][];
       /** Total */
       total: number;
+    };
+    /**
+     * ScriptPromptIn
+     * @description What the script prompt is built from. Nothing is saved: the preview only reads.
+     */
+    ScriptPromptIn: {
+      /**
+       * Custom System Prompt
+       * @default
+       */
+      custom_system_prompt: string;
+      /**
+       * Language
+       * @default
+       */
+      language: string;
+      /**
+       * Paragraph Number
+       * @default 1
+       */
+      paragraph_number: number;
+      /**
+       * Video Script Prompt
+       * @default
+       */
+      video_script_prompt: string;
+      /**
+       * Video Subject
+       * @default
+       */
+      video_subject: string;
+    };
+    /** ScriptPromptOut */
+    ScriptPromptOut: {
+      /** Prompt */
+      prompt: string;
     };
     /** ScriptRecord */
     ScriptRecord: {
@@ -6060,6 +7769,22 @@ export interface components {
       updated_at: number;
       /** Word Count */
       word_count: number;
+    };
+    /**
+     * ScriptText
+     * @description The whole script of one video, read from the engine's result.json (read only).
+     */
+    ScriptText: {
+      /** Beats */
+      beats: components["schemas"]["ScriptBeat"][];
+      /** Hooks */
+      hooks: string[];
+      /** Language */
+      language: string;
+      /** Selected Hook */
+      selected_hook: number;
+      /** Title */
+      title: string;
     };
     /** SecondsRange */
     SecondsRange: {
@@ -6195,6 +7920,12 @@ export interface components {
     Shot: {
       /** Id */
       id: string;
+      /**
+       * Index
+       * @description Position in the storyboard, from 0
+       * @default 0
+       */
+      index: number;
       /** Kit */
       kit: string;
       /** Narration */
@@ -6203,6 +7934,11 @@ export interface components {
       seconds: number;
       /** Start */
       start: number;
+      /**
+       * Still Url
+       * @description Real still from the film, at the middle of the shot
+       */
+      still_url?: string | null;
       /** Visual */
       visual: string;
     };
@@ -6263,6 +7999,11 @@ export interface components {
     };
     /** SitcomStart */
     SitcomStart: {
+      /**
+       * Character Ids
+       * @description Character of the store per role (bố, mẹ, con). Its voice wins over the audition; null entries are chosen by the engine. Null list: no lock, as before.
+       */
+      character_ids?: (string | null)[] | null;
       /** Idempotency Key */
       idempotency_key: string;
       /**
@@ -6290,6 +8031,21 @@ export interface components {
       label: string;
       /** Width */
       width: number;
+    };
+    /** SoundFacts */
+    SoundFacts: {
+      /**
+       * Music
+       * @description Mood of the music cue, empty when none
+       * @default
+       */
+      music: string;
+      /**
+       * Voice
+       * @description Voice the whole film is narrated with, as the engine names it
+       * @default
+       */
+      voice: string;
     };
     /** SourceIn */
     SourceIn: {
@@ -6432,6 +8188,38 @@ export interface components {
       job: components["schemas"]["Job"];
       /** Topic */
       topic?: string | null;
+    };
+    /** Strip */
+    Strip: {
+      /** @description One picture with the frames at 10%, 50% and 90% of the shot */
+      image: components["schemas"]["MediaRef"];
+      /** Shot Id */
+      shot_id: number;
+    };
+    /** StudioStatusOut */
+    StudioStatusOut: {
+      /** Capabilities */
+      capabilities: {
+        [key: string]: unknown;
+      }[];
+      /** Comfyui */
+      comfyui: {
+        [key: string]: unknown;
+      };
+      /** Desktop */
+      desktop: {
+        [key: string]: unknown;
+      };
+      /** Gpu */
+      gpu: {
+        [key: string]: unknown;
+      } | null;
+      /** Settings Link */
+      settings_link: string;
+      /** Vn Folders */
+      vn_folders: {
+        [key: string]: unknown;
+      }[];
     };
     /** StyleOut */
     StyleOut: {
@@ -7271,6 +9059,8 @@ export interface components {
       score?: number | null;
       /** Script */
       script: string;
+      /** @description Full script: hooks and every beat's words */
+      script_text?: components["schemas"]["ScriptText"] | null;
       /**
        * Storyboard
        * @description Token for /creative/storyboards/{token}, empty if none
@@ -7765,7 +9555,7 @@ export interface components {
     /** GenerateIn */
     app__controllers__studio__classic__GenerateIn: {
       /** Consents */
-      consents?: string[];
+      consents?: (components["schemas"]["ConsentIn"] | string)[];
       params: components["schemas"]["TaskVideoRequest"];
       /** Signature */
       signature: string;
@@ -7795,6 +9585,11 @@ export interface components {
       aliases?: {
         [key: string]: string;
       };
+      /**
+       * Providers
+       * @default []
+       */
+      providers: components["schemas"]["ProviderEntryOut"][];
       /** Sections */
       sections: components["schemas"]["SectionOut"][];
     };
@@ -7916,14 +9711,116 @@ export interface components {
        */
       state: "ready" | "missing_key";
     };
+    /** PlanResult */
+    app__studio__anime__scene3d__PlanResult: {
+      /** @description Only for a ChatGPT plan: the run that writes it */
+      job?: components["schemas"]["Job"] | null;
+      plan?: components["schemas"]["Scene3DPlan"] | null;
+    };
+    /** PlanStart */
+    app__studio__anime__scene3d__PlanStart: {
+      /** Brief */
+      brief: string;
+      /**
+       * Consent Chatgpt
+       * @description Required for codex: the brief is sent to ChatGPT
+       * @default false
+       */
+      consent_chatgpt: boolean;
+      /** Idempotency Key */
+      idempotency_key: string;
+      /**
+       * Source
+       * @enum {string}
+       */
+      source: "local" | "codex";
+    };
+    /** RenderStart */
+    app__studio__anime__scene3d__RenderStart: {
+      /** Idempotency Key */
+      idempotency_key: string;
+      /** Plan */
+      plan: {
+        [key: string]: string;
+      };
+      /**
+       * Resolution
+       * @default full
+       * @enum {string}
+       */
+      resolution: "full" | "preview";
+    };
+    /** PlanResult */
+    app__studio__anime__service__PlanResult: {
+      job: components["schemas"]["Job"];
+      /**
+       * Shots
+       * @description Three shot prompts once the planner has finished
+       */
+      shots?: string[] | null;
+    };
+    /** PlanStart */
+    app__studio__anime__service__PlanStart: {
+      /** Brief */
+      brief: string;
+      /**
+       * Consent Chatgpt
+       * @description Required for codex: the brief is sent to ChatGPT
+       * @default false
+       */
+      consent_chatgpt: boolean;
+      /** Idempotency Key */
+      idempotency_key: string;
+      /**
+       * Planner
+       * @enum {string}
+       */
+      planner: "local" | "codex";
+    };
+    /** RenderStart */
+    app__studio__anime__service__RenderStart: {
+      /**
+       * Brief
+       * @description The story; its first line names the film
+       * @default
+       */
+      brief: string;
+      /** Idempotency Key */
+      idempotency_key: string;
+      /** Seed */
+      seed: number;
+      /** Shots */
+      shots: string[];
+      /**
+       * Size
+       * @default standard
+       * @enum {string}
+       */
+      size: "standard" | "light";
+    };
     /** BatchDetail */
     app__studio__batches__BatchDetail: {
+      /**
+       * Auto
+       * @default false
+       */
+      auto: boolean;
       /** Created At */
       created_at: string;
       /** Done */
       done: number;
       /** Engine */
       engine: string;
+      /**
+       * Error
+       * @default
+       */
+      error: string;
+      /**
+       * Hint
+       * @default
+       */
+      hint: string;
       /** Id */
       id: string;
       /**
@@ -7932,6 +9829,11 @@ export interface components {
        */
       items: components["schemas"]["Item"][];
       options: components["schemas"]["BatchOptions"];
+      /**
+       * Phase
+       * @default
+       */
+      phase: string;
       /** State */
       state: string;
       /** Topic */
@@ -7981,6 +9883,8 @@ export interface components {
     app__studio__classic__admission__CheckOut: {
       /** Consents */
       consents?: components["schemas"]["ConsentOut"][];
+      /** Notices */
+      notices?: components["schemas"]["NoticeOut"][];
       /** Ok */
       ok: boolean;
       /** Problems */
@@ -8025,6 +9929,18 @@ export interface components {
     };
     /** SourceOut */
     app__studio__classic__catalogue__SourceOut: {
+      /** Aspects */
+      aspects?: {
+        [key: string]: string[];
+      };
+      /** Clip Duration Default */
+      clip_duration_default?: {
+        [key: string]: number;
+      };
+      /** Clip Durations */
+      clip_durations?: {
+        [key: string]: number[];
+      };
       /** Fields */
       fields?: components["schemas"]["app__studio__classic__models__FieldOut"][];
       /** Group */
@@ -8109,6 +10025,11 @@ export interface components {
       visible_when?: {
         [key: string]: string[];
       } | null;
+      /**
+       * Writes
+       * @default
+       */
+      writes: string;
     };
     /** CheckOut */
     app__studio__create__models__CheckOut: {
@@ -8307,10 +10228,20 @@ export interface components {
   pathItems: never;
 }
 export type AddIn = components["schemas"]["AddIn"];
+export type AnalysisAudio = components["schemas"]["AnalysisAudio"];
+export type AnalysisFinding = components["schemas"]["AnalysisFinding"];
+export type AnalysisOptions = components["schemas"]["AnalysisOptions"];
+export type AnalysisPause = components["schemas"]["AnalysisPause"];
+export type AnalysisReport = components["schemas"]["AnalysisReport"];
+export type AnalysisRhythm = components["schemas"]["AnalysisRhythm"];
+export type AnalysisRun = components["schemas"]["AnalysisRun"];
+export type AnalysisShot = components["schemas"]["AnalysisShot"];
+export type AnalysisStart = components["schemas"]["AnalysisStart"];
 export type AnimeOptions = components["schemas"]["AnimeOptions"];
 export type AnimeRun = components["schemas"]["AnimeRun"];
 export type Approved = components["schemas"]["Approved"];
 export type AudioRequest = components["schemas"]["AudioRequest"];
+export type AuditionReady = components["schemas"]["AuditionReady"];
 export type AuditionStatusOut = components["schemas"]["AuditionStatusOut"];
 export type BackupApplyIn = components["schemas"]["BackupApplyIn"];
 export type BackupOut = components["schemas"]["BackupOut"];
@@ -8334,6 +10265,10 @@ export type BuildIn = components["schemas"]["BuildIn"];
 export type BuildStatus = components["schemas"]["BuildStatus"];
 export type BulkTagIn = components["schemas"]["BulkTagIn"];
 export type BulkTagOut = components["schemas"]["BulkTagOut"];
+export type CacheClearIn = components["schemas"]["CacheClearIn"];
+export type CacheClearOut = components["schemas"]["CacheClearOut"];
+export type CacheOut = components["schemas"]["CacheOut"];
+export type CachesOut = components["schemas"]["CachesOut"];
 export type CallEstimate = components["schemas"]["CallEstimate"];
 export type Capabilities = components["schemas"]["Capabilities"];
 export type CapabilityOut = components["schemas"]["CapabilityOut"];
@@ -8353,15 +10288,23 @@ export type CompareIn = components["schemas"]["CompareIn"];
 export type CompareResultsOut = components["schemas"]["CompareResultsOut"];
 export type Comparison = components["schemas"]["Comparison"];
 export type ComparisonRow = components["schemas"]["ComparisonRow"];
+export type ConnectionIn = components["schemas"]["ConnectionIn"];
+export type ConnectionOut = components["schemas"]["ConnectionOut"];
 export type Consent = components["schemas"]["Consent"];
+export type ConsentIn = components["schemas"]["ConsentIn"];
+export type ConsentNeeded = components["schemas"]["ConsentNeeded"];
 export type ConsentOut = components["schemas"]["ConsentOut"];
 export type Consents = components["schemas"]["Consents"];
+export type DefaultPromptOut = components["schemas"]["DefaultPromptOut"];
 export type DialogueLine = components["schemas"]["DialogueLine"];
 export type Difference = components["schemas"]["Difference"];
 export type DirectionView = components["schemas"]["DirectionView"];
 export type DiskStatus = components["schemas"]["DiskStatus"];
 export type Done = components["schemas"]["Done"];
 export type DownloadIn = components["schemas"]["DownloadIn"];
+export type DuelOptions = components["schemas"]["DuelOptions"];
+export type DuelRun = components["schemas"]["DuelRun"];
+export type DuelStart = components["schemas"]["DuelStart"];
 export type EditIn = components["schemas"]["EditIn"];
 export type EditResult = components["schemas"]["EditResult"];
 export type EngineVoice = components["schemas"]["EngineVoice"];
@@ -8369,12 +10312,15 @@ export type EnrollIn = components["schemas"]["EnrollIn"];
 export type Episode = components["schemas"]["Episode"];
 export type EpisodeDetail = components["schemas"]["EpisodeDetail"];
 export type EpisodeItem = components["schemas"]["EpisodeItem"];
+export type EstimateOut = components["schemas"]["EstimateOut"];
 export type EvaluateIn = components["schemas"]["EvaluateIn"];
 export type FacetOption = components["schemas"]["FacetOption"];
 export type Facets = components["schemas"]["Facets"];
 export type Fact = components["schemas"]["Fact"];
 export type FavouriteIn = components["schemas"]["FavouriteIn"];
 export type FileData = components["schemas"]["FileData"];
+export type FilmBuildIn = components["schemas"]["FilmBuildIn"];
+export type FilmCharacter = components["schemas"]["FilmCharacter"];
 export type FilmDetail = components["schemas"]["FilmDetail"];
 export type FilmItem = components["schemas"]["FilmItem"];
 export type Finding = components["schemas"]["Finding"];
@@ -8392,6 +10338,8 @@ export type ImageMotion = components["schemas"]["ImageMotion"];
 export type ImportIn = components["schemas"]["ImportIn"];
 export type Item = components["schemas"]["Item"];
 export type ItemDetail = components["schemas"]["ItemDetail"];
+export type ItemEdit = components["schemas"]["ItemEdit"];
+export type ItemIn = components["schemas"]["ItemIn"];
 export type ItemPage = components["schemas"]["ItemPage"];
 export type Job = components["schemas"]["Job"];
 export type JobPage = components["schemas"]["JobPage"];
@@ -8401,11 +10349,15 @@ export type JoinMeasure = components["schemas"]["JoinMeasure"];
 export type JoinSummary = components["schemas"]["JoinSummary"];
 export type LibraryItem = components["schemas"]["LibraryItem"];
 export type LibraryStatus = components["schemas"]["LibraryStatus"];
+export type Limits = components["schemas"]["Limits"];
 export type LineProblem = components["schemas"]["LineProblem"];
 export type LocalOptions = components["schemas"]["LocalOptions"];
+export type LocalVideo = components["schemas"]["LocalVideo"];
 export type Location = components["schemas"]["Location"];
 export type LogTail = components["schemas"]["LogTail"];
 export type LogicEdit = components["schemas"]["LogicEdit"];
+export type LoginStartIn = components["schemas"]["LoginStartIn"];
+export type LoginStateOut = components["schemas"]["LoginStateOut"];
 export type LoomCandidate = components["schemas"]["LoomCandidate"];
 export type LoomCandidateError = components["schemas"]["LoomCandidateError"];
 export type LoomQuoteIn = components["schemas"]["LoomQuoteIn"];
@@ -8416,8 +10368,15 @@ export type MaterialInfo = components["schemas"]["MaterialInfo"];
 export type MediaRef = components["schemas"]["MediaRef"];
 export type Metrics = components["schemas"]["Metrics"];
 export type ModelItem = components["schemas"]["ModelItem"];
+export type ModelListOut = components["schemas"]["ModelListOut"];
+export type NarrationConsentIn = components["schemas"]["NarrationConsentIn"];
+export type NarrationIn = components["schemas"]["NarrationIn"];
+export type NarrationOut = components["schemas"]["NarrationOut"];
+export type NoticeOut = components["schemas"]["NoticeOut"];
 export type Offsets = components["schemas"]["Offsets"];
+export type Option = components["schemas"]["Option"];
 export type OptionOut = components["schemas"]["OptionOut"];
+export type PaletteOption = components["schemas"]["PaletteOption"];
 export type PatchIn = components["schemas"]["PatchIn"];
 export type PatchOut = components["schemas"]["PatchOut"];
 export type Pause = components["schemas"]["Pause"];
@@ -8425,10 +10384,10 @@ export type PhoneEvidence = components["schemas"]["PhoneEvidence"];
 export type PhoneFlag = components["schemas"]["PhoneFlag"];
 export type PlanIn = components["schemas"]["PlanIn"];
 export type PlanOut = components["schemas"]["PlanOut"];
-export type PlanResult = components["schemas"]["PlanResult"];
-export type PlanStart = components["schemas"]["PlanStart"];
+export type PlanRow = components["schemas"]["PlanRow"];
 export type Planner = components["schemas"]["Planner"];
 export type PrefsOut = components["schemas"]["PrefsOut"];
+export type PresetPreviewOut = components["schemas"]["PresetPreviewOut"];
 export type PreviewIn = components["schemas"]["PreviewIn"];
 export type PreviewJobOut = components["schemas"]["PreviewJobOut"];
 export type PreviewOut = components["schemas"]["PreviewOut"];
@@ -8443,15 +10402,23 @@ export type ProfileIn = components["schemas"]["ProfileIn"];
 export type ProfileOut = components["schemas"]["ProfileOut"];
 export type ProfilesOut = components["schemas"]["ProfilesOut"];
 export type ProjectDetail = components["schemas"]["ProjectDetail"];
+export type ProjectFile = components["schemas"]["ProjectFile"];
+export type ProjectFinding = components["schemas"]["ProjectFinding"];
 export type ProjectPage = components["schemas"]["ProjectPage"];
+export type ProjectPatch = components["schemas"]["ProjectPatch"];
+export type ProjectScene = components["schemas"]["ProjectScene"];
+export type ProjectSource = components["schemas"]["ProjectSource"];
+export type ProjectVersion = components["schemas"]["ProjectVersion"];
+export type ProjectVoice = components["schemas"]["ProjectVoice"];
+export type ProviderEntryOut = components["schemas"]["ProviderEntryOut"];
 export type ProvidersOut = components["schemas"]["ProvidersOut"];
 export type QuickIn = components["schemas"]["QuickIn"];
 export type QuickOut = components["schemas"]["QuickOut"];
+export type ReadyOut = components["schemas"]["ReadyOut"];
 export type ReferenceOut = components["schemas"]["ReferenceOut"];
 export type ReferencesOut = components["schemas"]["ReferencesOut"];
 export type RefreshIn = components["schemas"]["RefreshIn"];
 export type RefreshOut = components["schemas"]["RefreshOut"];
-export type RenderStart = components["schemas"]["RenderStart"];
 export type RequestDetail = components["schemas"]["RequestDetail"];
 export type RequestIn = components["schemas"]["RequestIn"];
 export type RequestSummary = components["schemas"]["RequestSummary"];
@@ -8466,15 +10433,23 @@ export type RunReport = components["schemas"]["RunReport"];
 export type RunStart = components["schemas"]["RunStart"];
 export type SampleIn = components["schemas"]["SampleIn"];
 export type SampleOut = components["schemas"]["SampleOut"];
+export type Scene3DOptions = components["schemas"]["Scene3DOptions"];
+export type Scene3DPlan = components["schemas"]["Scene3DPlan"];
+export type Scene3DRun = components["schemas"]["Scene3DRun"];
+export type SceneField = components["schemas"]["SceneField"];
 export type Score = components["schemas"]["Score"];
+export type ScriptBeat = components["schemas"]["ScriptBeat"];
 export type ScriptBody = components["schemas"]["ScriptBody"];
 export type ScriptLine = components["schemas"]["ScriptLine"];
 export type ScriptOptions = components["schemas"]["ScriptOptions"];
 export type ScriptPage = components["schemas"]["ScriptPage"];
+export type ScriptPromptIn = components["schemas"]["ScriptPromptIn"];
+export type ScriptPromptOut = components["schemas"]["ScriptPromptOut"];
 export type ScriptRecord = components["schemas"]["ScriptRecord"];
 export type ScriptSaveIn = components["schemas"]["ScriptSaveIn"];
 export type ScriptStats = components["schemas"]["ScriptStats"];
 export type ScriptSummary = components["schemas"]["ScriptSummary"];
+export type ScriptText = components["schemas"]["ScriptText"];
 export type SecondsRange = components["schemas"]["SecondsRange"];
 export type SectionOut = components["schemas"]["SectionOut"];
 export type SeparateIn = components["schemas"]["SeparateIn"];
@@ -8489,12 +10464,15 @@ export type ShotPlan = components["schemas"]["ShotPlan"];
 export type SitcomOptions = components["schemas"]["SitcomOptions"];
 export type SitcomStart = components["schemas"]["SitcomStart"];
 export type SizeOption = components["schemas"]["SizeOption"];
+export type SoundFacts = components["schemas"]["SoundFacts"];
 export type SourceIn = components["schemas"]["SourceIn"];
 export type SourcesOut = components["schemas"]["SourcesOut"];
 export type StartIn = components["schemas"]["StartIn"];
 export type StartStory = components["schemas"]["StartStory"];
 export type StoryLine = components["schemas"]["StoryLine"];
 export type StoryResult = components["schemas"]["StoryResult"];
+export type Strip = components["schemas"]["Strip"];
+export type StudioStatusOut = components["schemas"]["StudioStatusOut"];
 export type StyleOut = components["schemas"]["StyleOut"];
 export type SubtitleRequest = components["schemas"]["SubtitleRequest"];
 export type Suggestion = components["schemas"]["Suggestion"];
@@ -8566,6 +10544,18 @@ export type AppControllersStudioVoicesCompareOut =
   components["schemas"]["app__controllers__studio__voices__CompareOut"];
 export type AppControllersStudioVoicesProviderOut =
   components["schemas"]["app__controllers__studio__voices__ProviderOut"];
+export type AppStudioAnimeScene3dPlanResult =
+  components["schemas"]["app__studio__anime__scene3d__PlanResult"];
+export type AppStudioAnimeScene3dPlanStart =
+  components["schemas"]["app__studio__anime__scene3d__PlanStart"];
+export type AppStudioAnimeScene3dRenderStart =
+  components["schemas"]["app__studio__anime__scene3d__RenderStart"];
+export type AppStudioAnimeServicePlanResult =
+  components["schemas"]["app__studio__anime__service__PlanResult"];
+export type AppStudioAnimeServicePlanStart =
+  components["schemas"]["app__studio__anime__service__PlanStart"];
+export type AppStudioAnimeServiceRenderStart =
+  components["schemas"]["app__studio__anime__service__RenderStart"];
 export type AppStudioBatchesBatchDetail =
   components["schemas"]["app__studio__batches__BatchDetail"];
 export type AppStudioBatchesBatchSummary =
@@ -8921,6 +10911,310 @@ export interface operations {
       };
     };
   };
+  analysis_history: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["AnalysisRun"][];
+        };
+      };
+    };
+  };
+  analysis_options: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["AnalysisOptions"];
+        };
+      };
+    };
+  };
+  analysis_start: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["AnalysisStart"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Job"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  analysis_run_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        local: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["AnalysisRun"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  analysis_run_cancel: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        local: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Job"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  analysis_export: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        local: string;
+        fmt: "html" | "pdf" | "json";
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": unknown;
+          "application/pdf": unknown;
+          "text/html": unknown;
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  duel_history: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["DuelRun"][];
+        };
+      };
+    };
+  };
+  duel_options: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["DuelOptions"];
+        };
+      };
+    };
+  };
+  duel_render_start: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["DuelStart"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Job"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  duel_run_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        local: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["DuelRun"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  duel_run_cancel: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        local: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Job"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
   anime_history: {
     parameters: {
       query?: never;
@@ -8970,7 +11264,7 @@ export interface operations {
     };
     requestBody: {
       content: {
-        "application/json": components["schemas"]["PlanStart"];
+        "application/json": components["schemas"]["app__studio__anime__service__PlanStart"];
       };
     };
     responses: {
@@ -9011,7 +11305,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          "application/json": components["schemas"]["PlanResult"];
+          "application/json": components["schemas"]["app__studio__anime__service__PlanResult"];
         };
       };
       /** @description Validation Error */
@@ -9034,7 +11328,7 @@ export interface operations {
     };
     requestBody: {
       content: {
-        "application/json": components["schemas"]["RenderStart"];
+        "application/json": components["schemas"]["app__studio__anime__service__RenderStart"];
       };
     };
     responses: {
@@ -9090,6 +11384,205 @@ export interface operations {
     };
   };
   anime_run_cancel: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        local: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Job"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  scene3d_history: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Scene3DRun"][];
+        };
+      };
+    };
+  };
+  scene3d_options: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Scene3DOptions"];
+        };
+      };
+    };
+  };
+  scene3d_plan_start: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["app__studio__anime__scene3d__PlanStart"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["app__studio__anime__scene3d__PlanResult"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  scene3d_plan_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        local: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["app__studio__anime__scene3d__PlanResult"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  scene3d_render_start: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["app__studio__anime__scene3d__RenderStart"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Job"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  scene3d_run_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        local: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Scene3DRun"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  scene3d_run_cancel: {
     parameters: {
       query?: never;
       header?: never;
@@ -9204,12 +11697,182 @@ export interface operations {
       };
     };
   };
+  build_api_v1_studio_batches__batch_id__build_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        batch_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["BuildIn"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["app__studio__batches__BatchDetail"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
   cancel_api_v1_studio_batches__batch_id__cancel_post: {
     parameters: {
       query?: never;
       header?: never;
       path: {
         batch_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["app__studio__batches__BatchDetail"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  add_item_api_v1_studio_batches__batch_id__items_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        batch_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ItemIn"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["app__studio__batches__BatchDetail"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  remove_item_api_v1_studio_batches__batch_id__items__n__delete: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        batch_id: string;
+        n: number;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["app__studio__batches__BatchDetail"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  edit_item_api_v1_studio_batches__batch_id__items__n__patch: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        batch_id: string;
+        n: number;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ItemEdit"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["app__studio__batches__BatchDetail"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  cancel_item_api_v1_studio_batches__batch_id__items__n__cancel_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        batch_id: string;
+        n: number;
       };
       cookie?: never;
     };
@@ -9550,6 +12213,187 @@ export interface operations {
       };
     };
   };
+  start_narration_api_v1_studio_classic_narration_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["NarrationIn"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["NarrationOut"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  studio_classic_narration_consents: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["NarrationIn"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ConsentNeeded"][];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  get_narration_api_v1_studio_classic_narration__job_id__get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        job_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["NarrationOut"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  cancel_narration_api_v1_studio_classic_narration__job_id__cancel_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        job_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["NarrationOut"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  studio_classic_default_prompt: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["DefaultPromptOut"];
+        };
+      };
+    };
+  };
+  studio_classic_preview_prompt: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ScriptPromptIn"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ScriptPromptOut"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
   restore_task_api_v1_studio_classic_tasks__task_id__restore_get: {
     parameters: {
       query?: never;
@@ -9747,7 +12591,7 @@ export interface operations {
     };
     requestBody: {
       content: {
-        "application/json": components["schemas"]["BuildIn"];
+        "application/json": components["schemas"]["FilmBuildIn"];
       };
     };
     responses: {
@@ -9849,6 +12693,38 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["BuildStatus"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  film_still_api_v1_studio_creative_films__name__stills__index__get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        name: string;
+        index: number;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "image/jpeg": unknown;
         };
       };
       /** @description Validation Error */
@@ -11580,6 +14456,41 @@ export interface operations {
       };
     };
   };
+  rename_project_api_v1_studio_projects__project_id__patch: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        project_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ProjectPatch"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ProjectDetail"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
   reveal_project_api_v1_studio_projects__project_id__reveal_post: {
     parameters: {
       query?: never;
@@ -12287,7 +15198,8 @@ export interface operations {
   export_backup_api_v1_studio_settings_backup_get: {
     parameters: {
       query?: {
-        include_secrets?: boolean;
+        format?: string;
+        confirm?: boolean;
       };
       header?: never;
       path?: never;
@@ -12348,6 +15260,26 @@ export interface operations {
       };
     };
   };
+  settings_creation_params_preview: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["PresetPreviewOut"];
+        };
+      };
+    };
+  };
   preview_backup_api_v1_studio_settings_backup_preview_post: {
     parameters: {
       query?: never;
@@ -12364,6 +15296,61 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["BackupPreviewOut"];
+        };
+      };
+    };
+  };
+  settings_caches: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["CachesOut"];
+        };
+      };
+    };
+  };
+  settings_cache_clear: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        cache: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["CacheClearIn"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["CacheClearOut"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
         };
       };
     };
@@ -12395,6 +15382,313 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  settings_start_llm_test: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ConnectionIn"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ConnectionOut"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  settings_get_llm_test: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        job_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ConnectionOut"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  settings_cancel_llm_test: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        job_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ConnectionOut"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  settings_login_status: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        provider: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["LoginStateOut"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  settings_login_cancel: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        provider: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["LoginStateOut"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  settings_login_disconnect: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        provider: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["LoginStateOut"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  settings_login_poll: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        provider: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["LoginStateOut"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  settings_login_start: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        provider: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: {
+      content: {
+        "application/json": components["schemas"]["LoginStartIn"] | null;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["LoginStateOut"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  settings_model_list: {
+    parameters: {
+      query: {
+        provider: string;
+      };
+      header?: never;
+      path: {
+        kind: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ModelListOut"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  settings_studio_status: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["StudioStatusOut"];
         };
       };
     };
@@ -12747,6 +16041,26 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  readiness_api_v1_studio_trends_readiness_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ReadyOut"];
         };
       };
     };

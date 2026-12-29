@@ -26,7 +26,7 @@ PaidMode = Literal["none", "may_charge", "quote"]
 class OptionOut(BaseModel):
     value: str | int | float | bool
     label: str
-    hint: str = ""
+    hint: str = ""  # short plain facts from the service's own registry, e.g. "5 giây · 720p"
     disabled_reason: str | None = None
 
 
@@ -42,3 +42,5 @@ class FieldOut(BaseModel):
     step: float | None = None
     advanced: bool = False
     visible_when: dict[str, list[str]] | None = None
+    # Config-only options (not a VideoParams field): the "section.key" the old page writes.
+    writes: str = ""

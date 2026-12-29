@@ -81,11 +81,14 @@ def test_queue_failure_leaves_nothing_registered(client, monkeypatch):
     assert admission._active == {}
 
 
-def test_paid_source_requires_consent(client, queue):
+def test_paid_source_requires_consent(client, queue, monkeypatch):
+    from app.services import aigei
+
+    monkeypatch.setattr(aigei, "api_key", lambda settings=None: "fake-key-for-test")  # the key is ready; only the tick is missing
     params = TaskVideoRequest(video_subject="x", video_source="aigei")
     check = client.post("/api/v1/studio/classic/check", json=params.model_dump(mode="json")).json()
     assert check["consents"][0]["flag"] == "confirm_aigei_charge"
-    assert check["ok"] is False
+    assert check["problems"] == []  # a missing tick is a consent, not a problem
     r = client.post("/api/v1/studio/classic/generate", json=_body(params))
     assert r.status_code in (402, 409)
     assert queue.calls == []
@@ -107,10 +110,10 @@ def test_unready_source_points_to_its_settings_section(client):
     params = TaskVideoRequest(video_subject="x", video_source="pexels")
     body = client.post("/api/v1/studio/classic/check", json=params.model_dump(mode="json")).json()
     assert body["ok"] is False
-    assert body["problems"][0]["link"] == "/settings/video?provider=pexels"
+    assert body["problems"][0]["link"] == "/settings/material?provider=pexels"
 
 
 def test_settings_link_rejects_unknown_section():
-    assert settings_link("voice", "azure-tts-v2") == "/settings/voice?provider=azure-tts-v2"
+    assert settings_link("voice", "azure-tts-v2") == "/settings/tts?provider=azure-tts-v2"
     with pytest.raises(ValueError):
         settings_link("nope")

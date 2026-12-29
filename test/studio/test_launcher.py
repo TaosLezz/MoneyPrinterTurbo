@@ -4,9 +4,13 @@ from __future__ import annotations
 
 import http.server
 import json
+import runpy
 import subprocess
 import sys
 import threading
+import urllib.request
+import webbrowser
+from pathlib import Path
 
 import pytest
 
@@ -294,3 +298,67 @@ def test_dev_api_watches_vn_and_app_folders():
     watched = [argv[i + 1] for i, a in enumerate(argv) if a == "--reload-dir"]
     assert str(launcher.ROOT / "app") in watched
     assert str(launcher.ROOT / "vn") in watched
+
+
+def _ports_are_free(monkeypatch):
+    monkeypatch.setattr(launcher, "find_own_studio", lambda web, api: None)
+    monkeypatch.setattr(launcher, "port_is_free", lambda port: True)
+
+
+def test_start_says_not_ready_when_node_is_missing(monkeypatch, capsys, studio_home):
+    _ports_are_free(monkeypatch)
+    monkeypatch.setattr(launcher, "find_node", lambda: (None, None))
+    monkeypatch.setattr(launcher, "build_status", lambda dist=None: (False, "chưa có bản dựng giao diện"))
+    monkeypatch.setattr(launcher, "build_frontend", lambda **k: pytest.fail("nothing to build with"))
+    monkeypatch.setattr(launcher, "spawn", lambda *a, **k: pytest.fail("must not start"))
+    assert launcher.start(_args()) == launcher.NOT_READY
+    assert "Node.js" in capsys.readouterr().out
+
+
+def test_start_builds_a_stale_frontend_once(monkeypatch, studio_home):
+    _ports_are_free(monkeypatch)
+    built = []
+    monkeypatch.setattr(launcher, "preflight", _ok_plan)
+    monkeypatch.setattr(launcher, "find_pnpm", lambda allow_fallback: ["pnpm"])
+    monkeypatch.setattr(launcher, "build_status", lambda dist=None: (bool(built), "mã giao diện đã đổi"))
+    monkeypatch.setattr(launcher, "build_frontend", lambda **k: built.append(k) or 1)
+    monkeypatch.setattr(launcher, "spawn", lambda *a, **k: pytest.fail("a failed build must not start"))
+    assert launcher.start(_args()) == launcher.NOT_READY
+    assert built == [{"allow_fallback": False}]
+
+
+def _run_vn_launch(monkeypatch, argv, code, home):
+    """Runs vn/launch.py with a fake hand-over; returns (exit code, whether the old UI was opened)."""
+    path = Path(launcher.ROOT) / "vn" / "launch.py"
+    source = path.read_text("utf-8").replace('DEFAULT_UI = "legacy"', 'DEFAULT_UI = "next"')
+    copy = home / "repo" / "vn" / "launch.py"
+    copy.parent.mkdir(parents=True)
+    copy.write_text(source, "utf-8")
+    monkeypatch.setattr(subprocess, "call", lambda *a, **k: code)
+
+    class Healthy:
+        def __enter__(self): return self
+        def __exit__(self, *a): return False
+        def read(self): return b"ok"
+
+    monkeypatch.setattr(urllib.request, "urlopen", lambda *a, **k: Healthy())
+    opened = []
+    monkeypatch.setattr(webbrowser, "open", opened.append)
+    monkeypatch.setattr(sys, "argv", ["launch.py", *argv])
+    monkeypatch.delenv("MPT_STUDIO_UI", raising=False)
+    try:
+        runpy.run_path(str(copy))
+    except SystemExit as stop:
+        return stop.code, bool(opened)
+    return 0, bool(opened)
+
+
+@pytest.mark.parametrize("argv, code, expected", [
+    ([], 0, (0, False)),                       # the new UI ran and ended normally
+    ([], launcher.NOT_READY, (0, True)),       # nobody asked for it, machine not ready: the old UI opens
+    ([], 1, (1, False)),                       # a real error stays an error
+    (["--next"], launcher.NOT_READY, (launcher.NOT_READY, False)),
+    (["--legacy"], 0, (0, True)),
+])
+def test_old_ui_opens_only_when_the_new_one_is_not_ready(monkeypatch, tmp_path, argv, code, expected):
+    assert _run_vn_launch(monkeypatch, argv, code, tmp_path) == expected

@@ -64,6 +64,7 @@ LOG_KEEP = 3
 STOP_TIMEOUT_SECONDS = 15
 START_TIMEOUT_SECONDS = 90
 API_GRACEFUL_SHUTDOWN_SECONDS = 3
+NOT_READY = 3  # exit code of `start` when something must be installed or built first; vn/launch.py then opens the old UI
 
 # Stored in the Studio data folder, so it follows MPT_HOME and never lands in the repository.
 def studio_dir() -> Path:
@@ -530,14 +531,6 @@ def start(args: argparse.Namespace) -> int:
             webbrowser.open(url)
         return 0
 
-    if args.build:
-        if build_frontend() != 0:
-            return 1
-    plan = preflight(need_build=not args.dev, dev=args.dev)
-    _print_plan(plan)
-    if plan.failed:
-        return 1
-
     for port, label in ((web_port, "web"), (api_port, "api")):
         if not port_is_free(port):
             _say(_port_conflict(port, label))
@@ -545,6 +538,18 @@ def start(args: argparse.Namespace) -> int:
     if args.legacy and not port_is_free(args.legacy_port):
         _say(_port_conflict(args.legacy_port, "legacy"))
         return 1
+
+    if not args.dev:
+        fresh, reason = build_status()
+        # Everything but the build is in place (after a `git pull`, for example): build it now, nothing is downloaded.
+        if args.build or (not fresh and not preflight(need_build=False).failed and find_pnpm(allow_fallback=False)):
+            _say(f"Giao diện: {reason}. Đang dựng, thường mất một đến hai phút…")
+            if build_frontend(allow_fallback=args.build) != 0:
+                return NOT_READY
+    plan = preflight(need_build=not args.dev, dev=args.dev)
+    _print_plan(plan)
+    if plan.failed:
+        return NOT_READY
 
     token = secrets.token_urlsafe(32)
     instance = uuid.uuid4().hex

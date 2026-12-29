@@ -33,7 +33,7 @@ flowchart LR
 `app/studio/launcher.py` is standard library only (Python 3.11+). It does, in order:
 
 1. **Preflight.** Python modules importable (`fastapi`, `uvicorn`, `loguru`, `toml`, `pydantic`); Node ≥ 20.19; `node_modules` present; standalone build fresh; FFmpeg reported as a warning only. It never installs, never downloads models, never writes `config.toml`.
-2. **Build (explicit only).** `build` or `--build`. Runs `pnpm build` (pnpm from PATH, then corepack, then `npx pnpm@12.21.0`). Copies `public/` and `static/` next to `standalone/server.js`, as the Next.js standalone docs require, and writes `studio-build.json` with a SHA-256 fingerprint of `frontend/src`, `frontend/public` and the config files. A later source change makes the build stale.
+2. **Build.** `build`, `--build`, or `start` when the build is missing or stale and Node, `node_modules` and pnpm are already there. It never installs packages by itself. Runs `pnpm build` (pnpm from PATH, then corepack, then `npx pnpm@12.21.0`). Copies `public/` and `static/` next to `standalone/server.js`, as the Next.js standalone docs require, and writes `studio-build.json` with a SHA-256 fingerprint of `frontend/src`, `frontend/public` and the config files. A later source change makes the build stale.
 3. **Ports.** If the web or API port is busy, the launcher asks the Studio health route through the web port. If the instance id matches its own state file, it opens the browser and exits. Otherwise it names the conflict, the holder if known (`lsof` or `netstat`), and a free port to try. It never kills a process it did not start.
 4. **Start order.** API first (waits for health), then the web server (waits for HTTP), then the optional legacy UI. A new random instance id and a new random token are made per start.
 5. **Supervision.** A loop checks the children every 0.5 s. If one exits, the launcher reports it and stops the rest. Ctrl+C, SIGTERM and SIGHUP are handled the same way.
@@ -74,7 +74,7 @@ Backend (Python):
 | `app/controllers/studio/*` | `/api/v1/studio/*` routers (`system`, `settings`, `media`) and the token check on the proxy |
 | `app/studio/*` | Streamlit-free services: `settings/`, `media.py`, `contracts.py`, `errors.py`, `openapi.py` |
 | `app/studio/launcher.py` | Launcher (this document) |
-| `vn/launch.py` | Legacy starter. `DEFAULT_UI` picks legacy or next; `--legacy` and `--next` override it |
+| `vn/launch.py` | Starter. `DEFAULT_UI` picks legacy or next; `--legacy` and `--next` override it. When next is only the default and the launcher answers "not ready" (exit code 3), it says what is missing and opens the old UI |
 | `vn/*`, `app/creative/*`, `app/services/*` | Engines, unchanged |
 
 Frontend (`frontend/`):

@@ -4,6 +4,9 @@ The UI is chosen by ``DEFAULT_UI`` (one constant, flipped by the Orchestrator):
 
 * ``--next`` or ``MPT_STUDIO_UI=next``: the Next.js Studio (``python -m app.studio.launcher``)
 * ``--legacy``: always the Streamlit UI on 8517, as before
+
+When the Next.js Studio is only the default (nobody asked for it) and this machine is not ready
+for it (no Node.js, packages not installed), the launcher says what is missing and opens the old UI.
 """
 
 from pathlib import Path
@@ -12,6 +15,7 @@ import os, sys, subprocess, time, urllib.request, webbrowser
 # Stays "legacy" until the Next.js Studio is verified on Windows.
 DEFAULT_UI = "legacy"
 UI_CHOICES = ("legacy", "next")
+NOT_READY = 3  # app.studio.launcher.NOT_READY; not imported, this file also runs on the speech Python
 
 root = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(root))
@@ -47,7 +51,11 @@ def healthy():
 
 
 if choose_ui(sys.argv, os.environ) == "next":
-    sys.exit(run_next(sys.argv[1:]))
+    code = run_next(sys.argv[1:])
+    asked = "--next" in sys.argv or os.environ.get("MPT_STUDIO_UI", "").strip().lower() == "next"
+    if code != NOT_READY or asked:
+        sys.exit(code)
+    print("Máy này chưa đủ điều kiện chạy giao diện mới (xem các dòng ở trên), nên mở giao diện cũ.")
 
 if not healthy():
     ui_python = root / ".venv" / ("Scripts/python.exe" if os.name == "nt" else "bin/python")

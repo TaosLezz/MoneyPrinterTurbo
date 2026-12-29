@@ -22,7 +22,8 @@ Storyboard cuối chỉ dùng 2D, nên không cần Blender hay mạng. Bản `e
 |---|---|---|
 | Hợp đồng JSON 1.0 | `app/creative/contracts.py` | Test tương thích |
 | Dựng hình, cache, khóa một việc nặng | `render.py`, `pipeline.py` | Đã dựng video thật |
-| 7 kit hình | `kits/`, `blender/`, `motion2d/` | Đã xem khung hình của từng kit |
+| 8 kit hình | `kits/`, `blender/`, `motion2d/` | Đã xem khung hình của từng kit |
+| Mẫu 3D của người dùng (`.glb`) | `models.py`, `kits/model_stage.py`, `blender/` (`model_stage`, `puppets`, `gait`, `landscape`, `plants`), `webui/features/creative_models.py` | Thử với 6 mẫu, đã dựng phim thật. Hướng dẫn: [MODELS_3D.md](MODELS_3D.md) |
 | Âm thanh | `sound/` | Đã đo; **chưa có ai nghe** |
 | Kiểm tra chất lượng | `quality/` | Chạy trên video thật |
 | Trang Studio | `webui/features/creative.py` | Đã mở trong trình duyệt trên Mac |
@@ -50,6 +51,8 @@ Storyboard cuối chỉ dùng 2D, nên không cần Blender hay mạng. Bản `e
 - Các file test phải chạy bằng `python -m pytest`. `python -m unittest` báo 0 test mà không báo lỗi.
 - Đừng để LLM viết code Python rồi chạy. LLM chỉ viết JSON, kit kiểm tra giới hạn.
 - `storage/creative/` không nằm trong git. Muốn có đúng video đã duyệt trên máy khác, chép thư mục `videos/` hoặc dựng lại từ storyboard.
+
+- `model_stage` không dùng `abyss.py` hay `creatures.py`, nên sửa nó không ảnh hưởng clip của năm video đại dương. Chiều ngược lại thì có: `camera.py`, `motionlib.py`, `oceanlib.py` dùng chung.
 
 ## Quyết định chính và lý do
 

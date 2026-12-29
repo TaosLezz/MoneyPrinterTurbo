@@ -10,6 +10,7 @@ Máy: Mac mini M4, 16 GB RAM, macOS 27, Blender 4.5.18, FFmpeg 9.1. Đo ngày 29
 | `infographic` | 1080×1920 | 0,06–0,11 |
 | Phụ đề và số đếm | 1080×1920 | 0,003–0,02 |
 | `globe`, 2 tiến trình | 540×960 | khoảng 0,6 (thời gian thật của cả hai) |
+| `model_stage` (rừng, mưa, bầy đàn), 1 tiến trình | 1080×1920 | 1,8–2,4 (khi có phim khác cùng chạy) |
 | Cảnh Blender đơn giản, EEVEE | 1080×1920 | 0,45 |
 | Cảnh Blender đơn giản, Cycles | 1080×1920 | 4,6–5 |
 

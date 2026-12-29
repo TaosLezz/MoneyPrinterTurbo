@@ -50,6 +50,17 @@ Xem thử một cảnh, không cần render cả video:
 python -m app.creative.render board.json --shot ten_canh --at 0.5 2 --scale 40 --out thu_muc
 ```
 
+Kit có thể khai báo thêm, tất cả đều tùy chọn:
+
+| Hàm trong `kits/ten.py` | Dùng để |
+|---|---|
+| `offer()` | Chuỗi cho LLM biết kho riêng của người dùng đang có gì. Rỗng thì kit bị ẩn khỏi LLM |
+| `check(params)` | Lỗi phải báo trước khi dựng, ví dụ thiếu mẫu 3D |
+| `extra(params)` | Dữ liệu thêm vào `ctx`, ví dụ đường dẫn file |
+| `credits(params)` | Dòng ghi công tác giả, gom vào `output.json` |
+
+Cảnh Blender có thể ghi `events.json` (danh sách `Cue`) vào thư mục khung hình. `render.clip` giữ file đó cạnh clip, `pipeline.build` đưa vào bước trộn. `model_stage` dùng cách này cho tiếng bước chân.
+
 Dùng chung cho cảnh 3D: `planet.py` (địa hình đo thật, dựng node), `motionlib.py` (easing, lò xo, kéo trễ, dáng bơi), `camera.py` (khung hình giữ chủ thể trong vùng an toàn), `oceanlib.py`, `creatures.py`.
 
 ## Vai trò trong yêu cầu ban đầu

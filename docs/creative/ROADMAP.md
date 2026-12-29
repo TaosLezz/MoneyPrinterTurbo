@@ -4,7 +4,7 @@ Trạng thái chi tiết và số đo nằm ở [PROGRESS.md](PROGRESS.md).
 
 ## Đã có
 
-Chuỗi đầy đủ từ JSON tới MP4: hợp đồng dữ liệu, bộ viết kịch bản, đạo diễn storyboard, 7 kit hình, âm thanh, phụ đề, kiểm tra chất lượng và trang trong Studio.
+Chuỗi đầy đủ từ JSON tới MP4: hợp đồng dữ liệu, bộ viết kịch bản, đạo diễn storyboard, 8 kit hình, âm thanh, phụ đề, kiểm tra chất lượng và trang trong Studio.
 
 ## Bước tiếp theo, theo thứ tự
 
@@ -25,6 +25,7 @@ Mỗi kit phải có tham số JSON, `seed`, ví dụ, test và ít nhất một
 | `thin_layers` | Xong | So sánh độ mỏng, độ dày | Blender |
 | `abyss` | Xong | Hành trình, truyện, vòng lặp | Blender |
 | `creature_lineup` | Xong | So sánh kích thước | Blender |
+| `model_stage` | Xong | Truyện và cảnh với mẫu `.glb` của người dùng, xem [MODELS_3D.md](MODELS_3D.md) | Blender |
 | `stick_figure` | Xong | Người que hành động | skia |
 | `infographic` | Xong | Giải thích, độ sâu | skia |
 | `marble_race` | Tiếp theo | Đua bi có kết quả thật | Blender + vật lý |
@@ -37,6 +38,10 @@ Mỗi kit phải có tham số JSON, `seed`, ví dụ, test và ít nhất một
 | `cell` | Dự kiến | Sinh học, y khoa | Blender |
 | `timeline_run` | Dự kiến | Tiến hóa, lịch sử | skia |
 | `domino` | Dự kiến | Phản ứng dây chuyền | Blender + vật lý |
+
+## Mở rộng `model_stage`
+
+Theo thứ tự có ích: vết chân và nước bắn khi dẫm vũng, bánh xe quay theo quãng đường, đường bay cho chim và thằn lằn bay, cây cối nhập từ `.glb`, nhép miệng cho mẫu có shape key, đất dốc dưới chân con vật.
 
 ## Việc nên làm với hợp đồng JSON
 

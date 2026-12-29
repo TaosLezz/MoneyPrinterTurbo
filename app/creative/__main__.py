@@ -38,7 +38,7 @@ def main(argv=None):
     parser = argparse.ArgumentParser(prog="python -m app.creative", description=__doc__)
     parser.add_argument("board", type=Path, nargs="?", help="storyboard JSON")
     parser.add_argument("--request", type=Path, help="request JSON: topic, count, ...")
-    parser.add_argument("--out", type=Path, required=True)
+    parser.add_argument("--out", type=Path, help="folder for the video; not needed with --check")
     parser.add_argument("--draft", action="store_true", help="half size, fewer samples")
     parser.add_argument("--scale", type=int, choices=(25, 50, 67, 100))
     parser.add_argument("--workers", type=int, default=2)
@@ -47,6 +47,8 @@ def main(argv=None):
     args = parser.parse_args(argv)
     if bool(args.board) == bool(args.request):
         parser.error("give either a storyboard or --request")
+    if not args.out and not args.check:
+        parser.error("--out is needed to build")
     if args.request:
         return _request(load(CreativeRequest, args.request), args.out)
     board = load(Storyboard, args.board)

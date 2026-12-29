@@ -58,10 +58,12 @@ Không đưa `mix.wav` vào ô `bgm` của `VideoProject`. Ô đó phát lặp f
 
 | Loại | Tên |
 |---|---|
-| Nền, kéo dài hết cảnh nếu không ghi `duration` | `ocean_surface`, `underwater`, `dry_wind`, `deep_rumble`, `space_drone`, `bubbles`, `water_drain`, `shimmer` |
-| Một lần, có sẵn độ dài | `whoosh`, `impact`, `riser` (3 giây, kết thúc đúng lúc chuyển cảnh), `whale_call`, `sonar_ping`, `tick` |
+| Nền, kéo dài hết cảnh nếu không ghi `duration` | `ocean_surface`, `underwater`, `dry_wind`, `deep_rumble`, `space_drone`, `bubbles`, `water_drain`, `shimmer`, `rain`, `jungle`, `crickets` |
+| Một lần, có sẵn độ dài | `whoosh`, `impact`, `riser` (3 giây, kết thúc đúng lúc chuyển cảnh), `whale_call`, `sonar_ping`, `tick`, `thunder`, `heavy_step`, `roar` |
 
 `gain_db` bằng 0 là mức hợp lý khi có lời. Tiếng một lần được phép ngân sang cảnh sau.
+
+Cảnh `model_stage` tự thêm `heavy_step` cho từng bước chân của con vật lớn. Cảnh đã ghi `heavy_step` thì không thêm nữa.
 
 **`Shot.music_cue`** phải bắt đầu bằng một trong bốn từ. Viết khác thì bị bỏ qua và có cảnh báo.
 

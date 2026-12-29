@@ -10,7 +10,7 @@ Cập nhật ngày 29/12/2026. Nhánh `claude/creative-engine`.
 | 2. Nghiên cứu video | 176 video từ 1 triệu lượt xem, 163 link đã xác nhận. **Chưa ai xem chúng** |
 | 3. So sánh công nghệ | 40 repo |
 | 4. Creative Engine | Đủ thành phần. Phần viết kịch bản mới chạy với LLM giả |
-| 5. Thư viện mẫu | 7 kit. Mục tiêu 20–30: [ROADMAP.md](ROADMAP.md) |
+| 5. Thư viện mẫu | 8 kit, trong đó `model_stage` nhận mẫu `.glb` của người dùng: [MODELS_3D.md](MODELS_3D.md). Mục tiêu 20–30: [ROADMAP.md](ROADMAP.md) |
 | 6. Nhiều mô hình | Có lớp trừu tượng, thử lại, cache, sổ chi phí. Chưa cắt được theo ngân sách |
 | 7. Năm video | Xem bảng dưới |
 | 8. Bàn giao | [HANDOFF_TO_CODEX.md](HANDOFF_TO_CODEX.md) |
@@ -42,6 +42,9 @@ Toàn bộ test chạy không cần mạng và không gọi LLM thật.
 
 ## Nhật ký quyết định
 
+- **Nhận mẫu `.glb` của người dùng.** Người dùng thấy con vật tự dựng bằng khối hình còn xấu. Mẫu do họa sĩ làm đẹp hơn hẳn, nên máy chuyển sang lo phần cảnh, đường đi, ánh sáng, tiếng và máy quay.
+- **Đo bước chân thay vì hỏi người dùng tốc độ.** Mỗi file có tốc độ đi khác nhau. App đo từ bàn chân đang chạm đất, nên chân không trượt với cả sáu mẫu đã thử.
+- **Tiếng bước chân do cảnh ghi lại.** Đặt tay từng tiếng vừa lâu vừa lệch. Cảnh biết chính xác lúc chân chạm đất nên tự báo cho bước trộn.
 - **Mực nước −40 m → −80 m (video 1).** Tính trên địa hình thật: ở −40 m, đường bộ từ Cà Mau sang Borneo phải vòng 3.308 km. Ở −80 m chỉ còn 1.161 km, gần như đi thẳng.
 - **Everest (video 1).** Bản nháp đầu làm đỉnh núi trông như chạm mặt nước. Đã nâng máy quay và thêm thước đo 2.086 m.
 - **San hô ở đáy vực (video 3).** Đáy Challenger Deep là bùn mịn, nên đã bỏ hết san hô và đá.

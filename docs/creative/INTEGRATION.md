@@ -16,6 +16,8 @@ Từ một chủ đề, cần LLM đã cấu hình:
 python -m app.creative --request request.json --out storage/creative/videos/ten-video
 ```
 
+Thư viện mẫu 3D: `python -m app.creative.models --help`, hướng dẫn ở [MODELS_3D.md](MODELS_3D.md).
+
 ## Python
 
 ```python

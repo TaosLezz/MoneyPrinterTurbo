@@ -38,7 +38,9 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 PREFIX = "/api/v1/studio"
-DEFAULT_API = "http://127.0.0.1:8518"
+# The address of the open Studio page: it forwards /api to the backend with the token of this start.
+# The backend port itself (8518) answers other programs with 401.
+DEFAULT_API = "http://127.0.0.1:8517"
 TERMINAL = {"done", "failed", "cancelled", "interrupted"}
 TOPIC_GOLD = "Tại sao vàng tăng giá?"
 TOPIC_MONEY = "Tại sao tiền mất giá?"
@@ -72,7 +74,8 @@ class Api:
         self.calls.append(f"{method} {PREFIX}{path}")
         data = None if body is None else json.dumps(body, ensure_ascii=False).encode("utf-8")
         req = urllib.request.Request(url, data=data, method=method, headers={
-            "Accept": "application/json", "Content-Type": "application/json; charset=utf-8"})
+            "Accept": "application/json", "Content-Type": "application/json; charset=utf-8",
+            "X-Requested-With": "studio"})
         try:
             with urllib.request.urlopen(req, timeout=self.timeout) as resp:
                 raw = resp.read().decode("utf-8")
@@ -230,7 +233,7 @@ def run_04(api: Api, consent: bool, deadline: float, poll: float) -> dict:
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--api-url", default=os.environ.get("MPT_API_URL", DEFAULT_API),
-                   help="base URL of the Studio API (default: $MPT_API_URL or %(default)s)")
+                   help="address of the running Studio (default: $MPT_API_URL or %(default)s)")
     p.add_argument("--only", default="02,03,04", help="comma list of tests to run (default: 02,03,04)")
     p.add_argument("--allow-paid", action="store_true", help="allow paid writers or voices (asks for consent per run)")
     p.add_argument("--yes", action="store_true", help="do not wait for the yes")
@@ -265,6 +268,9 @@ def main(argv: list[str] | None = None) -> int:
     paid = paid_state(api)
     for line in plan_text(selected, paid, args.allow_paid):
         say(line)
+    if paid.get("error") and not args.allow_paid:
+        say(f"Dừng: không đọc được nhà cung cấp nào sẽ viết kịch bản ({paid['error']}), nên không biết có tốn tiền không.")
+        return 3
     if paid.get("paid") and not args.allow_paid:
         say("Dừng: có nhà cung cấp trả phí. Chạy lại với --allow-paid nếu bạn đồng ý tốn tiền.")
         return 2

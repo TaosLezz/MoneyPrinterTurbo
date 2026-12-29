@@ -9,7 +9,8 @@ Vấn đề còn mở: `<<OPEN ISSUES>>`
 
 - Studio mới gồm hai tiến trình: API FastAPI (cổng 8518) và giao diện Next.js (cổng 8517). Trình khởi động `studio.bat` chạy cả hai.
 - Giao diện cũ Streamlit vẫn còn. Nó chạy trên cổng 8517 khi bật chế độ cũ, hoặc trên 8519 cùng lúc với `--legacy`.
-- Mặc định `vn/launch.py` vẫn mở giao diện cũ. Chưa đổi mặc định này. Chỉ đổi khi chủ dự án quyết định.
+- `<<DEFAULT UI>>`
+- Máy chưa có Node.js hoặc chưa cài gói giao diện: launcher nói rõ còn thiếu gì, rồi `vn/launch.py` tự mở giao diện cũ.
 - Các engine (render, GPU, FFmpeg, giọng nói) không đổi.
 
 ## 2. Yêu cầu
@@ -44,7 +45,7 @@ Không sao chép `storage/`, `config.toml`, model hay khóa API từ máy khác.
 
 ```powershell
 .\studio.bat                 # khởi động cả API và giao diện trong một cửa sổ
-.\studio.bat build           # dựng giao diện khi mã frontend đổi
+.\studio.bat build           # dựng giao diện (lệnh khởi động cũng tự dựng lại khi mã frontend đã đổi)
 .\studio.bat status          # xem thiếu gì, cổng nào đang bận
 .\studio.bat stop            # dừng Studio do launcher này khởi chạy
 .\studio.bat legacy          # giao diện Streamlit cũ trên cổng 8517 (đường lùi)
@@ -84,6 +85,15 @@ pnpm test
 pnpm build
 cd ..
 ```
+
+Kiểm tra dựng video thật (bài 02, 03, 04 của đề bài). Mở Studio trước, script gọi qua cổng 8517:
+
+```powershell
+.\.venv\Scripts\python.exe -X utf8 scripts\studio_real_check.py --dry-run    # chỉ in kế hoạch
+.\.venv\Scripts\python.exe -X utf8 scripts\studio_real_check.py              # dựng 1 video, 1 tập ba nhân vật, 1 lô 5 video
+```
+
+Script chỉ dùng nguồn miễn phí hoặc chạy trên máy. Có nguồn trả phí thì nó dừng, trừ khi thêm `--allow-paid`.
 
 Kết quả `verify_windows_studio.py` có ba mức: PASS, FAIL, UNVERIFIED. FAIL phải sửa. UNVERIFIED phải kiểm tra bằng tay và ghi lại kết quả.
 

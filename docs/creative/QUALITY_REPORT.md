@@ -2,7 +2,7 @@
 
 Cập nhật ngày 29/12/2026. Tạo từ các file trong [reviews/](reviews/).
 
-**Chưa video nào đạt mốc 85/100.** Điểm cao nhất hiện là 74,5.
+**Chưa video nào đạt mốc 85/100.** Điểm cao nhất hiện là 77,5.
 
 ## Cách chấm
 
@@ -16,7 +16,7 @@ Một agent độc lập xem khung hình, đo âm thanh rồi chấm chín mục
 
 | Video | Vòng 1 | Vòng 2 | Vòng 3 | Vòng 4 |
 |---|---|---|---|---|
-| 1. Rút cạn đại dương | 69 | 74,5 |  |  |
+| 1. Rút cạn đại dương | 69 | 74,5 | 77,5 |  |
 | 2. Con gì vừa bơi qua | 54,5 | 61,75 | 66,25 |  |
 | 3. Rơi xuống đáy vực | 58,25 | 65,25 | 69 | 72,75 |
 | 4. Lumo và khu vườn sáng | 55,25 | 65 | 68,25 |  |
@@ -27,25 +27,23 @@ Một agent độc lập xem khung hình, đo âm thanh rồi chấm chín mục
 | Mục | Tối đa | V1 | V2 | V3 | V4 | V5 |
 |---|---|---|---|---|---|---|
 | Mở đầu | 10 | 8,5 | 7,25 | 7,25 | 7,25 | 6,75 |
-| Kịch bản | 15 | 12 | 10,75 | 12,5 | 11,25 | 10,5 |
-| Hình ảnh | 15 | 12 | 9,5 | 11 | 11 | 12 |
-| Chuyển động | 20 | 14,5 | 12,75 | 15 | 13,5 | 13,75 |
-| Máy quay | 10 | 7,25 | 7,25 | 7,75 | 7 | 6,75 |
+| Kịch bản | 15 | 12,5 | 10,75 | 12,5 | 11,25 | 10,5 |
+| Hình ảnh | 15 | 12,75 | 9,5 | 11 | 11 | 12 |
+| Chuyển động | 20 | 15,25 | 12,75 | 15 | 13,5 | 13,75 |
+| Máy quay | 10 | 7,75 | 7,25 | 7,75 | 7 | 6,75 |
 | Âm thanh | 10 | 4,5 | 4,5 | 4,5 | 4,5 | 4,5 |
-| Nhịp | 10 | 7,5 | 7,25 | 7,5 | 7 | 7,5 |
+| Nhịp | 10 | 7,75 | 7,25 | 7,5 | 7 | 7,5 |
 | Độc đáo | 5 | 4 | 3,25 | 3,25 | 3 | 3 |
-| Kết, xem lại | 5 | 4,25 | 3,75 | 4 | 3,75 | 4,5 |
+| Kết, xem lại | 5 | 4,5 | 3,75 | 4 | 3,75 | 4,5 |
 
 ## Lỗi lớn còn lại
 
 Lấy từ lần chấm mới nhất của từng video. Lỗi có thể đã được sửa trong storyboard nhưng chưa dựng và chấm lại.
 
-### 1. Rút cạn đại dương (vòng 2, 4 lỗi lớn)
+### 1. Rút cạn đại dương (vòng 3, 2 lỗi lớn)
 
-- **3,1–33,5 s:** Vòng 1 đã ghi, sửa một phần: cảnh cuối và cảnh hóa sa mạc đã khác. Còn lại: chân trời cong, phần trên đen, bộ đếm ở giữa lặp ở 3,1-13 s, 15,3-23,7 s và 30-33,5 s; 15,3-17,9 s hầu như chỉ là mặt biển xanh.
-- **24–30 s:** Lệch phong cách: sửa một phần. Nền trời, đất và màu đã gần các cảnh khác, có sóng, bọt, bụi đáy.
-- **29,9–31 s:** Biển đầy lại khi thả Everest: đã sửa ở 23,7-25,0 s, có lời và nước dâng.
-- **38–41,3 s:** Vòng 1 thiếu tờ giấy: đã sửa phần lớn, nay có tờ giấy, hai thước và hai con số.
+- **3,1–33 s:** Sửa một phần: 15,3-17,9 s nay lùi ra trọn Thái Bình Dương, 20-21,4 s lao xuống.
+- **25,6–29,9 s:** Sửa một phần: đã có màn nước, sương, sóng và các lớp đá trong mặt cắt. Còn lại: núi là vài chóp nhọn mềm trên một khối đá đáy nhọn như chiếc răng, không nhận ra Everest; màn nước ở 26,1-26,5 s là các mảnh nhọn như kính; núi chạm đáy ở khoảng 27,7 s không khựng hay lún.
 
 ### 2. Con gì vừa bơi qua (vòng 3, 3 lỗi lớn)
 

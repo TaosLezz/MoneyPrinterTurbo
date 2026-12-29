@@ -1,0 +1,95 @@
+{
+ "schema": "format_analysis/1",
+ "built_on": "2026-12-29",
+ "note": "evidence_videos đếm trong viral_video_index.json. structure là thiết kế của dự án, không phải kết quả phân tích từng video.",
+ "formats": [
+  {
+   "id": "what_if",
+   "name": "Điều gì xảy ra nếu",
+   "evidence_videos": 44,
+   "kits": "globe, trench_section",
+   "status": "built",
+   "structure": "Một thay đổi, hệ quả leo thang, câu chốt đổi góc nhìn"
+  },
+  {
+   "id": "size_comparison",
+   "name": "So sánh kích thước",
+   "evidence_videos": 1,
+   "kits": "creature_lineup",
+   "status": "in_progress",
+   "structure": "Đi từ nhỏ tới lớn, mỗi bước vượt dự đoán"
+  },
+  {
+   "id": "science_explainer",
+   "name": "Giải thích khoa học",
+   "evidence_videos": 67,
+   "kits": "infographic, globe",
+   "status": "built",
+   "structure": "Câu hỏi, cơ chế, ví dụ, hệ quả"
+  },
+  {
+   "id": "journey",
+   "name": "Hành trình điện ảnh",
+   "evidence_videos": 1,
+   "kits": "abyss, infographic",
+   "status": "in_progress",
+   "structure": "Đi một chiều, mỗi tầng một phát hiện"
+  },
+  {
+   "id": "animated_story",
+   "name": "Truyện có nhân vật",
+   "evidence_videos": 10,
+   "kits": "abyss",
+   "status": "in_progress",
+   "structure": "Mong muốn, trở ngại, lựa chọn, thay đổi"
+  },
+  {
+   "id": "stick_figure",
+   "name": "Người que hành động",
+   "evidence_videos": 11,
+   "kits": "stick_figure",
+   "status": "built",
+   "structure": "Mục tiêu rõ, vật cản leo thang, lật kèo"
+  },
+  {
+   "id": "satisfying_loop",
+   "name": "Lặp thỏa mãn",
+   "evidence_videos": 12,
+   "kits": "abyss",
+   "status": "in_progress",
+   "structure": "Một quy luật, biến thể tăng dần, về đúng đầu"
+  },
+  {
+   "id": "marble_race",
+   "name": "Đua vật lý",
+   "evidence_videos": 21,
+   "kits": null,
+   "status": "planned",
+   "structure": "Nhiều đối thủ, dẫn đầu đổi liên tục"
+  },
+  {
+   "id": "engineering",
+   "name": "Bóc tách máy móc",
+   "evidence_videos": 19,
+   "kits": null,
+   "status": "planned",
+   "structure": "Tháo lớp, cho chạy, chỉ ra chi tiết bất ngờ"
+  },
+  {
+   "id": "map_history",
+   "name": "Bản đồ và lịch sử",
+   "evidence_videos": 8,
+   "kits": "globe",
+   "status": "partly",
+   "structure": "Ranh giới và đường đi biến đổi theo thời gian"
+  },
+  {
+   "id": "ai_creature_story",
+   "name": "Truyện nhân vật AI",
+   "evidence_videos": 4,
+   "kits": null,
+   "status": "planned",
+   "structure": "Cần nhà cung cấp video AI trả phí"
+  }
+ ]
+}

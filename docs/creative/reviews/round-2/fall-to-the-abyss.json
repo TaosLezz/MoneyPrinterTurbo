@@ -1,0 +1,198 @@
+{
+  "reviewer": "Claude Opus (independent agent)",
+  "sha256": "c839f1c03405d86c4106aea59f6dd655fa7b41229a55c7b0af9702ccdcd1daea",
+  "frames_viewed": 85,
+  "listened": false,
+  "scores": {
+    "hook": {
+      "points": 7,
+      "evidence": "Ở 0.0 s con tàu đã lao xuống, số độ sâu chạy từ 0.1 s và câu hỏi đủ ý ở 3.4 s; tắt tiếng vẫn hiểu. Trừ điểm vì ở 0.0 s đuôi tàu và chân vịt mất hút trong nước trắng nhạt, và từ 0.6 đến 4.2 s tàu gần như giữ một chỗ, không có bất ngờ."
+    },
+    "script_logic": {
+      "points": 11,
+      "evidence": "Một con tàu nối mọi tầng, số khớp lời: 200 m ở 4.4 s, 1.000 m ở 8.2 s, 2.000 m ở 13.0 s, Titanic đúng 3.800 m ở 18.6 s. Câu hỏi 'bao lâu' được trả lời ở 27.0 s. Trừ điểm vì đáp án thuộc về một con tàu khác không nêu tên, và 'tắt đèn' ở 9.7 s mà đèn vẫn sáng."
+    },
+    "image": {
+      "points": 9.75,
+      "evidence": "Tàu vàng rõ hình ở 2.0 s, sứa ở 11.5 s và con giáp xác ở 32.4 s đẹp, có chi tiết. Trừ điểm vì hàm dưới cá nhà táng như thanh rời ở 14.8-16 s, vệt đèn cháy trắng trên cát ở 26-28.4 s, và tàu kiểu đồ chơi đứng cạnh con vật tả thực."
+    },
+    "motion": {
+      "points": 13.5,
+      "evidence": "Tàu đổi góc chúi khi rơi ở 0-1 s, sứa bơi, mực duỗi tua, tàu xoay trong cú lao 17.6-19 s, chân giáp xác bước ở 31-33 s. Trừ điểm vì tua mực đè lên đầu cá nhà táng ở 15.1-15.9 s, con giáp xác quay ngoặt ở 30.3-30.8 s, và tàu gần như đứng yên khi đậu ở 26-28.4 s."
+    },
+    "camera_composition": {
+      "points": 6.25,
+      "evidence": "Cú lao nhìn từ sau tàu ở 17.6-24 s và cảnh cuối lấy con vật làm tiền cảnh ở 31-33 s có mục đích. Nhưng 2.0, 7.2, 9.0 và 25.0 s cùng một góc, cùng một chỗ; ở 13-17.5 s gần nửa dưới khung đen trống và đuôi tàu bị mép trái cắt."
+    },
+    "audio": {
+      "points": 4.5,
+      "evidence": "Không nghe được, chỉ xét số đo trong 0-33.0 s: -14 LUFS, đỉnh -1,4 dB, giọng cao hơn nền 14,2 dB. Dải động chỉ 2,2 LU và tiếng vào ngay -11,3 dB ở 0.00 s. Chưa xác nhận được hiệu ứng khớp hình."
+    },
+    "pacing": {
+      "points": 6.75,
+      "evidence": "Mỗi 3,6-6,4 s có tầng mới, cú lao từ 17.6 s tăng tốc thật. Chùng ở 19.8-20.4 s và 22.2-22.5 s (chỉ có tàu và nền đen), 24.8-25.4 s, và 26-28.4 s khi mọi thứ dừng để nghe câu trả lời."
+    },
+    "originality": {
+      "points": 3,
+      "evidence": "Rơi xuống đáy biển kèm bộ đếm độ sâu là dạng quen. Con tàu có người lái và cảnh con vật nhỏ thành khổng lồ trước ô kính ở 31-33 s là nét riêng. Sứa, cá voi, cá nhà táng và kiểu chữ dùng chung với các video khác trong loạt."
+    },
+    "ending_rewatch": {
+      "points": 3.5,
+      "evidence": "Con giáp xác đi vào cận cảnh trước ô kính người lái ở 31-33 s là hình chốt tốt nhất video. Trừ điểm vì con vật còn lấp ló ở mép phải khi lời đã nói 'vẫn có thứ' (29.2-30.0 s), số che đầu người lái ở 32.96 s, và khung cuối không nối về cảnh đầu."
+    }
+  },
+  "findings": [
+    {
+      "check": "tat-den-ma-den-van-sang",
+      "severity": "major",
+      "start": 9.4,
+      "end": 12.6,
+      "evidence": "Lời và chữ nói 'Tắt đèn đi' nhưng ở 9.5-10.0 s luồng đèn chỉ mờ đi, ở 11.5 s và 12.5 s vẫn thấy rõ hai tia; đèn buồng lái sáng nguyên. Mất khoảnh khắc tối hẳn rồi biển mới sáng lên.",
+      "fix": "Cần dựng lại hình: tắt đèn pha về 0 trong 0,1 s tại chữ 'Tắt' (9.45 s), giảm đèn buồng lái, giữ tối khoảng 0,4 s rồi mới cho sứa sáng dần. Thêm tiếng công tắc, phần này chỉ là âm thanh."
+    },
+    {
+      "check": "ham-ca-nha-tang-roi",
+      "severity": "major",
+      "start": 14.6,
+      "end": 17.5,
+      "evidence": "Hàm dưới là một thanh mỏng nằm tách dưới đầu, giữa hai phần là khoảng đen: ở 14.8 s chỉ thấy một thanh răng lơ lửng, ở 15.4 s vẫn không thấy chỗ nối. Đầu giống ống trụ. Người xem khó nhận ra cá nhà táng.",
+      "fix": "Cần dựng lại hình: khép hàm lại còn góc há nhỏ, thêm khoang miệng nối hai hàm, chiếu một đèn viền yếu dọc hàm và bụng."
+    },
+    {
+      "check": "san-muc-khong-co-san",
+      "severity": "major",
+      "start": 15.0,
+      "end": 17.0,
+      "evidence": "Ở 15.1-15.9 s đầu hai tua mực nằm đè lên trán cá, trông như dính hoặc xuyên vào da. Đến lúc lời nói 'để săn mực' (16.2-16.9 s) con mực đã ra khỏi khung trái, chỉ còn con cá đứng dưới tàu.",
+      "fix": "Cần dựng lại hình: đẩy mực lên trước ít nhất một chiều dài tua để không chạm đầu cá, cho mực ở trong khung tới 17.0 s và cho cá há miệng tăng tốc đúng chữ 'săn'."
+    },
+    {
+      "check": "chu-de-len-chu",
+      "severity": "major",
+      "start": 17.95,
+      "end": 18.2,
+      "evidence": "Ở khoảng 18.0 s nhãn 'Xác tàu Titanic: 3.800 m' chạy xuyên qua phụ đề 'Qua xác tàu', cả hai dòng đều không đọc được.",
+      "fix": "Chỉ sửa chữ/âm thanh/thời gian: cho nhãn hiện từ phía trên phụ đề, hoặc hiện muộn 0,2 s; không để nhãn đi qua vùng phụ đề."
+    },
+    {
+      "check": "chu-de-len-chu-everest",
+      "severity": "major",
+      "start": 20.55,
+      "end": 20.8,
+      "evidence": "Ở 20.6 s nhãn 'Bằng chiều cao Everest: 8.849 m' nằm chồng lên phụ đề 'Qua cả chiều cao'.",
+      "fix": "Chỉ sửa chữ/âm thanh/thời gian: như nhãn Titanic: bắt đầu nhãn phía trên vùng phụ đề."
+    },
+    {
+      "check": "titanic-everest-chi-co-chu",
+      "severity": "major",
+      "start": 17.7,
+      "end": 23.9,
+      "evidence": "Hai phép so sánh lớn nhất chỉ là dòng chữ. Suốt 19.5-23.9 s hình là đuôi tàu ở giữa nền đen với các vệt trắng, không có bóng xác tàu hay ngọn núi để cảm nhận độ lớn.",
+      "fix": "Cần dựng lại hình: cho bóng mũi tàu Titanic lướt qua ở 18.6 s và đường viền ngọn núi lộn ngược chạy dọc khung ở 20.5-22 s. Nếu chỉ làm lớp đồ họa: vẽ hai hình bóng đơn giản cạnh nhãn, không cần dựng lại cảnh 3D."
+    },
+    {
+      "check": "khung-lap-lai",
+      "severity": "major",
+      "start": 1.0,
+      "end": 28.4,
+      "evidence": "Ở 2.0, 5.0, 7.2, 9.0 và 25.0 s tàu cùng góc nghiêng trước, cùng vị trí trên bên trái, cùng hướng đèn. Chuyển cảnh thành thay màu nền, giảm cảm giác đang rơi.",
+      "fix": "Cần dựng lại hình: đổi góc ít nhất ở cảnh 200 m (nhìn từ dưới lên, tàu ngược ánh nắng cuối) và cảnh chạm đáy (máy đặt sát cát, tàu hạ xuống trước ống kính)."
+    },
+    {
+      "check": "cau-tra-loi-dung-hinh",
+      "severity": "major",
+      "start": 25.4,
+      "end": 28.4,
+      "evidence": "Đáp án của cả video, 'gần năm tiếng' (27.0-27.6 s), chỉ là phụ đề thường trên cảnh tàu đậu gần như bất động từ 26 s. Số giờ không được nhấn, và 'con tàu đầu tiên' không có tên hay năm nên dễ tưởng là con tàu vàng.",
+      "fix": "Chỉ sửa chữ/âm thanh/thời gian: thêm nhãn 'Trieste, 1960' ở 25.5 s và số lớn 'Gần 5 giờ' đúng lúc đọc. Nếu dựng lại hình: thêm bụi cát bốc lên khi càng tàu chạm đáy."
+    },
+    {
+      "check": "sinh-vat-vao-cham-va-quay-ngoat",
+      "severity": "minor",
+      "start": 29.2,
+      "end": 31.1,
+      "evidence": "Lời 'vẫn có thứ' ở 29.2-30.0 s mà con vật chính còn bị mép phải cắt. Ở 30.4 s nó như trượt nghiêng trên vách, quay ngoặt trong khoảng 0,4 s, rồi 30.7-31.1 s đi sau phụ đề.",
+      "fix": "Cần dựng lại hình: cho con vật vào khung sớm 0,6 s theo đường cong thoải, thân bám mặt cát. Sửa nhanh: đưa phụ đề câu cuối xuống thấp hơn."
+    },
+    {
+      "check": "so-che-nguoi-lai",
+      "severity": "minor",
+      "start": 29.2,
+      "end": 33.0,
+      "evidence": "Số '10.935' đè lên ô kính từ 29.2 s; ở 32.96 s chữ số đầu chạm vào đầu người lái, đúng khung chốt.",
+      "fix": "Chỉ sửa chữ/âm thanh/thời gian: cho bộ đếm mờ đi sau 29.0 s, vì số không đổi nữa."
+    },
+    {
+      "check": "nua-khung-trong",
+      "severity": "minor",
+      "start": 13.0,
+      "end": 17.5,
+      "evidence": "Từ dưới phụ đề tới đáy khung chỉ là màu đen; tàu bị mép trái cắt đuôi ở 13.8-15.8 s trong khi con cá bị dồn vào góc phải.",
+      "fix": "Cần dựng lại hình: lùi máy hoặc hạ con cá xuống nửa dưới khung, đưa trọn con tàu vào trong khung."
+    },
+    {
+      "check": "nhan-de-len-tau",
+      "severity": "minor",
+      "start": 18.4,
+      "end": 21.8,
+      "evidence": "Nhãn Titanic (18.4-19.1 s) và Everest (20.9-21.7 s) nằm ngang thân tàu và chân vịt, chữ trắng trên vàng khó đọc.",
+      "fix": "Chỉ sửa chữ/âm thanh/thời gian: đặt nhãn sang nửa khung không có tàu, hoặc cho thêm nền tối sau chữ."
+    },
+    {
+      "check": "sua-chong-len-tau",
+      "severity": "minor",
+      "start": 9.5,
+      "end": 12.6,
+      "evidence": "Ở 9.7-10.0 s sứa cam và sứa xanh chồng vào càng tàu, càng cắt ngang mũ sứa; ở 11.5 s chân vịt nằm giữa đám tua. Trông như va xuyên nhau.",
+      "fix": "Cần dựng lại hình: dời hai con sứa ra xa tàu khoảng một thân sứa."
+    },
+    {
+      "check": "phu-de-de-len-sua",
+      "severity": "minor",
+      "start": 10.4,
+      "end": 12.4,
+      "evidence": "'mới thấy biển' và 'tự phát sáng.' nằm lên mũ con sứa đỏ lớn, chữ cuối đọc yếu ở 11.5 s.",
+      "fix": "Chỉ sửa chữ/âm thanh/thời gian: hạ phụ đề xuống hoặc thêm bóng tối sau chữ trong đoạn này."
+    },
+    {
+      "check": "den-chay-trang",
+      "severity": "minor",
+      "start": 25.6,
+      "end": 28.5,
+      "evidence": "Hai vệt đèn trên cát là mảng trắng bệt, mất vân cát, sáng hơn cả con tàu và nằm sát phụ đề.",
+      "fix": "Cần dựng lại hình: giảm cường độ đèn khi tới gần đáy khoảng một nửa đến hai phần ba, để mép vệt sáng mềm hơn."
+    },
+    {
+      "check": "chuyen-canh-bong-ma",
+      "severity": "minor",
+      "start": 7.7,
+      "end": 28.7,
+      "evidence": "Khi hòa hình thấy hai cảnh chồng nhau: cá voi lẫn sứa ở 7.8-8.0 s, hai con tàu ở 12.7-12.9 s, tàu lớn đè tàu nhỏ ở 28.4-28.6 s.",
+      "fix": "Chỉ sửa chữ/âm thanh/thời gian: thay bằng cắt thẳng, hoặc cắt lúc luồng đèn hay bọt khí che khung. Không cần dựng lại hình."
+    },
+    {
+      "check": "phu-de-tre-qua-canh",
+      "severity": "minor",
+      "start": 24.0,
+      "end": 24.1,
+      "evidence": "Cảnh đáy biển đã hiện nhưng phụ đề còn ghi 'Vẫn chưa tới đáy.', trái ngược với hình trong khoảng 0,1 s.",
+      "fix": "Chỉ sửa chữ/âm thanh/thời gian: tắt phụ đề đúng tại lúc cắt 24.0 s."
+    },
+    {
+      "check": "dau-canh-nhat",
+      "severity": "minor",
+      "start": 0.0,
+      "end": 0.2,
+      "evidence": "Khung đầu có màn sương trắng, đuôi và chân vịt biến mất nên tàu như bị cụt; bộ đếm trắng trên nền sáng gần như không thấy.",
+      "fix": "Cần dựng lại hình: giảm sương ở 0,3 s đầu. Sửa nhanh: cắt bỏ khoảng 0,1 s đầu và cho bộ đếm hiện sẵn."
+    },
+    {
+      "check": "tieng-vao-dot-ngot",
+      "severity": "minor",
+      "start": 0.0,
+      "end": 0.05,
+      "evidence": "Số đo cho thấy 10 ms đầu đã ở -11,3 dBFS. Chưa nghe nên không chắc có gây khó chịu; có thể là tiếng rơi xuống nước có chủ ý.",
+      "fix": "Chỉ sửa chữ/âm thanh/thời gian: nghe lại; nếu có tiếng bụp thì vào dần 10-20 ms."
+    }
+  ]
+}

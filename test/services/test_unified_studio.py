@@ -14,10 +14,11 @@ def test_studio_pages_and_legacy_library_url():
         "library",
         "analysis",
         "animation",
+        "creative",
         "tasks",
         "settings",
     }
-    assert len({label for label, _ in studio.PAGES.values()}) == 11
+    assert len({label for label, _ in studio.PAGES.values()}) == 12
 
 
 def test_open_item_preserves_filters(monkeypatch):

@@ -1,0 +1,118 @@
+{
+  "reviewer": "Claude Opus (independent agent)",
+  "sha256": "16c0c072cf6b6a1ecad9ef66d70746cc5ab738c6b85e572c12f8371fd08b12df",
+  "frames_viewed": 96,
+  "listened": false,
+  "scores": {
+    "hook": {
+      "points": 6.75,
+      "evidence": "0,0 s rùa lớn giữa khung trên nền cam đỏ, vỗ vây; san hô bật sáng ở 1,0-2,0 s, tắt tiếng vẫn rõ. Trừ điểm: rùa ra khỏi khung ở khoảng 1,3 s, sau đó tới khoảng 2,5 s không có con vật chính; không có điều lạ hay câu hỏi để chờ."
+    },
+    "script_logic": {
+      "points": 10.5,
+      "evidence": "Không lời mà vẫn theo được: hoàng hôn 0 s, đêm 2-10 s, bình minh 10,5-13,5 s, trưa 14,5-18 s, hoàng hôn 19-24 s; chiều nay ngả dần thay vì đổi gấp. Trừ điểm: đêm vẫn sập xuống trong khoảng 1 s (1,0-2,0 s); các con vật chỉ đi qua, không có việc gì xảy ra ngoài lúc cá rẽ ra ở 15-18 s."
+    },
+    "image": {
+      "points": 12,
+      "evidence": "Đêm 6-10 s và bình minh 11-13 s đẹp, sứa trong có viền sáng và thân trong rõ; mai rùa có vân ở 18-21 s; san hô ban ngày nhiều màu, có khối. Trừ điểm: san hô cành ở 4-10 s nhạt và bệt; bọt biển ống tím, xanh ở 14-20 s trơn như nhựa; bụi cỏ sẫm trước tảng san hô phải 17-24 s lá thẳng cứng."
+    },
+    "motion": {
+      "points": 13.75,
+      "evidence": "Rùa vỗ vây cả sải, đàn cá mở ra quanh rùa ở 15-18 s, sứa co bóp và tua kéo theo. Trừ điểm: sứa lớn đảo từ nghiêng phải khoảng 30 độ sang nghiêng trái khoảng 20 độ trong 0,9 s (6,4-7,3 s); sứa xanh lá nghiêng khoảng 45 độ ở 11,9 s rồi ngả ngược ở 12,6 s; rùa gần như xoay tại chỗ ở 22,7-23,7 s. Đánh giá qua ảnh liên tiếp, không xem phát trực tiếp."
+    },
+    "camera_composition": {
+      "points": 6.75,
+      "evidence": "Rùa nay chiếm gần 1/3 bề ngang và nằm trong khung ở 15,5-21 s, bốn con sứa xếp thành cột và so le ở 6-11 s. Trừ điểm: suốt 24 s vẫn một góc ngang, chân trời quanh 2/3 khung; nửa trên trống ở 2-6 s và 13-22 s; cát trống phía trước ở 14-24 s; không có gì lướt sát ống kính ở giữa vòng."
+    },
+    "audio": {
+      "points": 4.5,
+      "evidence": "Không nghe được âm thanh, chỉ dựa vào số đo cả bài 0-24 s: -14,0 LUFS, đỉnh -1,9 dB, không vỡ tiếng, không có đoạn câm. Dải động 1,9 LU; đầu -19,1 dB và cuối -17,2 dB nên chỗ nối chênh khoảng 2 dB, chưa xác nhận bằng tai."
+    },
+    "pacing": {
+      "points": 7.5,
+      "evidence": "Việc mới đến đều hơn: đêm 1,0 s; sứa 2,3 s; sứa hồng 5 s; sứa xanh lá 9 s; bình minh 10,5 s; rùa 12,6 s; hoàng hôn 18,5 s. Đoạn trống giữa vòng đã hết. Trừ điểm: 2,0-5,0 s chỉ có một con sứa ở mép trái vào chậm; 20,5-22,7 s rùa vỗ vây gần như tại chỗ."
+    },
+    "originality": {
+      "points": 3,
+      "evidence": "San hô chuyển sang phát sáng trong một cú máy liền ở 1,0-2,0 s là nét riêng. Còn lại rùa, sứa, đàn cá và tia nắng (3-20 s) vẫn là hình quen của video thư giãn."
+    },
+    "ending_rewatch": {
+      "points": 4.5,
+      "evidence": "Chỗ nối liền: ở 23,87-23,97 s sang 0,0-0,1 s đầu rùa, vây và tia nắng đi tiếp đều, mức đổi hình 34,78 so với 35,09 bình thường; tên video không còn bật lại ở đầu vòng. Chưa tối đa vì không có chi tiết nào để tìm khi xem lại."
+    }
+  },
+  "findings": [
+    {
+      "check": "sua-lac-giat",
+      "severity": "major",
+      "start": 6.4,
+      "end": 12.7,
+      "evidence": "Vòng 2 đã ghi, vẫn còn và nay thấy ở nhiều con hơn: sứa lớn đảo khoảng 50 độ trong 0,9 s (6,4-7,3 s), nghiêng lại ở 8,3-8,6 s rồi thẳng ở 8,9 s; sứa xanh lá nghiêng khoảng 45 độ ở 11,9 s và ngả ngược ở 12,6 s. Trông như con lắc, trái với nhịp thư giãn.",
+      "fix": "Cần dựng lại hình: tách hướng thân khỏi hướng di chuyển, giới hạn nghiêng khoảng 15 độ và mỗi lần đổi hướng mất ít nhất 2 s."
+    },
+    {
+      "check": "khung-hinh-don-dieu",
+      "severity": "major",
+      "start": 2.0,
+      "end": 22.5,
+      "evidence": "Vẫn còn: một góc ngang và chân trời gần như không đổi cả vòng; nửa trên trống ở 2-6 s và 13-22 s, cát trống phía trước ở 14-24 s. Máy có tiến gần san hô lúc đêm nhưng mức đổi nhỏ.",
+      "fix": "Cần dựng lại hình: đêm hạ máy sát san hô và ngẩng theo sứa ở 6-10 s; cho vài con cá cam lướt sát ống kính ở 12-13 s; đưa chân trời lên hoặc xuống rõ rệt giữa đêm và ngày."
+    },
+    {
+      "check": "rua-xoay-tai-cho",
+      "severity": "major",
+      "start": 20.5,
+      "end": 23.8,
+      "evidence": "Rùa nhỏ và kẹt mép trái: đã sửa phần lớn, nay lớn gấp đôi và nằm trong khung ở 15,5-21 s. Còn lại: 20,5-22,7 s rùa vỗ vây mạnh mà gần như không tiến, vây chạm mép trái ở 21,5-22,3 s; 22,7-23,7 s quay từ nhìn thẳng máy sang nhìn ngang trong khoảng 1 s, thân nghiêng ít.",
+      "fix": "Cần dựng lại hình: vẽ một vòng cua rộng từ khoảng 20 s, luôn tiến tới, thân nghiêng vào phía trong và dịch cả đường bơi sang phải một chút."
+    },
+    {
+      "check": "dau-dem-trong",
+      "severity": "minor",
+      "start": 1.4,
+      "end": 5.0,
+      "evidence": "Vấn đề mới: sau khi rùa ra khỏi khung, tới 2,3 s mới ló sứa đầu tiên ở mép trái và tới 5 s mới có con thứ hai lớn. Đây là lúc người xem dễ lướt đi nhất.",
+      "fix": "Cần dựng lại hình: cho sứa lớn vào khung từ khoảng 1,5 s, hoặc cho nó sáng lên từ giữa rạn san hô khi rùa vừa đi qua."
+    },
+    {
+      "check": "dem-sap-qua-gap",
+      "severity": "minor",
+      "start": 1.0,
+      "end": 2.0,
+      "evidence": "Đổi ngày đêm quá gấp: sửa một phần. Trưa sang hoàng hôn nay trải ra ở 18,5-20,75 s. Còn lại: cam đỏ thành đêm tối trong khoảng 1 s.",
+      "fix": "Cần dựng lại hình: kéo chiều tối dài tới khoảng 2,8 s, để san hô sáng dần theo từng mảng."
+    },
+    {
+      "check": "sua-chong-nhau",
+      "severity": "minor",
+      "start": 12.1,
+      "end": 12.8,
+      "evidence": "Sứa chồng nhau: sửa phần lớn, ở 5-11 s các con đã tách cột. Còn lại: 12,1-12,6 s sứa xanh lá nằm đè lên tua con xanh tím; ở 7,2-7,5 s tua con lớn chạm tua con nhỏ.",
+      "fix": "Cần dựng lại hình: dời đường lên của sứa xanh lá sang trái khoảng một thân."
+    },
+    {
+      "check": "san-ho-sang-bet",
+      "severity": "minor",
+      "start": 3.0,
+      "end": 10.5,
+      "evidence": "Sửa một phần: có nhiều màu và khe tối hơn vòng 2, nhưng cành xanh nhạt phía trước ở 6-10 s vẫn sáng đều, mất bóng.",
+      "fix": "Cần dựng lại hình: giảm sáng thân cành, chỉ để đầu cành sáng mạnh."
+    },
+    {
+      "check": "co-bien-truoc-san-ho",
+      "severity": "minor",
+      "start": 17.5,
+      "end": 24.0,
+      "evidence": "Vẫn còn: bụi cỏ sẫm bên phải với lá thẳng, gập góc, đứng trước tảng san hô và bị mép khung cắt.",
+      "fix": "Cần dựng lại hình: bỏ bụi cỏ này hoặc dời xuống cát."
+    },
+    {
+      "check": "tia-sang-ban-dem",
+      "severity": "minor",
+      "start": 2.0,
+      "end": 5.0,
+      "evidence": "Sửa phần lớn: tia đã mờ và ngả xanh, từ 6 s gần như không thấy. Còn lại ở 2-5 s vẫn cùng hình dạng với tia nắng.",
+      "fix": "Cần dựng lại hình: làm mảnh và thưa tia trong đoạn đêm."
+    }
+  ]
+}

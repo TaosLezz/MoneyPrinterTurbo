@@ -28,6 +28,7 @@ PAGES = {
     "library": ("Thư viện", "video_library"),
     "analysis": ("Phân tích video mẫu", "query_stats"),
     "animation": ("Hoạt hình", "animation"),
+    "creative": ("Phim hoạt hình AI", "auto_awesome"),
     "tasks": ("Quản lý tác vụ", "assignment"),
     "settings": ("Cài đặt", "settings"),
 }
@@ -180,6 +181,11 @@ def navigation():
 
         st.title(PAGES[page][0])
         render_animation(expanded=True)
+    elif page == "creative":
+        from webui.features.creative import render_creative
+
+        st.title(PAGES[page][0])
+        render_creative()
     elif not q.library:
         st.error("Không mở được chỉ mục thư viện.")
     elif page == "library":

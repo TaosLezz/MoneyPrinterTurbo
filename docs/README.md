@@ -12,6 +12,7 @@ Start with the project README for setup and basic usage: [简体中文](../READM
 - [诊断日志 / Diagnostic logging (简体中文)](diagnostic-logging.md)
 - [Editable local video projects](video-projects.md)
 - [API artifact metadata](artifact-metadata.md)
+- [Creative Engine: animated videos from storyboards (Tiếng Việt)](creative/HANDOFF_TO_CODEX.md)
 
 ## Contribute
 

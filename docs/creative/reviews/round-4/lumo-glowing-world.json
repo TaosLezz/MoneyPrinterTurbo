@@ -1,0 +1,134 @@
+{
+  "reviewer": "Claude Opus (independent agent)",
+  "sha256": "0539b373fbd6247a77666d5871f8811f92bb193cb4ce30d88ec0e3495e8f11d5",
+  "frames_viewed": 124,
+  "listened": false,
+  "scores": {
+    "hook": {
+      "points": 7.5,
+      "evidence": "0,0 s mồi sáng, hàm răng và Lumo nay trọn trong khung; lời 'đừng đi theo ánh sáng đó' ở 1,0-2,5 s tạo lo lắng. Trừ điểm: Lumo nhỏ, gần như đứng một chỗ ở 0-1,8 s; nửa dưới khung đen trống; phụ đề che hàm răng từ 1,25 s."
+    },
+    "script_logic": {
+      "points": 12,
+      "evidence": "Chuỗi nguy hiểm nay liền mạch: cá cần câu ẩn hẳn tới chữ 'răng' ở 14,4 s, đớp hụt ở 16,4 s, Lumo chạy tới bụi cây ở 17,4-18 s, chính chỗ đó nở sáng ở 21-22,5 s. Trừ điểm: 18,75-19,75 s cá bơi ngay trên đầu Lumo đang lộ thiên mà không thấy; hàm răng đã lộ hết ở 0 s nên cú bất ngờ yếu."
+    },
+    "image": {
+      "points": 11.5,
+      "evidence": "Đáy biển xanh ở 14,4-16 s, bóng cây đổ trên cát ở 18-19,5 s, vườn ở 21,5-31 s đẹp; mí mắt nhắm nay sát thân ở 18,5-21 s; vằn còn rõ ở 29-30,9 s. Trừ điểm: răng dưới đâm lên đè mặt và sát mắt cá ở 16,4-16,8 s; 11,25-13,25 s nền đen kịt; cánh hoa hồng bệt, thô góc và đàn cá trắng phẳng ở 28,5-30,9 s."
+    },
+    "motion": {
+      "points": 14.25,
+      "evidence": "Cú đớp ở 16,1-16,4 s nhanh, rồi cá lắc đầu tìm mồi ở 16,5-17,3 s thay vì đứng yên; Lumo bơi một vòng quanh vườn ở 23-25,6 s. Trừ điểm: Lumo quay đầu gấp ở 23,8-24,2 s và xoay trái phải tại chỗ ở 12-13,25 s; 29-30,9 s gần như chỉ phóng to. Đánh giá qua ảnh liên tiếp, không xem phát trực tiếp."
+    },
+    "camera_composition": {
+      "points": 7.75,
+      "evidence": "Lumo nằm trọn trong khung ở 0-13 s và 25,75-30,9 s; khung 18,25-19,5 s có Lumo ở dưới, mồi và cá lớn ở trên, đọc rõ. Trừ điểm: nửa dưới trống ở 0-2,7 s, 9,75-13,25 s và 21-25,6 s; ở 14,4-15,75 s cá cần câu chỉ to bằng đầu Lumo nên kém đáng sợ; Lumo sát mép phải và quay lưng ở 23,75-24,25 s."
+    },
+    "audio": {
+      "points": 4.5,
+      "evidence": "Không nghe được âm thanh, chỉ dựa vào số đo cả bài 0-30,9 s: -14,0 LUFS, đỉnh -1,3 dB, giọng cao hơn nền 16,2 dB, dải động 2,7 LU, 1 chỗ chạm đỉnh. Khoảng 19,9-20,86 s dưới -50 dBFS trùng lúc Lumo nhắm mắt nên có thể là chủ ý."
+    },
+    "pacing": {
+      "points": 7.5,
+      "evidence": "Ngắn hơn vòng 3 khoảng 0,4 s; đoạn 14,4-18,5 s đi liền từ lộ răng, đớp hụt tới chạy trốn, không còn lúc đứng yên. Trừ điểm: 12,5-13,25 s, 14,75-15,75 s và 24,25-25,6 s chậm, ít tin mới."
+    },
+    "originality": {
+      "points": 3,
+      "evidence": "Cá nhỏ gặp cá cần câu vẫn là mô-típ quen. Nét riêng: mồi mang dáng con sứa đã dụ Lumo ở 13,4-14,3 s và chỗ trốn hóa thành vườn sáng ở 21-22,5 s."
+    },
+    "ending_rewatch": {
+      "points": 3.5,
+      "evidence": "28-30,9 s Lumo sáng lên giữa vườn, còn vằn, đúng ý câu kết. Trừ điểm: nay không cười, miệng nhỏ hé tròn và mày chau nên trông lo hoặc buồn; mặt không hướng hẳn về máy; không có gì nhắc lại lời cảnh báo đầu bài."
+    }
+  },
+  "findings": [
+    {
+      "check": "ket-khong-cuoi",
+      "severity": "major",
+      "start": 28.0,
+      "end": 30.9,
+      "evidence": "Kết sáng bệt: sửa một phần, vằn và vảy nay còn rõ. Mặt kém đi: vòng trước Lumo quay thẳng về máy và cười nhẹ, nay nhìn chéo, miệng hé tròn, mày chau, trái với lời kết ấm áp.",
+      "fix": "Cần dựng lại hình: cho Lumo quay về máy, mắt cong, miệng cười rộng ở 29-30,9 s, và nhắc lại đốm sáng đầu bài."
+    },
+    {
+      "check": "rang-de-len-mat",
+      "severity": "major",
+      "start": 16.4,
+      "end": 16.9,
+      "evidence": "Vẫn còn và rõ hơn: khi hàm khép, cả hàng răng dưới dài đâm lên đè mặt, hai chiếc bên phải sát hoặc che mắt cá. Đây là cận cảnh lớn nhất của bài.",
+      "fix": "Cần dựng lại hình: rút ngắn răng dưới khoảng một nửa, cho răng cài vào trong môi trên."
+    },
+    {
+      "check": "thoat-nan-chua-ro",
+      "severity": "major",
+      "start": 18.2,
+      "end": 20.0,
+      "evidence": "Sửa phần lớn: Lumo bơi vào từ góc trên trái rồi nấp cạnh đá và cây ở 17,4-18,5 s. Còn lại: nó vẫn ở trước tảng đá, cam rực, cá đi ngay trên đầu mà không thấy.",
+      "fix": "Cần dựng lại hình: đặt thân cây và mép đá che khoảng nửa thân Lumo, chỉ ló mắt."
+    },
+    {
+      "check": "ca-can-cau-nho",
+      "severity": "minor",
+      "start": 14.4,
+      "end": 15.9,
+      "evidence": "Vấn đề mới: lúc lộ mặt, con cá chỉ to bằng đầu Lumo và treo gần như một chỗ hơn 1 s; Lumo tối nâu nên khó đọc nét sợ.",
+      "fix": "Cần dựng lại hình: cho cá lớn gấp đôi trong khung và tiến gần đều; thêm ánh mồi hắt lên mặt Lumo."
+    },
+    {
+      "check": "nen-trong",
+      "severity": "minor",
+      "start": 10.5,
+      "end": 13.3,
+      "evidence": "Sửa phần lớn: 13,4-17,3 s nay có cát, đá, bụi cây. Còn lại: 11,25-13,25 s nền đen kịt, chỉ có Lumo xoay trái phải.",
+      "fix": "Cần dựng lại hình: thêm vách đá mờ hai bên và cho Lumo chìm xuống dần."
+    },
+    {
+      "check": "vuon-nua-duoi-trong",
+      "severity": "minor",
+      "start": 21.0,
+      "end": 25.7,
+      "evidence": "Vấn đề ghi rõ hơn: hoa chỉ nở ở một dải bên trái và mép phải, nửa dưới khung là cát tối có một vệt lốm đốm.",
+      "fix": "Cần dựng lại hình: cho hoa nở lan xuống tiền cảnh và sang phải theo đường Lumo bơi."
+    },
+    {
+      "check": "lumo-quay-lung",
+      "severity": "minor",
+      "start": 23.6,
+      "end": 24.4,
+      "evidence": "Xoay tại chỗ trong vườn: đã sửa thành một vòng bơi. Còn lại: ở 23,75-24,25 s Lumo quay lưng, dạt mép phải và đổi hướng gấp, mất mặt nhân vật.",
+      "fix": "Cần dựng lại hình: nới vòng cua, để Lumo quay về phía máy khi đổi hướng."
+    },
+    {
+      "check": "hoa-xuyen-lumo",
+      "severity": "minor",
+      "start": 22.0,
+      "end": 23.6,
+      "evidence": "Sửa một phần: cành san hô không còn mọc từ đầu. Còn lại: lá và hoa sáng hiện xuyên qua vây lưng và đuôi, trông như đâm qua.",
+      "fix": "Cần dựng lại hình: đẩy Lumo lên trước bụi hoa thêm khoảng nửa thân."
+    },
+    {
+      "check": "lumo-doi-mau",
+      "severity": "minor",
+      "start": 15.8,
+      "end": 16.4,
+      "evidence": "Vấn đề ghi rõ hơn từ vòng trước: Lumo từ nâu tối chuyển sang vàng nhạt trong khoảng 0,3 s khi tới gần mồi.",
+      "fix": "Cần dựng lại hình: tăng sáng Lumo từ 14,4 s và giảm mức chói ở 16,2 s để màu đổi dần."
+    },
+    {
+      "check": "dom-sang-chua-ra-dom-sang",
+      "severity": "minor",
+      "start": 5.7,
+      "end": 9.7,
+      "evidence": "Vẫn còn một phần: con sứa nổi hơn nhưng quầng sáng yếu so với mồi ở 13,5 s; vài hạt sáng gần ống kính còn chói ở 5,7-7,5 s.",
+      "fix": "Cần dựng lại hình: tăng quầng sáng con sứa, bỏ hạt sáng gần ống kính."
+    },
+    {
+      "check": "chu-cham-sua",
+      "severity": "minor",
+      "start": 27.4,
+      "end": 28.9,
+      "evidence": "Phụ đề trên san hô ở vườn: đã sửa. Còn lại: cuối dòng 'giữ' và 'nhất.' chạm con sứa lớn bên phải, đàn cá trắng đi sau chữ ở 28,3-28,75 s.",
+      "fix": "Chỉ sửa chữ/âm thanh/thời gian: ngắt câu thành hai dòng ngắn hơn."
+    }
+  ]
+}

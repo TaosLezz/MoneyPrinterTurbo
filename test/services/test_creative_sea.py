@@ -220,6 +220,22 @@ class MotionTest(unittest.TestCase):
         self.assertLess(np.ptp(track.yaw), math.pi * 0.6)
         self.assertAlmostEqual(float(track.at(3.9, track.pitch)), math.radians(80), places=2)
 
+    def test_a_diver_notices_then_recoils_and_calms_down(self):
+        spec = Abyss(camera=CAMERA, creatures=[
+            {"id": "d", "species": "diver", "path": [{"t": 0, "at": [0, 0, 0]}], "gaze": "a",
+             "gaze_from": 1, "startle": 1.5},
+            fish(path=[{"t": 0, "at": [0, 0, 9]}]),
+        ]).model_dump()["creatures"]
+        cast = {s["id"]: abyss.Actor(s, i, Clock(5), build=False) for i, s in enumerate(spec)}
+        acts = {t: cast["d"].acting(t, cast) for t in (0.9, 1.4, 1.9, 4.5)}
+        self.assertLess(abs(acts[0.9]["head"][1]), 0.2)
+        self.assertGreater(acts[1.4]["head"][1], 0.8)
+        self.assertEqual([acts[t]["startle"] for t in (0.9, 1.4)], [0, 0])
+        self.assertGreater(acts[1.9]["startle"], 0.95)
+        self.assertLess(acts[4.5]["startle"], 0.3)
+        with self.assertRaises(ValidationError):
+            Abyss(camera=CAMERA, creatures=[fish(startle=1)])
+
     def test_every_mood_has_a_face(self):
         moods = Mood.model_fields["mood"].annotation.__args__
         self.assertEqual(set(moods), set(abyss.MOODS))

@@ -100,6 +100,15 @@ def test_a_caption_leaves_at_the_cut_and_can_stand_elsewhere():
     assert before["spots"][0][2] - after["spots"][0][2] > 0.1 * both.height
 
 
+def test_no_word_stands_alone_on_a_line_of_a_longer_caption():
+    for sentence in ("đầu người thợ lặn này.", "gần mười chín mét."):
+        for caption in Overlay(board(), words(sentence)).captions:
+            rows = {}
+            for word, _, y, _ in caption["spots"]:
+                rows.setdefault(y, []).append(word)
+            assert len(rows) == 1 or min(map(len, rows.values())) > 1, rows
+
+
 def test_captions_handle_no_words_and_one_word():
     assert group([]) == []
     assert group(words("Đi!")) == [(0, 1)]

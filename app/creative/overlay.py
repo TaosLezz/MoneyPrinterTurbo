@@ -199,6 +199,9 @@ class Overlay:
     def _layout(self, parts: list[str], y: float | None = None) -> dict:
         room = self.w - 2 * self.margin
         size = 86 * self.unit
+        whole = sum(width(p, size) for p in parts) + width(" ", size) * 1.25 * (len(parts) - 1)
+        if room < whole <= 1.13 * room:  # a little smaller reads better than two lines
+            size *= 0.995 * room / whole
         while True:
             space = width(" ", size) * 1.25
             sizes = [width(p, size) for p in parts]
@@ -212,7 +215,8 @@ class Overlay:
                 cut = min(
                     range(1, len(parts)) or [0],
                     key=lambda c: (wide := max(span(0, c), span(c, len(parts))) / room)
-                    + 9 * (wide > 1) + 0.2 * _tie(parts[c - 1], parts[c]) if c else 0,
+                    + 9 * (wide > 1) + 0.2 * _tie(parts[c - 1], parts[c])
+                    + 0.3 * (len(parts) > 3 and c in (1, len(parts) - 1)) if c else 0,
                 )
                 cuts = [(0, cut), (cut, len(parts))] if cut else [(0, len(parts))]
             if all(span(a, b) <= room for a, b in cuts) or size < 40 * self.unit:

@@ -517,18 +517,20 @@ class Ocean:
         tree.links.new(glare.outputs[0], out.inputs[0])
 
     def update(self, t, depth, camera, scroll=0.0, surface_z=None, target=None, daylight=1.0,
-               speed=0.0, dawn=False):
+               speed=0.0, dawn=False, shade=0.0):
         """``camera`` and ``target`` are points; ``scroll`` is metres descended;
         ``daylight`` runs from 0 (night) to 1 (noon); ``speed`` is the rate of descent.
-        A half-set sun colours shallow water orange, or pink at ``dawn``."""
+        A half-set sun colours shallow water orange, or pink at ``dawn``. ``shade`` is the
+        share of the light that something overhead takes away, which keeps the colour."""
         nodes, clock = self.group.nodes, self.clock
         row = [np.interp(math.log1p(max(depth, 0)), np.log1p(WATER[:, 0]), WATER[:, i])
                for i in range(1, 10)]
         # Night keeps a trace of blue so silhouettes still separate from the water.
+        sunlit, daylight = daylight, daylight * (1 - shade)
         dim = daylight**1.4 * np.ones(3) + (1 - daylight) * np.array([0.02, 0.035, 0.065]) * math.exp(-depth / 330)
         dim = np.ones(3) if daylight >= 1 else dim
         # A low sun replaces the blue: glowing above, violet ahead, indigo below.
-        low = float(smooth(0.04, 0.40, daylight) * smooth(1.0, 0.62, daylight)) * math.exp(-depth / 90)
+        low = float(smooth(0.04, 0.40, sunlit) * smooth(1.0, 0.62, sunlit)) * math.exp(-depth / 90)
         sky = DAWN if dawn else DUSK
         for (key, k), tint in zip((("up", 0), ("level", 3), ("down", 6)), sky):
             blue = np.array(row[k : k + 3]) * dim

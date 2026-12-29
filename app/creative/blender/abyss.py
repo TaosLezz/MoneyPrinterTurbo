@@ -233,11 +233,15 @@ class Actor:
             # An eye that cannot see the target glances straight ahead instead.
             look = tuple(math.atan2(x, max(s, 0.05)) - rest if s > -0.3 else 0.2 for s in (y, -y))
             look = (*look, math.asin(np.clip(z, -1, 1)))
-            head = (math.atan2(y, max(x, 0.2)), look[2])
+            seen = float(smooth(0, 0.45, t - self.spec["gaze_from"])) if self.spec["gaze_from"] else 1.0
+            head = tuple(a + (b - a) * seen for a, b in zip(head, (math.atan2(y, max(x, 0.2)), look[2])))
+        startle = 0.0
+        if (at := self.spec["startle"]) is not None:
+            startle = float(smooth(0, 0.22, t - at) * (1 - 0.75 * smooth(0.9, 2.2, t - at)))
         mouth = max(mouth, self.spec["mouth"])
         if self.spec["mouth_keys"]:
             mouth = keyed(t, [(k["t"], k["value"]) for k in self.spec["mouth_keys"]])
-        return {"lid": lid, "smile": smile, "mouth": mouth, "slant": slant, "head": head,
+        return {"lid": lid, "smile": smile, "mouth": mouth, "slant": slant, "head": head, "startle": startle,
                 "blink": float(smooth(0, 1, blink)), "look": look}
 
     def glow(self, t):
@@ -416,6 +420,7 @@ def build(ctx):
 
     spark_keys = closed([(k["t"], k["value"]) for k in p["sparks_keys"]], clock.duration, clock.loop)
 
+    shade_keys = closed([(k["t"], k["value"]) for k in p["shade_keys"]], clock.duration, clock.loop)
     sun_keys = closed([(k["t"], k["value"]) for k in p["daylight"]], clock.duration, clock.loop)
 
     def update(frame, t):
@@ -440,7 +445,7 @@ def build(ctx):
             data.dof.focus_distance = float(np.linalg.norm(focus - eye))
         sun = keyed(t, sun_keys) if sun_keys else 1.0
         dawn = bool(sun_keys) and keyed(t + 0.05, sun_keys) > keyed(t - 0.05, sun_keys)
-        ocean.update(t, max(0.5, depth - eye[2]), eye, scroll, depth, look, sun, descent.speed(t), dawn)
+        ocean.update(t, max(0.5, depth - eye[2]), eye, scroll, depth, look, sun, descent.speed(t), dawn, keyed(t, shade_keys) if shade_keys else 0.0)
 
     return update
 

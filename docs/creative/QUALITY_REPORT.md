@@ -17,7 +17,7 @@ Một agent độc lập xem khung hình, đo âm thanh rồi chấm chín mục
 | Video | Vòng 1 | Vòng 2 | Vòng 3 |
 |---|---|---|---|
 | 1. Rút cạn đại dương | 69 |  |  |
-| 2. Con gì vừa bơi qua | 54,5 |  |  |
+| 2. Con gì vừa bơi qua | 54,5 | 61,75 |  |
 | 3. Rơi xuống đáy vực | 58,25 | 65,25 | 69 |
 | 4. Lumo và khu vườn sáng | 55,25 | 65 |  |
 | 5. Một ngày ở rạn san hô | 60,25 | 66,5 |  |
@@ -26,15 +26,15 @@ Một agent độc lập xem khung hình, đo âm thanh rồi chấm chín mục
 
 | Mục | Tối đa | V1 | V2 | V3 | V4 | V5 |
 |---|---|---|---|---|---|---|
-| Mở đầu | 10 | 8 | 6,5 | 7,25 | 7 | 6,75 |
-| Kịch bản | 15 | 11 | 9,5 | 11,75 | 10,75 | 10 |
-| Hình ảnh | 15 | 11,5 | 8,5 | 10,25 | 10,5 | 11,25 |
-| Chuyển động | 20 | 12,5 | 10,5 | 14,25 | 13 | 13,5 |
-| Máy quay | 10 | 6,5 | 5 | 7,25 | 6,25 | 6,5 |
+| Mở đầu | 10 | 8 | 7 | 7,25 | 7 | 6,75 |
+| Kịch bản | 15 | 11 | 10 | 11,75 | 10,75 | 10 |
+| Hình ảnh | 15 | 11,5 | 9 | 10,25 | 10,5 | 11,25 |
+| Chuyển động | 20 | 12,5 | 11,5 | 14,25 | 13 | 13,5 |
+| Máy quay | 10 | 6,5 | 6,25 | 7,25 | 6,25 | 6,5 |
 | Âm thanh | 10 | 4,5 | 4,5 | 4,5 | 4,5 | 4,5 |
-| Nhịp | 10 | 7,5 | 5 | 7 | 6,5 | 6,75 |
-| Độc đáo | 5 | 3,75 | 3 | 3 | 3 | 3 |
-| Kết, xem lại | 5 | 3,75 | 2 | 3,75 | 3,5 | 4,25 |
+| Nhịp | 10 | 7,5 | 6,75 | 7 | 6,5 | 6,75 |
+| Độc đáo | 5 | 3,75 | 3,25 | 3 | 3 | 3 |
+| Kết, xem lại | 5 | 3,75 | 3,5 | 3,75 | 3,5 | 4,25 |
 
 ## Lỗi lớn còn lại
 
@@ -46,13 +46,12 @@ Lấy từ lần chấm mới nhất của từng video. Lỗi có thể đã đ
 - **22,4–27,8 s:** Trời phẳng, vách đất vân gỗ, núi nhọn dựng đứng với chân răng cưa; khác hẳn địa hình thật ở các cảnh khác.
 - **37,1–38,3 s:** Lời nói 'mỏng hơn một tờ giấy', trên hình chỉ có Trái Đất, quả bóng và số 0,06 mm.
 
-### 2. Con gì vừa bơi qua (vòng 1, 5 lỗi lớn)
+### 2. Con gì vừa bơi qua (vòng 2, 4 lỗi lớn)
 
-- **1,6–4,1 s:** Bóng ở 2.0 s có mũi, vây và rãnh họng của cá voi; người xem đoán được trước phần loại trừ.
-- **4,2–16,4 s:** Ở 6.5 s mực chỉ chiếm khoảng 1/3 bề ngang, thợ lặn khoảng 1/11; nửa dưới khung là nước tối.
-- **5,5–19,9 s:** 12 m, 18,8 m, 24 m và 33 m là cỡ lớn nhất được ghi nhận, không phải cỡ thường gặp; phần lớn cá nhà táng ngắn hơn nhiều.
-- **21,8–22,4 s:** Ở 21.9 s đuôi cá voi vừa rời khung bên phải, ở 22.07 s đầu cá voi lại vào từ bên trái, cạnh cùng người thợ lặn.
-- **25–27,4 s:** Lời hết ở 25.0 s, sau đó cá voi co nhỏ trong 2,4 s, đuôi vẫn bị cắt ở mép trái lúc 27.3 s.
+- **0–3,7 s:** Lộ đáp án sớm: đã sửa phần lớn, 0,25–3,2 s chỉ còn khối đen trơn; hai gờ nhỏ ở hai bên hiện từ 3,2 s.
+- **0,5–28 s:** Vòng 1 đã ghi, vẫn còn: 0,5–3,7 s vật lớn áp sát đầu, 14,6–20,9 s cá voi đi ngay phía trên, 25,0–27,6 s mắt mở trước mặt, nhưng người thợ lặn chỉ đạp chân đều, tay gập cứng, đầu không quay.
+- **21–25 s:** Vấn đề mới: lời nói về người thợ lặn (21,1–23,8 s) nhưng người đó chỉ là một chấm sẫm sát mép phải, không có nhãn; bốn nhãn khác kéo mắt sang chỗ khác.
+- **25–28,4 s:** Vấn đề mới: cận cảnh cho thấy người thợ lặn là các khối nhựa trơn, tay như viên con nhộng; mắt cá voi là quả cầu lồi, có đốm trắng và xanh phẳng, viền mí thành một đường mảnh khi nhắm ở 25,4–25,9 s.
 
 ### 3. Rơi xuống đáy vực (vòng 3, 5 lỗi lớn)
 

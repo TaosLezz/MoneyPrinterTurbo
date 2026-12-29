@@ -283,7 +283,9 @@ def iris_skin(name, inner, outer, rim):
 
 def glint():
     m = Surface("glint")
-    return m.finish(m.n.add("ShaderNodeEmission", {0: (0.92, 0.98, 1, 1), 1: 1.6}))
+    n = m.n
+    away = n.add("ShaderNodeSeparateXYZ", {0: n.add("ShaderNodeUVMap", uv_map="uv")}, 0)
+    return m.finish(n.add("ShaderNodeEmission", {0: (0.92, 0.98, 1, 1), 1: 1.6}), alpha=n.range(away, 1.0, 0.55, 0.0, 0.95))
 
 
 # ---------------------------------------------------------------- the animal
@@ -357,11 +359,11 @@ class Animal:
         """cycles: tail beats so far; amp: effort; bend: left turn over one body length;
         climb: the same in pitch; t: seconds; look: gaze (left eye forward, right eye
         forward, up) from rest; head: turn to the left and up; the rest is acting: blink,
-        lid, smile, slant of the lids, and mouth from -1, shut, to 1; up: the world's up in
+        lid, smile, slant of the lids, startle from 0 to 1, and mouth from -1, shut, to 1; up: the world's up in
         body axes."""
         base = {"cycles": 0.0, "amp": 1.0, "bend": 0.0, "climb": 0.0, "t": 0.0, "look": (0.0, 0.0, 0.0),
                 "blink": 0.0, "lid": 0.0, "smile": 0.0, "mouth": 0.0, "slant": 0.0,
-                "head": (0.0, 0.0), "wave": self.WAVE, "up": (0.0, 0.0, 1.0)}
+                "head": (0.0, 0.0), "startle": 0.0, "wave": self.WAVE, "up": (0.0, 0.0, 1.0)}
         base.update(given)
         return base
 
@@ -474,7 +476,7 @@ class Animal:
                     return root + (p @ m.T) * flip
 
                 self.parts.append(Part(np.full(len(p), s), local, [f if side == 1 else f[:, ::-1]],
-                                       mat, np.stack([a / iris, turn], 1)))
+                                       mat, np.stack([a / (a.max() if isinstance(role, tuple) else iris), turn], 1)))
 
 
     def eyelids(self, s, z, radius, mat, *, bulge=0.45, wide=0.80, upper=0.50, lower=0.42, reach=4.6):
@@ -750,8 +752,8 @@ class BlueWhale(Animal):
             plain("whale_eye", linear("#1b1512"), rough=0.08, coat=1.0),
             iris_skin("whale_iris", linear("#4a3322"), linear("#2a1b12"), linear("#0b0806")),
             plain("whale_pupil", (0.002, 0.002, 0.003), rough=0.05, coat=1.0), glint()))
-        self.eye(0.218, -0.0175, 0.0044, eyes, bulge=0.36, forward=0.1, iris=0.9, pupil=0.45)
-        self.eyelids(0.218, -0.0175, 0.0044, body, bulge=0.36, wide=0.74)
+        self.eye(0.218, -0.0175, 0.0044, eyes, bulge=0.32, forward=0.1, iris=0.9, pupil=0.45)
+        self.eyelids(0.218, -0.0175, 0.0044, body, bulge=0.32, wide=0.78)
 
     def gape(self, s):
         return pchip(*self.GAPE, s)
@@ -801,7 +803,7 @@ class BlueWhale(Animal):
     def grooves(self, s, half):
         """Throat pleats from the chin to the navel, only below the mouth line."""
         # They dip under the eye, which sits on smooth skin.
-        edge = np.minimum(self.gape(np.clip(s, 0, 0.2)) - 0.03,
+        edge = np.minimum(self.gape(np.clip(s, 0, 0.2)) - 0.075,
                           pchip([0, 0.12, 0.19, 0.24, 0.30, 0.45, 0.56],
                                 [0.30, 0.29, 0.165, 0.145, 0.15, 0.12, 0.05], s))
         here = smooth(0.0, 0.015, edge - half) * smooth(0.012, 0.04, s) * smooth(0.575, 0.50, s)
@@ -831,6 +833,12 @@ class BlueWhale(Animal):
         # A shaded hollow around the eye; the lids are geometry.
         socket = np.hypot((s - 0.218) / 0.0095, (z + 0.0175) / 0.0070)
         color = color * (1 - 0.40 * smooth(1.5, 0.3, socket))[..., None]
+        # Creases that ring the eye and thin out over the cheek.
+        warp = fbm(p, 40, 4, 6)
+        crease = (0.5 + 0.5 * np.cos(TAU * (1.3 * socket + 2.6 * warp))) ** 4
+        crease = crease * smooth(0.55, 0.40, warp) * smooth(1.0, 1.5, socket) * smooth(3.2, 1.6, socket)
+        color = color * (1 - 0.16 * crease)[..., None]
+        height = height - 0.09 * crease
         return color, height
 
 
@@ -991,7 +999,7 @@ class SpermWhale(BlueWhale):
 
     def jaw(self):
         """The narrow rod-like lower jaw, hinged below the eye, with its teeth."""
-        pale = self.mat(skin("sperm_jaw", None, linear("#77756f"), rough=0.4, coat=0.4,
+        pale = self.mat(skin("sperm_jaw", None, linear("#686b6c"), rough=0.4, coat=0.4,
                              bump=0.002, detail=0.6, detail_scale=60))
         ivory = self.mat(plain("sperm_tooth", linear("#efe6cd"), rough=0.3, coat=0.4))
         x = np.linspace(0, 1, 40)
@@ -1005,7 +1013,7 @@ class SpermWhale(BlueWhale):
         def drop(x_s, y, z, state):
             turn = 0.40 * max(0.0, state["mouth"])
             arm = hinge - x_s
-            top = pchip([0.05, 0.16, 0.275], [-0.053, -0.057, -0.052], x_s)
+            top = pchip([0.05, 0.16, 0.275], [-0.047, -0.051, -0.050], x_s)
             return np.stack([-arm * (1 - math.cos(turn)), y, top + z - arm * math.sin(turn)], 1)
 
         self.parts.append(Part(s, lambda state: drop(s, across.ravel(), up.ravel(), state),
@@ -1613,8 +1621,10 @@ class Diver(Animal):
             def scull(state, side=side):
                 """Elbow and hand trace slow, uneven circles to keep the trim."""
                 p = TAU * state["cycles"] * 0.5 + (0.9 if side < 0 else 0)
-                hand = [0.022 * math.cos(p), side * 0.024 * math.sin(p), 0.030 * math.sin(p + 0.7)]
-                return 0.45 * np.array(hand), np.array(hand)
+                hand = np.array([0.022 * math.cos(p), side * 0.024 * math.sin(p), 0.030 * math.sin(p + 0.7)])
+                fear = state["startle"]  # both hands thrown up in front
+                return (0.45 * hand * (1 - fear) + fear * np.array([0.100, side * 0.085, 0.045]),
+                        hand * (1 - fear) + fear * np.array([0.150, side * 0.110, 0.185]))
 
             def reach(line, state, side=side):
                 elbow, hand = scull(state)
@@ -1640,8 +1650,10 @@ class Diver(Animal):
 
         def chain(state):
             p = TAU * state["cycles"] + (math.pi if side < 0 else 0)
-            hip = 0.10 + 0.26 * math.sin(p)
-            knee = hip + 0.22 + 0.20 * math.sin(p - 1.0)
+            fear = state["startle"]  # the kick stops and the knees come up
+            kick = 1 - 0.85 * fear
+            hip = 0.10 + 0.26 * kick * math.sin(p) - fear * (0.75 + 0.15 * side)
+            knee = hip + 0.22 + 0.20 * kick * math.sin(p - 1.0) + fear * 1.15
             foot = knee + 0.05 + 0.25 * math.sin(p - 1.6)
             a = np.array([-0.085, side * 0.050, -0.006])
 

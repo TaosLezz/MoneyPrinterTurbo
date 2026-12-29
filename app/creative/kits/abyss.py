@@ -129,6 +129,10 @@ class Creature(Strict):
     # Acting, for hero_fish; gaze is the id of another creature. A diver turns the head.
     moods: Annotated[list[Mood], Field(max_length=12)] = []
     gaze: Name | None = None
+    # Until then a diver has not noticed what gaze names, and looks ahead.
+    gaze_from: Time = 0
+    # The moment a diver recoils: hands up, knees in, no more kicking for a second or two.
+    startle: Time | None = None
     # How far the mouth is open. mouth_keys move it: anglerfish, sperm_whale, hero_fish;
     # on a submersible, how hard it vents bubbles.
     mouth: Unit = 0
@@ -158,6 +162,8 @@ class Creature(Strict):
         increasing(self.facing, f"{self.id}.facing")
         increasing(self.lamps_keys, f"{self.id}.lamps_keys")
         increasing(self.mouth_keys, f"{self.id}.mouth_keys")
+        if (self.startle is not None or self.gaze_from) and self.species != "diver":
+            raise ValueError(f"{self.id}: only a diver has gaze_from and startle")
         if self.vanish is not None and self.vanish <= self.appear:
             raise ValueError(f"{self.id}: vanish must come after appear")
         school, most = self.species == "school", {"school": 400, "amphipod": 40}.get(self.species, 1)
@@ -259,6 +265,8 @@ class Params(Strict):
     # Sunlight independent of depth: 1 is noon and 0 is night. Scales surface light,
     # rays, caustics and the brightness of the water.
     daylight: Annotated[list[DaylightKey], Field(max_length=12)] = []
+    # Share of the light lost while something huge passes overhead. The water keeps its colour.
+    shade_keys: Annotated[list[DaylightKey], Field(max_length=12)] = []
     # Soft blue light that keeps shapes readable, a neutral light on the subject and
     # a lamp at the camera.
     fill: Annotated[float, Field(ge=0, le=4)] = 1
@@ -292,6 +300,7 @@ class Params(Strict):
             self.glow = 0 if self.environment == "reef" and not self.glow_keys else 1
         increasing(self.depth, "depth")
         increasing(self.daylight, "daylight")
+        increasing(self.shade_keys, "shade_keys")
         increasing(self.camera, "camera")
         increasing(self.glow_keys, "glow_keys")
         increasing(self.sparks_keys, "sparks_keys")

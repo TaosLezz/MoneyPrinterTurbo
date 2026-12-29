@@ -12,19 +12,23 @@ import { CreativeFilmPanel } from "./creative/CreativeFilmPanel";
  * report by the local-report agent. Add one line per engine; never import a panel from
  * another engine's folder. An engine without a panel shows nothing extra.
  */
-export type EnginePanelProps = { job: Job };
+export type EnginePanelProps = {
+  job: Job;
+  /** Moves the project's player to a second. Absent when the page has no player. */
+  seek?: (seconds: number) => void;
+};
 
 export type EnginePanel = {
-  /** Title of the section, in Vietnamese. */
-  title: string;
+  /** Title of the section: a key of the projects messages. */
+  title: "panelQuality" | "panelFilm";
   /** Where it goes on wide screens. */
   place: "scenes" | "properties";
   Component: ComponentType<EnginePanelProps>;
 };
 
 export const ENGINE_PANELS: Record<string, EnginePanel> = {
-  vietnamese: { title: "Chất lượng video", place: "properties", Component: LocalEnginePanel },
-  creative: { title: "Phim", place: "scenes", Component: CreativeFilmPanel },
+  vietnamese: { title: "panelQuality", place: "properties", Component: LocalEnginePanel },
+  creative: { title: "panelFilm", place: "scenes", Component: CreativeFilmPanel },
 };
 
 export function enginePanelFor(engine: string): EnginePanel | null {

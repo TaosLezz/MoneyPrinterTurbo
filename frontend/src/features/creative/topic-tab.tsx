@@ -1,14 +1,14 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Clapperboard } from "lucide-react";
 
-import { Button, InlineAlert } from "@/components/ui";
-import { Page } from "@/components/layout/page";
+import { Button, Checkbox, InlineAlert } from "@/components/ui";
+import { CreateFrame, type MissingItem } from "@/components/layout/create-frame";
 import { asApiError } from "@/lib/api/errors";
 import { useLocalDraft } from "@/hooks/use-local-draft";
 import { useT } from "@/i18n";
-import { useCallEstimate, useStartRequest, useWriters } from "./api";
+import { useCallEstimate, useCharacterChoices, useStartRequest, useWriters } from "./api";
 import { FormFields } from "./form";
 import { messages } from "./messages";
 import { RequestsList } from "./requests";
@@ -28,11 +28,12 @@ function isCreativeForm(value: unknown): value is CreativeForm {
     typeof v.budgetUsd === "number" &&
     RATIOS.includes(v.aspectRatio as (typeof RATIOS)[number]) &&
     typeof v.prices === "object" &&
-    v.prices !== null
+    v.prices !== null &&
+    (v.characterId === undefined || typeof v.characterId === "string")
   );
 }
 
-export function TopicTab() {
+export function TopicTab({ presetTopic = null }: { presetTopic?: string | null }) {
   const t = useT(messages);
   const draft = useLocalDraft<CreativeForm>({
     key: "creative.form",
@@ -43,7 +44,15 @@ export function TopicTab() {
   const form = draft.value;
   const patch = (next: Partial<CreativeForm>) => draft.set((current) => ({ ...current, ...next }));
 
+  // A topic in the link replaces the draft's topic each time the link changes (for example from a
+  // "Viết phim" button elsewhere); the rest of the draft stays as it was.
+  useEffect(() => {
+    if (presetTopic && presetTopic.trim()) patch({ topic: presetTopic.trim().slice(0, 300) });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [presetTopic]);
+
   const writers = useWriters();
+  const characters = useCharacterChoices();
   const readiness = writers.data;
   const paid = readiness?.paid ?? [];
   const estimate = useCallEstimate(form.count, readiness?.ready === true);
@@ -74,42 +83,70 @@ export function TopicTab() {
   };
 
   const disabled = start.isPending || readiness?.ready !== true;
+  const voiceName = form.characterId ? characters.data?.find((c) => c.id === form.characterId)?.name : null;
+  const ratioLabel = { "9:16": t("ratioVertical"), "16:9": t("ratioHorizontal"), "1:1": t("ratioSquare") }[form.aspectRatio];
+  const made = [
+    form.topic.trim() ? t("madeTopic", { topic: form.topic.trim() }) : null,
+    t("madeCount", { count: form.count }),
+    t("madeLength", { seconds: form.seconds }),
+    t("madeRatio", { ratio: ratioLabel }),
+    t("madeVoice", { voice: voiceName || t("madeVoiceDefault") }),
+  ].filter((line): line is string => line !== null);
+  const missing: MissingItem[] = [];
+  if (!form.topic.trim()) {
+    missing.push({ id: "topic", text: t("missingTopic"), onSelect: () => document.getElementById("creative-topic")?.focus() });
+  }
+  if (readiness && !readiness.ready) {
+    missing.push({ id: "writer", text: readiness.missing, href: "/settings/llm" });
+  }
+  const needsConsent = readiness?.ready === true && paid.length > 0 && form.budgetUsd > 0;
+  const consentBox = needsConsent ? (
+    <label className="flex items-start gap-3">
+      <Checkbox checked={consent} onCheckedChange={(value) => setConsent(value === true)} disabled={disabled} aria-describedby="creative-consent-help" />
+      <span className="flex flex-col">
+        <span className="text-sm font-medium">{t("consent", { provider: paid.join(", ") })}</span>
+        <span id="creative-consent-help" className="text-sm text-muted-foreground">{t("consentHelp")}</span>
+        {touched && errors.consent ? <span className="text-sm text-danger">{errors.consent}</span> : null}
+      </span>
+    </label>
+  ) : null;
 
   return (
-    <Page width="form" intro={t("intro")}>
-      <div className="flex flex-col gap-6">
-        <form
-          noValidate
-          onSubmit={(event) => {
-            event.preventDefault();
-            submit();
-          }}
-          className="flex flex-col gap-6"
+    <div className="flex flex-col gap-10">
+      <form noValidate onSubmit={(event) => { event.preventDefault(); submit(); }}>
+        <CreateFrame
+          intro={t("intro")}
+          made={made}
+          missing={missing}
+          consent={consentBox}
+          note={estimateText ? <span className="font-mono tabular-nums">{estimateText}</span> : undefined}
+          action={
+            <Button type="submit" icon={<Clapperboard />} loading={start.isPending} disabled={disabled}>
+              {form.build ? t("submitBuild") : t("submit")}
+            </Button>
+          }
+          alerts={
+            <>
+              {notice ? <InlineAlert tone="success">{notice}</InlineAlert> : null}
+              {problem ? <InlineAlert tone="danger">{problem}</InlineAlert> : null}
+            </>
+          }
         >
           <FormFields
             form={form}
             errors={touched ? errors : {}}
             patch={patch}
             readiness={readiness}
-            estimateText={estimateText}
-            consent={consent}
-            onConsent={setConsent}
+            characters={characters.data ?? []}
             disabled={disabled}
           />
-          {notice ? <InlineAlert tone="success">{notice}</InlineAlert> : null}
-          {problem ? <InlineAlert tone="danger">{problem}</InlineAlert> : null}
-          <div className="flex justify-end">
-            <Button type="submit" icon={<Clapperboard />} loading={start.isPending} disabled={disabled}>
-              {form.build ? t("submitBuild") : t("submit")}
-            </Button>
-          </div>
-        </form>
-      </div>
+        </CreateFrame>
+      </form>
 
       <section aria-labelledby="creative-requests" className="flex flex-col gap-3">
         <h2 id="creative-requests" className="text-sm font-medium">{t("requestsTitle")}</h2>
         <RequestsList />
       </section>
-    </Page>
+    </div>
   );
 }

@@ -7,6 +7,7 @@ chấm"); the internal total is never called a pass.
 from __future__ import annotations
 
 import json
+import re
 from datetime import datetime
 from pathlib import Path
 
@@ -16,7 +17,7 @@ from app.creative.contracts import RUBRIC, CreativeResult, QualityReport, Storyb
 from app.creative.planner.research import is_unverified
 from app.studio import media as media_service
 from app.studio.contracts import MediaRef
-from app.studio.errors import not_found
+from app.studio.errors import StudioError, not_found
 
 NO_REVIEW = "Đã đo kỹ thuật, chưa có người xem và chấm."
 MADE_BY_ENGINE = {"directed.json", "storyboard.json"}
@@ -60,11 +61,24 @@ class Fact(BaseModel):
 
 class Shot(BaseModel):
     id: str
+    index: int = Field(0, description="Position in the storyboard, from 0")
     start: float
     seconds: float
     visual: str
     narration: str
     kit: str
+    still_url: str | None = Field(None, description="Real still from the film, at the middle of the shot")
+
+
+class FilmCharacter(BaseModel):
+    name: str
+    role: str = ""
+    shots: list[str] = Field([], description="Ids of the shots where the character appears")
+
+
+class SoundFacts(BaseModel):
+    voice: str = Field("", description="Voice the whole film is narrated with, as the engine names it")
+    music: str = Field("", description="Mood of the music cue, empty when none")
 
 
 class FilmDetail(FilmItem):
@@ -76,6 +90,22 @@ class FilmDetail(FilmItem):
     credits: list[str] = []
     kits_note: str = ""
     review_message: str = ""
+    sound: SoundFacts = SoundFacts()
+    characters: list[FilmCharacter] = []
+    board_token: str | None = Field(None, description="Token to open the storyboard in the scene editor; null when not editable")
+    subtitles: bool = False
+
+
+def _voice_name(voice: str) -> str:
+    """The name a person reads: "vi-VN-NamMinhNeural" → "Nam Minh", "v3:Thanh Bình" → "Thanh Bình"."""
+    if not voice:
+        return ""
+    if ":" in voice:
+        return voice.split(":", 1)[1]
+    match = re.match(r"^[a-z]{2}-[A-Z]{2}-([A-Za-z]+?)(?:Neural)?$", voice)
+    if match:
+        return re.sub(r"(?<=[a-z])(?=[A-Z])", " ", match.group(1))
+    return voice
 
 
 def _folder(name: str) -> Path:
@@ -163,6 +193,61 @@ def _seconds(folder: Path, board: Storyboard | None) -> float | None:
     return None
 
 
+def _characters(board: Storyboard) -> list[FilmCharacter]:
+    out = []
+    for character in board.characters:
+        shots = [s.id for s in board.shots if character.id in s.character_ids]
+        out.append(FilmCharacter(name=character.name, role=character.role, shots=shots))
+    return out
+
+
+def _board_token(folder: Path) -> str | None:
+    """Only a storyboard the scene editor can save (directed.json) has a token."""
+    if not (folder / "directed.json").is_file():
+        return None
+    from app.studio.creative import boards
+
+    return boards._encode(f"videos/{folder.name}/directed.json")
+
+
+def _still_url(name: str, index: int) -> str:
+    return f"/api/v1/studio/creative/films/{name}/stills/{index}"
+
+
+def still(name: str, index: int) -> Path:
+    """A real still of one shot of a film: the frame in the middle of the shot, cached as a jpg."""
+    from app.studio import thumbs
+
+    folder = _folder(name)
+    videos = _mp4s(folder)
+    board = _storyboard(folder)
+    if not videos or board is None or not 0 <= index < len(board.shots):
+        raise not_found("cảnh này")
+    frames = board.frames()
+    first, _ = frames[index]
+    middle = (first + board.shots[index].duration * board.fps / 2) / board.fps
+    ffmpeg = thumbs._ffmpeg()
+    if ffmpeg is None:
+        raise StudioError(424, "ffmpeg_missing", "Chưa có FFmpeg nên chưa lấy được hình cảnh này.",
+                          "Cài FFmpeg rồi thử lại.")
+    dest = thumbs.cache_dir() / f"still-{thumbs._key(videos[0], index, round(middle, 2))}.jpg"
+    if dest.is_file():
+        thumbs._touch(dest)
+        return dest
+    temp = dest.with_suffix(".part.jpg")
+    args = [ffmpeg, "-v", "error", "-nostdin", "-y", "-ss", f"{middle:.2f}", "-i", str(videos[0]),
+            "-frames:v", "1", "-vf", "scale=480:-2", "-q:v", "4", str(temp)]
+    try:
+        thumbs._run(args)
+    except StudioError:
+        temp.unlink(missing_ok=True)
+        raise
+    if not temp.is_file() or temp.stat().st_size == 0:
+        temp.unlink(missing_ok=True)
+        raise not_found("cảnh này")
+    return thumbs._store(temp, dest)
+
+
 def list_films() -> list[FilmItem]:
     root = _films_root()
     if not root.is_dir():
@@ -220,11 +305,16 @@ def get_film(name: str) -> FilmDetail:
                     evidence=f.evidence, fix=f.fix)
             for f in report.findings
         ]
+    detail.subtitles = any(folder.glob("*.vtt"))
     if board is not None:
+        detail.sound = SoundFacts(voice=_voice_name(board.voice), music=board.music or "")
+        detail.characters = _characters(board)
+        detail.board_token = _board_token(folder)
         detail.shots = [
-            Shot(id=s.id, start=round(first / board.fps, 2), seconds=round(s.duration, 2),
-                 visual=s.visual, narration=s.narration, kit=s.kit)
-            for s, (first, _) in zip(board.shots, board.frames())
+            Shot(id=s.id, index=i, start=round(first / board.fps, 2), seconds=round(s.duration, 2),
+                 visual=s.visual, narration=s.narration, kit=s.kit,
+                 still_url=_still_url(folder.name, i) if videos else None)
+            for i, (s, (first, _)) in enumerate(zip(board.shots, board.frames()))
         ]
         detail.facts = [
             Fact(claim=f.claim, kind=f.kind, unverified=is_unverified(f),

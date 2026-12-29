@@ -4,7 +4,7 @@ Reads are plain; anything that starts work takes an explicit body and returns th
 Long work runs in the background runner (app/studio/background.py), so it survives a reload.
 """
 
-from fastapi.responses import JSONResponse
+from fastapi.responses import FileResponse, JSONResponse
 from pydantic import BaseModel, Field
 
 from app.controllers.studio import new_router
@@ -25,7 +25,7 @@ from app.studio.creative.writers import CallEstimate, Readiness
 router = new_router("creative")
 
 
-class BuildIn(BaseModel):
+class FilmBuildIn(BaseModel):
     token: str = Field(description="Storyboard token from /creative/storyboards")
     draft: bool = Field(True, description="Half-size preview, faster")
 
@@ -52,7 +52,7 @@ def film(name: str) -> FilmDetail:
 
 @router.post("/films", response_model=builds.BuildStatus, summary="Build a film from a storyboard",
              responses={422: {"description": "Storyboard problems, grouped"}})
-def build_film(body: BuildIn):
+def build_film(body: FilmBuildIn):
     try:
         return builds.start_build(body.token, body.draft)
     except builds.BuildProblems as exc:
@@ -60,6 +60,12 @@ def build_film(body: BuildIn):
             "status": 422, "message": exc.message,
             "data": {"code": exc.code, "hint": exc.hint, "problems": exc.problems},
         })
+
+
+@router.get("/films/{name}/stills/{index}", response_class=FileResponse, summary="Real still of one shot",
+            responses={200: {"content": {"image/jpeg": {}}}})
+def film_still(name: str, index: int):
+    return FileResponse(films_service.still(name, index), media_type="image/jpeg")
 
 
 @router.get("/films/{name}/build", response_model=builds.BuildStatus, summary="State of the build of a film")

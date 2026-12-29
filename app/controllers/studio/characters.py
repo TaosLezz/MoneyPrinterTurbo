@@ -12,7 +12,7 @@ from app.controllers.studio import new_router
 from app.controllers.studio.voices import _sources
 from app.studio import background
 from app.studio.errors import StudioError, not_found
-from app.studio.voices import casting, catalog, characters
+from app.studio.voices import casting, catalog, characters, lock
 from app.studio.voices import previews as voice_previews
 
 router = new_router("characters")
@@ -29,11 +29,22 @@ class CharacterOut(BaseModel):
     voice_id: str | None = None
     locked: bool = False
     built_in: bool = False
+    used_by: list[str] = Field(
+        default_factory=list,
+        description="Engines that really read this character's voice. Empty: none reads the store yet.",
+    )
+
+
+class AuditionReady(BaseModel):
+    ready: bool
+    reason: str = ""
+    action: str = ""
 
 
 class CastOut(BaseModel):
     revision: int
     items: list[CharacterOut]
+    audition: AuditionReady = Field(description="Whether 'Thử giọng bằng máy' can run here, before the click")
 
 
 class CharacterIn(BaseModel):
@@ -96,10 +107,24 @@ class AuditionStatusOut(BaseModel):
     error: str = ""
 
 
+def _used_by(_character: dict) -> list[str]:
+    # Only the engines that read the store when a character is chosen for them (app/studio/voices/lock.py).
+    return lock.used_by()
+
+
+def _audition_status() -> AuditionReady:
+    try:
+        _audition_ready()
+    except StudioError as exc:
+        return AuditionReady(ready=False, reason=str(exc), action=exc.hint)
+    return AuditionReady(ready=True)
+
+
 @router.get("", response_model=CastOut, summary="All characters and the store revision")
 def list_characters() -> CastOut:
     data = characters.list_characters()
-    return CastOut(revision=data["revision"], items=[CharacterOut(**i) for i in data["items"]])
+    items = [CharacterOut(**{**i, "used_by": _used_by(i)}) for i in data["items"]]
+    return CastOut(revision=data["revision"], items=items, audition=_audition_status())
 
 
 @router.post("", response_model=CharacterOut, status_code=201, summary="Add a character")

@@ -20,6 +20,7 @@ from app.studio.cartoons import runs
 from app.studio.cartoons.readiness import Check, ffmpeg_check, gpu_check, ollama_check, voice_check
 from app.studio.contracts import Job, MediaRef
 from app.studio.errors import StudioError
+from app.studio.voices.lock import character_voice
 
 ENGINE = "sitcom"
 TOPIC_MAX = 80
@@ -75,6 +76,10 @@ class SitcomStart(BaseModel):
                                           description="Edited dialogue. Null means the engine writes it.")
     voices: list[str | None] | None = Field(None, min_length=3, max_length=3,
                                             description="Voice id per role; null entries are chosen by the engine")
+    character_ids: list[str | None] | None = Field(
+        None, min_length=3, max_length=3,
+        description="Character of the store per role (bố, mẹ, con). Its voice wins over the audition; "
+                    "null entries are chosen by the engine. Null list: no lock, as before.")
     idempotency_key: str = Field(min_length=8, max_length=80)
 
 
@@ -183,6 +188,21 @@ def _voices_for_engine(voices: list[str | None] | None) -> list[str | None] | No
     return chosen if any(chosen) else None
 
 
+def _locked_voices(character_ids: list[str | None] | None,
+                   voices: list[str | None] | None) -> list[str | None] | None:
+    """Character voices per role; a lock wins over an explicit or automatic choice for that role."""
+    if character_ids is None:
+        return voices
+    locked: list[str | None] = []
+    for cid in character_ids:
+        found = character_voice(cid)
+        locked.append(found[1] if found else None)
+    if not any(locked):
+        return voices
+    given = voices or [None, None, None]
+    return [lock or given_voice for lock, given_voice in zip(locked, given)]
+
+
 def _python_argv(request_file: Path) -> list[str]:
     return [runs.python_for_engine(), "-B", "-X", "utf8", "-u", "-m", "vn.sitcom", "--request", str(request_file)]
 
@@ -203,7 +223,7 @@ def _require_ready() -> None:
 def start(body: SitcomStart) -> Job:
     topic = check_topic(body.topic)
     rows = _story_rows(body.story)
-    voices = _voices_for_engine(body.voices)
+    voices = _voices_for_engine(_locked_voices(body.character_ids, body.voices))
     existing = background.find_by_key(ENGINE, body.idempotency_key)
     if existing is not None:
         return runs.job_of(ENGINE, existing, STAGES)

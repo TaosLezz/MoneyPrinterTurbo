@@ -110,3 +110,19 @@ def test_audition_refuses_locked_characters(client, monkeypatch):
     response = client.post("/api/v1/studio/characters/cast", json={
         "roles": [{"character_id": "ly", "lines": ["xin chào"]}], "mode": "audition"})
     assert response.status_code == 409 and response.json()["data"]["code"] == "locked"
+
+
+def test_list_says_which_engines_read_each_voice_and_whether_audition_runs(client, monkeypatch):
+    # Sitcom and the Creative Engine read the store when a character is chosen for them.
+    body = client.get("/api/v1/studio/characters").json()
+    assert body["items"] and all(item["used_by"] == ["sitcom", "creative"] for item in body["items"])
+    # Audition readiness is answered before the click, with the reason in plain words.
+    def unavailable():
+        raise StudioError(424, "audition_unavailable", "Thiếu bộ giọng V3 Turbo nên chưa thử giọng được.",
+                          "Mở Cài đặt › Mô hình giọng để tải bộ V3 Turbo.")
+    monkeypatch.setattr(route, "_audition_ready", unavailable)
+    audition = client.get("/api/v1/studio/characters").json()["audition"]
+    assert audition == {"ready": False, "reason": "Thiếu bộ giọng V3 Turbo nên chưa thử giọng được.",
+                        "action": "Mở Cài đặt › Mô hình giọng để tải bộ V3 Turbo."}
+    monkeypatch.setattr(route, "_audition_ready", lambda: None)
+    assert client.get("/api/v1/studio/characters").json()["audition"] == {"ready": True, "reason": "", "action": ""}

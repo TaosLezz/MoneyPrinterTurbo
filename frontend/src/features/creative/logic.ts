@@ -25,6 +25,8 @@ export type CreativeForm = {
   budgetUsd: number;
   /** Prices the person typed for each paid writer, USD per million tokens. */
   prices: Record<string, Price>;
+  /** Character of the store whose voice narrates. "" keeps the default voice. */
+  characterId?: string;
 };
 
 export const DEFAULT_FORM: CreativeForm = {
@@ -36,6 +38,7 @@ export const DEFAULT_FORM: CreativeForm = {
   build: false,
   budgetUsd: 0,
   prices: {},
+  characterId: "",
 };
 
 export type FormErrors = Partial<Record<"topic" | "count" | "seconds" | "budgetUsd" | "prices" | "consent", string>>;
@@ -94,6 +97,8 @@ export function buildRequestBody(form: CreativeForm, paid: readonly string[], co
     build: form.build,
     budget_usd: Math.min(BUDGET_MAX, Math.max(0, form.budgetUsd)),
     consent: paid.length > 0 ? consent : false,
+    // Sent only when a character is chosen: without it the body is the same as before.
+    ...(form.characterId ? { character_id: form.characterId } : {}),
     prices,
   };
 }

@@ -12,7 +12,7 @@ export type EditIn = components["schemas"]["EditIn"];
 export type EditResult = components["schemas"]["EditResult"];
 export type BuildStatus = components["schemas"]["BuildStatus"];
 export type FilmDetail = components["schemas"]["FilmDetail"];
-export type BuildIn = components["schemas"]["BuildIn"];
+export type BuildIn = components["schemas"]["FilmBuildIn"];
 
 export const scenesKeys = {
   boards: ["creative", "boards"] as const,

@@ -1,11 +1,10 @@
 "use client";
 
-import Link from "next/link";
 import { useId } from "react";
 
-import { Checkbox, Field, Input, NumberField, SegmentedControl, Skeleton } from "@/components/ui";
+import { Checkbox, Field, Input, NumberField, SegmentedControl, Select } from "@/components/ui";
 import { useT } from "@/i18n";
-import type { Readiness } from "./api";
+import type { CharacterChoice, Readiness } from "./api";
 import { messages } from "./messages";
 import {
   BUDGET_MAX,
@@ -25,24 +24,19 @@ export function FormFields({
   errors,
   patch,
   readiness,
-  estimateText,
-  consent,
-  onConsent,
+  characters,
   disabled,
 }: {
   form: CreativeForm;
   errors: FormErrors;
   patch: (next: Partial<CreativeForm>) => void;
   readiness: Readiness | undefined;
-  estimateText: string | null;
-  consent: boolean;
-  onConsent: (value: boolean) => void;
+  characters: CharacterChoice[];
   disabled: boolean;
 }) {
   const t = useT(messages);
-  const ids = { topic: useId(), count: useId(), seconds: useId(), style: useId(), budget: useId() };
+  const ids = { topic: "creative-topic", count: useId(), seconds: useId(), style: useId(), budget: useId(), voice: useId() };
   const paid = readiness?.paid ?? [];
-  const paidWriterNames = paid.join(", ");
 
   return (
     <div className="flex flex-col gap-6">
@@ -106,6 +100,19 @@ export function FormFields({
         </div>
       </div>
 
+      <Field id={ids.voice} label={t("voiceLabel")} hint={t("voiceHelp")}>
+        <Select
+          id={ids.voice}
+          value={form.characterId ?? ""}
+          onValueChange={(value) => patch({ characterId: value })}
+          disabled={disabled}
+          options={[
+            { value: "", label: t("voiceDefault") },
+            ...characters.map((c) => ({ value: c.id, label: c.name, disabled: !c.voice_id, description: c.voice_id ? undefined : t("voiceMissing") })),
+          ]}
+        />
+      </Field>
+
       <Field id={ids.style} label={t("style")}>
         <Input
           className="max-sm:h-10"
@@ -127,8 +134,6 @@ export function FormFields({
           </span>
         </label>
       </div>
-
-      <WriterBlock readiness={readiness} estimateText={estimateText} />
 
       {readiness?.ready && paid.length > 0 ? (
         <div className="flex flex-col gap-4 border-t border-border pt-6">
@@ -154,41 +159,8 @@ export function FormFields({
               {errors.prices ? <p className="text-sm text-danger">{errors.prices}</p> : null}
             </div>
           ) : null}
-          <label className="flex items-start gap-3">
-            <Checkbox checked={consent} onCheckedChange={(value) => onConsent(value === true)} disabled={disabled} aria-describedby={`${ids.budget}-consent`} />
-            <span className="flex flex-col">
-              <span className="text-sm font-medium">{t("consent", { provider: paidWriterNames })}</span>
-              <span id={`${ids.budget}-consent`} className="text-sm text-muted-foreground">{t("consentHelp")}</span>
-              {errors.consent ? <span className="text-sm text-danger">{errors.consent}</span> : null}
-            </span>
-          </label>
         </div>
       ) : null}
-    </div>
-  );
-}
-
-/** One place for the writer answer: ready (with what it costs in calls) or what is missing, once. */
-function WriterBlock({ readiness, estimateText }: { readiness: Readiness | undefined; estimateText: string | null }) {
-  const t = useT(messages);
-  if (!readiness) return <Skeleton className="h-16 w-full" />;
-  if (!readiness.ready) {
-    return (
-      <div className="flex flex-col gap-2 border-l-2 border-warning pl-4">
-        <p className="text-sm font-medium">{t("missingTitle")}</p>
-        <p className="text-sm text-muted-foreground">{readiness.missing}</p>
-        <Link href="/settings/llm" className="inline-flex min-h-10 w-fit items-center text-sm text-accent underline-offset-4 hover:underline">
-          {t("missingAction")}
-        </Link>
-      </div>
-    );
-  }
-  const paidNow = readiness.paid.length > 0;
-  return (
-    <div className="flex flex-col gap-1 text-sm">
-      <p className="font-medium">{t("writerReady")}</p>
-      <p className="text-muted-foreground">{paidNow ? `${t("writerPaid")}: ${readiness.paid.join(", ")}` : t("writerFree")}</p>
-      {estimateText ? <p className="font-mono tabular-nums text-muted-foreground">{estimateText}</p> : null}
     </div>
   );
 }

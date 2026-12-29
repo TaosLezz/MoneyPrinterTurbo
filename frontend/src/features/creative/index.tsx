@@ -12,6 +12,7 @@ import { ModelsPanel } from "./models";
 import { messages } from "./messages";
 import { parseTab, type Tab } from "./logic";
 import { TopicTab } from "./topic-tab";
+import { ScriptPanel } from "./script-panel";
 import type { EditResult } from "./scenes/api";
 
 export function CreativePage() {
@@ -34,6 +35,9 @@ function CreativeShell() {
   const tab: Tab = parseTab(params.get("tab"));
   const board = params.get("board");
   const film = params.get("film");
+  // `?script=<request>` opens that request's script above the form; `?topic=` fills the topic once.
+  const script = params.get("script");
+  const topic = params.get("topic");
 
   const update = useCallback(
     (next: Record<string, string | null>) => {
@@ -68,7 +72,12 @@ function CreativeShell() {
           </TabsList>
 
           <TabsContent value="topic" className="outline-none">
-            <TopicTab />
+            {script ? (
+              <div className="mb-10 flex flex-col gap-6">
+                <ScriptPanel id={script} onClose={() => update({ script: null })} />
+              </div>
+            ) : null}
+            <TopicTab presetTopic={topic} />
           </TabsContent>
 
           <TabsContent value="scenes" className="outline-none">

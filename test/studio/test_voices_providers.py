@@ -30,7 +30,7 @@ def test_missing_key_gives_reason_and_settings_link():
     row = _row("elevenlabs")
     assert row["state"] == "missing_key"
     assert row["reason"] and row["action"]
-    assert row["settings_link"] == "/settings/voice?provider=elevenlabs"
+    assert row["settings_link"] == "/settings/tts?provider=elevenlabs"
 
 
 def test_key_from_settings_makes_provider_ready(monkeypatch):

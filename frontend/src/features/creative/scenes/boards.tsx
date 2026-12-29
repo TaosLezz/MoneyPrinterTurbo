@@ -61,7 +61,7 @@ function BoardCard({ board, active, onSelect }: { board: BoardItem; active: bool
         type="button"
         onClick={onSelect}
         aria-current={active ? "true" : undefined}
-        className={`flex w-full min-w-0 gap-3 rounded-lg p-2 text-left transition-colors hover:bg-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${active ? "bg-surface" : ""}`}
+        className={`flex w-full min-w-0 gap-3 rounded-lg p-2 text-left transition-colors hover:bg-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${active ? "bg-surface" : ""}`}
       >
         <span className="flex aspect-[9/16] w-16 shrink-0 items-center justify-center overflow-hidden rounded-md border border-border bg-background">
           {still ? (

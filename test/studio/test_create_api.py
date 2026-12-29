@@ -322,7 +322,7 @@ def test_stock_and_creative_ids_point_to_their_engine(monkeypatch):
         topic="Biển", script="", seconds=30, ratio="9:16", count=1, consent=False, voice_id="", key="k"))
     assert out["project_id"] is None
     source, local = jobs_registry.source_for(out["job_ids"][0])
-    assert (source.engine, local) == ("creative", "dai-duong-beb693")
+    assert (source.engine, local) == ("creative-request", "dai-duong-beb693")
 
     class Out:
         task_id = "task-9"

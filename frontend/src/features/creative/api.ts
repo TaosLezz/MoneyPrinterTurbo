@@ -19,6 +19,18 @@ export const creativeKeys = {
   request: (id: string) => ["creative", "request", id] as const,
 };
 
+export type CharacterChoice = { id: string; name: string; voice_id?: string | null };
+
+/** Characters of the store that can narrate a film. Read only. */
+export function useCharacterChoices() {
+  return useQuery({
+    queryKey: ["characters", "list"],
+    queryFn: ({ signal }) => unwrap(api.GET("/api/v1/studio/characters", { signal })),
+    staleTime: 30_000,
+    select: (data): CharacterChoice[] => data.items,
+  });
+}
+
 export function useWriters() {
   return useQuery({
     queryKey: creativeKeys.writers,

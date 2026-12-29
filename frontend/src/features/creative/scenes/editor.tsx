@@ -143,7 +143,7 @@ function EditorBody({
                       aria-current={active ? "step" : undefined}
                       onClick={() => setSelected(index)}
                       className={cn(
-                        "flex w-full items-center gap-3 border-l-2 py-2 pl-3 text-left text-sm transition-colors hover:bg-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent",
+                        "flex w-full items-center gap-3 border-l-2 py-2 pl-3 text-left text-sm transition-colors hover:bg-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent",
                         active ? "border-accent bg-surface" : "border-transparent",
                       )}
                     >

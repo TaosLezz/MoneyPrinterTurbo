@@ -61,7 +61,7 @@ def direct(request: CreativeRequest, idea: Idea, script: Script, facts: Sequence
     from app.creative.sound import voice
 
     spoken = [b for b in script.beats if b.narration.strip()]
-    lines = voice.measure([b.narration for b in spoken], language=request.language,
+    lines = voice.measure([b.narration for b in spoken], request.voice, language=request.language,
                           allow_paid=request.allow_paid_api) if spoken else []
     width, height = SIZES[request.aspect_ratio]
     used = {i for beat in script.beats for i in beat.fact_ids}
@@ -75,6 +75,7 @@ def direct(request: CreativeRequest, idea: Idea, script: Script, facts: Sequence
         # Another seed per video: music, noise and layouts never repeat.
         seed=(request.seed + index * 7919) % 2**31,
         music=MOODS.get(idea.format.value, "curious"), width=width, height=height,
+        voice=request.voice,  # same voice for the mix; "" keeps the default, as before
     )
     if blockers := [i for i in issues if i.severity == "blocker"]:
         raise ValueError("; ".join(f"{i.where}: {i.problem}" for i in blockers))

@@ -25,6 +25,7 @@ import { ProjectCard } from "./ProjectCard";
 import { deleteSummary } from "./logic";
 import type { ProjectSort, ProjectStateFilter } from "./logic";
 import { messages } from "./messages";
+import { usePreferences } from "@/stores/preferences";
 
 function DeleteDialog({ job, onClose }: { job: Job | null; onClose: () => void }) {
   const t = useT(messages);
@@ -85,6 +86,7 @@ function DeleteDialog({ job, onClose }: { job: Job | null; onClose: () => void }
 
 function ProjectsScreen() {
   const t = useT(messages);
+  const locale = usePreferences((state) => state.locale);
   const router = useRouter();
   const [search, setSearch] = useState("");
   const debounced = useDebouncedValue(search, 250);
@@ -148,7 +150,7 @@ function ProjectsScreen() {
               aria-label={t("engine")}
               value={engine || "all"}
               onValueChange={(value) => setEngine(value === "all" ? "" : value)}
-              options={[{ value: "all", label: t("allEngines") }, ...videoEngines.map((value) => ({ value, label: engineLabel(value) }))]}
+              options={[{ value: "all", label: t("allEngines") }, ...videoEngines.map((value) => ({ value, label: engineLabel(value, locale) }))]}
               className="w-full sm:w-48"
             />
             <Select

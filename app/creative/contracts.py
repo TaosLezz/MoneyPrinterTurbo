@@ -85,6 +85,8 @@ class CreativeRequest(Model):
     # provider's own page. The app has no price list, so a budget needs them.
     prices: dict[Annotated[str, Field(min_length=1, max_length=200)], tuple[Dollars, Dollars]] = {}
     seed: Annotated[int, Field(ge=0, le=2**31 - 1)] = 1
+    # Narration voice chosen by the person (a character's lock). Empty: the default voice of the language.
+    voice: Annotated[str, Field(max_length=200)] = ""
 
     @model_validator(mode="after")
     def paid_needs_budget(self):
@@ -94,7 +96,10 @@ class CreativeRequest(Model):
 
     def key(self, length: int) -> str:
         """Names the work itself: the same request with a higher budget goes on with it."""
-        wanted = self.model_dump_json(exclude={"allow_paid_api", "budget_usd", "prices"})
+        exclude = {"allow_paid_api", "budget_usd", "prices"}
+        if not self.voice:  # no lock: the name stays the one it had before the field existed
+            exclude.add("voice")
+        wanted = self.model_dump_json(exclude=exclude)
         return hashlib.sha256(wanted.encode()).hexdigest()[:length]
 
 

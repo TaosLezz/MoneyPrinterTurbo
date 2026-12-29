@@ -23,6 +23,17 @@ export function useSitcomOptions() {
   });
 }
 
+export type CharacterItem = { id: string; name: string; role: string; voice_id: string | null; locked: boolean };
+
+/** The characters of the store that can be chosen for a role. Read only: the lock is applied on start. */
+export function useCharacterChoices() {
+  return useQuery<{ items: CharacterItem[] }>({
+    queryKey: ["characters", "list"],
+    queryFn: ({ signal }) => studioFetch<{ items: CharacterItem[] }>("/api/v1/studio/characters", { signal }),
+    staleTime: 30_000,
+  });
+}
+
 export function useEpisodes() {
   return useQuery<EpisodeItem[]>({
     queryKey: ["sitcom", "episodes"],

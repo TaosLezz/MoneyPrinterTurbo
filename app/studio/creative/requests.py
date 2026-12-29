@@ -20,6 +20,7 @@ from app.studio import media as media_service
 from app.studio.creative import boards as boards_service
 from app.studio.creative import jobs, writers
 from app.studio.errors import StudioError, unavailable
+from app.studio.voices.lock import character_voice
 
 
 class PriceIn(BaseModel):
@@ -37,6 +38,8 @@ class RequestIn(BaseModel):
     consent: bool = Field(False, description="Explicit consent for paid writers, for this run only")
     budget_usd: float = Field(0, ge=0, le=100, description="0 means no limit")
     prices: dict[str, PriceIn] = {}
+    character_id: str | None = Field(None, max_length=64,
+                                     description="Character of the store whose voice narrates. Null: default voice")
 
 
 class Idea(BaseModel):
@@ -50,6 +53,23 @@ class Idea(BaseModel):
     score: float | None
 
 
+class ScriptBeat(BaseModel):
+    id: str
+    purpose: str
+    narration: str = Field("", description="Words the voice says; empty for a silent beat")
+    visual_intent: str
+
+
+class ScriptText(BaseModel):
+    """The whole script of one video, read from the engine's result.json (read only)."""
+
+    title: str
+    language: str
+    hooks: list[str]
+    selected_hook: int
+    beats: list[ScriptBeat]
+
+
 class VideoItem(BaseModel):
     n: int
     idea: str
@@ -61,6 +81,7 @@ class VideoItem(BaseModel):
     video: dict | None = None
     score: float | None = None
     error: str = ""
+    script_text: ScriptText | None = Field(None, description="Full script: hooks and every beat's words")
 
 
 class RequestSummary(BaseModel):
@@ -129,16 +150,19 @@ def create(body: RequestIn) -> RequestDetail:
             raise StudioError(422, "prices_required",
                               f"Cần giá của {', '.join(missing)} để đặt giới hạn chi phí.",
                               "Nhập giá đọc vào và viết ra, lấy trên trang bảng giá của nhà cung cấp.")
+    locked = character_voice(body.character_id)
     request = CreativeRequest(
         topic=" ".join(body.topic.split()), count=body.count, duration=body.seconds,
         aspect_ratio=body.aspect_ratio, style=body.style.strip() or "auto", quality="preview",
         allow_paid_api=bool(ready.paid), budget_usd=body.budget_usd,
         prices={k: (v.read, v.write) for k, v in body.prices.items()} if ready.paid else {},
+        voice=locked[1] if locked else "",
     )
     folder = _videos() / folder_name(request)
     folder.mkdir(parents=True, exist_ok=True)
     path = folder / "request.json"
-    path.write_text(request.model_dump_json(indent=1), "utf-8")
+    # An empty voice is left out, so a request without a lock is written exactly as before.
+    path.write_text(request.model_dump_json(indent=1, exclude=None if request.voice else {"voice"}), "utf-8")
     used = [{"role": w.role, "provider": w.provider, "model": w.model, "free": w.free}
             for w in ready.writers]
     (folder / "run.json").write_text(json.dumps({"writers": used, "paid": ready.paid}, ensure_ascii=False), "utf-8")
@@ -175,6 +199,17 @@ def _state(name: str, written: bool) -> tuple[str, object]:
     if run.state == "finished":
         return "done", run
     return ("failed" if run.state in ("failed", "interrupted", "cancelled") else run.state), run
+
+
+def _script_text(script) -> ScriptText | None:
+    if script is None:
+        return None
+    return ScriptText(
+        title=script.title, language=script.language, hooks=list(script.hooks),
+        selected_hook=script.selected_hook,
+        beats=[ScriptBeat(id=b.id, purpose=b.purpose, narration=b.narration,
+                          visual_intent=b.visual_intent) for b in script.beats],
+    )
 
 
 def _summary(folder: Path, request: CreativeRequest) -> RequestSummary:
@@ -252,6 +287,7 @@ def get(name: str) -> RequestDetail:
                 voice=voice, storyboard=token, video=video,
                 score=item.quality.total if item.quality else None,
                 error=item.error,
+                script_text=_script_text(item.script),
             ))
         detail.costs = [c.model_dump() for c in result.costs]
         detail.spent_usd = round(sum(c.usd for c in result.costs), 4)

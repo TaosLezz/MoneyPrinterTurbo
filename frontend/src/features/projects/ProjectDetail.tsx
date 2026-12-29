@@ -28,6 +28,7 @@ import { messages } from "./messages";
 import type { Job, MediaRef } from "@/types/job";
 import { isActiveJob } from "@/types/job";
 import { aspectLabel } from "@/components/ui/media/time";
+import { usePreferences } from "@/stores/preferences";
 
 type Part = "preview" | "properties" | "files";
 
@@ -63,8 +64,9 @@ function Versions({ videos, current, onSelect }: { videos: MediaRef[]; current: 
 
 function PropertyList({ job, file }: { job: Job; file: MediaRef | null }) {
   const t = useT(messages);
+  const locale = usePreferences((state) => state.locale);
   const rows: [string, ReactNode][] = [
-    [t("engineLabel"), engineLabel(job.engine)],
+    [t("engineLabel"), engineLabel(job.engine, locale)],
   ];
   if (job.state !== "done") rows.push([t("stateLabel"), <JobStateBadge key="state" job={job} showDone />]);
   if (job.created_at) rows.push([t("createdAt"), formatDateTime(job.created_at * 1000)]);
@@ -195,6 +197,7 @@ function ProjectScreen({ id }: { id: string }) {
     .map((file) => ({ src: file.url, label: t("subtitles"), srcLang: "und" }));
   const actions = jobActions(job);
   const panel = enginePanelFor(job.engine);
+  const seekPlayer = (sec: number) => playerRef.current?.seek(sec);
   const summary = deleteSummary(files);
   const others = job.outputs.filter((file) => file.kind !== "video");
 
@@ -270,7 +273,7 @@ function ProjectScreen({ id }: { id: string }) {
           <aside className={`${tabClass("preview")} order-2 flex min-h-0 flex-col gap-6 lg:order-none lg:overflow-y-auto`} aria-label={t("versions")}>
             <Versions videos={videos} current={index} onSelect={setVersion} />
             {scenes && scenes.length > 0 ? <Scenes scenes={scenes} current={currentScene} onSeek={(sec) => playerRef.current?.seek(sec)} /> : null}
-            {panel && panel.place === "scenes" ? <panel.Component job={job} /> : null}
+            {panel && panel.place === "scenes" ? <panel.Component job={job} seek={seekPlayer} /> : null}
             {videos.length >= 2 ? (
               <Button variant="outline" size="sm" aria-pressed={comparing} onClick={() => setComparing((v) => !v)}>
                 <GitCompare className="size-4" aria-hidden />
@@ -363,7 +366,7 @@ function ProjectScreen({ id }: { id: string }) {
                 </ul>
               </section>
             ) : null}
-            {panel && panel.place === "properties" ? <panel.Component job={job} /> : null}
+            {panel && panel.place === "properties" ? <panel.Component job={job} seek={seekPlayer} /> : null}
           </aside>
         </div>
 

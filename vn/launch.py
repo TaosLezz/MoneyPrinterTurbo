@@ -1,7 +1,17 @@
-"""Start the localhost-only Vietnamese WebUI or reuse a running instance."""
+"""Start the localhost-only Vietnamese WebUI or reuse a running instance.
+
+The UI is chosen by ``DEFAULT_UI`` (one constant, flipped by the Orchestrator):
+
+* ``--next`` or ``MPT_STUDIO_UI=next``: the Next.js Studio (``python -m app.studio.launcher``)
+* ``--legacy``: always the Streamlit UI on 8517, as before
+"""
 
 from pathlib import Path
 import os, sys, subprocess, time, urllib.request, webbrowser
+
+# Stays "legacy" until the Next.js Studio is verified on Windows.
+DEFAULT_UI = "legacy"
+UI_CHOICES = ("legacy", "next")
 
 root = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(root))
@@ -11,6 +21,23 @@ state.mkdir(parents=True, exist_ok=True)
 url = "http://127.0.0.1:8517"
 
 
+def choose_ui(argv, environ):
+    if "--legacy" in argv:
+        return "legacy"
+    if "--next" in argv:
+        return "next"
+    requested = environ.get("MPT_STUDIO_UI", "").strip().lower()
+    return requested if requested in UI_CHOICES else DEFAULT_UI
+
+
+def run_next(argv):
+    """Hand over to the Next.js launcher, which supervises its own children."""
+    ui_python = root / ".venv" / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
+    python = str(ui_python) if ui_python.is_file() else sys.executable
+    forwarded = [arg for arg in argv if arg not in ("--next", "--legacy")]
+    return subprocess.call([python, "-X", "utf8", "-m", "app.studio.launcher", "start", *forwarded], cwd=root)
+
+
 def healthy():
     try:
         with urllib.request.urlopen(url + "/_stcore/health", timeout=1) as r:
@@ -18,6 +45,9 @@ def healthy():
     except OSError:
         return False
 
+
+if choose_ui(sys.argv, os.environ) == "next":
+    sys.exit(run_next(sys.argv[1:]))
 
 if not healthy():
     ui_python = root / ".venv" / ("Scripts/python.exe" if os.name == "nt" else "bin/python")

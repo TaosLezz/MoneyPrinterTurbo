@@ -122,6 +122,46 @@ jobs:
       - name: Enforce global test coverage
         run: uv run --no-sync python -m coverage report
 
+  frontend:
+    name: Studio frontend (typecheck, lint, tests, build)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: frontend
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 12.21.0
+          run_install: false
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Typecheck
+        run: pnpm typecheck
+
+      - name: Lint
+        run: pnpm lint
+
+      - name: Unit tests
+        run: pnpm test
+
+      - name: Production build
+        env:
+          NEXT_TELEMETRY_DISABLED: "1"
+        run: pnpm build
+
   windows-smoke:
     name: Windows smoke tests
     runs-on: windows-latest
@@ -163,6 +203,7 @@ jobs:
           test/services/test_cache_manager.py
           test/services/test_material_cache.py
           test/services/test_subtitle_arabic_shaping.py
+          test/studio/test_launcher.py
 
   webui-browser:
     name: WebUI browser and package checks

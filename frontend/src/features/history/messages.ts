@@ -62,7 +62,7 @@ export const messages = defineMessages({
     otherWork: "Other work",
     otherWorkNote: "Helper runs such as voice previews and trend scans. Not videos.",
     yesterday: "Yesterday",
-    count: "{count} runs",
+    count: "Runs: {count}",
     emptyTitle: "No ended runs yet",
     emptyDescription: "Finished, failed and cancelled runs are recorded here.",
     emptyFilterTitle: "No run matches",

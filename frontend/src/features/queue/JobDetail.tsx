@@ -22,6 +22,7 @@ import { isActiveJob } from "@/types/job";
 import { useJobLog } from "./api";
 import { engineLabel, filterLogText, jobActions, measuredPercent, restoreHref } from "./logic";
 import { messages } from "./messages";
+import { usePreferences } from "@/stores/preferences";
 
 const BADGE: Record<Job["state"], { state: "queued" | "running" | "done" | "failed" | "cancelled"; key: string }> = {
   queued: { state: "queued", key: "stateQueued" },
@@ -129,6 +130,7 @@ function FileRow({ file }: { file: MediaRef }) {
 
 export function JobDetail({ job, missing, onClose }: { job: Job | undefined; missing: boolean; onClose: () => void }) {
   const t = useT(messages);
+  const locale = usePreferences((state) => state.locale);
   const cancel = useCancelJob();
   const retry = useRetryJob();
   const remove = useDeleteJob();
@@ -144,7 +146,7 @@ export function JobDetail({ job, missing, onClose }: { job: Job | undefined; mis
 
   return (
     <Sheet open onOpenChange={(open) => !open && onClose()}>
-      <SheetContent title={job?.title ?? t("detailTitle")} description={job ? engineLabel(job.engine) : undefined} closeLabel={t("close")} className="sm:w-[min(94vw,36rem)]">
+      <SheetContent title={job?.title ?? t("detailTitle")} description={job ? engineLabel(job.engine, locale) : undefined} closeLabel={t("close")} className="sm:w-[min(94vw,36rem)]">
         {!job ? (
           missing ? (
             <EmptyState title={t("notFound")} description={t("notFoundHint")} action={<Link href="/queue" className={buttonVariants({ variant: "outline", size: "sm" })}>{t("backToQueue")}</Link>} />

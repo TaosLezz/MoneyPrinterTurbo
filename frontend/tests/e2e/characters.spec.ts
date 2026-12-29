@@ -16,7 +16,10 @@ test("characters: list, built-in cast, new-character form and the cast entry", a
   // The editor is in #main on wide screens and in a sheet (outside #main) on phones: look at the page.
   await expect(page.getByLabel("Tên")).toBeVisible();
   // On phones the editor is a sheet over the page: close it before using the header buttons.
-  if ((page.viewportSize()?.width ?? 1440) < 640) await page.keyboard.press("Escape");
+  if ((page.viewportSize()?.width ?? 1440) < 640) {
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("dialog")).toBeHidden();
+  }
 
   // New character: the form shows name, role, personality, traits and a voice picker with a lock switch.
   await page.getByRole("button", { name: "Thêm nhân vật" }).first().click();
@@ -25,9 +28,13 @@ test("characters: list, built-in cast, new-character form and the cast entry", a
   await expect(page.getByRole("switch", { name: "Khóa giọng" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Thêm nhân vật" }).last()).toBeDisabled();
 
+  if ((page.viewportSize()?.width ?? 1440) < 640) {
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("dialog")).toBeHidden();
+  }
   // The cast entry opens the rules and audition panel. The audition button is shown; nothing is started.
   await page.getByRole("button", { name: "Tự chọn giọng" }).first().click();
-  await expect(page.getByRole("heading", { name: "Tự chọn giọng" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Tự chọn giọng" }).last()).toBeVisible();
   await expect(page.getByRole("button", { name: "Chọn theo quy tắc" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Thử giọng bằng máy" })).toBeVisible();
 });

@@ -3,6 +3,8 @@ import * as React from "react";
 import { Button, InlineAlert } from "@/components/ui";
 import { ApiError } from "@/lib/api/errors";
 import { useProviders, type VoiceOut } from "./api";
+import { useT } from "@/i18n";
+import { messages } from "./messages";
 
 /**
  * Consent for cloud voices. A voice from a service outside this machine (source "api") sends the
@@ -42,7 +44,7 @@ export function isConsentError(error: unknown): boolean {
   return error instanceof ApiError && error.code === "consent_required";
 }
 
-/** Plain Vietnamese name of a provider, from the provider list when it is loaded. */
+/** Plain name of a provider, from the provider list when it is loaded. */
 export function useProviderLabel(): (id: string) => string {
   const providers = useProviders();
   const rows = providers.data;
@@ -112,18 +114,16 @@ export function useConsentGate() {
 
 /** Inline prompt: what is sent, to whom, and that it may cost money. Shown where the action started. */
 export function ConsentPrompt({ request, onConfirm, onCancel }: { request: ConsentRequest; onConfirm: () => void; onCancel: () => void }) {
+  const t = useT(messages);
   const labelOf = useProviderLabel();
-  const names = request.providers.map(labelOf).join(", ") || "dịch vụ bên ngoài";
+  const names = request.providers.map(labelOf).join(", ") || t("outside");
   return (
-    <InlineAlert tone="warning" title={`Gửi câu này tới ${names}?`}>
+    <InlineAlert tone="warning" title={t("consentTitle", { names })}>
       <div className="flex flex-col gap-2">
-        <p>
-          Câu “{request.text}” sẽ được gửi tới {names}, ra khỏi máy này. Dịch vụ có thể tính phí cho mỗi lần tạo.
-          Bạn chỉ cần đồng ý một lần cho mỗi dịch vụ trong phiên làm việc này.
-        </p>
+        <p>{t("consentText", { text: request.text, names })}</p>
         <div className="flex flex-wrap gap-2">
-          <Button size="sm" variant="primary" onClick={onConfirm}>Đồng ý và {request.action}</Button>
-          <Button size="sm" variant="ghost" onClick={onCancel}>Hủy</Button>
+          <Button size="sm" variant="primary" onClick={onConfirm}>{t("consentAgree", { action: request.action })}</Button>
+          <Button size="sm" variant="ghost" onClick={onCancel}>{t("cancel")}</Button>
         </div>
       </div>
     </InlineAlert>

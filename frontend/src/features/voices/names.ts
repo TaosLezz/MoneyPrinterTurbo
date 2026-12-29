@@ -1,4 +1,6 @@
 import type { VoiceOut } from "./api";
+import { translate, type Locale } from "@/i18n";
+import { messages } from "./messages";
 
 const LOCALE_PREFIX = /^[a-z]{2,3}-[A-Z]{2}-/;
 
@@ -7,38 +9,40 @@ export function displayName(v: Pick<VoiceOut, "name">): string {
   return v.name.replace(LOCALE_PREFIX, "").replace(/Neural$/, "").trim() || v.name;
 }
 
-/** Language in Vietnamese, from the code: "en-US" → "Tiếng Anh (Hoa Kỳ)". Unknown codes stay readable. */
-export function languageName(code: string | null | undefined): string {
-  if (!code) return "Chưa rõ ngôn ngữ";
+/** Language name from the code, Vietnamese by default: "en-US" → "Tiếng Anh (Hoa Kỳ)". Unknown codes stay readable. */
+export function languageName(code: string | null | undefined, locale: Locale = "vi"): string {
+  if (!code) return translate(messages, locale)("langUnknown");
   try {
-    const dn = new Intl.DisplayNames(["vi"], { type: "language" });
+    const dn = new Intl.DisplayNames([locale === "vi" ? "vi" : "en"], { type: "language" });
     const text = dn.of(code);
     if (!text || text === code) return code;
     const cap = text.charAt(0).toUpperCase() + text.slice(1);
-    return cap.replace(/^Tiếng (\S)/, (m) => m);
+    return cap;
   } catch {
     return code;
   }
 }
 
-const GENDER: Record<string, string> = { female: "Nữ", male: "Nam", neutral: "Trung tính", Female: "Nữ", Male: "Nam", Nữ: "Nữ", Nam: "Nam" };
+const GENDER: Record<string, keyof typeof messages.vi> = { female: "female", male: "male", neutral: "neutral", Female: "female", Male: "male", "Nữ": "female", "Nam": "male" };
 
 /** Short line under the name: language, gender, style. Only what the provider states. */
-export function shortLine(v: VoiceOut): string {
+export function shortLine(v: VoiceOut, locale: Locale = "vi"): string {
+  const t = translate(messages, locale);
   const parts = [
-    v.language ? languageName(v.language) : null,
-    v.gender ? GENDER[v.gender] ?? v.gender : null,
+    v.language ? languageName(v.language, locale) : null,
+    v.gender ? (GENDER[v.gender] ? t(GENDER[v.gender]) : v.gender) : null,
     ...(v.style ?? []),
   ].filter((x): x is string => Boolean(x));
   return parts.join(" · ");
 }
 
 /** The four kinds shown with their own label, never mixed up. */
-export function voiceKind(v: VoiceOut): { key: "service" | "reference" | "profile" | "local"; label: string } {
-  if (v.source === "api") return { key: "service", label: "Giọng của dịch vụ" };
-  if (v.id.includes("ref-")) return { key: "reference", label: "Mẫu tham chiếu" };
-  if (v.kind === "profile") return { key: "profile", label: "Hồ sơ giọng" };
-  return { key: "local", label: "File gốc (giọng có sẵn trên máy)" };
+export function voiceKind(v: VoiceOut, locale: Locale = "vi"): { key: "service" | "reference" | "profile" | "local"; label: string } {
+  const t = translate(messages, locale);
+  if (v.source === "api") return { key: "service", label: t("kindService") };
+  if (v.id.includes("ref-")) return { key: "reference", label: t("kindReference") };
+  if (v.kind === "profile") return { key: "profile", label: t("kindProfile") };
+  return { key: "local", label: t("kindLocal") };
 }
 
 /** Default test sentence, in the voice's language, when the person has not typed one. */

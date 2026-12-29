@@ -26,6 +26,7 @@ import { JobDetail, JobStateBadge } from "@/features/queue/JobDetail";
 import { engineLabel } from "@/features/queue/logic";
 import { messages } from "./messages";
 import { filterHistory, groupByDay, historyJobs, pageOf, sortHistory, splitByKind, type HistoryResult } from "./logic";
+import { usePreferences } from "@/stores/preferences";
 
 const PAGE_SIZE = 30;
 
@@ -43,6 +44,7 @@ function dayTitle(key: string, t: (k: "today" | "yesterday" | "unknownDay") => s
 
 function HistoryRow({ job, selected, onOpen, onRerun }: { job: Job; selected: boolean; onOpen: () => void; onRerun: () => void }) {
   const t = useT(messages);
+  const locale = usePreferences((state) => state.locale);
   const poster = job.outputs[0];
   const canRerun = job.can_retry && job.state !== "done";
   const time = new Date((job.finished_at ?? job.created_at ?? 0) * 1000);
@@ -56,7 +58,7 @@ function HistoryRow({ job, selected, onOpen, onRerun }: { job: Job; selected: bo
           {job.title}
         </button>
         <p className="mt-0.5 text-xs text-muted-foreground">
-          {engineLabel(job.engine)}
+          {engineLabel(job.engine, locale)}
           {job.finished_at || job.created_at ? ` · ${new Intl.DateTimeFormat("vi-VN", { hour: "2-digit", minute: "2-digit" }).format(time)}` : ""}
           {job.elapsed !== null && job.elapsed !== undefined ? ` · ${t("duration", { time: formatDuration(job.elapsed) })}` : ""}
         </p>
@@ -86,6 +88,7 @@ function HistoryRow({ job, selected, onOpen, onRerun }: { job: Job; selected: bo
 
 function HistoryScreen() {
   const t = useT(messages);
+  const locale = usePreferences((state) => state.locale);
   const router = useRouter();
   const pathname = usePathname();
   const params = useSearchParams();
@@ -102,8 +105,8 @@ function HistoryScreen() {
   const history = useMemo(() => sortHistory(historyJobs(jobs.data ?? [])), [jobs.data]);
   const engines = useMemo(() => [...new Set(history.map((job) => job.engine))].sort(), [history]);
   const filtered = useMemo(
-    () => filterHistory(history, { engine: engine || null, result, search: debounced }),
-    [history, engine, result, debounced],
+    () => filterHistory(history, { engine: engine || null, result, search: debounced }, locale),
+    [history, engine, result, debounced, locale],
   );
   const current = pageOf(filtered, page, PAGE_SIZE);
   const kinds = useMemo(() => splitByKind(current.items), [current.items]);
@@ -180,7 +183,7 @@ function HistoryScreen() {
                 setEngine(value === "all" ? "" : value);
                 setPage(1);
               }}
-              options={[{ value: "all", label: t("allEngines") }, ...engines.map((value) => ({ value, label: engineLabel(value) }))]}
+              options={[{ value: "all", label: t("allEngines") }, ...engines.map((value) => ({ value, label: engineLabel(value, locale) }))]}
               className="w-48"
             />
           </div>

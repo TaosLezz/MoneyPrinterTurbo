@@ -80,7 +80,7 @@ export function VoicePicker({ id, label, value, onChange, scope, disabled, place
         <span className={chosen ? "truncate text-foreground" : "truncate text-muted-foreground"}>
           {chosen ? displayName(chosen) : value ? value : placeholder ?? t("pickerNone")}
         </span>
-        {chosen && chosen.state !== "ready" ? <span className="shrink-0 text-xs text-warning">Chưa dùng được</span> : null}
+        {chosen && chosen.state !== "ready" ? <span className="shrink-0 text-xs text-warning">{t("notUsableShort")}</span> : null}
       </span>
       <ChevronDown aria-hidden className="size-4 shrink-0 text-muted-foreground" />
     </button>
@@ -91,15 +91,15 @@ export function VoicePicker({ id, label, value, onChange, scope, disabled, place
       {notReady.map((p) => {
         const href = settingsHref(p.settings_link);
         return (
-          <InlineAlert key={p.provider} tone="warning" title={`${p.label}: ${p.reason || "chưa sẵn sàng"}`}>
+          <InlineAlert key={p.provider} tone="warning" title={`${p.label}: ${p.reason || t("providerNotReady")}`}>
             {p.action ? <span>{p.action}</span> : null}
-            {href ? <a href={href} className="mt-1 block text-accent underline-offset-4 hover:underline">Mở cài đặt</a> : null}
+            {href ? <a href={href} className="mt-1 block text-accent underline-offset-4 hover:underline">{t("openSettings")}</a> : null}
           </InlineAlert>
         );
       })}
       {preview.gate.request ? <ConsentPrompt request={preview.gate.request} onConfirm={preview.gate.confirm} onCancel={preview.gate.cancel} /> : null}
       <Input size="sm" value={q} onChange={(e) => setQ(e.target.value)} placeholder={t("pickerSearch")} aria-label={t("pickerSearch")} />
-      {chosen ? <p className="text-xs text-muted-foreground">Đang chọn: <span className="text-foreground">{displayName(chosen)}</span></p> : null}
+      {chosen ? <p className="text-xs text-muted-foreground">{t("chosenColon")} <span className="text-foreground">{displayName(chosen)}</span></p> : null}
       {voices.isPending ? (
         <div className="flex flex-col gap-2" aria-label={t("loading")}>
           <Skeleton className="h-11 w-full" />
@@ -108,7 +108,7 @@ export function VoicePicker({ id, label, value, onChange, scope, disabled, place
       ) : voices.isError ? (
         <ErrorState title={t("errorTitle")} hint={t("errorHint")} retryLabel={t("retry")} onRetry={() => void voices.refetch()} />
       ) : items.length === 0 ? (
-        <p className="py-3 text-sm text-muted-foreground">Không có giọng nào khớp. Thử từ khóa khác.</p>
+        <p className="py-3 text-sm text-muted-foreground">{t("noMatchOther")}</p>
       ) : (
         <VoiceList
           compact

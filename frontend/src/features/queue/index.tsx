@@ -23,13 +23,15 @@ import { useQueueJob, useQueueJobs } from "./api";
 import { JobDetail, JobStateBadge } from "./JobDetail";
 import { elapsedWords, engineLabel, jobActions, measuredPercent, parseLastVisit, splitQueue, waitingPlace } from "./logic";
 import { messages } from "./messages";
+import { usePreferences } from "@/stores/preferences";
 
 const LAST_VISIT_KEY = "queue:lastVisit";
 
 function RunningRow({ job, now, onOpen, onCancel, selected }: { job: Job; now: number; onOpen: () => void; onCancel: () => void; selected: boolean }) {
   const t = useT(messages);
+  const locale = usePreferences((state) => state.locale);
   const percent = measuredPercent(job.progress);
-  const elapsed = elapsedWords(elapsedSeconds(job, now));
+  const elapsed = elapsedWords(elapsedSeconds(job, now), locale);
   const stage = job.stage || t("noStage");
   const file = job.outputs.find((item) => item.poster) ?? null;
   return (
@@ -72,6 +74,7 @@ function RunningRow({ job, now, onOpen, onCancel, selected }: { job: Job; now: n
 
 function WaitingRow({ job, place, onOpen, onCancel, selected }: { job: Job; place: number | null; onOpen: () => void; onCancel: () => void; selected: boolean }) {
   const t = useT(messages);
+  const locale = usePreferences((state) => state.locale);
   return (
     <li data-job-id={job.id} aria-current={selected ? "true" : undefined} className={cnRow(selected)}>
       <div className="flex items-center gap-4 py-3">
@@ -79,7 +82,7 @@ function WaitingRow({ job, place, onOpen, onCancel, selected }: { job: Job; plac
         <div className="min-w-0 flex-1">
           <button type="button" onClick={onOpen} className="truncate text-left text-sm font-medium hover:underline focus-visible:underline">{job.title}</button>
           <p className="text-xs text-muted-foreground">
-            {engineLabel(job.engine)}
+            {engineLabel(job.engine, locale)}
             {place ? ` · ${t("waitingPlace", { place })}` : ""}
             {job.created_at ? ` · ${formatDateTime(job.created_at * 1000)}` : ""}
           </p>
@@ -94,6 +97,7 @@ function WaitingRow({ job, place, onOpen, onCancel, selected }: { job: Job; plac
 
 function EndedRow({ job, onOpen, onRetry, selected }: { job: Job; onOpen: () => void; onRetry: () => void; selected: boolean }) {
   const t = useT(messages);
+  const locale = usePreferences((state) => state.locale);
   const actions = jobActions(job);
   return (
     <li data-job-id={job.id} aria-current={selected ? "true" : undefined} className={cnRow(selected)}>
@@ -104,7 +108,7 @@ function EndedRow({ job, onOpen, onRetry, selected }: { job: Job; onOpen: () => 
             <JobStateBadge job={job} />
           </div>
           <p className="text-xs text-muted-foreground">
-            {engineLabel(job.engine)}
+            {engineLabel(job.engine, locale)}
             {job.finished_at ? ` · ${formatDateTime(job.finished_at * 1000)}` : ""}
           </p>
           {job.problem && (job.state === "failed" || job.state === "interrupted") ? (

@@ -1,21 +1,23 @@
 import type { Job } from "@/types/job";
 import { isActiveJob } from "@/types/job";
+import { translate, type Locale } from "@/i18n";
+import { messages } from "./messages";
 
 /** Plain names of the engines. Unknown engines are called "Việc khác", never by their internal id. */
-const ENGINE_LABELS: Record<string, string> = {
-  classic: "Video từ chủ đề",
-  vietnamese: "Video tiếng Việt",
-  creative: "Phim nhiều cảnh",
-  "local-series": "Phim nhiều tập",
-  anime: "Hoạt hình",
-  "sample-analysis": "Phân tích video mẫu",
-  "voice-preview": "Nghe thử giọng",
-  "voice-clone": "Tạo giọng nói",
-  trends: "Xu hướng",
+const ENGINE_LABELS: Record<string, keyof typeof messages.vi> = {
+  classic: "engineClassic",
+  vietnamese: "engineVietnamese",
+  creative: "engineCreative",
+  "local-series": "engineSeries",
+  anime: "engineAnime",
+  "sample-analysis": "engineAnalysis",
+  "voice-preview": "enginePreview",
+  "voice-clone": "engineClone",
+  trends: "engineTrends",
 };
 
-export function engineLabel(engine: string): string {
-  return ENGINE_LABELS[engine] ?? "Việc khác";
+export function engineLabel(engine: string, locale: Locale = "vi"): string {
+  return translate(messages, locale)(ENGINE_LABELS[engine] ?? "engineOther");
 }
 
 export const FINISHED_STATES = ["done", "failed", "cancelled", "interrupted"] as const;
@@ -117,13 +119,14 @@ export function filterLogText(text: string, onlyProblems: boolean): string {
 }
 
 /** Elapsed time in plain words for people: "45 giây", "3 phút", "1 giờ 2 phút". */
-export function elapsedWords(seconds: number | null | undefined): string | null {
+export function elapsedWords(seconds: number | null | undefined, locale: Locale = "vi"): string | null {
   if (seconds === null || seconds === undefined || !Number.isFinite(seconds) || seconds < 0) return null;
+  const t = translate(messages, locale);
   const total = Math.floor(seconds);
-  if (total < 60) return `${total} giây`;
+  if (total < 60) return t("seconds", { count: total });
   const minutes = Math.floor(total / 60);
-  if (minutes < 60) return `${minutes} phút`;
+  if (minutes < 60) return t("minutes", { count: minutes });
   const hours = Math.floor(minutes / 60);
   const rest = minutes % 60;
-  return rest ? `${hours} giờ ${rest} phút` : `${hours} giờ`;
+  return rest ? t("hoursMinutes", { hours, minutes: rest }) : t("hours", { count: hours });
 }

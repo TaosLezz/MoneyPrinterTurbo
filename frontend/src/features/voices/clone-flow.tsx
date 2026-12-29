@@ -5,12 +5,13 @@ import { AudioPlayer, WaveformRegion, fetchPeaks, type MediaRef, type Region } f
 import { uploadFile } from "@/lib/upload";
 import { api, unwrap } from "@/lib/api/client";
 import { useCreateProfile } from "./api";
+import { useT } from "@/i18n";
+import { messages } from "./messages";
 
 /** Steps of the profile flow. The screen after saving is not a step of the stepper. */
-const STEPS = ["Tệp", "Chọn đoạn", "Lời thoại", "Quyền sử dụng", "Lưu"] as const;
+const STEPS = ["stepFile", "stepRegion", "stepTranscript", "stepRights", "stepSave"] as const;
 const MIN_LEN = 3;
 const MAX_LEN = 12;
-const LOCAL_NOTE = "Tệp và đoạn mẫu chỉ ở trên máy này. Không gửi đi dịch vụ nào.";
 
 type Upload = { id: string; media: MediaRef; original_name: string };
 export type SavedProfile = { name: string; voiceIds: string[] };
@@ -30,6 +31,7 @@ export type CloneFlowProps = {
  * exact transcript, rights (required), save, then try it and compare it.
  */
 export function CloneFlow({ open, onOpenChange, onSaved, onPreview, onCompare }: CloneFlowProps) {
+  const t = useT(messages);
   const [step, setStep] = React.useState(0);
   const [done, setDone] = React.useState<SavedProfile | null>(null);
   const [upload, setUpload] = React.useState<Upload | null>(null);
@@ -80,7 +82,7 @@ export function CloneFlow({ open, onOpenChange, onSaved, onPreview, onCompare }:
       setCut(null);
       setRegion({ start: 0, length: Math.min(8, data.media.duration ?? 8) });
     } catch {
-      setError("Không tải được tệp. Kiểm tra định dạng (wav, mp3, m4a, flac, ogg, mp4, mov) và thử lại.");
+      setError(t("uploadFailed"));
     } finally {
       setProgress(null);
     }
@@ -94,7 +96,7 @@ export function CloneFlow({ open, onOpenChange, onSaved, onPreview, onCompare }:
       const out = await unwrap(api.POST("/api/v1/studio/voices/profiles/sample", { body: { upload_id: upload.id, start: region.start, duration: region.length } }));
       setCut({ id: out.sample_id, media: out.media, start: region.start, length: region.length });
     } catch {
-      setError("Không cắt được đoạn này. Chọn đoạn từ 3 đến 12 giây nằm trong tệp.");
+      setError(t("cutFailed"));
     } finally {
       setBusy(false);
     }
@@ -129,7 +131,7 @@ export function CloneFlow({ open, onOpenChange, onSaved, onPreview, onCompare }:
       setDone(saved);
       onSaved(saved);
     } catch {
-      setError("Không lưu được hồ sơ giọng. Kiểm tra lời thoại và quyền sử dụng rồi thử lại.");
+      setError(t("saveProfileFailed"));
     } finally {
       setBusy(false);
     }
@@ -152,46 +154,46 @@ export function CloneFlow({ open, onOpenChange, onSaved, onPreview, onCompare }:
       }}
     >
       <DialogContent
-        title={done ? "Đã lưu hồ sơ giọng" : "Tạo hồ sơ giọng"}
-        description={done ? done.name : `Bước ${step + 1} / ${STEPS.length}: ${STEPS[step]}`}
+        title={done ? t("profileSavedTitle") : t("newProfile")}
+        description={done ? done.name : t("stepOf", { index: step + 1, total: STEPS.length, name: t(STEPS[step]) })}
         className="max-w-xl"
       >
         <div className="flex flex-col gap-4">
           {!done ? (
-            <ol className="flex gap-1.5" aria-label="Các bước">
+            <ol className="flex gap-1.5" aria-label={t("steps")}>
               {STEPS.map((s, i) => (
-                <li key={s} aria-current={i === step ? "step" : undefined} className={`h-1 flex-1 rounded-full ${i <= step ? "bg-accent" : "bg-border"}`} title={s} />
+                <li key={s} aria-current={i === step ? "step" : undefined} className={`h-1 flex-1 rounded-full ${i <= step ? "bg-accent" : "bg-border"}`} title={t(s)} />
               ))}
             </ol>
           ) : null}
 
           {done ? (
             <div className="flex flex-col gap-3">
-              <p className="text-sm text-muted-foreground">Hồ sơ “{done.name}” nằm trong mục Hồ sơ của tôi. Thử giọng này trên một câu, hoặc đặt cạnh giọng khác để so sánh.</p>
+              <p className="text-sm text-muted-foreground">{t("savedHint", { name: done.name })}</p>
               <div className="flex flex-wrap gap-2">
-                <Button variant="primary" disabled={done.voiceIds.length === 0} onClick={() => { onPreview(done.voiceIds); onOpenChange(false); }}>Nghe thử</Button>
-                <Button variant="secondary" disabled={done.voiceIds.length === 0} onClick={() => { onCompare(done.voiceIds); onOpenChange(false); }}>So sánh</Button>
-                <Button variant="ghost" onClick={() => onOpenChange(false)}>Đóng</Button>
+                <Button variant="primary" disabled={done.voiceIds.length === 0} onClick={() => { onPreview(done.voiceIds); onOpenChange(false); }}>{t("listen")}</Button>
+                <Button variant="secondary" disabled={done.voiceIds.length === 0} onClick={() => { onCompare(done.voiceIds); onOpenChange(false); }}>{t("compare")}</Button>
+                <Button variant="ghost" onClick={() => onOpenChange(false)}>{t("close")}</Button>
               </div>
-              {done.voiceIds.length === 0 ? <p className="text-xs text-muted-foreground">Chưa thấy giọng của hồ sơ trong danh sách. Tải lại trang rồi thử lại.</p> : null}
+              {done.voiceIds.length === 0 ? <p className="text-xs text-muted-foreground">{t("savedMissing")}</p> : null}
             </div>
           ) : null}
 
           {!done && step === 0 ? (
             <div className="flex flex-col gap-3">
-              <p className="text-sm text-muted-foreground">Chọn một đoạn ghi âm giọng cần sao chép. Tệp được giữ trên máy này.</p>
-              <Field id="clone-file" label="Tệp ghi âm hoặc video">
+              <p className="text-sm text-muted-foreground">{t("fileIntro")}</p>
+              <Field id="clone-file" label={t("fileLabel")}>
                 {(p) => <input id={p.id} type="file" accept=".wav,.mp3,.m4a,.flac,.ogg,.mp4,.mov" aria-describedby={p.describedBy} onChange={(e) => { const f = e.target.files?.[0]; if (f) void onFile(f); }} className="text-sm file:mr-3 file:rounded-md file:border file:border-border file:bg-surface file:px-3 file:py-1.5 file:text-sm file:text-foreground" />}
               </Field>
-              {progress !== null ? <Progress label="Đang tải lên" value={progress} /> : null}
-              {upload ? <p className="text-sm text-secondary-foreground">Đã nhận: {upload.original_name}</p> : null}
-              <p className="text-xs text-muted-foreground">{LOCAL_NOTE}</p>
+              {progress !== null ? <Progress label={t("uploading")} value={progress} /> : null}
+              {upload ? <p className="text-sm text-secondary-foreground">{t("received", { name: upload.original_name })}</p> : null}
+              <p className="text-xs text-muted-foreground">{t("localNote")}</p>
             </div>
           ) : null}
 
           {!done && step === 1 && upload ? (
             <div className="flex flex-col gap-3">
-              <p className="text-sm text-muted-foreground">Kéo hai mốc để chọn đoạn từ 3 đến 12 giây. Đoạn có một người nói, ít tiếng ồn sẽ cho kết quả tốt hơn.</p>
+              <p className="text-sm text-muted-foreground">{t("regionIntro")}</p>
               {duration > 0 ? (
                 <WaveformRegion
                   peaks={peaks}
@@ -201,22 +203,22 @@ export function CloneFlow({ open, onOpenChange, onSaved, onPreview, onCompare }:
                   minLength={MIN_LEN}
                   maxLength={MAX_LEN}
                   onPreview={previewRegion}
-                  label="Đoạn cần sao chép"
+                  label={t("regionLabel")}
                 />
               ) : (
-                <InlineAlert tone="danger">Không đọc được độ dài tệp này. Thử tệp khác có âm thanh rõ hơn.</InlineAlert>
+                <InlineAlert tone="danger">{t("noDuration")}</InlineAlert>
               )}
               <div className="flex flex-wrap items-center gap-2">
                 <Button variant="primary" size="sm" loading={busy} onClick={() => void cutSegment()} disabled={!regionOk || duration <= 0 || cutCurrent}>
-                  {cutCurrent ? "Đã cắt đoạn này" : "Cắt đoạn này"}
+                  {cutCurrent ? t("cutDone") : t("cutNow")}
                 </Button>
-                {!regionOk ? <span className="text-xs text-danger">Đoạn phải dài từ 3 đến 12 giây.</span> : null}
+                {!regionOk ? <span className="text-xs text-danger">{t("regionRange")}</span> : null}
               </div>
               {cut ? (
                 <div className="flex flex-col gap-2">
-                  <span className="text-sm font-medium text-foreground">Nghe đoạn đã cắt trước khi lưu</span>
+                  <span className="text-sm font-medium text-foreground">{t("listenCut")}</span>
                   <AudioPlayer media={cut.media} variant="row" group="clone-sample" />
-                  {!cutCurrent ? <p className="text-xs text-muted-foreground">Đoạn đã đổi. Cắt lại để nghe đúng đoạn sẽ lưu.</p> : null}
+                  {!cutCurrent ? <p className="text-xs text-muted-foreground">{t("cutStale")}</p> : null}
                 </div>
               ) : null}
             </div>
@@ -224,10 +226,10 @@ export function CloneFlow({ open, onOpenChange, onSaved, onPreview, onCompare }:
 
           {!done && step === 2 ? (
             <div className="flex flex-col gap-3">
-              <Field id="clone-name" label="Tên hồ sơ" hint="Tên để tìm lại trong danh sách.">
-                {(p) => <Input id={p.id} aria-describedby={p.describedBy} value={name} maxLength={48} onChange={(e) => setName(e.target.value)} placeholder="Ví dụ: Giọng Minh" />}
+              <Field id="clone-name" label={t("profileName")} hint={t("profileNameHint")}>
+                {(p) => <Input id={p.id} aria-describedby={p.describedBy} value={name} maxLength={48} onChange={(e) => setName(e.target.value)} placeholder={t("profileNamePlaceholder")} />}
               </Field>
-              <Field id="clone-transcript" label="Lời thoại đúng với đoạn đã chọn" hint="Viết đúng từng chữ người nói trong đoạn này.">
+              <Field id="clone-transcript" label={t("transcriptLabel")} hint={t("transcriptHint")}>
                 {(p) => <Textarea id={p.id} aria-describedby={p.describedBy} rows={3} maxLength={600} value={transcript} onChange={(e) => setTranscript(e.target.value)} />}
               </Field>
             </div>
@@ -237,20 +239,20 @@ export function CloneFlow({ open, onOpenChange, onSaved, onPreview, onCompare }:
             <div className="flex flex-col gap-3">
               <label className="flex items-start gap-3 text-sm leading-6">
                 <Checkbox className="mt-1" checked={rights} onCheckedChange={(c) => setRights(c === true)} />
-                <span>Tôi có quyền dùng giọng này cho nội dung của mình, và người nói đã đồng ý.</span>
+                <span>{t("rightsText")}</span>
               </label>
-              <p className="text-xs leading-5 text-muted-foreground">{LOCAL_NOTE}</p>
+              <p className="text-xs leading-5 text-muted-foreground">{t("localNote")}</p>
             </div>
           ) : null}
 
           {!done && step === 4 ? (
             <div className="flex flex-col gap-3">
               <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 text-sm">
-                <dt className="text-muted-foreground">Tên</dt><dd className="text-foreground">{name.trim()}</dd>
-                <dt className="text-muted-foreground">Đoạn</dt><dd className="font-mono tabular-nums text-foreground">{cut ? `${cut.start.toFixed(1)} s, dài ${cut.length.toFixed(1)} s` : "Chưa cắt"}</dd>
+                <dt className="text-muted-foreground">{t("nameTerm")}</dt><dd className="text-foreground">{name.trim()}</dd>
+                <dt className="text-muted-foreground">{t("segmentTerm")}</dt><dd className="font-mono tabular-nums text-foreground">{cut ? t("segmentValue", { start: cut.start.toFixed(1), length: cut.length.toFixed(1) }) : t("notCut")}</dd>
               </dl>
-              <p className="text-xs text-muted-foreground">{LOCAL_NOTE}</p>
-              <Button variant="primary" loading={busy} disabled={!cutCurrent} onClick={() => void save()}>Lưu hồ sơ giọng</Button>
+              <p className="text-xs text-muted-foreground">{t("localNote")}</p>
+              <Button variant="primary" loading={busy} disabled={!cutCurrent} onClick={() => void save()}>{t("saveProfile")}</Button>
             </div>
           ) : null}
 
@@ -258,8 +260,8 @@ export function CloneFlow({ open, onOpenChange, onSaved, onPreview, onCompare }:
 
           {!done ? (
             <div className="flex justify-between gap-2 pt-1">
-              <Button variant="ghost" onClick={() => setStep((s) => Math.max(0, s - 1))} disabled={step === 0}>Quay lại</Button>
-              {step < 4 ? <Button variant="primary" onClick={() => setStep((s) => s + 1)} disabled={!canNext}>Tiếp</Button> : null}
+              <Button variant="ghost" onClick={() => setStep((s) => Math.max(0, s - 1))} disabled={step === 0}>{t("back")}</Button>
+              {step < 4 ? <Button variant="primary" onClick={() => setStep((s) => s + 1)} disabled={!canNext}>{t("next")}</Button> : null}
             </div>
           ) : null}
         </div>

@@ -3,6 +3,9 @@
  * Pure functions only, so that back, reload and shared links behave the same and can be tested.
  */
 
+import { translate } from "@/i18n";
+import { messages } from "./messages";
+
 export const SORTS = [
   "date_desc",
   "date_asc",
@@ -156,6 +159,8 @@ export function toLibraryParams(state: LibraryUrlState): URLSearchParams {
   return out;
 }
 
+type Translate = ReturnType<typeof translate<keyof typeof messages.vi>>;
+
 export type FilterKey = Exclude<keyof LibraryFilters, "q" | "tagMode"> | "q";
 
 /** One removable chip per active filter. A tag is its own chip. */
@@ -165,30 +170,34 @@ export interface FilterChip {
   label: string;
 }
 
-export function activeChips(f: LibraryFilters, labelOf: (key: FilterKey, value: string) => string = (_k, v) => v): FilterChip[] {
+export function activeChips(
+  f: LibraryFilters,
+  labelOf: (key: FilterKey, value: string) => string = (_k, v) => v,
+  t: Translate = translate(messages, "vi"),
+): FilterChip[] {
   const chips: FilterChip[] = [];
-  if (f.q) chips.push({ key: "q", value: f.q, label: `Tìm: ${f.q}` });
-  if (f.kind) chips.push({ key: "kind", value: f.kind, label: `Loại: ${labelOf("kind", f.kind)}` });
-  for (const tag of f.tags) chips.push({ key: "tag", value: tag, label: `Thẻ: ${tag}` });
-  if (f.topic) chips.push({ key: "topic", value: f.topic, label: `Chủ đề: ${labelOf("topic", f.topic)}` });
-  if (f.voice) chips.push({ key: "voice", value: f.voice, label: `Giọng: ${labelOf("voice", f.voice)}` });
-  if (f.source) chips.push({ key: "source", value: f.source, label: `Nguồn: ${labelOf("source", f.source)}` });
-  if (f.style) chips.push({ key: "style", value: f.style, label: `Phong cách: ${labelOf("style", f.style)}` });
-  if (f.state) chips.push({ key: "state", value: f.state, label: `Trạng thái: ${labelOf("state", f.state)}` });
-  if (f.orientation) chips.push({ key: "orientation", value: f.orientation, label: `Hướng: ${labelOf("orientation", f.orientation)}` });
+  if (f.q) chips.push({ key: "q", value: f.q, label: t("chipSearch", { value: f.q }) });
+  if (f.kind) chips.push({ key: "kind", value: f.kind, label: t("chipKind", { value: labelOf("kind", f.kind) }) });
+  for (const tag of f.tags) chips.push({ key: "tag", value: tag, label: t("chipTag", { value: tag }) });
+  if (f.topic) chips.push({ key: "topic", value: f.topic, label: t("chipTopic", { value: labelOf("topic", f.topic) }) });
+  if (f.voice) chips.push({ key: "voice", value: f.voice, label: t("chipVoice", { value: labelOf("voice", f.voice) }) });
+  if (f.source) chips.push({ key: "source", value: f.source, label: t("chipSource", { value: labelOf("source", f.source) }) });
+  if (f.style) chips.push({ key: "style", value: f.style, label: t("chipStyle", { value: labelOf("style", f.style) }) });
+  if (f.state) chips.push({ key: "state", value: f.state, label: t("chipState", { value: labelOf("state", f.state) }) });
+  if (f.orientation) chips.push({ key: "orientation", value: f.orientation, label: t("chipOrientation", { value: labelOf("orientation", f.orientation) }) });
   if (f.durationMin !== null || f.durationMax !== null) {
-    chips.push({ key: "durationMin", value: "duration", label: `Thời lượng: ${durationLabel(f.durationMin, f.durationMax)}` });
+    chips.push({ key: "durationMin", value: "duration", label: t("chipDuration", { value: durationLabel(f.durationMin, f.durationMax, t) }) });
   }
   if (f.dateFrom || f.dateTo) {
-    chips.push({ key: "dateFrom", value: "date", label: `Ngày: ${f.dateFrom ?? "…"} → ${f.dateTo ?? "…"}` });
+    chips.push({ key: "dateFrom", value: "date", label: t("chipDate", { value: `${f.dateFrom ?? "…"} → ${f.dateTo ?? "…"}` }) });
   }
   return chips;
 }
 
-export function durationLabel(min: number | null, max: number | null): string {
-  if (min !== null && max !== null) return `${min}–${max} giây`;
-  if (min !== null) return `từ ${min} giây`;
-  return `đến ${max} giây`;
+export function durationLabel(min: number | null, max: number | null, t: Translate = translate(messages, "vi")): string {
+  if (min !== null && max !== null) return t("rangeSeconds", { min, max });
+  if (min !== null) return t("fromSeconds", { min });
+  return t("toSeconds", { max: max ?? "" });
 }
 
 /** Removes one chip. A tag is removed alone; the duration and date ranges go together. */
@@ -213,11 +222,11 @@ export function countActiveFilters(f: LibraryFilters): number {
 
 /** Quick length presets for the length filter (seconds). */
 export const LENGTH_PRESETS = [
-  { value: "any", label: "Mọi độ dài", min: null, max: null },
-  { value: "short", label: "Dưới 5 giây", min: null, max: 5 },
-  { value: "medium", label: "5 đến 15 giây", min: 5, max: 15 },
-  { value: "long", label: "15 đến 60 giây", min: 15, max: 60 },
-  { value: "very-long", label: "Trên 60 giây", min: 60, max: null },
+  { value: "any", label: "lengthAny", min: null, max: null },
+  { value: "short", label: "lengthShort", min: null, max: 5 },
+  { value: "medium", label: "lengthMedium", min: 5, max: 15 },
+  { value: "long", label: "lengthLong", min: 15, max: 60 },
+  { value: "very-long", label: "lengthVeryLong", min: 60, max: null },
 ] as const;
 
 export function lengthPresetOf(min: number | null, max: number | null): string {

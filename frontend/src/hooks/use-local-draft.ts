@@ -65,6 +65,28 @@ export function useLocalDraft<T>(options: {
     }
   }, [debounced, key, version, target]);
 
+  // The last edit must survive a reload or a page change inside the debounce window.
+  const latest = useRef({ value, saved: true });
+  useEffect(() => {
+    latest.current = { value, saved: value === debounced };
+  }, [value, debounced]);
+  useEffect(() => {
+    const flush = () => {
+      const store = target();
+      if (!store || !dirty.current || latest.current.saved) return;
+      try {
+        writeDraft(store, key, version, latest.current.value);
+      } catch {
+        // As above: a value that cannot be stored is not written.
+      }
+    };
+    window.addEventListener("pagehide", flush);
+    return () => {
+      window.removeEventListener("pagehide", flush);
+      flush();
+    };
+  }, [key, version, target]);
+
   const set = useCallback((next: T | ((current: T) => T)) => {
     dirty.current = true;
     setValue((current) => (typeof next === "function" ? (next as (c: T) => T)(current) : next));

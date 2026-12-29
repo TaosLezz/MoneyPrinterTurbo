@@ -3,11 +3,10 @@ import * as React from "react";
 import type { MediaRef } from "@/components/ui/media";
 import { usePreview, useVoiceJob, type VoiceOut } from "./api";
 import { isConsentError, useConsentGate } from "./consent";
+import { useT } from "@/i18n";
+import { messages } from "./messages";
 
 export type PreviewState = "idle" | "making" | "ready" | "failed";
-
-const FAILED = "Không nghe thử được giọng này. Kiểm tra máy chủ rồi thử lại.";
-const JOB_FAILED = "Không tạo được bản nghe thử.";
 
 /**
  * One preview at a time, shared by the Voices page and the VoicePicker. A voice that already has
@@ -15,6 +14,7 @@ const JOB_FAILED = "Không tạo được bản nghe thử.";
  * the job, so a reload picks the result up again.
  */
 export function useVoicePreview(sentence: string) {
+  const t = useT(messages);
   const mutate = usePreview();
   const gate = useConsentGate();
   const [playingId, setPlayingId] = React.useState<string | null>(null);
@@ -24,9 +24,9 @@ export function useVoicePreview(sentence: string) {
   const job = useVoiceJob(jobId);
 
   const jobDone = job.data?.state === "done" ? job.data.results?.[0] : undefined;
-  const jobBad = job.data && ["failed", "cancelled", "interrupted"].includes(job.data.state) ? job.data.error || JOB_FAILED : undefined;
+  const jobBad = job.data && ["failed", "cancelled", "interrupted"].includes(job.data.state) ? job.data.error || t("previewJobFailed") : undefined;
   const media = directMedia ?? jobDone?.media ?? null;
-  const error = directError ?? jobBad ?? (job.data?.state === "done" && !jobDone?.media ? jobDone?.error || JOB_FAILED : undefined);
+  const error = directError ?? jobBad ?? (job.data?.state === "done" && !jobDone?.media ? jobDone?.error || t("previewJobFailed") : undefined);
   const state: PreviewState = media ? "ready" : error ? "failed" : playingId ? "making" : "idle";
 
   const reset = React.useCallback(() => {
@@ -53,10 +53,10 @@ export function useVoicePreview(sentence: string) {
           if (isConsentError(err)) {
             // The server wants consent this session did not give: ask, then retry once.
             setPlayingId(null);
-            gate.ask([v], sentence, "nghe thử", (c) => start(v, c));
+            gate.ask([v], sentence, t("actionListen"), (c) => start(v, c));
             return;
           }
-          setDirectError(FAILED);
+          setDirectError(t("previewFailed"));
         },
       },
     );
@@ -71,7 +71,7 @@ export function useVoicePreview(sentence: string) {
       setPlayingId(v.id);
       setJobId(null);
       setDirectMedia(null);
-      setDirectError(v.reason || "Giọng này chưa dùng được.");
+      setDirectError(v.reason || t("notUsable"));
       return;
     }
     if (v.preview) {
@@ -82,7 +82,7 @@ export function useVoicePreview(sentence: string) {
       return;
     }
     // Nothing is marked as playing until the person has agreed (cloud voices) or the call starts.
-    gate.guard([v], sentence, "nghe thử", (consent) => start(v, consent), reset);
+    gate.guard([v], sentence, t("actionListen"), (consent) => start(v, consent), reset);
   }
 
   return { playingId, state, media, error, play, stop: reset, gate };

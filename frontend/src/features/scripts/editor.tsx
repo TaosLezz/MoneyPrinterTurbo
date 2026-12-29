@@ -15,6 +15,8 @@ import { recordToDoc, scriptKeys, useSaveScript, useImportText, type ScriptOptio
 import { ENGINE_FIELDS, docStats, insertAfter, lineSeconds, mergeWithNext, moveLine, patchLine, removeAt, replaceWithText, sameContent, splitAt, toPlainText, type Doc, type Engine, type Line } from "./editor-model";
 import { GeneratePanel } from "./generate-panel";
 import { messages } from "./messages";
+import { translate, type Locale } from "@/i18n";
+import { usePreferences } from "@/stores/preferences";
 
 const AUTOSAVE_MS = 2000;
 const TYPING_GROUP_MS = 1200;
@@ -41,6 +43,7 @@ type Pane = "scenes" | "text" | "props";
  */
 export function ScriptEditor({ record, options }: { record: ScriptRecord; options: ScriptOptions | undefined }) {
   const t = useT(messages);
+  const locale = usePreferences((state) => state.locale);
   const client = useQueryClient();
   const initial = recordToDoc(record);
   const editor = useUndoable<Doc>(initial, HISTORY);
@@ -333,10 +336,10 @@ export function ScriptEditor({ record, options }: { record: ScriptRecord; option
             </a>
           </span>
         </div>
-        <p className="text-xs text-muted-foreground">{t("stats", { words: stats.words, lines: stats.lines, time: formatSeconds(stats.readingSeconds) })}</p>
+        <p className="text-xs text-muted-foreground">{t("stats", { words: stats.words, lines: stats.lines, time: formatSeconds(stats.readingSeconds, locale) })}</p>
       </header>
 
-      <div className="flex gap-2 lg:hidden" role="tablist" aria-label="Phần soạn">
+      <div className="flex gap-2 lg:hidden" role="tablist" aria-label={t("editorPanes")}>
         {(["scenes", "text", "props"] as Pane[]).map((name) => (
           <Button key={name} role="tab" aria-selected={pane === name} variant={pane === name ? "secondary" : "ghost"} size="sm" onClick={() => setPane(name)}>
             {name === "scenes" ? t("sceneList") : name === "text" ? t("sceneText") : t("properties")}
@@ -364,7 +367,7 @@ export function ScriptEditor({ record, options }: { record: ScriptRecord; option
                 >
                   <span className="font-mono text-xs tabular-nums text-muted-foreground">{index + 1}</span>
                   <span className="line-clamp-2 w-full break-words">{item.text || "—"}</span>
-                  <span className="font-mono text-xs tabular-nums text-muted-foreground">{formatSeconds(lineSeconds(item))}</span>
+                  <span className="font-mono text-xs tabular-nums text-muted-foreground">{formatSeconds(lineSeconds(item), locale)}</span>
                 </button>
               </li>
             ))}
@@ -408,7 +411,7 @@ export function ScriptEditor({ record, options }: { record: ScriptRecord; option
           {line ? (
             <>
               <p className="text-sm text-muted-foreground">
-                {t("secondsEstimate", { seconds: formatSeconds(lineSeconds(line)) })}
+                {t("secondsEstimate", { seconds: formatSeconds(lineSeconds(line), locale) })}
               </p>
               {fields.speaker ? (
                 <Field id="prop-speaker" label={t("speaker")}>
@@ -421,7 +424,7 @@ export function ScriptEditor({ record, options }: { record: ScriptRecord; option
                 </Field>
               ) : null}
               {fields.seconds ? (
-                <Field id="prop-seconds" label={t("seconds")} hint={t("secondsEstimate", { seconds: formatSeconds(lineSeconds(line)) })}>
+                <Field id="prop-seconds" label={t("seconds")} hint={t("secondsEstimate", { seconds: formatSeconds(lineSeconds(line), locale) })}>
                   {({ id }) => (
                     <Input id={id} type="number" min={0.5} max={600} step={0.5} value={line.seconds ?? ""}
                       onChange={(event) => {
@@ -498,8 +501,8 @@ export function ScriptEditor({ record, options }: { record: ScriptRecord; option
   );
 }
 
-export function formatSeconds(value: number): string {
-  if (value < 60) return `${value.toFixed(value % 1 === 0 ? 0 : 1)} giây`;
+export function formatSeconds(value: number, locale: Locale = "vi"): string {
+  if (value < 60) return translate(messages, locale)("secondsValue", { count: value.toFixed(value % 1 === 0 ? 0 : 1) });
   const minutes = Math.floor(value / 60);
   const rest = Math.round(value % 60);
   return `${minutes}:${String(rest).padStart(2, "0")}`;

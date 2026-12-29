@@ -1,6 +1,7 @@
 import { matchesQuery } from "@/components/ui/search-text";
 import { engineLabel, isFinishedJob, isVideoEngine } from "@/features/queue/logic";
 import type { Job } from "@/types/job";
+import type { Locale } from "@/i18n";
 
 export type HistoryResult = "all" | "done" | "failed" | "cancelled";
 
@@ -28,12 +29,12 @@ export function sortHistory(jobs: Job[]): Job[] {
   return jobs.slice().sort((a, b) => (b.finished_at ?? b.created_at ?? 0) - (a.finished_at ?? a.created_at ?? 0));
 }
 
-export function filterHistory(jobs: Job[], filter: HistoryFilter): Job[] {
+export function filterHistory(jobs: Job[], filter: HistoryFilter, locale: Locale = "vi"): Job[] {
   return jobs.filter((job) => {
     if (filter.engine && job.engine !== filter.engine) return false;
     if (filter.result !== "all" && resultOf(job) !== filter.result) return false;
     if (filter.search.trim()) {
-      const haystack = `${job.title} ${engineLabel(job.engine)} ${job.problem?.message ?? ""}`;
+      const haystack = `${job.title} ${engineLabel(job.engine, locale)} ${job.problem?.message ?? ""}`;
       if (!matchesQuery(haystack, filter.search)) return false;
     }
     return true;

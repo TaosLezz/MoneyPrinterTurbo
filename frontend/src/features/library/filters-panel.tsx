@@ -130,7 +130,7 @@ export function FiltersPanel({ filters: f, facets, onChange, onClear, inSheet = 
             const preset = LENGTH_PRESETS.find((p) => p.value === value) ?? LENGTH_PRESETS[0];
             set({ durationMin: preset.min, durationMax: preset.max });
           }}
-          options={LENGTH_PRESETS.map((p) => ({ value: p.value, label: p.label }))}
+          options={LENGTH_PRESETS.map((p) => ({ value: p.value, label: t(p.label) }))}
         />
       </Field>
 

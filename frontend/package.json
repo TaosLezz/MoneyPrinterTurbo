@@ -7,6 +7,7 @@
     "build": "next build",
     "start": "next start -H 127.0.0.1 -p 8517",
     "lint": "eslint --max-warnings 0",
+    "check:i18n": "node scripts/check-i18n.mjs",
     "typecheck": "next typegen && tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",

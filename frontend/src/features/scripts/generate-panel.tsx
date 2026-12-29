@@ -163,7 +163,7 @@ function LocalWriter({ subject, scriptText, options, onUseText }: { subject: str
           </>
         ) : null}
       </div>
-      {rewriteTooLong ? <p className="text-sm text-danger">Kịch bản quá dài để viết lại bằng AI. Hãy rút gọn bớt.</p> : null}
+      {rewriteTooLong ? <p className="text-sm text-danger">{t("rewriteTooLong")}</p> : null}
       {problem ? (
         <InlineAlert tone="danger" title={t("writeFailed")}>
           {problem.message}
@@ -245,7 +245,7 @@ function LoomLoomBatch({ subject, options, onUseText }: { subject: string; optio
   return (
     <Panel className="flex flex-col gap-4">
       <PanelHeader title={t("loomTitle")} description={t("loomHint")} />
-      {backend ? <p className="text-xs text-muted-foreground">Nguồn viết đang chọn là LoomLoom.</p> : null}
+      {backend ? <p className="text-xs text-muted-foreground">{t("loomBackend")}</p> : null}
       <div className="grid gap-3 sm:grid-cols-3">
         <Field id="loom-subject" label={t("subject")}>
           {({ id }) => <Input id={id} value={topic} onChange={(event) => setTopic(event.target.value)} disabled={runId !== null} />}

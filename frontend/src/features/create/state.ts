@@ -1,3 +1,5 @@
+import { translate } from "@/i18n";
+import { messages } from "./messages";
 /**
  * Pure logic of the Home composer: defaults, the summary shown on the chips, the
  * draft's shape, and the example topics. No React here, so it is unit-tested directly.
@@ -28,10 +30,11 @@ export const RATIO_OPTIONS = ["9:16", "16:9", "1:1"] as const;
 export const SECONDS_OPTIONS = [15, 30, 45, 60, 90] as const;
 export const COUNT_OPTIONS = [1, 2, 3, 5] as const;
 
+/** Keys of the create messages. */
 export const EXAMPLE_TOPICS = [
-  "Tại sao vàng tăng giá?",
-  "Tại sao tiền mất giá?",
-  "Nếu con người không cần ngủ thì sao?",
+  "exampleGold",
+  "exampleMoney",
+  "exampleSleep",
 ] as const;
 
 export const DRAFT_KEY = "mpt.create.draft";
@@ -57,22 +60,30 @@ export function isCreateInput(value: unknown): value is CreateInput {
   );
 }
 
-export function styleLabel(style: string, labels: Record<string, string>): string {
-  if (labels[style]) return labels[style];
-  return style === "auto" ? "Tự động" : style;
+type Translate = ReturnType<typeof translate<keyof typeof messages.vi>>;
+
+export function styleLabel(style: string, labels: Record<string, string>, t: Translate = translate(messages, "vi")): string {
+  // "Automatic" is ours to name; the other style names come from the server.
+  if (style === "auto") return t("chipAuto");
+  return labels[style] ?? style;
 }
 
 /**
  * The compact summary on the chips, read at a glance:
  * "Tự động · 30 giây · 9:16 · 1 video · Giọng: Tự động".
  */
-export function chipSummary(input: CreateInput, styleText: string, voiceText = "Tự động"): string[] {
+export function chipSummary(
+  input: CreateInput,
+  styleText: string,
+  voiceText?: string,
+  t: Translate = translate(messages, "vi"),
+): string[] {
   return [
     styleText,
-    `${input.seconds} giây`,
+    t("chipSeconds", { count: input.seconds }),
     input.ratio,
-    `${input.count} video`,
-    `Giọng: ${voiceText}`,
+    t("chipVideos", { count: input.count }),
+    t("chipVoiceValue", { name: voiceText ?? t("chipAuto") }),
   ];
 }
 

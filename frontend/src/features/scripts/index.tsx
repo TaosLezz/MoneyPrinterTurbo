@@ -2,7 +2,7 @@
 
 import { Suspense, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Copy, Plus, RotateCcw, Trash2 } from "lucide-react";
+import { Copy, EllipsisVertical, Plus, RotateCcw, Trash2 } from "lucide-react";
 
 import { Page } from "@/components/layout/page";
 import { Button, ConfirmDialog, EmptyState, ErrorState, IconButton, InlineAlert, Panel, SegmentedControl, Skeleton, Input } from "@/components/ui";
@@ -11,6 +11,7 @@ import { asApiError } from "@/lib/api/errors";
 import { useT } from "@/i18n";
 import { useDeleteScript, useDuplicateScript, useRestoreScript, useSaveScript, useScript, useScriptList, useScriptOptions, useTrash, type ScriptSummary, type TrashItem, type ScriptOptions } from "./api";
 import { ScriptEditor, formatSeconds } from "./editor";
+import { usePreferences } from "@/stores/preferences";
 import { EMPTY_DOC } from "./editor-model";
 import { messages } from "./messages";
 
@@ -138,9 +139,11 @@ function ScriptList({
   onOpen: (id: string) => void;
 }) {
   const t = useT(messages);
+  const locale = usePreferences((state) => state.locale);
   const duplicate = useDuplicateScript();
   const remove = useDeleteScript();
   const [pendingDelete, setPendingDelete] = useState<ScriptSummary | null>(null);
+  const [menuFor, setMenuFor] = useState<string | null>(null);
   if (loading) return <Skeleton className="h-64 w-full" />;
   if (error) return <ErrorState title={error.message} cause={error.hint} onRetry={retry} retryLabel={t("tryAgain")} />;
   if (!summaries || summaries.length === 0) {
@@ -155,11 +158,24 @@ function ScriptList({
               className={`min-w-0 flex-1 rounded-md px-2 py-1 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring/50 ${selected === item.id ? "bg-surface-muted" : "hover:bg-surface-muted"}`}>
               <span className="block truncate text-sm font-medium text-foreground">{item.title || t("untitled")}</span>
               <span className="block truncate text-xs text-muted-foreground">
-                {[item.topic || null, t("scenes", { count: item.line_count }), t("estimate", { time: formatSeconds(item.reading_seconds) })].filter(Boolean).join(" · ")}
+                {[item.topic || null, t("scenes", { count: item.line_count }), t("estimate", { time: formatSeconds(item.reading_seconds, locale) })].filter(Boolean).join(" · ")}
               </span>
             </button>
-            {/* Hidden until hover or keyboard focus on pointer devices; always visible on touch screens. */}
-            <div className="flex shrink-0 gap-1 md:opacity-0 md:transition-opacity md:group-hover:opacity-100 md:group-focus-within:opacity-100">
+            {/* Phones: one menu button; desktop: the two icons appear on hover or keyboard focus. */}
+            <div className="relative shrink-0 md:hidden">
+              <IconButton label={t("moreActions")} aria-expanded={menuFor === item.id} onClick={() => setMenuFor(menuFor === item.id ? null : item.id)}>
+                <EllipsisVertical aria-hidden className="size-4" />
+              </IconButton>
+              {menuFor === item.id ? (
+                <div className="absolute right-0 top-full z-20 mt-1 flex w-40 flex-col rounded-lg border border-border bg-surface p-1 shadow-md">
+                  <button type="button" className="rounded-md px-3 py-2 text-left text-sm hover:bg-surface-muted"
+                    onClick={() => { setMenuFor(null); duplicate.mutate(item.id, { onSuccess: (copy) => onOpen(copy.id) }); }}>{t("duplicate")}</button>
+                  <button type="button" className="rounded-md px-3 py-2 text-left text-sm text-danger hover:bg-surface-muted"
+                    onClick={() => { setMenuFor(null); setPendingDelete(item); }}>{t("delete")}</button>
+                </div>
+              ) : null}
+            </div>
+            <div className="hidden shrink-0 gap-1 md:flex md:opacity-0 md:transition-opacity md:group-hover:opacity-100 md:group-focus-within:opacity-100">
               <IconButton label={t("duplicate")} onClick={() => duplicate.mutate(item.id, { onSuccess: (copy) => onOpen(copy.id) })}>
                 <Copy aria-hidden className="size-4" />
               </IconButton>

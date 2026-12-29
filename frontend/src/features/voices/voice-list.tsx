@@ -7,6 +7,9 @@ import { cn } from "@/lib/utils/cn";
 import type { VoiceOut } from "./api";
 import { displayName, shortLine } from "./names";
 import { orderForList } from "./facets";
+import { useT } from "@/i18n";
+import { messages } from "./messages";
+import { usePreferences } from "@/stores/preferences";
 
 export type VoiceListProps = {
   items: VoiceOut[];
@@ -33,9 +36,9 @@ export type VoiceListProps = {
 };
 
 /** Row states: only what is NOT ready is shown, with the reason. */
-export function stateNote(v: VoiceOut): string | null {
+export function stateNote(v: VoiceOut, fallback: string = messages.vi.notUsableShort): string | null {
   if (v.state === "ready") return null;
-  const why = v.reason || "Chưa dùng được";
+  const why = v.reason || fallback;
   return why;
 }
 
@@ -50,6 +53,8 @@ export function VoiceList({
   items, activeId, onActiveChange, playingId = null, previewState = "idle", previewMedia = null, previewError, onPlay,
   onToggleFavourite, onChoose, onCompare, chosenId, labelledBy, compact = false, showChoose = false,
 }: VoiceListProps) {
+  const t = useT(messages);
+  const locale = usePreferences((state) => state.locale);
   const { ready, other } = orderForList(items);
   const ordered = [...ready, ...other];
   const listId = React.useId();
@@ -77,7 +82,7 @@ export function VoiceList({
   const option = (v: VoiceOut, index: number) => {
     const isActive = v.id === activeId;
     const available = v.state === "ready";
-    const note = stateNote(v);
+    const note = stateNote(v, t("notUsableShort"));
     return (
       <div
         key={v.id}
@@ -96,10 +101,10 @@ export function VoiceList({
       >
         <div className="flex min-w-0 flex-1 flex-col">
           <span className={cn("truncate text-sm font-medium", available ? "text-foreground" : "text-muted-foreground")}>{displayName(v)}</span>
-          <span className="truncate text-xs text-muted-foreground">{shortLine(v) || "\u00a0"}</span>
+          <span className="truncate text-xs text-muted-foreground">{shortLine(v, locale) || "\u00a0"}</span>
         </div>
         {note ? <Badge tone="warning" className="hidden max-w-[16rem] truncate sm:inline-flex">{note}</Badge> : null}
-        {chosenId === v.id ? <Badge tone="accent"><Check aria-hidden className="size-3" />Đang chọn</Badge> : null}
+        {chosenId === v.id ? <Badge tone="accent"><Check aria-hidden className="size-3" />{t("chosenBadge")}</Badge> : null}
       </div>
     );
   };
@@ -117,7 +122,7 @@ export function VoiceList({
           <button
             type="button"
             tabIndex={-1}
-            aria-label={isPlaying ? `Dừng nghe ${displayName(v)}` : `Nghe thử ${displayName(v)}`}
+            aria-label={isPlaying ? t("stopNamed", { name: displayName(v) }) : t("playNamed", { name: displayName(v) })}
             onClick={() => onPlay(v)}
             className={cn(
               "inline-flex size-10 shrink-0 items-center justify-center rounded-full border transition-colors duration-150",
@@ -131,7 +136,7 @@ export function VoiceList({
           <button
             type="button"
             tabIndex={-1}
-            aria-label={v.favourite ? `Bỏ yêu thích ${displayName(v)}` : `Yêu thích ${displayName(v)}`}
+            aria-label={v.favourite ? t("unfavNamed", { name: displayName(v) }) : t("favNamed", { name: displayName(v) })}
             aria-pressed={v.favourite}
             onClick={() => onToggleFavourite(v)}
             className="inline-flex size-10 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-hover hover:text-foreground"
@@ -140,8 +145,8 @@ export function VoiceList({
           </button>
         ) : null}
         {showChoose ? (
-          <Button size="sm" variant="ghost" tabIndex={-1} disabled={!available} aria-label={`Chọn ${displayName(v)}`} onClick={() => onChoose?.(v)}>
-            Chọn
+          <Button size="sm" variant="ghost" tabIndex={-1} disabled={!available} aria-label={t("chooseNamed", { name: displayName(v) })} onClick={() => onChoose?.(v)}>
+            {t("chooseShort")}
           </Button>
         ) : null}
       </div>
@@ -168,7 +173,7 @@ export function VoiceList({
       </div>
       {playing && previewState === "ready" && previewMedia ? (
         <div className="border-t border-border bg-elevated px-3 py-2">
-          <p className="mb-1 truncate text-xs text-muted-foreground">Đang nghe: {displayName(playing)}</p>
+          <p className="mb-1 truncate text-xs text-muted-foreground">{t("nowPlaying", { name: displayName(playing) })}</p>
           <AudioPlayer media={previewMedia} variant="row" group="voices" />
         </div>
       ) : null}

@@ -98,7 +98,7 @@ export const shellMessages = defineMessages({
     home: "MoneyPrinter Studio, go to the create page",
     collapse: "Collapse the sidebar",
     expand: "Expand the sidebar",
-    waitingJobs: "{count} jobs running or waiting",
+    waitingJobs: "Jobs running or waiting: {count}",
     shortcutsTitle: "Shortcuts",
     shortcutsNote: "Shortcuts are off while you type in a text field.",
     shortcutFind: "Find a command, page or video mode",
@@ -109,7 +109,7 @@ export const shellMessages = defineMessages({
     offlineDetail: "Screens already open still work. The app reconnects by itself when the engine is ready.",
     willMake: "Will make",
     stillMissing: "Still missing",
-    missingCount: "{count} things still missing",
+    missingCount: "Still missing: {count}",
     openSettings: "Open settings",
   },
 });

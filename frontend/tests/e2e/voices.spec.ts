@@ -14,13 +14,23 @@ test("voices: sentence, list keys, filters, details and a clone step", async ({ 
   await expect(list).toBeVisible();
   await list.focus();
   await page.keyboard.press("ArrowDown");
-  await expect(list).toHaveAttribute("aria-activedescendant", /-\d+$/);
+  // Below 1280 px a selected voice opens its details as a dialog (modal), so the list is hidden behind it.
+  const narrow = (page.viewportSize()?.width ?? 1440) < 1280;
+  if (narrow) {
+    await expect(page.getByRole("dialog")).toBeVisible();
+    await page.keyboard.press("Escape");
+  } else {
+    await expect(list).toHaveAttribute("aria-activedescendant", /-\d+$/);
+  }
 
+  // On phones the tabs live in the filter sheet.
+  if (narrow) await page.getByRole("button", { name: "Lọc", exact: true }).click();
   const nav = page.getByRole("navigation", { name: "Nhóm giọng" });
   await nav.getByRole("button", { name: /Yêu thích/ }).click();
   await expect(nav.getByRole("button", { name: /Yêu thích/ })).toHaveAttribute("aria-current", "true");
   await nav.getByRole("button", { name: /Tất cả/ }).click();
   await expect(nav.getByRole("button", { name: /Tất cả/ })).toHaveAttribute("aria-current", "true");
+  if (narrow) await page.keyboard.press("Escape");
 
   await page.getByRole("textbox", { name: "Tìm giọng" }).fill("nam");
   await expect(list).toBeVisible();

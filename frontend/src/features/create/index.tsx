@@ -147,7 +147,7 @@ export function CreatePage() {
           </div>
           <div className="flex flex-wrap items-center gap-2 border-t border-border/70 bg-surface px-3 py-2.5 max-sm:sticky max-sm:bottom-0 max-sm:z-10">
             <div className="flex min-w-0 flex-1 flex-wrap items-center gap-1.5">
-              <StyleChip value={input.style} styles={styles} label={styleLabel(input.style, labels)} onChange={(style) => patch({ style })} />
+              <StyleChip value={input.style} styles={styles} label={styleLabel(input.style, labels, t)} onChange={(style) => patch({ style })} />
               <NumberChips input={input} onChange={patch} maxCount={current?.max_count ?? 1} maxSeconds={current?.seconds.max ?? 90} />
               <VoiceChip value={input.voice} onChange={(voice) => patch({ voice })} />
             </div>
@@ -195,8 +195,8 @@ export function CreatePage() {
         {!input.topic.trim() ? (
           <div className="-mx-2 flex gap-1 overflow-x-auto [scrollbar-width:none] sm:flex-wrap">
             {EXAMPLE_TOPICS.map((topic) => (
-              <button key={topic} type="button" onClick={() => patch({ topic })} className="shrink-0 rounded-md px-2 py-1 text-sm text-muted-foreground hover:bg-hover hover:text-foreground">
-                {topic}
+              <button key={topic} type="button" onClick={() => patch({ topic: t(topic) })} className="shrink-0 rounded-md px-2 py-1 text-sm text-muted-foreground hover:bg-hover hover:text-foreground">
+                {t(topic)}
               </button>
             ))}
           </div>
@@ -256,6 +256,7 @@ function RecentSection() {
   const recent = useRecentProjects();
   const router = useRouter();
   const [now] = useState(() => Date.now());
+  const locale = usePreferences((state) => state.locale);
   if (recent.isPending) {
     return (
       <section aria-busy="true" className="space-y-3">
@@ -296,7 +297,7 @@ function RecentSection() {
                 title={job.title}
                 kind="video"
                 poster={poster}
-                note={job.created_at ? formatRelative(job.created_at, now, "s") : null}
+                note={job.created_at ? formatRelative(job.created_at, now, "s", locale) : null}
                 onOpen={() => router.push(`/projects/${encodeURIComponent(projectId)}`)}
                 openLabel={t("openProject", { title: job.title })}
               />

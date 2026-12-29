@@ -86,7 +86,7 @@ export const messages = defineMessages({
     scanHint: "Scan now sends a request to YouTube to find videos. It runs only when you press this button.",
     scanning: "Scanning",
     listTitle: "Videos found",
-    listCount: "{count} videos in 30 days",
+    listCount: "Videos in 30 days: {count}",
     listUpdated: "Last updated {time}",
     listEmpty: "No videos yet",
     listEmptyHint: "Press Scan now to find review videos with at least a million views in 30 days.",

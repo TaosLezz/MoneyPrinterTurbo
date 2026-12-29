@@ -31,14 +31,14 @@ import {
   type LibraryUrlState,
 } from "./url-state";
 
-const SORT_KEYS: Record<LibrarySort, string> = {
-  date_desc: "Mới nhất trước",
-  date_asc: "Cũ nhất trước",
-  title_asc: "Tên A → Z",
-  title_desc: "Tên Z → A",
-  duration_asc: "Ngắn nhất trước",
-  duration_desc: "Dài nhất trước",
-  runs_desc: "Dùng nhiều nhất",
+const SORT_KEYS: Record<LibrarySort, keyof typeof messages.vi> = {
+  date_desc: "sortDateDesc",
+  date_asc: "sortDateAsc",
+  title_asc: "sortTitleAsc",
+  title_desc: "sortTitleDesc",
+  duration_asc: "sortDurationAsc",
+  duration_desc: "sortDurationDesc",
+  runs_desc: "sortRunsDesc",
 };
 
 const ORIENTATION_KEYS = {
@@ -142,7 +142,7 @@ function LibraryScreen() {
     if (key === "orientation") return t(ORIENTATION_KEYS[value as keyof typeof ORIENTATION_KEYS]);
     return facetLabel(facets.data, key, value);
   };
-  const chips = activeChips(url.filters, labelOf);
+  const chips = activeChips(url.filters, labelOf, t);
   const clearFilters = () => writeUrl({ ...url, filters: { ...EMPTY_FILTERS, tagMode: url.filters.tagMode } });
   const removeOneChip = (chip: FilterChip) => setFilters(removeChip(url.filters, chip));
 
@@ -193,7 +193,7 @@ function LibraryScreen() {
                 className="w-48"
                 value={url.sort}
                 onValueChange={(value) => setSort(value as LibrarySort)}
-                options={SORTS.map((s) => ({ value: s, label: SORT_KEYS[s] }))}
+                options={SORTS.map((s) => ({ value: s, label: t(SORT_KEYS[s]) }))}
               />
               <SegmentedControl
                 label={t("view")}

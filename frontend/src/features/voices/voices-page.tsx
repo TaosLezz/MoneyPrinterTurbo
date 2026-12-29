@@ -14,22 +14,27 @@ import { ConsentPrompt } from "./consent";
 import { useVoicePreview } from "./preview";
 import { languageFacets, providerFacets, tabCounts, tabFilter, voiceMatches, type TabKey } from "./facets";
 import { defaultSentence, languageName } from "./names";
+import { useT } from "@/i18n";
+import { messages } from "./messages";
+import { usePreferences } from "@/stores/preferences";
 
 const SAMPLE_KEY = "voices.sample";
 const SAMPLE_VERSION = 2;
 const COMPARE_MAX = 4;
 
-const TABS: { key: TabKey; label: string }[] = [
-  { key: "all", label: "Tất cả" },
-  { key: "favourite", label: "Yêu thích" },
-  { key: "recent", label: "Gần đây" },
-  { key: "local", label: "Trên máy" },
-  { key: "service", label: "Dịch vụ" },
-  { key: "profile", label: "Hồ sơ của tôi" },
-  { key: "reference", label: "Mẫu tham chiếu" },
+const TABS: { key: TabKey; label: keyof typeof messages.vi }[] = [
+  { key: "all", label: "tabAll" },
+  { key: "favourite", label: "tabFavourite" },
+  { key: "recent", label: "tabRecent" },
+  { key: "local", label: "tabLocal" },
+  { key: "service", label: "tabService" },
+  { key: "profile", label: "tabProfile" },
+  { key: "reference", label: "tabReference" },
 ];
 
 export function VoicesPage() {
+  const t = useT(messages);
+  const locale = usePreferences((state) => state.locale);
   const all = useAllVoices();
   const providers = useProviders();
   const prefs = useVoicePrefs();
@@ -51,7 +56,7 @@ export function VoicesPage() {
   const [detailsOpen, setDetailsOpen] = React.useState(false);
   const [notice, setNotice] = React.useState<string | null>(null);
 
-  const langs = React.useMemo(() => languageFacets(items), [items]);
+  const langs = React.useMemo(() => languageFacets(items, locale), [items, locale]);
   const defaultLanguage = langs.find((l) => l.code.startsWith("vi"))?.code ?? "all";
   const language = languageChoice ?? defaultLanguage;
 
@@ -74,7 +79,7 @@ export function VoicesPage() {
     setCompareIds((ids) => {
       if (ids.includes(v.id)) return ids.filter((x) => x !== v.id);
       if (ids.length >= COMPARE_MAX) {
-        setNotice(`So sánh tối đa ${COMPARE_MAX} giọng.`);
+        setNotice(t("compareLimit", { count: COMPARE_MAX }));
         return ids;
       }
       return [...ids, v.id];
@@ -84,7 +89,7 @@ export function VoicesPage() {
 
   // After a profile is saved the list is refreshed at once; the buttons on the done screen use it.
   const afterSave = (saved: SavedProfile) => {
-    setNotice(`Đã lưu hồ sơ “${saved.name}”. Hồ sơ nằm trong mục Hồ sơ của tôi, chỉ lưu trên máy này.`);
+    setNotice(t("profileSaved", { name: saved.name }));
     setTab("profile");
     void all.refetch();
   };
@@ -94,14 +99,14 @@ export function VoicesPage() {
       setActiveId(v.id);
       run(v);
     } else {
-      setNotice("Giọng của hồ sơ chưa có trong danh sách. Tải lại trang rồi thử lại.");
+      setNotice(t("profileMissing"));
     }
   };
 
   const activeFilters: { key: string; label: string; clear: () => void }[] = [];
-  if (language !== "all") activeFilters.push({ key: "lang", label: languageName(language), clear: () => setLanguageChoice("all") });
+  if (language !== "all") activeFilters.push({ key: "lang", label: languageName(language, locale), clear: () => setLanguageChoice("all") });
   if (provider) activeFilters.push({ key: "prov", label: provider, clear: () => setProvider(null) });
-  if (tab !== "all") activeFilters.push({ key: "tab", label: TABS.find((t) => t.key === tab)?.label ?? "", clear: () => setTab("all") });
+  if (tab !== "all") activeFilters.push({ key: "tab", label: t(TABS.find((x) => x.key === tab)?.label ?? "tabAll"), clear: () => setTab("all") });
 
   const filterPanel = (
     <FilterColumn
@@ -131,26 +136,28 @@ export function VoicesPage() {
       <div className="flex min-h-0 flex-1 flex-col lg:h-[calc(100dvh-3.5rem)]">
         <div className="flex flex-col gap-2 border-b border-border px-4 py-3 sm:flex-row sm:flex-wrap sm:items-center sm:gap-3 sm:px-6">
           <div className="flex min-w-0 basis-full flex-col gap-1 sm:flex-row sm:items-start sm:gap-2 md:basis-auto md:flex-1">
-            <label htmlFor="voice-sample" className="shrink-0 text-xs font-medium text-muted-foreground sm:pt-2">Câu nghe thử</label>
-            <Textarea
-              id="voice-sample"
-              rows={1}
-              autoGrow
-              className="w-full min-w-0 flex-1 text-sm"
-              value={draft.value}
-              onChange={(e) => draft.set(e.target.value)}
-              placeholder={defaultSentence(active?.language)}
-              maxLength={200}
-            />
+            <label htmlFor="voice-sample" className="shrink-0 text-xs font-medium text-muted-foreground sm:pt-2">{t("sample")}</label>
+            <div className="min-w-0 flex-1">
+              <Textarea
+                id="voice-sample"
+                rows={1}
+                autoGrow
+                className="w-full text-sm"
+                value={draft.value}
+                onChange={(e) => draft.set(e.target.value)}
+                placeholder={defaultSentence(active?.language)}
+                maxLength={200}
+              />
+            </div>
           </div>
           <div className="flex items-center justify-between gap-2 sm:justify-end">
             <Sheet open={filtersOpen} onOpenChange={setFiltersOpen}>
               <SheetTrigger asChild>
-                <Button variant="secondary" size="sm" className="lg:hidden" icon={<SlidersHorizontal aria-hidden />}>Lọc</Button>
+                <Button variant="secondary" size="sm" className="lg:hidden" icon={<SlidersHorizontal aria-hidden />}>{t("filter")}</Button>
               </SheetTrigger>
-              <SheetContent title="Lọc giọng">{filterPanel}</SheetContent>
+              <SheetContent title={t("filterVoices")}>{filterPanel}</SheetContent>
             </Sheet>
-            <Button variant="secondary" size="sm" icon={<Plus aria-hidden />} onClick={() => setCloneOpen(true)}>Tạo hồ sơ giọng</Button>
+            <Button variant="secondary" size="sm" icon={<Plus aria-hidden />} onClick={() => setCloneOpen(true)}>{t("newProfile")}</Button>
           </div>
         </div>
 
@@ -158,40 +165,40 @@ export function VoicesPage() {
           <div className="flex flex-wrap gap-2 px-4 pt-3 sm:px-6 lg:hidden">
             {activeFilters.map((f) => (
               <button key={f.key} type="button" onClick={f.clear} className="inline-flex min-h-10 items-center gap-1 rounded-full sm:min-h-8 border border-border bg-surface px-3 text-xs text-secondary-foreground">
-                {f.label}<X aria-hidden className="size-3" /><span className="sr-only">Bỏ lọc</span>
+                {f.label}<X aria-hidden className="size-3" /><span className="sr-only">{t("removeFilter")}</span>
               </button>
             ))}
           </div>
         ) : null}
 
         <div className="grid min-h-0 flex-1 grid-cols-1 lg:grid-cols-[15rem_minmax(0,1fr)] xl:grid-cols-[15rem_minmax(0,1fr)_24rem]">
-          <aside className="hidden min-h-0 overflow-y-auto border-r border-border px-3 py-4 lg:block" aria-label="Bộ lọc">
+          <aside className="hidden min-h-0 overflow-y-auto border-r border-border px-3 py-4 lg:block" aria-label={t("filters")}>
             {filterPanel}
           </aside>
 
           <section className="flex min-h-0 min-w-0 flex-col gap-3 px-4 py-4 sm:px-6" aria-labelledby="voice-list-title">
             <div className="flex items-center gap-3">
-              <h2 id="voice-list-title" className="sr-only">Danh sách giọng</h2>
+              <h2 id="voice-list-title" className="sr-only">{t("listLabel")}</h2>
               <Input
                 size="md"
                 className="min-w-0 flex-1"
                 value={q}
                 onChange={(e) => setQ(e.target.value)}
-                placeholder="Tìm theo tên, ngôn ngữ, nguồn"
-                aria-label="Tìm giọng"
+                placeholder={t("searchByName")}
+                aria-label={t("searchVoice")}
               />
-              <span className="shrink-0 font-mono text-xs tabular-nums text-muted-foreground">{filtered.length} giọng</span>
+              <span className="shrink-0 font-mono text-xs tabular-nums text-muted-foreground">{t("count", { count: filtered.length })}</span>
             </div>
             {notice ? <InlineAlert tone="info">{notice}</InlineAlert> : null}
             {gate.request ? <ConsentPrompt request={gate.request} onConfirm={gate.confirm} onCancel={gate.cancel} /> : null}
             {all.isPending ? (
-              <div className="flex flex-col gap-2" aria-label="Đang tải danh sách giọng">
+              <div className="flex flex-col gap-2" aria-label={t("loading")}>
                 {Array.from({ length: 8 }, (_, i) => <Skeleton key={i} className="h-14 w-full" />)}
               </div>
             ) : all.isError ? (
-              <ErrorState title="Không tải được danh sách giọng" cause="Máy chủ chưa trả lời." hint="Kiểm tra máy chủ rồi thử lại." onRetry={() => void all.refetch()} />
+              <ErrorState title={t("errorTitle")} cause={t("serverNoAnswer")} hint={t("errorHint")} onRetry={() => void all.refetch()} />
             ) : filtered.length === 0 ? (
-              <EmptyState title="Không có giọng nào khớp bộ lọc" description="Thử bỏ bớt bộ lọc hoặc đổi từ khóa." action={<Button size="sm" variant="secondary" onClick={() => { setQ(""); setTab("all"); setLanguageChoice("all"); setProvider(null); }}>Xóa bộ lọc</Button>} />
+              <EmptyState title={t("emptyFiltered")} description={t("emptyFilteredHint")} action={<Button size="sm" variant="secondary" onClick={() => { setQ(""); setTab("all"); setLanguageChoice("all"); setProvider(null); }}>{t("clearFilters")}</Button>} />
             ) : (
               <VoiceList
                 items={filtered}
@@ -212,11 +219,11 @@ export function VoicesPage() {
                 labelledBy="voice-list-title"
               />
             )}
-            <p className="hidden text-xs text-muted-foreground sm:block">↑ ↓ chọn · Space nghe thử · F yêu thích · C so sánh · Enter dùng</p>
-            {prefs.isError ? <Badge tone="warning">Chưa đọc được yêu thích và gần đây</Badge> : null}
+            <p className="hidden text-xs text-muted-foreground sm:block">{t("keys")}</p>
+            {prefs.isError ? <Badge tone="warning">{t("prefsError")}</Badge> : null}
           </section>
 
-          <aside className="hidden min-h-0 overflow-y-auto border-l border-border xl:block" aria-label="Chi tiết giọng">
+          <aside className="hidden min-h-0 overflow-y-auto border-l border-border xl:block" aria-label={t("detailsLabel")}>
             {details}
           </aside>
         </div>
@@ -226,7 +233,7 @@ export function VoicesPage() {
           onRemove={(id) => setCompareIds((ids) => ids.filter((x) => x !== id))}
           onClear={() => setCompareIds([])}
           sample={draft.value || sentence}
-          onSampleChange={(t) => draft.set(t)}
+          onSampleChange={(text) => draft.set(text)}
         />
       </div>
 
@@ -255,38 +262,39 @@ function FilterColumn(props: {
   providerRows: { provider: string; count: number }[]; provider: string | null; setProvider: (p: string | null) => void;
   providers: { provider: string; label: string; state: string; reason: string; action: string; settings_link: string }[];
 }) {
+  const t = useT(messages);
   const [langSearch, setLangSearch] = React.useState("");
   const shownLangs = props.langs.filter((l) => l.name.toLowerCase().includes(langSearch.toLowerCase()));
   return (
     <div className="flex flex-col gap-6">
-      <nav aria-label="Nhóm giọng" className="flex flex-col">
-        {TABS.map((t) => {
-          const on = props.tab === t.key;
+      <nav aria-label={t("groups")} className="flex flex-col">
+        {TABS.map((tab) => {
+          const on = props.tab === tab.key;
           return (
             <button
-              key={t.key}
+              key={tab.key}
               type="button"
               aria-current={on ? "true" : undefined}
-              onClick={() => props.setTab(t.key)}
+              onClick={() => props.setTab(tab.key)}
               className={cn(
                 "relative flex min-h-9 items-center justify-between rounded-md pr-2.5 pl-3 text-left text-sm transition-colors duration-150",
                 on ? "bg-surface text-foreground before:absolute before:inset-y-1.5 before:left-0 before:w-0.5 before:rounded-full before:bg-accent" : "text-secondary-foreground hover:bg-hover hover:text-foreground",
               )}
             >
-              <span>{t.label}</span>
-              <span className="font-mono text-xs tabular-nums text-muted-foreground">{props.counts[t.key]}</span>
+              <span>{t(tab.label)}</span>
+              <span className="font-mono text-xs tabular-nums text-muted-foreground">{props.counts[tab.key]}</span>
             </button>
           );
         })}
       </nav>
 
       <div className="flex flex-col gap-1.5">
-        <span className="px-1 text-xs font-medium text-muted-foreground">Ngôn ngữ</span>
+        <span className="px-1 text-xs font-medium text-muted-foreground">{t("language")}</span>
         {props.langs.length > 8 ? (
-          <input type="search" value={langSearch} onChange={(e) => setLangSearch(e.target.value)} placeholder="Tìm ngôn ngữ" aria-label="Tìm ngôn ngữ" className="h-8 rounded-md border border-input-border bg-surface px-2.5 text-sm text-foreground outline-none placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring/40" />
+          <input type="search" value={langSearch} onChange={(e) => setLangSearch(e.target.value)} placeholder={t("searchLanguage")} aria-label={t("searchLanguage")} className="h-8 rounded-md border border-input-border bg-surface px-2.5 text-sm text-foreground outline-none placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring/40" />
         ) : null}
         <button type="button" aria-pressed={props.language === "all"} onClick={() => props.setLanguage("all")} className={cn("flex min-h-8 items-center justify-between rounded-md px-2 text-left text-sm", props.language === "all" ? "bg-surface text-foreground" : "text-secondary-foreground hover:bg-hover")}>
-          Tất cả ngôn ngữ
+          {t("allLanguages")}
         </button>
         {shownLangs.map((l) => (
           <button key={l.code} type="button" aria-pressed={props.language === l.code} onClick={() => props.setLanguage(l.code)} className={cn("flex min-h-8 items-center justify-between gap-2 rounded-md px-2 text-left text-sm", props.language === l.code ? "bg-surface text-foreground" : "text-secondary-foreground hover:bg-hover")}>
@@ -297,7 +305,7 @@ function FilterColumn(props: {
       </div>
 
       <div className="flex flex-col gap-1.5">
-        <span className="px-1 text-xs font-medium text-muted-foreground">Nguồn</span>
+        <span className="px-1 text-xs font-medium text-muted-foreground">{t("source")}</span>
         {props.providerRows.map((p) => (
           <button key={p.provider} type="button" aria-pressed={props.provider === p.provider} onClick={() => props.setProvider(props.provider === p.provider ? null : p.provider)} className={cn("flex min-h-8 items-center justify-between gap-2 rounded-md px-2 text-left text-sm", props.provider === p.provider ? "bg-surface text-foreground" : "text-secondary-foreground hover:bg-hover")}>
             <span className="truncate">{p.provider}</span>
@@ -308,13 +316,13 @@ function FilterColumn(props: {
 
       {props.providers.length > 0 ? (
         <div className="flex flex-col gap-2">
-          <span className="px-1 text-xs font-medium text-muted-foreground">Dịch vụ giọng</span>
+          <span className="px-1 text-xs font-medium text-muted-foreground">{t("services")}</span>
           {props.providers.map((p) => (
             <div key={p.provider} className="flex flex-col gap-0.5 px-1 text-xs">
               <span className="text-secondary-foreground">{p.label}</span>
               {p.state !== "ready" ? (
-                <a href={p.settings_link} className="text-warning underline-offset-4 hover:underline">{p.reason || "Chưa sẵn sàng"}{p.action ? `. ${p.action}` : ""}</a>
-              ) : <span className="text-muted-foreground">Sẵn sàng</span>}
+                <a href={p.settings_link} className="text-warning underline-offset-4 hover:underline">{p.reason || t("notReadyCap")}{p.action ? `. ${p.action}` : ""}</a>
+              ) : <span className="text-muted-foreground">{t("ready")}</span>}
             </div>
           ))}
         </div>

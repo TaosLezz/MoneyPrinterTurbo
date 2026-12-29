@@ -1,0 +1,37 @@
+# Test report: Studio end-to-end and mandatory tests
+
+Date: 2026-12-30. Commit: `682c1bc` (worktree `claude/nextjs-studio`, uncommitted changes on top). Machine: macOS 27, 16 GB RAM.
+Servers: shared web http://127.0.0.1:8617 (next-server) and API http://127.0.0.1:8618, not started by this run.
+
+## Commands that were run
+- `../ui/e2e.sh tests/e2e/config-safety.spec.ts --project=mutating --reporter=line` (2 tests: 2 passed)
+- `../ui/e2e.sh tests/e2e/failures.spec.ts --project=mutating --reporter=line` (9 tests: 7 passed, 2 fixme)
+- `../ui/e2e.sh tests/e2e/a11y.spec.ts --project=readonly --reporter=line` (26 tests: 12 passed, 14 failed)
+- `../ui/e2e.sh tests/e2e/visual.spec.ts --project=readonly --reporter=line` (26 tests: 19 passed, 7 failed)
+- `curl` on the served HTML of `/`, `/history`, `/settings/video`, `/settings/llm` (document head only)
+
+## Mandatory tests
+| Test | Status | Evidence |
+|---|---|---|
+| 06 config safety | PASS for the parts run; PARTIAL | Settings read, one boolean flipped through the API, reload, every other value key-for-key equal, value restored; no secret-like pattern in API responses, HTML of all routes, JS chunks or localStorage. NOT run: byte-for-byte check of `config.toml` (needs `MPT_HOME` in the runner), API restart (UNVERIFIED, needs an own API on a throwaway home). |
+| 07 failures | PASS for 7 of 9 | Backend offline at load (PASS), backend offline mid-session with reload (PASS), missing key, missing model, missing FFmpeg, timeout, failed render (PASS, these are **mocked** HTTP error bodies in the Studio error shape; the real engines did not produce them). Reload during a running job and port already used in the launcher: UNVERIFIED (`test.fixme`). |
+| 02 to 04 simulated | NOT DONE | Fake writer/voice/renderer writing the real job files: not written in this run. |
+| 02 to 04 real | UNVERIFIED | `scripts/studio_real_check.py` for Windows: not written in this run. |
+| studio_e2e.py production mode | UNVERIFIED | Not run: the first production build needs the Orchestrator's OK (memory limit). `--dev` not run either. |
+
+## Accessibility (`a11y.spec.ts`), run 2
+Fixed in the spec: theme key is `mpt.theme`; one page per theme (the dark init script no longer gets overwritten); Next dev overlay hidden in the scan.
+Result: 12 passed, 14 failed. All 14 failures are the same two rules on the served document:
+- `html-has-lang` and `document-title` (serious): the document served by 127.0.0.1:8617 has `<html>` without `lang` and no `<title>` in the head. `src/app/layout.tsx` sets `lang="vi"` and the metadata title, so the running server appears to serve an old or different build. Owner: Orchestrator ("main"). Proof: `curl` of `/settings/llm` returned `<html>` with no `lang`; `ui/shots/10-C/served-settings-llm.html`.
+- Two `label-content-name-mismatch` findings (serious): sitcom voice buttons with `aria-label` "Giọng của …" that differ from their visible text (owner 05-Q). Run 1 also showed one on a history/trends list row (`aria-current` rows; owner main) and one critical `button-name` on `.justify-between` (run 1 only, not reproduced in run 2).
+
+## Visual (`visual.spec.ts`)
+19 passed, 7 failed. All 7 are the layout check at 390×844 (dark and light) on `/`, `/create/creative`, `/create/anime`, `/create/local`, `/create/batch`, `/scripts`, `/trends`:
+- `outside-window`: some inputs start at x = -14 to -32 px (boxes extend left of the screen). Owner: main for the shell and screens, and the input owner for the control.
+- `tap-target-under-40px`: checkboxes (13×13 box, 33×40 with the `::after` touch area not counted yet), selects (1×40) and some inputs (20×20, 30×40). The spec must measure the `::after` touch area of checkboxes and switches (step 3 of 10-B), which is not done yet.
+
+## Not done or open
+- Tests 02–04 simulated and the real-run script: not started.
+- Production build and `studio_e2e.py` production run: waiting for the Orchestrator's OK.
+- Ctrl+C path of `studio_e2e.py`: not checked.
+- Windows, Linux runs: not done.

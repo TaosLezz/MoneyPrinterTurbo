@@ -1,9 +1,10 @@
 import { expect, test } from "@playwright/test";
+import { settle } from "./helpers";
 
 // Runs against the shared servers (web 8617, API 8618). Reads the real projects (finished films).
 test("projects: grid, search, open a project, versions and files", async ({ page }) => {
   await page.goto("/projects");
-  await page.waitForLoadState("networkidle");
+  await settle(page);
   await expect(page.getByText("Video của bạn.")).toBeVisible();
   await expect(page.getByText("Video của bạn.")).toBeVisible();
 
@@ -22,7 +23,7 @@ test("projects: grid, search, open a project, versions and files", async ({ page
 
 test("projects: delete lists the files before it asks", async ({ page }) => {
   await page.goto("/projects");
-  await page.waitForLoadState("networkidle");
+  await settle(page);
   const deleteButton = page.getByRole("button", { name: /Xóa dự án:/ }).first();
   if (!(await deleteButton.count())) test.skip(true, "No projects to delete");
   await deleteButton.click();
@@ -35,7 +36,7 @@ test("projects: delete lists the files before it asks", async ({ page }) => {
 test("projects: phone tap targets are at least 40 px", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/projects");
-  await page.waitForLoadState("networkidle");
+  await settle(page);
   const card = page.locator("article").first();
   await card.waitFor({ state: "visible", timeout: 5000 }).catch(() => undefined);
   if (!(await card.count())) test.skip(true, "No projects on the shared server");

@@ -180,6 +180,15 @@
   .text-accent {
     color: var(--accent-text);
   }
+  /* A link inside a sentence is underlined: colour alone does not show it (WCAG 1.4.1). */
+  :is(p, li, dd, span) > :is(a, button).text-accent {
+    text-decoration-line: underline;
+    text-decoration-color: color-mix(in oklab, currentColor 45%, transparent);
+    text-underline-offset: 0.2em;
+  }
+  :is(p, li, dd, span) > :is(a, button).text-accent:hover {
+    text-decoration-color: currentColor;
+  }
   /*
    * Playhead signature: a 2 px accent line with a 6 px cap on top, like the
    * head of a timeline. Apply to the element that is "current" (nav item,
@@ -229,16 +238,15 @@
   [role="tab"] {
     min-height: 2.5rem;
   }
-  button.size-5,
-  button.size-6,
-  button.size-7,
-  button.size-8,
-  button.size-9 {
+  button:not([role="checkbox"], [role="switch"], [role="radio"]),
+  button[role="radio"]:not(.size-4, .size-5) {
     min-width: 2.5rem;
+  }
+  button[role="radio"]:not(.size-4, .size-5) {
+    min-height: 2.5rem;
   }
   button:is([role="checkbox"], [role="switch"], [role="radio"]) {
     position: relative;
-    min-width: 0;
   }
   button:is([role="checkbox"], [role="switch"])::after {
     content: "";

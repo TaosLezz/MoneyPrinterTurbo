@@ -69,7 +69,8 @@ export async function settle(page: Page): Promise<void> {
   await page.waitForLoadState("load");
   // A redirect (for example /?view=…) can replace the page while we wait: settle again after it.
   await page.evaluate(() => document.fonts?.ready).catch(() => undefined);
-  await page.waitForLoadState("networkidle").catch(() => undefined);
+  // Pages with live progress keep an event stream open and never become idle: the wait needs an end.
+  await page.waitForLoadState("networkidle", { timeout: 4_000 }).catch(() => undefined);
 }
 
 /** Make every /api/v1 call fail with a network error (backend offline) until `restore` is called. */

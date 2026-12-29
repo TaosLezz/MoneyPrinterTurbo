@@ -1,9 +1,10 @@
 import { expect, test } from "@playwright/test";
+import { settle } from "./helpers";
 
 // Runs against the shared servers (web 8617, API 8618). Reads the real history.
 test("history: keys open a run, Escape closes it", async ({ page }) => {
   await page.goto("/history");
-  await page.waitForLoadState("networkidle");
+  await settle(page);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Lịch sử");
   if (!(await page.locator("[data-job-id]").count())) test.skip(true, "No ended runs on the shared server");
   await page.keyboard.press("j");
@@ -14,7 +15,7 @@ test("history: keys open a run, Escape closes it", async ({ page }) => {
 
 test("history: intro, search, empty filter and result filter", async ({ page }) => {
   await page.goto("/history");
-  await page.waitForLoadState("networkidle");
+  await settle(page);
   await expect(page.getByText("Mọi việc đã chạy xong")).toBeVisible();
 
   const search = page.getByRole("searchbox");

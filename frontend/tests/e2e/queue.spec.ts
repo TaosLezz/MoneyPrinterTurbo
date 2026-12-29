@@ -1,10 +1,11 @@
 import { expect, test } from "@playwright/test";
+import { settle } from "./helpers";
 
 // Runs against the shared servers (web 8617, API 8618). Reads the real job list; the examples are
 // created through the real background runner (see ui/shots/07-B/make_fake_jobs.py), never as fake HTTP answers.
 test("queue: sections, row detail with log, keys and closing", async ({ page }) => {
   await page.goto("/queue");
-  await page.waitForLoadState("networkidle");
+  await settle(page);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Hàng đợi");
 
   const running = page.getByRole("region", { name: "Đang chạy" });
@@ -31,7 +32,7 @@ test("queue: sections, row detail with log, keys and closing", async ({ page }) 
 
 test("queue: cancel asks first and says what happens", async ({ page }) => {
   await page.goto("/queue");
-  await page.waitForLoadState("networkidle");
+  await settle(page);
   const cancel = page.getByRole("button", { name: "Hủy việc" }).first();
   if (!(await cancel.count())) test.skip(true, "No running or waiting job on the shared server");
   await cancel.click();

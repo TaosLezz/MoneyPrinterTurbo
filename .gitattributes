@@ -1,6 +1,10 @@
 # Auto detect text files and normalize line endings in the repository
 * text=auto
 
+# Windows command files need CRLF, shell scripts need LF on every system
+*.bat text eol=crlf
+*.sh text eol=lf
+
 # Binary assets
 *.mp3 binary
 *.mp4 binary

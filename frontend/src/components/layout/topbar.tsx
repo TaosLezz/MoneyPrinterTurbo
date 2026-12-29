@@ -1,0 +1,156 @@
+"use client";
+
+import { DropdownMenu, Dialog } from "radix-ui";
+import { Command, Keyboard, Languages, Menu, Monitor, Moon, Sun, X } from "lucide-react";
+import { useTheme } from "next-themes";
+import { useState, type ReactNode } from "react";
+
+import { useHasMounted } from "@/hooks/use-has-mounted";
+
+import { IconButton } from "@/components/ui/icon-button";
+import { usePreferences } from "@/stores/preferences";
+import { useBackendHealth } from "@/lib/api/health";
+import type { Locale } from "@/i18n";
+import { cn } from "@/lib/utils/cn";
+import { EXPLORE_NAV, PRIMARY_NAV, SETTINGS_NAV } from "./nav";
+import { NavLink } from "./nav-link";
+import { JobsIndicator } from "./jobs-indicator";
+import { BrandMark } from "./sidebar";
+
+const LOCALE_OPTIONS: { value: Locale; label: string }[] = [
+  { value: "vi", label: "Tiếng Việt" },
+  { value: "en", label: "English" },
+];
+
+export function TopBar({ title }: { title: string }) {
+  return (
+    <header className="sticky top-0 z-30 flex h-14 shrink-0 items-center gap-2 border-b border-border bg-background/95 px-3 backdrop-blur supports-[backdrop-filter]:bg-background/80 md:px-5">
+      <MobileNav />
+      <h1 className="min-w-0 flex-1 truncate text-sm font-semibold md:text-base">{title}</h1>
+      <SystemStatus />
+      <JobsIndicator />
+      <IconButton
+        label="Tìm lệnh (Ctrl+K)"
+        onClick={() => window.dispatchEvent(new Event("mpt:open-command-palette"))}
+      >
+        <Command aria-hidden className="size-4" />
+      </IconButton>
+      <IconButton
+        label="Phím tắt (?)"
+        onClick={() => window.dispatchEvent(new Event("mpt:open-shortcuts"))}
+        className="hidden sm:inline-flex"
+      >
+        <Keyboard aria-hidden className="size-4" />
+      </IconButton>
+      <ThemeLocaleMenu />
+    </header>
+  );
+}
+
+/** A quiet dot and a word. Shows "Máy chủ sẵn sàng" only when the health check answers. */
+export function SystemStatus() {
+  const { isError, isPending, isSuccess } = useBackendHealth();
+  const ok = isSuccess;
+  const label = ok ? "Máy chủ sẵn sàng" : isPending ? "Đang kiểm tra máy chủ" : "Máy chủ chưa kết nối";
+  return (
+    <span role="status" className="hidden items-center gap-1.5 text-xs text-muted-foreground lg:inline-flex">
+      <span
+        aria-hidden
+        className={cn("size-1.5 rounded-full", ok ? "bg-success" : isError ? "bg-error" : "bg-border")}
+      />
+      {label}
+    </span>
+  );
+}
+
+export function ThemeLocaleMenu() {
+  const { theme, setTheme } = useTheme();
+  const locale = usePreferences((state) => state.locale);
+  const setLocale = usePreferences((state) => state.setLocale);
+  const mounted = useHasMounted();
+  // The saved theme is only known after hydration; the server renders the default icon.
+  const shown = mounted ? theme : "dark";
+  const ThemeIcon = shown === "light" ? Sun : shown === "system" ? Monitor : Moon;
+  return (
+    <DropdownMenu.Root>
+      <DropdownMenu.Trigger asChild>
+        <IconButton label="Giao diện và ngôn ngữ">
+          <ThemeIcon aria-hidden className="size-4" />
+        </IconButton>
+      </DropdownMenu.Trigger>
+      <DropdownMenu.Portal>
+        <DropdownMenu.Content align="end" sideOffset={8} className="z-50 w-52 rounded-lg border border-border bg-elevated p-1 shadow-popover">
+          <DropdownMenu.Label className="px-2 py-1.5 text-xs text-muted-foreground">Giao diện</DropdownMenu.Label>
+          <DropdownMenu.RadioGroup value={shown ?? "dark"} onValueChange={setTheme}>
+            <MenuRadio value="dark" icon={<Moon className="size-4" aria-hidden />}>Nền tối</MenuRadio>
+            <MenuRadio value="light" icon={<Sun className="size-4" aria-hidden />}>Nền sáng</MenuRadio>
+            <MenuRadio value="system" icon={<Monitor className="size-4" aria-hidden />}>Theo máy</MenuRadio>
+          </DropdownMenu.RadioGroup>
+          <DropdownMenu.Separator className="my-1 h-px bg-border" />
+          <DropdownMenu.Label className="px-2 py-1.5 text-xs text-muted-foreground">Ngôn ngữ giao diện</DropdownMenu.Label>
+          <DropdownMenu.RadioGroup value={locale} onValueChange={(value) => setLocale(value as Locale)}>
+            {LOCALE_OPTIONS.map((option) => (
+              <MenuRadio key={option.value} value={option.value} icon={<Languages className="size-4" aria-hidden />}>
+                {option.label}
+              </MenuRadio>
+            ))}
+          </DropdownMenu.RadioGroup>
+        </DropdownMenu.Content>
+      </DropdownMenu.Portal>
+    </DropdownMenu.Root>
+  );
+}
+
+function MenuRadio({ value, icon, children }: { value: string; icon: ReactNode; children: ReactNode }) {
+  return (
+    <DropdownMenu.RadioItem
+      value={value}
+      className="flex cursor-pointer items-center gap-2.5 rounded-md px-2 py-1.5 text-sm outline-none data-[highlighted]:bg-background"
+    >
+      {icon}
+      {children}
+    </DropdownMenu.RadioItem>
+  );
+}
+
+/** Below md the sidebar is a sheet opened from the top bar. */
+export function MobileNav() {
+  const [open, setOpen] = useState(false);
+  return (
+    <Dialog.Root open={open} onOpenChange={setOpen}>
+      <Dialog.Trigger asChild>
+        <IconButton label="Mở menu" className="md:hidden">
+          <Menu aria-hidden className="size-5" />
+        </IconButton>
+      </Dialog.Trigger>
+      <Dialog.Portal>
+        <Dialog.Overlay className="fixed inset-0 z-40 bg-black/60" />
+        <Dialog.Content className="fixed inset-y-0 left-0 z-50 flex w-72 max-w-[85vw] flex-col border-r border-border bg-sidebar p-3 shadow-popover outline-none">
+          <div className="mb-2 flex h-10 items-center justify-between">
+            <span className="flex items-center gap-2 text-sm font-semibold">
+              <BrandMark /> MoneyPrinter
+            </span>
+            <Dialog.Close asChild>
+              <IconButton label="Đóng menu">
+                <X aria-hidden className="size-4" />
+              </IconButton>
+            </Dialog.Close>
+          </div>
+          <Dialog.Title className="sr-only">Menu</Dialog.Title>
+          <nav aria-label="Trang chính" className="flex flex-1 flex-col gap-0.5 overflow-y-auto">
+            {PRIMARY_NAV.map((item) => (
+              <NavLink key={item.href} item={item} onNavigate={() => setOpen(false)} />
+            ))}
+            <p className="mt-4 px-2.5 pb-1 text-xs font-medium text-muted-foreground">Khám phá</p>
+            {EXPLORE_NAV.map((item) => (
+              <NavLink key={item.href} item={item} onNavigate={() => setOpen(false)} />
+            ))}
+            <div className="mt-auto border-t border-border pt-2">
+              <NavLink item={SETTINGS_NAV} onNavigate={() => setOpen(false)} />
+            </div>
+          </nav>
+        </Dialog.Content>
+      </Dialog.Portal>
+    </Dialog.Root>
+  );
+}

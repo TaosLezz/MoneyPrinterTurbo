@@ -1,0 +1,107 @@
+"use client";
+
+import { Command } from "cmdk";
+import { Dialog } from "radix-ui";
+import { useRouter } from "next/navigation";
+import { useTheme } from "next-themes";
+import { useEffect, useState } from "react";
+
+import { useShortcut } from "@/hooks/use-shortcut";
+import { useProjectsRecent } from "@/hooks/use-recent-projects";
+import { cn } from "@/lib/utils/cn";
+import { CREATE_MODES, EXPLORE_NAV, PRIMARY_NAV, SETTINGS_NAV } from "./nav";
+
+/** Ctrl/Cmd+K: go to a page, a create mode, a recent project, or toggle the theme. */
+export function CommandPalette() {
+  const [open, setOpen] = useState(false);
+  const router = useRouter();
+  const { resolvedTheme, setTheme } = useTheme();
+  const recent = useProjectsRecent();
+
+  useShortcut("mod+k", () => setOpen((value) => !value), { allowInInput: true });
+
+  useEffect(() => {
+    const onOpen = () => setOpen(true);
+    window.addEventListener("mpt:open-command-palette", onOpen);
+    return () => window.removeEventListener("mpt:open-command-palette", onOpen);
+  }, []);
+
+  const go = (href: string) => {
+    setOpen(false);
+    router.push(href);
+  };
+
+  return (
+    <Dialog.Root open={open} onOpenChange={setOpen}>
+      <Dialog.Portal>
+        <Dialog.Overlay className="fixed inset-0 z-40 bg-black/60" />
+        <Dialog.Content
+          aria-describedby={undefined}
+          className="fixed left-1/2 top-[12vh] z-50 w-[min(640px,calc(100vw-2rem))] -translate-x-1/2 overflow-hidden rounded-xl border border-border bg-elevated shadow-popover outline-none"
+        >
+          <Dialog.Title className="sr-only">Tìm lệnh</Dialog.Title>
+          <Command label="Tìm lệnh" loop className="flex flex-col">
+            <Command.Input
+              placeholder="Gõ để tìm trang, chế độ hoặc lệnh…"
+              className="h-12 w-full border-b border-border bg-transparent px-4 text-sm outline-none placeholder:text-muted-foreground"
+            />
+            <Command.List className="max-h-[60vh] overflow-y-auto p-2">
+              <Command.Empty className="px-3 py-6 text-center text-sm text-muted-foreground">Không có kết quả phù hợp.</Command.Empty>
+              <Command.Group heading="Trang" className="text-xs text-muted-foreground [&_[cmdk-group-heading]]:px-2 [&_[cmdk-group-heading]]:py-1.5">
+                {[...PRIMARY_NAV, ...EXPLORE_NAV, SETTINGS_NAV].map((item) => (
+                  <Item key={item.href} value={`trang ${item.label}`} onSelect={() => go(item.href)}>
+                    <item.icon aria-hidden className="size-4" />
+                    {item.label}
+                  </Item>
+                ))}
+              </Command.Group>
+              <Command.Group heading="Chế độ tạo video" className="text-xs text-muted-foreground [&_[cmdk-group-heading]]:px-2 [&_[cmdk-group-heading]]:py-1.5">
+                {CREATE_MODES.map((mode) => (
+                  <Item key={mode.href} value={`tạo ${mode.label} ${mode.hint}`} onSelect={() => go(mode.href)}>
+                    {mode.label}
+                    <span className="ml-auto text-xs text-muted-foreground">{mode.hint}</span>
+                  </Item>
+                ))}
+              </Command.Group>
+              {recent.length > 0 ? (
+                <Command.Group heading="Dự án gần đây" className="text-xs text-muted-foreground [&_[cmdk-group-heading]]:px-2 [&_[cmdk-group-heading]]:py-1.5">
+                  {recent.map((project) => (
+                    <Item key={project.id} value={`dự án ${project.name}`} onSelect={() => go(`/projects/${project.id}`)}>
+                      {project.name}
+                    </Item>
+                  ))}
+                </Command.Group>
+              ) : null}
+              <Command.Group heading="Giao diện" className="text-xs text-muted-foreground [&_[cmdk-group-heading]]:px-2 [&_[cmdk-group-heading]]:py-1.5">
+                <Item
+                  value="giao diện sáng tối đổi chủ đề"
+                  onSelect={() => {
+                    setTheme(resolvedTheme === "dark" ? "light" : "dark");
+                    setOpen(false);
+                  }}
+                >
+                  Đổi sang {resolvedTheme === "dark" ? "nền sáng" : "nền tối"}
+                </Item>
+              </Command.Group>
+            </Command.List>
+          </Command>
+        </Dialog.Content>
+      </Dialog.Portal>
+    </Dialog.Root>
+  );
+}
+
+function Item({ value, onSelect, children }: { value: string; onSelect: () => void; children: React.ReactNode }) {
+  return (
+    <Command.Item
+      value={value}
+      onSelect={onSelect}
+      className={cn(
+        "flex cursor-pointer items-center gap-3 rounded-md px-2.5 py-2 text-sm text-foreground",
+        "data-[selected=true]:bg-background data-[selected=true]:text-foreground",
+      )}
+    >
+      {children}
+    </Command.Item>
+  );
+}

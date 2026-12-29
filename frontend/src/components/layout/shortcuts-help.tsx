@@ -1,0 +1,44 @@
+"use client";
+
+import { Dialog } from "radix-ui";
+import { useEffect, useState } from "react";
+
+import { useShortcut } from "@/hooks/use-shortcut";
+
+const SHORTCUTS: { keys: string; label: string }[] = [
+  { keys: "Ctrl/⌘ + K", label: "Tìm lệnh, trang và chế độ tạo video" },
+  { keys: "?", label: "Xem danh sách phím tắt" },
+  { keys: "Esc", label: "Đóng hộp thoại" },
+];
+
+/** Shortcuts help. Opens with "?" outside text fields, or from the top bar. */
+export function ShortcutsHelp() {
+  const [open, setOpen] = useState(false);
+  useShortcut("?", () => setOpen(true));
+  useEffect(() => {
+    const onOpen = () => setOpen(true);
+    window.addEventListener("mpt:open-shortcuts", onOpen);
+    return () => window.removeEventListener("mpt:open-shortcuts", onOpen);
+  }, []);
+  return (
+    <Dialog.Root open={open} onOpenChange={setOpen}>
+      <Dialog.Portal>
+        <Dialog.Overlay className="fixed inset-0 z-40 bg-black/60" />
+        <Dialog.Content className="fixed left-1/2 top-1/2 z-50 w-[min(420px,calc(100vw-2rem))] -translate-x-1/2 -translate-y-1/2 rounded-xl border border-border bg-elevated p-5 shadow-popover outline-none">
+          <Dialog.Title className="text-base font-semibold">Phím tắt</Dialog.Title>
+          <Dialog.Description className="mt-1 text-sm text-muted-foreground">
+            Phím tắt không hoạt động khi bạn đang gõ trong ô nhập.
+          </Dialog.Description>
+          <dl className="mt-4 space-y-2">
+            {SHORTCUTS.map((item) => (
+              <div key={item.keys} className="flex items-center justify-between gap-4 text-sm">
+                <dt className="text-muted-foreground">{item.label}</dt>
+                <dd><kbd className="rounded border border-border bg-background px-1.5 py-0.5 font-mono text-xs">{item.keys}</kbd></dd>
+              </div>
+            ))}
+          </dl>
+        </Dialog.Content>
+      </Dialog.Portal>
+    </Dialog.Root>
+  );
+}

@@ -17,7 +17,7 @@ Một agent độc lập xem khung hình, đo âm thanh rồi chấm chín mục
 | Video | Vòng 1 | Vòng 2 | Vòng 3 | Vòng 4 |
 |---|---|---|---|---|
 | 1. Rút cạn đại dương | 69 | 74,5 |  |  |
-| 2. Con gì vừa bơi qua | 54,5 | 61,75 |  |  |
+| 2. Con gì vừa bơi qua | 54,5 | 61,75 | 66,25 |  |
 | 3. Rơi xuống đáy vực | 58,25 | 65,25 | 69 | 72,75 |
 | 4. Lumo và khu vườn sáng | 55,25 | 65 | 68,25 |  |
 | 5. Một ngày ở rạn san hô | 60,25 | 66,5 | 69,25 |  |
@@ -26,15 +26,15 @@ Một agent độc lập xem khung hình, đo âm thanh rồi chấm chín mục
 
 | Mục | Tối đa | V1 | V2 | V3 | V4 | V5 |
 |---|---|---|---|---|---|---|
-| Mở đầu | 10 | 8,5 | 7 | 7,25 | 7,25 | 6,75 |
-| Kịch bản | 15 | 12 | 10 | 12,5 | 11,25 | 10,5 |
-| Hình ảnh | 15 | 12 | 9 | 11 | 11 | 12 |
-| Chuyển động | 20 | 14,5 | 11,5 | 15 | 13,5 | 13,75 |
-| Máy quay | 10 | 7,25 | 6,25 | 7,75 | 7 | 6,75 |
+| Mở đầu | 10 | 8,5 | 7,25 | 7,25 | 7,25 | 6,75 |
+| Kịch bản | 15 | 12 | 10,75 | 12,5 | 11,25 | 10,5 |
+| Hình ảnh | 15 | 12 | 9,5 | 11 | 11 | 12 |
+| Chuyển động | 20 | 14,5 | 12,75 | 15 | 13,5 | 13,75 |
+| Máy quay | 10 | 7,25 | 7,25 | 7,75 | 7 | 6,75 |
 | Âm thanh | 10 | 4,5 | 4,5 | 4,5 | 4,5 | 4,5 |
-| Nhịp | 10 | 7,5 | 6,75 | 7,5 | 7 | 7,5 |
+| Nhịp | 10 | 7,5 | 7,25 | 7,5 | 7 | 7,5 |
 | Độc đáo | 5 | 4 | 3,25 | 3,25 | 3 | 3 |
-| Kết, xem lại | 5 | 4,25 | 3,5 | 4 | 3,75 | 4,5 |
+| Kết, xem lại | 5 | 4,25 | 3,75 | 4 | 3,75 | 4,5 |
 
 ## Lỗi lớn còn lại
 
@@ -47,12 +47,11 @@ Lấy từ lần chấm mới nhất của từng video. Lỗi có thể đã đ
 - **29,9–31 s:** Biển đầy lại khi thả Everest: đã sửa ở 23,7-25,0 s, có lời và nước dâng.
 - **38–41,3 s:** Vòng 1 thiếu tờ giấy: đã sửa phần lớn, nay có tờ giấy, hai thước và hai con số.
 
-### 2. Con gì vừa bơi qua (vòng 2, 4 lỗi lớn)
+### 2. Con gì vừa bơi qua (vòng 3, 3 lỗi lớn)
 
-- **0–3,7 s:** Lộ đáp án sớm: đã sửa phần lớn, 0,25–3,2 s chỉ còn khối đen trơn; hai gờ nhỏ ở hai bên hiện từ 3,2 s.
-- **0,5–28 s:** Vòng 1 đã ghi, vẫn còn: 0,5–3,7 s vật lớn áp sát đầu, 14,6–20,9 s cá voi đi ngay phía trên, 25,0–27,6 s mắt mở trước mặt, nhưng người thợ lặn chỉ đạp chân đều, tay gập cứng, đầu không quay.
-- **21–25 s:** Vấn đề mới: lời nói về người thợ lặn (21,1–23,8 s) nhưng người đó chỉ là một chấm sẫm sát mép phải, không có nhãn; bốn nhãn khác kéo mắt sang chỗ khác.
-- **25–28,4 s:** Vấn đề mới: cận cảnh cho thấy người thợ lặn là các khối nhựa trơn, tay như viên con nhộng; mắt cá voi là quả cầu lồi, có đốm trắng và xanh phẳng, viền mí thành một đường mảnh khi nhắm ở 25,4–25,9 s.
+- **2,7–3,7 s:** Bóng chưa bơi qua: sửa một phần, nước nay tối đi và mũi con vật đã phủ lên người ở 3,3-3,6 s.
+- **3,7–14,6 s:** Sửa một phần: cảnh lộ diện đã tách hai góc. Còn lại: ba cảnh loại trừ cùng công thức con vật, số mét, nền xanh; cá nhám voi chỉ chiếm một dải giữa ở 7,1-9 s, nửa dưới trống.
+- **25–28,4 s:** Vẫn còn phần lớn: đã có nếp da và mống nâu quanh mắt, nhưng mắt vẫn là quả cầu bóng lồi hẳn khỏi da, hai đốm trắng và một mảng xanh phẳng trong con ngươi; khi nhắm ở 25,0-26,1 s nó như viên bi.
 
 ### 3. Rơi xuống đáy vực (vòng 4, 3 lỗi lớn)
 

@@ -1,0 +1,134 @@
+{
+  "reviewer": "Claude Opus (independent agent)",
+  "sha256": "4d58917ef7cd2067661d3fb8a56cdc2765cb5d2008ee78ba8b551c3700927e5f",
+  "frames_viewed": 114,
+  "listened": false,
+  "scores": {
+    "hook": {
+      "points": 7.25,
+      "evidence": "0,25-2,5 s khối đen trùm xuống, nước tối dần, người thợ lặn ngước lên ở khoảng 1,4 s: câu hỏi rõ cả khi tắt tiếng. Trừ điểm: 0,0-0,25 s chưa có gì; từ 2,75 s hai vây ngực hiện ra nên đoán được là cá voi; nói 'vừa bơi qua' ở 1,3-1,8 s khi nó mới đang tới."
+    },
+    "script_logic": {
+      "points": 10.75,
+      "evidence": "Loại trừ 12, 18,8, 24 rồi 33 m dễ theo; 21,0-23,5 s từ người thợ lặn cỡ lớn lùi ra tới cả đàn, nay hình chứng minh đúng câu nói. Trừ điểm: ba con bị loại chỉ vì chiều dài, không có manh mối từ cái bóng; 14,9 s mới trả lời nhưng hai vây ở 2,75-3,6 s đã gợi trước; lời cá nhà táng ở 11,1-13,4 s vẫn thiếu 'dài nhất'."
+    },
+    "image": {
+      "points": 9.5,
+      "evidence": "Cá nhà táng ở 11-14,6 s, da cá voi ở 16,5-17,6 s và 25-28,4 s có vân, có khối. Trừ điểm: mắt ở 26,2-28,4 s vẫn là quả cầu lồi, đốm trắng và mảng xanh phẳng; thợ lặn ở 21-22 s và 25-27,4 s là các khối nhựa trơn, đầu ngón cam; rãnh họng phủ gần hết mõm ở 14,75-16 s; nền xanh trống ở hầu hết các cảnh."
+    },
+    "motion": {
+      "points": 12.75,
+      "evidence": "Thợ lặn nay có phản ứng: ngước và co người ở 1,4-2,0 s, vươn tay ở 15,6 s, giơ hai tay ở 26,1-26,4 s; cá voi lướt qua thật ở 14,6-17,6 s. Trừ điểm: phản ứng ở 1,4 s và 15,6 s gần như cùng một tư thế, đổi nhanh; cá nhà táng ở 11-14,6 s và cá voi ở 17,7-21 s gần như đứng một chỗ; 23,5-25 s bốn con vật cứng. Đánh giá qua ảnh liên tiếp, không xem phát trực tiếp."
+    },
+    "camera_composition": {
+      "points": 7.25,
+      "evidence": "Nhiều cỡ cảnh hơn: từ trên xuống thấy trọn cá voi ở 17,7-21 s, máy lùi từ thợ lặn ở 21,7-23,5 s, tiến sát mắt ở 26,5-28,4 s. Trừ điểm: nửa dưới khung trống ở 7,1-11 s và 23,5-25 s; thợ lặn bị mép phải cắt chân ở 3,75-7 s; 17,7-21 s góc giữ nguyên 3,3 s."
+    },
+    "audio": {
+      "points": 4.5,
+      "evidence": "Không nghe được âm thanh, chỉ dựa vào số đo cả bài 0-28,4 s: -14,1 LUFS, đỉnh -1,5 dB, giọng cao hơn nền 15,7 dB, không có đoạn câm, 1 chỗ chạm đỉnh. Dải động hẹp 1,8 LU nên chưa có bằng chứng về điểm nhấn lúc lộ diện 14,6 s hay mở mắt 26,2 s."
+    },
+    "pacing": {
+      "points": 7.25,
+      "evidence": "Cảnh lộ diện dài 6,4 s nay tách thành hai cảnh 3,1 s và 3,3 s; cú lùi máy ở 21,7-23,5 s có đà. Trừ điểm: ba nhịp loại trừ cùng công thức ở 3,7-14,6 s; 13,75-14,6 s và 20,25-21 s số đã dừng, hình ít đổi; bảng so sánh đứng yên ở 24,2-25 s."
+    },
+    "originality": {
+      "points": 3.25,
+      "evidence": "Con vật nhìn lại người xem ở 26,2-28,4 s và cá nhà táng đứng thẳng ở 11-14,6 s là nét riêng. Trừ điểm: bảng so cỡ ở 23-25 s và bộ đếm mét vẫn là dạng rất quen."
+    },
+    "ending_rewatch": {
+      "points": 3.75,
+      "evidence": "26,1-28,4 s mắt mở, thợ lặn giơ tay, máy lướt qua người tiến sát con mắt: kết có quan hệ hai phía. Trừ điểm: nhìn gần lộ mắt búp bê; khung cuối không nối về cái bóng ở đầu."
+    }
+  },
+  "findings": [
+    {
+      "check": "can-canh-lo-do-choi",
+      "severity": "major",
+      "start": 25.0,
+      "end": 28.4,
+      "evidence": "Vẫn còn phần lớn: đã có nếp da và mống nâu quanh mắt, nhưng mắt vẫn là quả cầu bóng lồi hẳn khỏi da, hai đốm trắng và một mảng xanh phẳng trong con ngươi; khi nhắm ở 25,0-26,1 s nó như viên bi. Nếp da quanh mắt giống gợn nước. Thợ lặn là khối nhựa trơn, đầu ngón như viên cam.",
+      "fix": "Cần dựng lại hình: chìm mắt vào da khoảng 2/3, mí là nếp da liền, thay các đốm bằng một phản chiếu mềm; thêm găng tay, dây và khớp nối cho thợ lặn hoặc để người đó mờ hẳn ở tiền cảnh."
+    },
+    {
+      "check": "bong-lo-dap-an",
+      "severity": "major",
+      "start": 2.7,
+      "end": 3.7,
+      "evidence": "Bóng chưa bơi qua: sửa một phần, nước nay tối đi và mũi con vật đã phủ lên người ở 3,3-3,6 s. Còn lại: lời 'vừa bơi qua' vẫn đi trước hình. Vấn đề mới: hai vây ngực hiện đủ từ 2,75 s, thấy ngay dáng cá voi, mất câu đố trước khi loại trừ.",
+      "fix": "Cần dựng lại hình: giữ hai vây ngoài khung, cho khối đen phủ kín cả khung ở khoảng 3 s rồi cắt sang con mực."
+    },
+    {
+      "check": "canh-giong-nhau-va-trong",
+      "severity": "major",
+      "start": 3.7,
+      "end": 14.6,
+      "evidence": "Sửa một phần: cảnh lộ diện đã tách hai góc. Còn lại: ba cảnh loại trừ cùng công thức con vật, số mét, nền xanh; cá nhám voi chỉ chiếm một dải giữa ở 7,1-9 s, nửa dưới trống.",
+      "fix": "Cần dựng lại hình: cho mỗi con một cách loại khác nhau: đặt bóng của nó cạnh cái bóng đầu bài, hoặc cho cá nhám voi lướt sát ống kính."
+    },
+    {
+      "check": "vat-lon-dung-yen",
+      "severity": "minor",
+      "start": 17.7,
+      "end": 21.0,
+      "evidence": "Vấn đề mới: cá voi nhìn từ trên giữ gần nguyên chỗ và nguyên tư thế, đuôi chỉ đổi nhẹ, nền phẳng một màu; phụ đề đè lên cuống đuôi. Bản đo còn ghi 1 khung hình lặp ở 18,10 s.",
+      "fix": "Cần dựng lại hình: cho đuôi quẫy biên độ lớn hơn, máy trôi từ mũi tới đuôi theo bộ đếm; thêm tia nắng trên lưng."
+    },
+    {
+      "check": "tho-lan-phan-ung-cung",
+      "severity": "minor",
+      "start": 1.4,
+      "end": 17.6,
+      "evidence": "Thợ lặn không phản ứng: đã sửa phần lớn, có ngước, vươn tay và giơ tay. Còn lại: ở 1,4 s và 15,6 s là cùng một tư thế co người, vào thế chỉ trong khoảng 0,2-0,3 s; sau đó lại đạp chân đều.",
+      "fix": "Cần dựng lại hình: làm chuyển động vào thế chậm hơn, ở 15,6 s cho người lùi xuống hoặc xoay theo con mắt."
+    },
+    {
+      "check": "tho-lan-qua-nho-cuoi-canh",
+      "severity": "minor",
+      "start": 23.0,
+      "end": 25.0,
+      "evidence": "Mất hút trong cảnh so sánh: sửa phần lớn, nay mở bằng thợ lặn cỡ lớn có nhãn rồi máy lùi ra; phụ đề không che con mực nữa. Còn lại: ở 23,2-25 s người chỉ là chấm sẫm sát mép phải, không còn nhãn đúng lúc nói 'con cá con'.",
+      "fix": "Chỉ sửa chữ/âm thanh/thời gian: hiện lại nhãn 'Thợ lặn 1,8 m' hoặc vòng tròn vàng quanh người ở 23,2-25 s."
+    },
+    {
+      "check": "giai-phau",
+      "severity": "minor",
+      "start": 14.7,
+      "end": 18.0,
+      "evidence": "Sửa một phần: hàm cá nhà táng trong bảng so sánh không còn như thanh rời. Còn lại: rãnh họng vẫn phủ gần hết mõm cá voi ở 14,75-16 s, mắt vẫn lồi như viên bi ở 15,75-17 s.",
+      "fix": "Cần dựng lại hình: giới hạn rãnh ở hàm dưới, họng và bụng; để hàm trên trơn."
+    },
+    {
+      "check": "vay-chong-len-tho-lan",
+      "severity": "minor",
+      "start": 16.6,
+      "end": 17.3,
+      "evidence": "Vẫn còn một phần: đuôi không còn quét qua người, nhưng ở 16,8-17,2 s đầu vây ngực đè đúng lên bình khí, trông như chạm nhau.",
+      "fix": "Cần dựng lại hình: hạ thợ lặn xuống thêm khoảng nửa thân người."
+    },
+    {
+      "check": "tho-lan-bi-cat-mep",
+      "severity": "minor",
+      "start": 3.7,
+      "end": 7.0,
+      "evidence": "Vấn đề mới: cả cảnh con mực, chân vịt của thợ lặn chạm hoặc bị mép phải cắt.",
+      "fix": "Cần dựng lại hình: dời thợ lặn vào trong khoảng 10% bề ngang."
+    },
+    {
+      "check": "so-kho-doc-tren-nen-sang",
+      "severity": "minor",
+      "start": 9.1,
+      "end": 11.0,
+      "evidence": "Vấn đề mới: dòng nhỏ 'Cá nhám voi dài nhất' màu trắng nằm trên mặt nước gần trắng, khó đọc trên điện thoại.",
+      "fix": "Chỉ sửa chữ/âm thanh/thời gian: tăng cỡ chữ và thêm nền tối mờ sau bộ đếm."
+    },
+    {
+      "check": "ky-luc-chua-noi-het",
+      "severity": "minor",
+      "start": 11.1,
+      "end": 13.7,
+      "evidence": "Sửa phần lớn: bảng so sánh nay có tiêu đề 'Dài nhất từng đo'. Còn lại: lời về cá nhà táng chỉ nói 'hai mươi bốn mét'.",
+      "fix": "Chỉ sửa chữ/âm thanh/thời gian: đọc 'dài nhất cũng chỉ hai mươi bốn mét'."
+    }
+  ]
+}

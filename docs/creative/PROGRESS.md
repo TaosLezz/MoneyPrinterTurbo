@@ -19,12 +19,12 @@ Cập nhật ngày 29/12/2026. Nhánh `claude/creative-engine`.
 
 Kết quả chấm và lỗi theo từng giây: [QUALITY_REPORT.md](QUALITY_REPORT.md).
 
-Mốc cần đạt là 85/100. **Chưa video nào đạt.** Cả năm đã có bản 1080×1920 và đã sửa storyboard theo lỗi được chấm; bản sửa của video 2, 1, 5, 4 và 3 đang render lần lượt.
+Mốc cần đạt là 85/100. **Chưa video nào đạt.** Cả năm đã có bản 1080×1920 và đã sửa storyboard theo lỗi được chấm; bản sửa của video 1, 5, 4 và 3 đang render lần lượt.
 
 | # | Storyboard | Ý tưởng | Điểm gần nhất |
 |---|---|---|---|
 | 1 | `drained_ocean.json` | Rút cạn đại dương, dùng địa hình đo thật | 74,5 (vòng 2) |
-| 2 | `what_passed_over.json` | Câu đố: con gì vừa bơi qua đầu người thợ lặn | 61,75 (vòng 2) |
+| 2 | `what_passed_over.json` | Câu đố: con gì vừa bơi qua đầu người thợ lặn | 66,25 (vòng 3) |
 | 3 | `fall_to_the_abyss.json` | Rơi từ mặt biển xuống 10.935 m | 72,75 (vòng 4) |
 | 4 | `lumo_glowing_world.json` | Cá Lumo tìm thấy khu vườn phát sáng | 68,25 (vòng 3) |
 | 5 | `reef_day_loop.json` | 24 giờ dưới rạn san hô, lặp không vết nối | 69,25 (vòng 3) |

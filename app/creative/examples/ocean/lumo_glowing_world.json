@@ -587,7 +587,8 @@
         ]
        }
       ],
-      "lamps": 3.2
+      "lamps": 2,
+      "glow": 4
      }
     ],
     "camera": [
@@ -816,7 +817,8 @@
         ]
        }
       ],
-      "lamps": 2
+      "lamps": 2,
+      "glow": 4
      }
     ],
     "camera": [

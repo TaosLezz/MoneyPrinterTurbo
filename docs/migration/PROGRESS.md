@@ -26,13 +26,34 @@ Status words: **done**, **in progress**, **planned**, **UNVERIFIED** (built, not
 
 ## Team
 
+Real agents, each with its own files. The main session integrates, reviews, commits and pushes.
+
 | Agent | Task | Status |
 |---|---|---|
-| 01-A, 01-B | Feature parity audit (classic, Studio) | in progress (second pass) |
-| 02 | Design system | in progress |
-| 03 | Frontend architecture, shell, proxy | in progress |
-| 04 | API foundation: jobs, media, system, projects, uploads | in progress |
-| 08 | Settings, configuration safety | in progress |
-| 09-A | Launcher, CI, cross-platform | in progress |
-| 05, 06, 07 | Create studio, voices and characters, library and queue | planned (after the foundation) |
-| 09-B, 10 | Security review, QA and visual review | planned |
+| 01-A, 01-B | Feature parity audit (classic, Studio) | done: `parity/classic.md`, `parity/studio.md` |
+| 02 | Design system; Voice Studio screen | components done, `/voices` in progress |
+| 02-B | Video, audio and progress components | in progress |
+| 03 | App shell, proxy client, home page | shell done, home in progress |
+| 04 | Jobs, background runner, projects, queue backend | in progress |
+| 04-B / 09-B | Media, uploads, system state; security review | API done, review round 1 done (`SECURITY_REVIEW.md`), round 2 planned |
+| 05 | Studio Việt and scripts | backend done, screens in progress |
+| 05-B2, 05-E | Classic engine API (`/classic/*`) | catalogue, check, generate done; previews, restore, uploads in progress |
+| 05-C, 05-F | Creative Engine and batches | backend done, screens in progress |
+| 05-D | Sitcom, product ads, anime, video analysis | sitcom and product backend done, screens in progress; anime and analysis planned |
+| 06, 06-B | Voices, characters, trends | voices and characters backend done, trends in progress |
+| 07, 07-C | Library | backend done, screen in progress |
+| 07-B | Projects, queue, history | in progress |
+| 08 | Settings, configuration safety | save path and first screens done, rest in progress |
+| 09-A | Launcher, CI, Windows check | done on the Mac; Windows UNVERIFIED |
+| 10-A | End-to-end stack, mandatory tests 01, 06, 07, accessibility, screenshots | in progress |
+
+## Milestones
+
+| Date | Commit | Content |
+|---|---|---|
+| 2026-12-30 | `fcf93b4` … `ca5c250` | Next.js application, design system, studio API, launcher, audit documents; first screens |
+
+## Open points
+
+- The default UI stays Streamlit (`vn/launch.py: DEFAULT_UI = "legacy"`) until the parity table is complete.
+- Everything that needs an NVIDIA GPU, Ollama, VieNeu/F5 or a paid key is UNVERIFIED on this Mac.

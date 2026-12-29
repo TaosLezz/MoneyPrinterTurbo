@@ -1,6 +1,6 @@
 # Configuration and data: where settings live and what a save touches
 
-Status: Phase A partly done (LLM, material key lists, TTS key fields, general, performance); Phase B first version. Verified by `test/studio/test_settings_*.py` (16 pytest) and `frontend/src/features/settings/__tests__` (11 vitest). Not done: backup export/import, OAuth actions, cache sizes, connection tests, Studio paths, model list fetch, labels beyond vi/en.
+Status: backend has the LLM, material key list, TTS key, performance and advanced fields; backup export/import with preview; provider readiness. Frontend: the settings screen with sections, provider list, sticky save bar, backup panel, theme and language in the browser. Verified by `test/studio/test_settings_*.py`, `test/studio/test_config_preservation.py` (31 pytest) and `frontend/src/features/settings/__tests__` (11 vitest). Not done: OAuth actions, connection tests, model list fetch, cache sizes and clearing, Studio paths (vn-local.json), privacy and logging options, desktop storage, publish. See `parity/classic.md` section 1.9 for each row.
 
 ## Where each kind of setting lives
 - Settings: `config.toml` at the runtime root (`config_file` in `app/config/config.py`). Example: `config.example.toml`.
@@ -41,8 +41,24 @@ Status: Phase A partly done (LLM, material key lists, TTS key fields, general, p
 | Memory and file hold the same value after save | `test_memory_and_file_hold_the_same_value` |
 | Secret list replaced only when sent | `test_secret_list_is_replaced_only_when_sent` |
 | Catalogue keys exist in `config.example.toml` | `test_catalogue_matches_config_example_keys` |
+| Export without secrets by default | `test_export_leaves_secrets_out_by_default` |
+| Import: unknown keys named, never written | `test_parse_ignores_unknown_keys_by_name_and_never_writes_them` |
+| Import: only chosen fields applied; untouched keys kept | `test_apply_writes_only_chosen_fields` |
+| Import: empty secret never wipes a key | `test_apply_never_wipes_a_key_with_an_empty_value` |
+| Preview never shows a secret in full | `test_preview_shows_secrets_masked_and_marks_changes` |
+| Start of the app changes nothing (hash before/after) | `test_rule_start_changes_nothing` |
+| Untouched keys, absolute and Windows paths survive a save | `test_rule_untouched_keys_and_absolute_paths_survive_a_save` |
+| Key not edited keeps its value | `test_rule_key_not_edited_keeps_its_value` |
+| Invalid value refused, nothing written | `test_rule_invalid_value_is_refused_and_nothing_is_written` |
+| Two windows do not overwrite each other | `test_rule_two_windows_do_not_overwrite_each_other` |
+| Change by the old UI in between is kept | `test_rule_change_by_old_ui_in_between_is_kept` |
+| Crash between write and rename keeps the old file | `test_rule_crash_between_write_and_rename_keeps_old_file` |
 
 Not yet proven: Windows paths on a real Windows machine (Codex), file mode on Windows (skipped).
+
+## Not proven here (UNVERIFIED)
+- Real Windows machine (Codex runs the Windows checks): paths, file locking while a video runs, mode.
+- Two real browser tabs against the live server (the test simulates two views with two saves).
 
 ## What the migration never touches
 - Models, media, voice profiles, library folders, and absolute paths. The settings API never reads or writes them.

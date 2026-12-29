@@ -722,8 +722,8 @@ Routes asked for: `/` (quick create), `/create/{local,creative,batch,sitcom,prod
 | S-060 | Script | /scripts | planned |
 | S-061 | Script | /scripts | planned |
 | S-062 | Script | /create/batch | planned |
-| S-063 | Script | /create/creative | planned |
-| S-064 | Script | /settings/llm | planned |
+| S-063 | Script | /create/creative | Một phần |
+| S-064 | Script | /create/creative | Một phần |
 | S-065 | Voices | /voices | planned |
 | S-066 | Voices | /voices | planned |
 | S-067 | Voices | /voices | planned |
@@ -770,3 +770,35 @@ Routes asked for: `/` (quick create), `/create/{local,creative,batch,sitcom,prod
 - Hermes runtime (`agent` import inside `hermes_worker.py`) and the Windows Hermes install path.
 - Which Ollama model each creative role really uses on the Windows machine (`qwen3:14b` default vs `qwen3.5:4b` direct call).
 - `frontend/` tree contents (not reviewed).
+
+### 05-D status (Sitcom and product ad, step 2)
+
+This table adds the Status and New UI location columns for the rows above; the rows themselves are unchanged.
+
+| ID | Status | New UI location | Note |
+|---|---|---|---|
+| S-092 | Done in UI, render UNVERIFIED | `/create/sitcom` | Topic, local writer, dialogue editing with the engine's limits, cancel, player, files, "Sửa lời và dựng lại", history. Render needs Ollama, voice bundle and NVIDIA GPU: not run on this Mac. |
+| S-093 | Partly | `/create/sitcom` (cast strip) | Manual voice per role from the engine's own list; "Máy tự chọn" keeps the engine's casting. Voice preview per line: not supported (no sitcom preview endpoint). |
+| S-100 | Done in UI | `/create/product` | Upload is `product_photo`: jpg, png, webp, 20 MB. avif and bmp (32 MB in the old page) need the uploads change (agent 04-B). |
+| S-101 | Done | `/create/product` | Blank = AI or style decides; "Ẩn" sends an empty string, as before. |
+| S-102 | Partly, render UNVERIFIED | `/create/product` | Shows palette, motif and shot moves from the direction. Render not run here. |
+| Music | Not applicable | — | The old page generated the music itself; no choice was offered. |
+| Consent | Not applicable | — | Both engines are local; no paid provider. |
+
+## Trạng thái giọng nói (agent 02, màn /voices)
+Bảng gốc không có cột Trạng thái; các dòng dưới đây là trạng thái của tôi. Vị trí mới: `/voices`.
+
+| ID | Trạng thái | Ghi chú |
+|---|---|---|
+| S-050 | Xong (nghe thử) | Chọn giọng trong danh sách, Space hoặc nút Nghe thử. Dùng trong video mới: nút "Dùng trong video mới" ghi vào danh sách gần đây. |
+| S-051 | Xong | Câu nghe thử một dòng, giữ bản nháp; mặc định theo ngôn ngữ của giọng. |
+| S-052 | Một phần | Nghe thử chạy qua API job, không bấm được khi đang bận. Đường dẫn cũ chạy GPU trực tiếp; mới dùng `/voices/preview`. UNVERIFIED trên Windows CUDA. |
+| S-053 | Một phần | Luồng tạo hồ sơ (Tệp → Chọn đoạn → Lời thoại → Quyền sử dụng → Lưu) đã có. Bước "Chọn đoạn" dùng số giây, chưa có thanh sóng để kéo. |
+| S-054 | Xong | Danh sách hồ sơ và mẫu tham chiếu lấy từ `/voices/profiles` và `/voices/references`. |
+| S-055 | Xong (chưa có blind test trên thiết bị) | So sánh 2–4 giọng cùng một câu; "Ẩn tên" để nghe không biết tên. Chỉ số giống viết bằng chữ. UNVERIFIED với giọng local không có CUDA. |
+| S-056, S-057, S-058 | Không thuộc màn /voices | Thuộc màn xu hướng (`/trends`), làm ở bước sau. |
+| S-063 | Một phần | `/create/creative`: chủ đề, số phim 1–10, độ dài, khung hình, phong cách, dựng ngay hay chỉ viết; nguồn viết sẵn sàng hay còn thiếu (một lần, có liên kết Cài đặt); số lần gọi dự kiến; đồng ý theo từng lượt; danh sách lần viết với ý tưởng, lỗi và "Làm tiếp phần còn thiếu". Chưa: kịch bản đầy đủ và cảnh trong chi tiết, chưa thấy nguồn trả phí thật (UNVERIFIED). |
+| S-064 | Một phần | Giới hạn chi tiêu (USD, 0 là không giới hạn) và giá đọc vào/viết ra của từng nguồn trả phí; server từ chối nếu thiếu giá. Chưa kiểm tra với nguồn trả phí thật. |
+| S-065 | Xong | Danh sách gộp từ mọi nguồn qua `/voices`. |
+| S-066 | Xong (hiển thị trạng thái) | Giọng V3 hiện "Chưa dùng được" kèm lý do khi thiếu mô hình. |
+| S-067 | Xong | Ghi chú giấy phép lấy từ `licence`; hồ sơ tự tạo ghi trên máy. |

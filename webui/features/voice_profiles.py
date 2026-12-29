@@ -1,36 +1,19 @@
 """Reference audio and model comparison in the unified Vietnamese voice page."""
 import contextlib
-import json
-import os
-from pathlib import Path
 import subprocess
-import sys
-import tempfile
-import time
 
 import streamlit as st
 from filelock import FileLock, Timeout
 from vn import profiles
-from vn.paths import ROOT, WORK
+from vn.paths import WORK
 
 
 def preview(voice, text):
-    with tempfile.TemporaryDirectory(dir=WORK) as folder:
-        dest = Path(folder) / "demo.wav"
-        requests = [["voice", [[text, str(dest), voice]], 204],
-                    ["verify_speaker", [voice, [str(dest)]], 0]]
-        started = time.monotonic()
-        process = subprocess.run(
-            [os.getenv("MPT_VN_PYTHON", sys.executable), "-X", "utf8", "-m", "vn.cuda_session"],
-            cwd=ROOT, timeout=240, capture_output=True, check=True,
-            input="".join(json.dumps(r) + "\n" for r in requests).encode(),
-            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
-            env={k:v for k,v in os.environ.items() if k not in ("OPENAI_API_KEY", "MPT_VN_API_KEY")},
-        )
-        results = [json.loads(row[7:]) for row in process.stdout.splitlines() if row.startswith(b"RESULT ")]
-        if len(results) != 2:
-            raise ValueError("Thiếu kết quả so sánh giọng.")
-        return dest.read_bytes(), results[1][0], time.monotonic()-started
+    """Business logic moved to app/studio/voices/previews.py; shared with the Studio API."""
+    from app.studio.voices.previews import profile_compare_sample
+
+    audio, score, elapsed = profile_compare_sample(voice, text)
+    return audio, score, elapsed
 
 
 def render(q, use_voice):

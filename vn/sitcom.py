@@ -10,23 +10,42 @@ CAST = ("Binh", "Ly", "Vinh")
 ROLES = (0, 1, 2, 0, 1, 2, 0, 1, 2, 0, 1, 2)
 
 
+def bad_line(t):
+    return (
+        not isinstance(t, str)
+        or not 2 <= len(t.split()) <= 28
+        or not t.isprintable()
+        or len(t) > 165
+        or "|" in t
+        or re.search(
+            r"(?:nên|hãy|phải|khuyên) (?:mua|bán)|(?:mua|bán) (?:hết|ngay)|an toàn nhất|chắc chắn sinh lời",
+            t,
+            re.I,
+        )
+        is not None
+    )
+
+
+def validate_pairs(pairs):
+    """Check an edited dialogue sent as [[role, text], ...] (roles 0 = bố, 1 = mẹ, 2 = con)."""
+    if not isinstance(pairs, list) or not 2 <= len(pairs) <= 24:
+        raise ValueError("Lời thoại cần từ hai đến hai mươi bốn lượt")
+    rows = []
+    for pair in pairs:
+        if not isinstance(pair, list) or len(pair) != 2:
+            raise ValueError("Lời thoại không đúng định dạng")
+        role, text = pair
+        if isinstance(role, bool) or role not in (0, 1, 2) or bad_line(text):
+            raise ValueError("Lời thoại không đúng định dạng")
+        rows.append([str(role), text.strip()])
+    return rows
+
+
 def validate(lines):
     if (
         not isinstance(lines, list)
         or len(lines) != len(ROLES)
-        or any(
-            not isinstance(t, str)
-            or not 2 <= len(t.split()) <= 28
-            or not t.isprintable()
-            or len(t) > 165
-            or "|" in t
-            or re.search(
-                r"(?:nên|hãy|phải|khuyên) (?:mua|bán)|(?:mua|bán) (?:hết|ngay)|an toàn nhất|chắc chắn sinh lời",
-                t,
-                re.I,
-            )
-            for t in lines
-        )
+        or any(bad_line(t) for t in lines)
     ):
         raise ValueError("Lời thoại không đúng định dạng")
     rows = [[str(k), t.strip()] for k, t in zip(ROLES, lines)]
@@ -157,7 +176,23 @@ def pitch_bonus(role, hz):
     return max(-0.06, min(0.06, (hz - 145) * 0.0016)) * (1 if role == 2 else -1)
 
 
-def speech(folder, rows):
+def available_voices():
+    """Names of the V3 voices installed here. Empty when the V3 bundle is incomplete."""
+    manifest = WORK / "v3turbo/gguf/voices/manifest.json"
+    available = set()
+    if (
+        manifest.exists()
+        and (WORK / "v3turbo/update/model.safetensors").exists()
+        and (WORK / "moss-nano/model-00001-of-00001.safetensors").exists()
+    ):
+        available = {
+            v["name"] for v in json.loads(manifest.read_text("utf8"))["voices"]
+        }
+    return available
+
+
+def speech(folder, rows, fixed=None):
+    """Pick a voice per role and render the lines. ``fixed`` is [voice or None] x 3 ("v3:Name")."""
     from vn.continuity import profile
     from statistics import median
     import wave
@@ -170,17 +205,16 @@ def speech(folder, rows):
             samples, dict(start=0, end=len(samples) / 24000, gaps=[], parts=[], words=1)
         ).get("hz", 0)
 
-    manifest = WORK / "v3turbo/gguf/voices/manifest.json"
-    available = set()
-    if (
-        manifest.exists()
-        and (WORK / "v3turbo/update/model.safetensors").exists()
-        and (WORK / "moss-nano/model-00001-of-00001.safetensors").exists()
-    ):
-        available = {
-            v["name"] for v in json.loads(manifest.read_text("utf8"))["voices"]
-        }
+    available = available_voices()
     plans = candidates(rows, available)
+    if fixed:
+        for voice in fixed:
+            if voice is not None and voice.removeprefix("v3:") not in available:
+                raise ValueError("Giọng đã chọn chưa có trên máy")
+        plans = [
+            ([fixed[k]] if fixed[k] else voices, rate)
+            for k, (voices, rate) in enumerate(plans)
+        ]
     turbo = all(voices for voices, _ in plans)
     if turbo:
         from vn.turbo import synthesize
@@ -269,9 +303,22 @@ def speech(folder, rows):
         (folder / f"{i}.json").write_text(json.dumps(ev))
 
 
-def generate(topic):
+def check_topic(topic):
     if not topic.strip() or len(topic) > 80 or not topic.isprintable():
         raise ValueError("Chủ đề cần từ một đến tám mươi ký tự")
+
+
+def generate(topic, rows=None, voices=None):
+    """Render one episode. ``rows``: an edited dialogue (skips Ollama). ``voices``: [voice|None]*3."""
+    check_topic(topic)
+    if rows is not None:
+        rows = validate_pairs(rows)
+    if voices is not None and (
+        not isinstance(voices, list)
+        or len(voices) != 3
+        or any(v is not None and (not isinstance(v, str) or not v.startswith("v3:")) for v in voices)
+    ):
+        raise ValueError("Giọng cần là ba mục, mỗi mục là giọng V3 hoặc để trống")
     WORK.mkdir(parents=True, exist_ok=True)
     output = HOME / "outputs"
     output.mkdir(exist_ok=True)
@@ -280,9 +327,15 @@ def generate(topic):
         tempfile.TemporaryDirectory(dir=WORK) as tmp,
     ):
         folder = Path(tmp)
-        print("STEP Viết lời thoại với Ollama", flush=True)
-        rows = script(topic)
-        (folder / "story.json").write_text(json.dumps([topic, rows]))
+        if rows is None:
+            print("STEP Viết lời thoại với Ollama", flush=True)
+            rows = script(topic)
+        else:
+            print("STEP Dùng lời thoại đã sửa", flush=True)
+        if voices is None:
+            (folder / "story.json").write_text(json.dumps([topic, rows]))
+        else:
+            (folder / "story.json").write_text(json.dumps([topic, rows, voices]))
         print("STEP Thử giọng theo từng vai, chọn bản đọc và căn khẩu hình", flush=True)
         # localrun changes cwd and disables sockets, so isolate the speech runtime.
         subprocess.run(
@@ -310,10 +363,49 @@ def generate(topic):
         print("DONE " + result.name)
 
 
+def write_story(topic, out):
+    """Write the dialogue only, for the person to read or edit before rendering."""
+    check_topic(topic)
+    print("STEP Viết lời thoại với Ollama", flush=True)
+    rows = script(topic)
+    Path(out).write_text(json.dumps([topic, rows], ensure_ascii=False), encoding="utf8")
+    print("DONE_STORY", flush=True)
+
+
+def run_request(path):
+    """``--request file.json``: {"mode": "render"|"story", "topic", "story"?, "voices"?, "out"?}."""
+    request = json.loads(Path(path).read_text("utf8"))
+    if not isinstance(request, dict):
+        raise ValueError("Yêu cầu không đúng định dạng")
+    topic = request.get("topic")
+    if not isinstance(topic, str):
+        raise ValueError("Chủ đề cần từ một đến tám mươi ký tự")
+    mode = request.get("mode", "render")
+    if mode == "story":
+        if not isinstance(request.get("out"), str):
+            raise ValueError("Thiếu tệp đích cho lời thoại")
+        write_story(topic, request["out"])
+    elif mode == "render":
+        generate(topic, rows=request.get("story"), voices=request.get("voices"))
+    else:
+        raise ValueError("Chế độ không đúng")
+
+
 if __name__ == "__main__":
     if sys.argv[1:2] == ["speech"]:
         p = Path(sys.argv[2])
-        speech(p, json.loads((p / "story.json").read_text())[1])
+        story = json.loads((p / "story.json").read_text())
+        speech(p, story[1], story[2] if len(story) > 2 else None)
+    elif sys.argv[1:2] == ["--request"]:
+        try:
+            run_request(sys.argv[2])
+        except Timeout:
+            sys.exit("BUSY")
+        except (ConnectionError, TimeoutError):
+            sys.exit("OLLAMA")
+        except (ValueError, RuntimeError) as exc:
+            print("FAILED " + str(exc), flush=True)
+            sys.exit(1)
     else:
         try:
             generate(sys.stdin.buffer.read().decode("utf8").strip())

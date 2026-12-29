@@ -14,9 +14,10 @@ from fastapi.staticfiles import StaticFiles
 from loguru import logger
 
 from app.config import config
-from app.controllers import base
+from app.controllers import base, studio
 from app.models.exception import HttpException
 from app.router import root_api_router
+from app.studio.errors import StudioError
 from app.utils import utils
 
 
@@ -54,12 +55,96 @@ async def application_lifespan(_: FastAPI):
         redis_task_manager = video_controller.task_manager
         redis_task_manager.resume_queued_tasks()
         redis_task_manager.start_queue_dispatcher()
+    studio_stops = _start_studio_background()
     try:
         yield
     finally:
+        # End open job event streams and the poller before the rest goes down.
+        from app.studio.jobs import hub as studio_jobs_hub
+
+        studio_jobs_hub.shutdown()
+        _stop_studio_background(studio_stops)
         if redis_task_manager is not None:
             redis_task_manager.stop_queue_dispatcher()
         logger.info("shutdown event")
+
+
+def _legacy_lock_path():
+    """The library worker's lock file. Held by whichever process runs the indexer."""
+    from vn.paths import WORK
+
+    return WORK / "library" / "worker.lock"
+
+
+def _held_by_another_process(path) -> bool:
+    """True when another process holds ``path``. Never waits and never keeps the lock."""
+    from filelock import FileLock, Timeout
+
+    try:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        lock = FileLock(str(path))
+        lock.acquire(timeout=0)
+        lock.release()
+        return False
+    except Timeout:
+        return True
+    except OSError:
+        return False
+
+
+def _start_studio_background():
+    """With MPT_STUDIO=1: upload clean-up, library indexer and weekly trends timer.
+
+    Each piece is optional. The legacy Streamlit server takes the same lock files, so when it
+    already runs the indexer this process starts nothing that would do the same work twice.
+    Returns the functions that stop what was started.
+    """
+    if os.getenv("MPT_STUDIO") != "1":
+        return []
+    stops = []
+    try:
+        from app.studio import uploads
+
+        stop_event = uploads.start_cleanup_timer()
+        stops.append(stop_event.set)
+    except Exception:
+        logger.warning("studio upload clean-up not started")
+    if os.getenv("MPT_LIBRARY_OFF") == "1":
+        logger.info("background library work is off (MPT_LIBRARY_OFF=1)")
+        return stops
+    try:
+        if _held_by_another_process(_legacy_lock_path()):
+            logger.info("library indexer already runs in another process; not starting it here")
+            return stops
+        from vn.library import worker
+
+        library = worker.shared()
+        stops.append(library.stop)
+    except Exception:
+        logger.warning("library indexer not started")
+        return stops
+    try:
+        from vn import trends
+
+        timer = trends.start()
+        stops.append(timer.set)
+    except Exception:
+        logger.warning("weekly trends timer not started")
+    return stops
+
+
+def _stop_studio_background(stops) -> None:
+    """Stop what was started, in reverse order, within about five seconds in total."""
+    import threading
+    import time
+
+    deadline = time.monotonic() + 5
+    for stop in reversed(stops or []):
+        worker = threading.Thread(target=stop, daemon=True, name="studio-stop")
+        worker.start()
+        worker.join(max(0.0, deadline - time.monotonic()))
+        if worker.is_alive():
+            logger.warning("a studio background task did not stop in time")
 
 
 def exception_handler(request: Request, e: HttpException):
@@ -278,6 +363,7 @@ def get_application() -> FastAPI:
     )
     instance.include_router(root_api_router)
     instance.add_exception_handler(HttpException, exception_handler)
+    instance.add_exception_handler(StudioError, studio.error_response)
     instance.add_exception_handler(RequestValidationError, validation_exception_handler)
     return instance
 

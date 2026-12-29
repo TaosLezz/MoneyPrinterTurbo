@@ -321,23 +321,8 @@ def _render_top_bar():
                     st.rerun()
 
 
-support_locales = [
-    "ca-ES",
-    "zh-CN",
-    "zh-HK",
-    "zh-TW",
-    "de-DE",
-    "en-US",
-    "es-ES",
-    "fr-FR",
-    "id-ID",
-    "it-IT",
-    "ru-RU",
-    "uk-UA",
-    "vi-VN",
-    "th-TH",
-    "tr-TR",
-]
+from app.studio.create.languages import SUPPORT_LOCALES  # shared with the Studio script editor
+support_locales = list(SUPPORT_LOCALES)
 
 
 # -----------------------------------------------------------------------------

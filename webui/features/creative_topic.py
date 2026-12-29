@@ -9,8 +9,7 @@ from pathlib import Path
 import streamlit as st
 
 from app.creative.contracts import CreativeRequest, CreativeResult, load
-from app.creative.planner import llm
-from app.models.llm_provider import get_llm_provider
+from app.studio.creative import writers as writers_module
 from webui.features.creative_jobs import follow, last_line, launch, running
 
 SHAPES = {"9:16": "Dọc 9:16", "16:9": "Ngang 16:9", "1:1": "Vuông 1:1"}
@@ -24,20 +23,12 @@ def folder_name(request: CreativeRequest) -> str:
 
 
 def writers() -> tuple[dict[str, bool], str]:
-    """({"provider/model" that would write: whether it is free}, what is missing)."""
-    names = {}
-    for role in llm.ROLES:
-        settings = llm.settings_for(role)
-        provider, model, base = llm.identify(settings)
-        spec = get_llm_provider(provider)
-        lacks = [word for needed, value, word in (
-            (spec.requires_api_key, settings.get(spec.config_key("api_key")), "khóa API"),
-            (spec.requires_model_name, model, "tên model"),
-        ) if needed and not str(value or "").strip()]
-        if lacks:
-            return {}, f"{spec.default_label} chưa có {' và '.join(lacks)}"
-        names[f"{provider}/{model}" if model else provider] = llm.is_free(provider, model, base)
-    return names, ""
+    """({"provider/model" that would write: whether it is free}, what is missing).
+    The rules live in app/studio/creative/writers.py, shared with the Studio API."""
+    ready = writers_module.readiness()
+    if not ready.ready:
+        return {}, ready.missing
+    return {(f"{w.provider}/{w.model}" if w.model else w.provider): w.free for w in ready.writers}, ""
 
 
 def _limit(paid: list[str]) -> tuple[float, dict]:

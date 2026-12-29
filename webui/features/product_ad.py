@@ -7,8 +7,9 @@ import threading
 import streamlit as st
 from filelock import Timeout
 
-from vn import product_ad, product_director
-from vn.product_styles import recognize, STYLES
+from app.studio.cartoons.product import plan_ad
+from vn import product_ad
+from vn.product_styles import STYLES, recognize
 
 
 def _start(data, copy, output, choice, preview, previous):
@@ -16,46 +17,13 @@ def _start(data, copy, output, choice, preview, previous):
 
     def run():
         try:
-            direction = None
-            name, detail, slogan = copy
-            if choice == "director":
-                direction = previous or product_director.plan(preview)
-                if direction:
-                    direction = product_director.refine(direction)
-                    job["direction"] = direction
-                    style = direction["category"]
-                    source = "AI Art Director · Qwen trên máy"
-                    lines = (
-                        direction["headline"] if name is None else name,
-                        detail or "",
-                        direction["tagline"] if slogan is None else slogan,
-                    )
-                else:
-                    style, source = (
-                        "studio",
-                        "Qwen chưa lập được kịch bản · Dùng mẫu dự phòng",
-                    )
-                    lines = (
-                        name or "",
-                        detail or "",
-                        slogan if slogan is not None else "Khám phá ngay",
-                    )
-            else:
-                if choice == "auto":
-                    style, source = previous or recognize(preview)
-                else:
-                    style, source = choice, "Bạn chọn"
-                lines = (
-                    name or "",
-                    STYLES[style].detail if detail is None else detail,
-                    slogan if slogan is not None else "Khám phá ngay",
-                )
-            job["selection"] = (style, source)
-            kwargs = {"style": style}
-            if direction:
-                kwargs["direction"] = direction
+            # The decision logic lives in app.studio.cartoons.product (shared with the Next.js Studio).
+            plan = plan_ad(choice, copy, preview, previous, recognizer=recognize)
+            if plan.direction:
+                job["direction"] = plan.direction
+            job["selection"] = plan.selection
             path = product_ad.render(
-                data, lines, output, lambda n: job.update(frame=n), **kwargs
+                data, plan.lines, output, lambda n: job.update(frame=n), **plan.render_kwargs()
             )
         except Exception as exc:
             job["result"].set_exception(exc)

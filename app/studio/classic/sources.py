@@ -226,7 +226,38 @@ def source_extra_fields(provider_id: str, t: Callable[[str, str], str]) -> list[
         return [metaso_resolution_field(t)]
     if provider_id == "codex_image":
         return [codex_model_field(t), codex_timeout_field(t)]
+    if provider_id == "jalapeno":
+        return jalapeno_fields(t)
     return []
+
+
+def jalapeno_fields(t: Callable[[str, str], str]) -> list[FieldOut]:
+    """Jalapeno Cloud model and resolution: saved in Cài đặt (app.jalapeno_video_*), read by the worker.
+
+    The model's shortest clip is stated in the model field's help (the old page shows it as a notice).
+    """
+    from app.services import jalapeno_video
+    from app.services.volcengine_seedance import SUPPORTED_RESOLUTIONS
+
+    models = list(jalapeno_video.MODEL_URLS)
+    notes = []
+    for model in models:
+        low, high = jalapeno_video.duration_bounds(model)
+        notes.append(f"{model}: {low}–{high} s")
+    return [
+        FieldOut(
+            param="jalapeno_video_model", label=t("Model Name", "Tên mô hình"), type="choice",
+            options=[OptionOut(value=m, label=m) for m in models], default=jalapeno_video.DEFAULT_MODEL,
+            help=t("Clip length limits: " + "; ".join(notes) + ". A shorter clip is still trimmed by the editor.",
+                   "Độ dài clip: " + "; ".join(notes) + ". Clip ngắn hơn vẫn được cắt theo lựa chọn."),
+            writes="app.jalapeno_video_model",
+        ),
+        FieldOut(
+            param="jalapeno_video_resolution", label=t("Resolution", "Độ phân giải"), type="choice",
+            options=[OptionOut(value=r, label=r) for r in sorted(SUPPORTED_RESOLUTIONS, key=lambda v: int(v[:-1]))],
+            default=jalapeno_video.DEFAULT_RESOLUTION, writes="app.jalapeno_video_resolution",
+        ),
+    ]
 
 
 def tts_fields(spec: TTSProviderSpec, t: Callable[[str, str], str]) -> list[FieldOut]:

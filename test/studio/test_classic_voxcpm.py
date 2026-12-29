@@ -1,6 +1,7 @@
 """VoxCPM inputs of the classic page: uploads checked, run copies removed on failure, prompt transcript on this
 machine. Fakes only: no VoxCPM call, no whisper model, no FFmpeg."""
 
+from pathlib import Path
 
 import pytest
 
@@ -80,6 +81,9 @@ def test_generate_hands_the_voxcpm_bytes_to_the_queue(monkeypatch, tmp_path):
     monkeypatch.setattr(admission, "worker_charge_kwargs", lambda p: {})
     monkeypatch.setattr(generation, "stage_uploads", lambda run, t, p: None)
     monkeypatch.setattr(admission, "qualified_provider_id", lambda v: "voxcpm")
+    from app.controllers.studio import classic as classic_controller
+
+    monkeypatch.setattr(classic_controller, "qualified_provider_id", lambda v: "voxcpm")
     monkeypatch.setattr(admission, "_tts_ready", lambda spec, t: (True, ""))
     monkeypatch.setattr(admission, "_material_ready", lambda t: {"pexels": (True, "")})
     monkeypatch.setattr(admission, "charge_settings", lambda: {})
@@ -96,7 +100,7 @@ def test_generate_hands_the_voxcpm_bytes_to_the_queue(monkeypatch, tmp_path):
                     json={"params": body_req.model_dump(mode="json"), "signature": result.signature, "consents": []})
     assert r.status_code == 200, r.text
     assert sent["voxcpm_reference_audio"] == b"WAVREF"
-    assert sent["voxcpm_prompt_audio"] == b"WAVREF"  # no high fidelity: the reference is not a prompt
+    assert sent["voxcpm_prompt_audio"] is None  # no high fidelity: no prompt audio is sent
     assert sent["voxcpm_prompt_text"] == ""
 
 

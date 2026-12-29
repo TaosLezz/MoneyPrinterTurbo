@@ -280,6 +280,31 @@ def _tts_ready(spec, t) -> tuple[bool, str]:
     return True, ""
 
 
+def _voxcpm_fields(t) -> list[FieldOut]:
+    """VoxCPM reference and prompt audio (upload ids, purpose voice_reference), high fidelity and the prompt text.
+
+    The prompt transcript is written by the person or recognised by POST /classic/voxcpm/transcript (this machine).
+    """
+    return [
+        FieldOut(param="voxcpm_reference_upload", label=t("VoxCPM reference audio", "Mẫu giọng VoxCPM"),
+                 help=t("A clip of the voice to copy. wav, mp3, m4a, aac, ogg or flac, up to 20 MB.",
+                        "Một đoạn giọng cần sao chép. wav, mp3, m4a, aac, ogg hoặc flac, tối đa 20 MB."),
+                 type="file", advanced=True),
+        FieldOut(param="voxcpm_high_fidelity", label=t("VoxCPM high fidelity delivery", "Giọng chất lượng cao"),
+                 help=t("Uses a prompt clip and its transcript.", "Dùng âm thanh mẫu và lời mẫu của nó."),
+                 type="switch", advanced=True, visible_when={"voxcpm_reference_upload": ["*"]}),
+        FieldOut(param="voxcpm_separate_prompt", label=t("Separate prompt audio", "Âm thanh mẫu riêng"),
+                 help=t("Otherwise the reference clip is the prompt.", "Nếu tắt, mẫu giọng là âm thanh mẫu."),
+                 type="switch", advanced=True, visible_when={"voxcpm_high_fidelity": ["true"]}),
+        FieldOut(param="voxcpm_prompt_upload", label=t("VoxCPM prompt audio", "Âm thanh mẫu VoxCPM"),
+                 type="file", advanced=True, visible_when={"voxcpm_separate_prompt": ["true"]}),
+        FieldOut(param="voxcpm_prompt_text", label=t("VoxCPM prompt text", "Lời mẫu VoxCPM"),
+                 help=t("What the prompt clip says. Check it before you start.",
+                        "Nội dung đoạn âm thanh mẫu. Kiểm tra trước khi bắt đầu."),
+                 type="textarea", advanced=True, visible_when={"voxcpm_high_fidelity": ["true"]}),
+    ]
+
+
 def _build_tts(t) -> list[TTSOut]:
     from app.studio.classic import sources
 
@@ -296,6 +321,8 @@ def _build_tts(t) -> list[TTSOut]:
                 help=t("Empty uses the voice default. The list depends on the voice.",
                        "Để trống để dùng mặc định của giọng. Danh sách cảm xúc tùy theo giọng."),
             ))
+        if spec.provider_id == "voxcpm":
+            fields.extend(_voxcpm_fields(t))
         out.append(TTSOut(
             id=spec.provider_id, label=spec.label, ready=ready, missing=missing,
             settings_link="" if ready else settings_link("voice", spec.provider_id),
@@ -317,6 +344,21 @@ def _fonts(lang: str) -> list[FontOut]:
         FontOut(value=font_id, label=labels[font_id], url=media.media_url("fonts", font_id))
         for font_id in font_ids
     ]
+
+
+def _music_model_field(t) -> FieldOut:
+    """The useapi.net music model. The old page saves it in config (app.useapi_music_model) and the worker reads it
+    there, so the screen saves it with PATCH /studio/settings before the start; the check prices from that value."""
+    from app.services import useapi_music
+
+    options = [OptionOut(value=value, label=label) for value, label in useapi_music.MODELS.items()]
+    return FieldOut(
+        param="useapi_music_model", label=t("useapi.net music model", "Mô hình nhạc useapi.net"),
+        help=t("The chosen model is saved in Cài đặt and used by the next run.",
+               "Mô hình được lưu trong Cài đặt và dùng cho lần chạy tiếp theo."),
+        type="choice", options=options, default=useapi_music.DEFAULT_MODEL,
+        visible_when={"bgm_type": ["useapi"]}, writes="app.useapi_music_model",
+    )
 
 
 def _field(
@@ -386,6 +428,7 @@ def build_groups(t) -> list[GroupOut]:
         "bottom": t("Bottom", "Dưới"),
         "top": t("Top", "Trên"),
         "center": t("Middle", "Giữa"),
+        "two_thirds_bottom": t("2/3 from bottom", "2/3 từ dưới lên"),
         "custom": t("Custom", "Tùy chỉnh"),
     }
     display_labels = {
@@ -561,6 +604,16 @@ def build_groups(t) -> list[GroupOut]:
         id="audio",
         label=_GROUP_TITLES["audio"],
         fields=[
+            FieldOut(
+                param="voice_mode", label=t("Voiceover mode", "Chế độ lời đọc"), type="choice",
+                options=[
+                    OptionOut(value="tts", label=t("Automatic voiceover", "Tự tạo lời đọc")),
+                    OptionOut(value="upload", label=t("Upload voiceover", "Tải lên lời đọc")),
+                    OptionOut(value="none", label=t("No voiceover", "Không có lời đọc")),
+                ],
+                default="tts", help=t("Upload uses your own voice file; no voiceover makes a silent narration.",
+                                      "Tải lên dùng tệp giọng của bạn; không lời đọc thì không có giọng."),
+            ),
             _field(
                 "voice_volume",
                 t,
@@ -636,6 +689,7 @@ def build_groups(t) -> list[GroupOut]:
                 "textarea",
                 visible_when={"bgm_type": ["useapi", "elevenlabs"]},
             ),
+            _music_model_field(t),
         ],
     )
     subtitle = GroupOut(
@@ -658,7 +712,7 @@ def build_groups(t) -> list[GroupOut]:
                 "choice",
                 options=[
                     OptionOut(value=v, label=subtitle_position_labels.get(v, v))
-                    for v in ("bottom", "top", "center", "custom")
+                    for v in ("bottom", "top", "center", "two_thirds_bottom", "custom")
                 ],
                 visible_when={"subtitle_enabled": ["True"]},
             ),

@@ -74,3 +74,31 @@ def test_fonts_list_is_a_list():
     pytest.importorskip("freetype")
     catalogue = build_catalogue("vi")
     assert isinstance(catalogue.fonts, list)
+
+
+def test_config_backed_controls_say_where_they_are_saved():
+    """The screen saves these through PATCH /studio/settings before the start: each names its config key."""
+    from app.studio.classic.catalogue import build_catalogue
+
+    catalogue = build_catalogue("vi")
+    fields = {f.param: f for g in catalogue.groups for f in g.fields}
+    fields.update({f.param: f for s in catalogue.sources for f in s.fields})
+    fields.update({f.param: f for t in catalogue.tts for f in t.fields})
+    music = fields["useapi_music_model"]
+    assert music.writes == "app.useapi_music_model"
+    assert music.options and all(o.value and o.label for o in music.options)
+    assert fields["useapi_kling_tts_emotion"].writes == "app.useapi_kling_tts_emotion"
+
+
+def test_jalapeno_model_and_resolution_are_config_backed_with_the_old_options():
+    from app.services import jalapeno_video
+    from app.services.volcengine_seedance import SUPPORTED_RESOLUTIONS
+    from app.studio.classic import sources
+
+    fields = {f.param: f for f in sources.source_extra_fields("jalapeno", lambda vi, en: en)}
+    model, res = fields["jalapeno_video_model"], fields["jalapeno_video_resolution"]
+    assert model.writes == "app.jalapeno_video_model" and res.writes == "app.jalapeno_video_resolution"
+    assert {o.value for o in model.options} == set(jalapeno_video.MODEL_URLS)
+    assert {o.value for o in res.options} == set(SUPPORTED_RESOLUTIONS)
+    assert res.default == jalapeno_video.DEFAULT_RESOLUTION
+    assert "4–15 s" in model.help  # the shortest clip the old notice names for the default model

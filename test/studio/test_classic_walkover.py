@@ -18,6 +18,10 @@ WIDGET_CALLS = {"button", "checkbox", "radio", "selectbox", "slider", "text_inpu
 
 # Classic-form keys: key -> VideoParams field or catalogue param (or the config key the widget writes).
 PARAM = {
+    "voxcpm_reference_audio_uploader": "voxcpm_reference_upload",
+    "voxcpm_prompt_audio_uploader": "voxcpm_prompt_upload",
+    "voice_mode_control": "voice_mode",
+    "useapi_music_model_select": "useapi_music_model",
     "paragraph_number_input": "paragraph_number", "script_language_select": "video_language",
     "video_subject": "video_subject", "video_script": "video_script", "video_terms": "video_terms",
     "video_script_prompt": "video_script_prompt", "custom_system_prompt": "custom_system_prompt",
@@ -41,18 +45,14 @@ PARAM = {
 
 # Keys that are on the old page but not in the catalogue. They are reported, and the test lists them.
 KNOWN_GAPS = {
-    "useapi_music_model_select": "Mô hình nhạc useapi.net: chưa có trong danh mục.",
-    "voice_mode_control": "Chế độ giọng (TTS hay file riêng): chưa có trong danh mục.",
-    "voxcpm_reference_audio_uploader": "Mẫu giọng VoxCPM: cần trường trong VideoParams và bước chạy; chưa có.",
-    "voxcpm_prompt_audio_uploader": "Âm thanh mẫu VoxCPM (chế độ chất lượng cao): cần trường trong VideoParams; chưa có.",
-    "transcribe_voxcpm_prompt_audio_button": "Phiên âm âm thanh mẫu VoxCPM: chưa có.",
-    "script_generation_backend_select": "Nguồn tạo kịch bản: thuộc bước kịch bản (LLM), chưa có trong danh mục.",
-    "aigei_regenerate_chinese_keywords": "Từ khóa tiếng Trung: thuộc bước kịch bản, chưa có trong danh mục.",
+    "script_generation_backend_select": "Nguồn tạo kịch bản (local/LoomLoom): cùng việc với LoomLoom, giao cho 05-V.",
 }
 KNOWN_GAP_PREFIXES: dict[str, str] = {}
 
 # Reasoned exclusions: not a form field of this page (other page, consent, settings, secret, performance, action).
 EXCLUDED = {
+    "transcribe_voxcpm_prompt_audio_button": "Phiên âm lời mẫu VoxCPM: POST /api/v1/studio/classic/voxcpm/transcript (nhận dạng trên máy).",
+    "aigei_regenerate_chinese_keywords": "Từ khóa tiếng Trung: POST /api/v1/studio/classic/keywords với keyword_language zh.",
     "preview_final_script_prompt": "Xem prompt cuối: đã có POST /classic/script-prompt/preview (chỉ đọc).",
     "restore_default_system_prompt": "Khôi phục prompt mặc định: đã có GET /classic/script-prompt/default (chỉ đọc).",
     "auto_generate_script": "Tự viết kịch bản: đã có POST /studio/scripts/generate (job); nút nằm ở bước kịch bản.",

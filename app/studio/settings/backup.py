@@ -15,6 +15,8 @@ Secrets are only ever shown masked in a preview, and only written when the user 
 
 import json
 
+from pydantic import ValidationError
+
 from app.studio.errors import StudioError
 from app.studio.settings import store
 from app.studio.settings.catalogue import all_fields, find
@@ -156,3 +158,43 @@ def preview(current: dict, incoming: dict) -> list[dict]:
             rows.append({"path": path, "label": f.label, "secret": False,
                          "changed": value != current.get(path), "incoming": value, "now": current.get(path)})
     return rows
+
+
+def read_preset_report(raw: bytes) -> dict:
+    """Like read_preset, but never drops a value silently: returns the valid params, the unknown names and the
+    invalid fields with a plain reason. Checks each field on its own against VideoParams."""
+    from app.models.schema import VideoParams
+
+    if len(raw) > MAX_BYTES:
+        raise StudioError(413, "file_too_large", "Tệp cài đặt quá lớn.", "Chọn tệp xuất từ Studio.")
+    try:
+        payload = json.loads(raw.decode("utf-8-sig"))
+    except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+        raise StudioError(422, "bad_file", "Tệp không đọc được.", "Chọn đúng tệp đã xuất từ cài đặt.") from exc
+    if not isinstance(payload, dict) or payload.get("schema") != PRESET_SCHEMA or payload.get("version") != PRESET_VERSION:
+        raise StudioError(422, "bad_file", "Tệp này không phải thiết lập tạo video.",
+                          "Chọn tệp moneyprinterturbo-settings.json xuất từ bản cũ.")
+    params = payload.get("params")
+    if not isinstance(params, dict):
+        raise StudioError(422, "bad_file", "Tệp không có phần thiết lập.", "Chọn đúng tệp đã xuất.")
+
+    fields = VideoParams.model_fields
+    unknown = sorted(k for k in params if k not in fields and k not in PRESET_EXCLUDED)
+    excluded = sorted(k for k in params if k in PRESET_EXCLUDED)
+    accepted: dict = {"video_subject": ""}
+    invalid: list[dict] = []
+    for key, value in params.items():
+        if key in PRESET_EXCLUDED or key not in fields:
+            continue
+        try:
+            VideoParams.model_validate({"video_subject": "", key: value})
+        except ValidationError:
+            invalid.append({"field": key, "reason": "Giá trị không hợp lệ, giữ mặc định."})
+            continue
+        accepted[key] = value
+    try:
+        clean = VideoParams.model_validate(accepted).model_dump(mode="json")
+    except ValidationError as exc:
+        raise StudioError(422, "bad_preset", "Thiết lập này có giá trị không hợp lệ.",
+                          "Xuất lại thiết lập từ bản cũ rồi thử lại.") from exc
+    return {"params": clean, "unknown": unknown, "excluded": excluded, "invalid": invalid, "count": len(clean)}

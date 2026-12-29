@@ -22,7 +22,11 @@ export function LlmConnectionTest({ provider }: { provider: string }) {
 
   const result = (() => {
     if (!job.data) return null;
-    if (state === "done") return job.data.ok ? { tone: "success", text: t("testOk") } : { tone: "danger", text: job.data.message };
+    if (state === "done") {
+      if (job.data.ok) return { tone: "success", text: t("testOk") };
+      const explained = (job.data as { explained?: { message: string; hint: string } | null }).explained;
+      return { tone: "danger", text: explained ? `${explained.message} ${explained.hint}` : job.data.message };
+    }
     if (state === "timeout") return { tone: "warning", text: t("testTimeout") };
     if (state === "cancelled") return { tone: "muted", text: t("testCancelled") };
     return null;

@@ -2,8 +2,8 @@
 import * as React from "react";
 import { useTheme } from "next-themes";
 
-import { Button, Field, Input, SegmentedControl } from "@/components/ui";
-import { useT } from "@/i18n";
+import { Button, Field, Input, SegmentedControl, Select } from "@/components/ui";
+import { LOCALE_NAMES, LOCALES, useT, type Locale } from "@/i18n";
 import { usePreferences } from "@/stores/preferences";
 
 import { useDesktopStorage, useSaveDesktopStorage, useSaveSettings, useSettingsValues } from "./api";
@@ -20,7 +20,7 @@ export function GeneralPanel() {
   const save = useSaveSettings();
   const [note, setNote] = React.useState<string | null>(null);
 
-  const chooseLanguage = async (v: "vi" | "en") => {
+  const chooseLanguage = async (v: Locale) => {
     setLocale(v);
     setNote(null);
     if (!values.data) return;
@@ -48,16 +48,10 @@ export function GeneralPanel() {
         )}
       </Field>
       <Field id="setting-language" label={t("languageLabel")} hint={t("languageNote")}>
-        {() => (
-          <SegmentedControl
-            label={t("languageLabel")}
-            value={locale}
-            onValueChange={(v) => void chooseLanguage(v as "vi" | "en")}
-            options={[
-              { value: "vi", label: t("languageNameVi") },
-              { value: "en", label: t("languageNameEn") },
-            ]}
-          />
+        {({ invalid }) => (
+          <Select id="setting-language" value={locale} invalid={invalid}
+            onValueChange={(v) => void chooseLanguage(v as Locale)}
+            options={LOCALES.map((l) => ({ value: l, label: LOCALE_NAMES[l] }))} />
         )}
       </Field>
       {note ? <p role="status" className="text-sm text-warning">{note}</p> : null}

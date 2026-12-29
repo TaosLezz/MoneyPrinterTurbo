@@ -216,16 +216,27 @@ def export_backup(format: str = Query("settings", pattern="^(settings|keys)$"), 
     return JSONResponse(body, headers={"Content-Disposition": f'attachment; filename="{name}"'})
 
 
+class PresetInvalidOut(BaseModel):
+    field: str
+    reason: str
+
+
 class PresetPreviewOut(BaseModel):
     params: dict = Field(description="Generation settings of the old preset; not written to configuration")
     count: int
+    unknown: list[str] = Field(default_factory=list, description="Names the Studio does not know; not applied")
+    excluded: list[str] = Field(default_factory=list, description="Local file fields; never applied")
+    invalid: list[PresetInvalidOut] = Field(default_factory=list, description="Values out of range; not applied")
     note: str = "Thiết lập này dùng trên trang Tạo video, không thay đổi cài đặt."
 
 
 @router.post("/backup/creation-params/preview", response_model=PresetPreviewOut, operation_id="settings_creation_params_preview")
 async def preview_preset(request: Request):
-    params = backup.read_preset(await request.body())
-    return PresetPreviewOut(params=params, count=len(params))
+    report = backup.read_preset_report(await request.body())
+    return PresetPreviewOut(
+        params=report["params"], count=report["count"], unknown=report["unknown"],
+        excluded=report["excluded"], invalid=[PresetInvalidOut(**i) for i in report["invalid"]],
+    )
 
 
 @router.post("/backup/preview", response_model=BackupPreviewOut)

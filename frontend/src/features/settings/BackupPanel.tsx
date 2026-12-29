@@ -1,6 +1,7 @@
 "use client";
 import * as React from "react";
 import { useQueryClient } from "@tanstack/react-query";
+import { useRouter } from "next/navigation";
 
 import { Button, InlineAlert } from "@/components/ui";
 import { useT } from "@/i18n";
@@ -14,6 +15,7 @@ type Row = { path: string; label: string; secret: boolean; changed: boolean; inc
 type Preview = { rows: Row[]; ignored: string[] };
 
 const PREVIEW_PATH = "/api/v1/studio/settings/backup/preview";
+type PresetReport = { count: number; params: Record<string, unknown>; unknown: string[]; excluded: string[]; invalid: { field: string; reason: string }[] };
 const PRESET_PATH = "/api/v1/studio/settings/backup/creation-params/preview";
 
 /** Export and import of settings, with the same warning as before: a file with keys is a secret. */
@@ -29,6 +31,15 @@ export function BackupPanel() {
   const [keysOpen, setKeysOpen] = React.useState(false);
   const [keysConfirmed, setKeysConfirmed] = React.useState(false);
   const [presetCount, setPresetCount] = React.useState<number | null>(null);
+  const [presetReport, setPresetReport] = React.useState<PresetReport | null>(null);
+  const router = useRouter();
+
+  // The preset goes to the create screen through sessionStorage (read once there). It holds no secrets and no local files.
+  const openInCreate = () => {
+    if (!presetReport) return;
+    sessionStorage.setItem("mpt.preset-handover", JSON.stringify({ params: presetReport.params, invalid: presetReport.invalid, unknown: presetReport.unknown }));
+    router.push("/create/sources");
+  };
 
   const exportFile = async (withKeys: boolean) => {
     setError(null);
@@ -65,8 +76,9 @@ export function BackupPanel() {
         // Not a Studio file: maybe an old creation preset (generation settings, not configuration).
         const presetRes = await fetch(PRESET_PATH, { method: "POST", headers: { "Content-Type": "application/json" }, body: text });
         if (presetRes.ok) {
-          const preset = (await presetRes.json()) as { count: number };
+          const preset = (await presetRes.json()) as PresetReport;
           setPresetCount(preset.count);
+          setPresetReport(preset);
           setPreview(null);
           setFileText(null);
           return;
@@ -74,6 +86,7 @@ export function BackupPanel() {
         throw new ApiError(res.status, "bad_file", body.message ?? t("importFileError"), body.hint ?? "");
       }
       setPresetCount(null);
+      setPresetReport(null);
       setFileText(text);
       setPreview(body);
       setChosen(new Set(body.rows.filter((r) => r.changed).map((r) => r.path)));
@@ -142,6 +155,14 @@ export function BackupPanel() {
         </label>
         {error ? <InlineAlert tone="danger">{error}</InlineAlert> : null}
         {presetCount !== null ? <InlineAlert tone="info">{t("presetFound", { count: presetCount })}</InlineAlert> : null}
+        {presetReport ? <div><Button variant="secondary" size="sm" onClick={openInCreate}>{t("presetOpen")}</Button></div> : null}
+        {presetReport && (presetReport.invalid.length > 0 || presetReport.unknown.length > 0 || presetReport.excluded.length > 0) ? (
+          <ul className="flex list-disc flex-col gap-1 pl-5 text-sm text-muted-foreground">
+            {presetReport.invalid.map((i) => <li key={i.field}>{`${i.field}: ${i.reason}`}</li>)}
+            {presetReport.unknown.length > 0 ? <li>{`Không nhận ra: ${presetReport.unknown.join(", ")}. Không áp dụng.`}</li> : null}
+            {presetReport.excluded.length > 0 ? <li>{`Tệp trên máy khác, không chuyển: ${presetReport.excluded.join(", ")}.`}</li> : null}
+          </ul>
+        ) : null}
         {done ? <InlineAlert tone="success">{done}</InlineAlert> : null}
         {preview ? (
           <div className="flex flex-col gap-3">

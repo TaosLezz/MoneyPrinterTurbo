@@ -19,6 +19,7 @@ from loguru import logger
 
 from app.config import config
 from app.studio.errors import StudioError
+from app.studio.settings.llm_help import explain_error
 
 # The screen waits at most this long; the engine's own request timeout is shorter (30 s).
 WAIT_LIMIT_SECONDS = 45.0
@@ -37,6 +38,7 @@ class Job:
     state: str = "running"  # running | done | cancelled | timeout
     ok: bool | None = None
     message: str = ""
+    explained: dict | None = None
     elapsed: float | None = None
     finished_at: float | None = None
     cancel: threading.Event = field(default_factory=threading.Event)
@@ -52,6 +54,7 @@ class Job:
             "state": state,
             "ok": self.ok if state == "done" else None,
             "message": self.message if state in ("done", "timeout", "cancelled") else "",
+            "explained": self.explained if state == "done" else None,
             "elapsed_seconds": round(self.elapsed, 2) if self.elapsed is not None else None,
         }
 
@@ -99,6 +102,7 @@ def _run(job: Job) -> None:
         job.state = "done"
         job.ok = bool(ok)
         job.message = message
+        job.explained = None if ok else explain_error(message)
         job.elapsed = elapsed
         job.finished_at = time.monotonic()
 

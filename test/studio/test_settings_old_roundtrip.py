@@ -84,3 +84,15 @@ def test_studio_refuses_a_preset_with_a_bad_value_without_stack():
     with pytest.raises(StudioError) as err:
         backup.read_preset(raw)
     assert err.value.code == "bad_preset"
+
+
+def test_preset_report_lists_bad_and_unknown_values_instead_of_dropping_them():
+    raw = json.dumps({"schema": "moneyprinterturbo.settings-preset", "version": 1, "params": {
+        "video_subject": "Biển sâu", "video_clip_duration": "nhiều", "not_a_field": 1,
+        "bgm_file": "/Users/x/a.mp3", "video_language": "vi-VN"}}).encode("utf-8")
+    rep = backup.read_preset_report(raw)
+    assert rep["params"]["video_subject"] == "Biển sâu"
+    assert rep["params"]["video_language"] == "vi-VN"
+    assert [i["field"] for i in rep["invalid"]] == ["video_clip_duration"]
+    assert rep["unknown"] == ["not_a_field"]
+    assert rep["excluded"] == ["bgm_file"]

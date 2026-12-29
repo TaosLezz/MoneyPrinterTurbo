@@ -5,6 +5,7 @@ import { Volume2, VolumeX, Pause, Play } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils/cn";
 import { formatDuration, clamp } from "./time";
+import { MediaRange } from "./MediaRange";
 import type { MediaRef } from "./types";
 import { useT } from "@/i18n";
 import { uiMessages } from "../messages";
@@ -126,16 +127,14 @@ export function CompareVideos({ items, className, label, driftTolerance = 0.15 }
         <Button variant="secondary" size="sm" icon={playing ? <Pause /> : <Play />} onClick={() => (playing ? pauseAll() : void playAll())}>
           {playing ? t("pauseAll") : t("playAll")}
         </Button>
-        <input
-          type="range"
-          min={0}
+        <MediaRange
+          value={time}
           max={duration || 0}
           step={0.05}
-          value={time}
-          aria-label={t("sharedPosition")}
-          aria-valuetext={t("timeOf", { time: formatDuration(time), duration: formatDuration(duration) })}
-          onChange={(e) => seekAll(Number(e.target.value))}
-          className="min-w-40 flex-1 accent-[var(--accent)]"
+          label={t("sharedPosition")}
+          valueText={t("timeOf", { time: formatDuration(time), duration: formatDuration(duration) })}
+          onValueChange={seekAll}
+          className="min-w-40 flex-1"
         />
         <span className="font-mono text-sm tabular-nums">
           {formatDuration(time)} / {formatDuration(duration)}

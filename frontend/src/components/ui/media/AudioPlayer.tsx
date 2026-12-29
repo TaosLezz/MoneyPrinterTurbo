@@ -9,6 +9,7 @@ import { fetchPeaks } from "./peaks";
 import { usePlaybackRegistration } from "./hooks";
 import { Waveform } from "./Waveform";
 import { formatDuration, clamp } from "./time";
+import { MediaRange } from "./MediaRange";
 import type { MediaRef } from "./types";
 import { useT } from "@/i18n";
 import { uiMessages } from "../messages";
@@ -241,16 +242,14 @@ export function AudioPlayer({ media, variant = "row", group = null, className, l
       ) : (
         <div className="flex flex-col gap-2">
           <p className="text-xs text-muted-foreground">{L.noWave}</p>
-          <input
-            type="range"
-            min={0}
+          <MediaRange
+            value={time}
             max={duration ?? 0}
             step={0.1}
-            value={time}
-            aria-label={L.seek}
-            aria-valuetext={t("timeOf", { time: formatDuration(time), duration: formatDuration(duration) })}
-            onChange={(e) => seekTo(Number(e.target.value))}
-            className="w-full accent-[var(--accent)]"
+            label={L.seek}
+            valueText={t("timeOf", { time: formatDuration(time), duration: formatDuration(duration) })}
+            onValueChange={seekTo}
+            className="w-full"
           />
         </div>
       )}
@@ -273,7 +272,7 @@ export function AudioPlayer({ media, variant = "row", group = null, className, l
             value={speed}
             onChange={(e) => setSpeed(Number(e.target.value))}
             aria-label={L.speed}
-            className="h-8 rounded-sm border border-input-border bg-elevated px-2 font-mono text-sm"
+            className="h-8 cursor-pointer appearance-none rounded-md bg-transparent px-2 text-center font-mono text-sm text-secondary-foreground hover:bg-hover hover:text-foreground"
           >
             {SPEEDS.map((s) => (
               <option key={s} value={s}>
@@ -296,25 +295,22 @@ export function AudioPlayer({ media, variant = "row", group = null, className, l
           >
             {muted || volume === 0 ? <VolumeX /> : <Volume2 />}
           </IconButton>
-          <input
-            type="range"
-            min={0}
+          <MediaRange
+            value={volume}
             max={1}
             step={0.05}
-            value={volume}
-            aria-label={L.volume}
-            onChange={(e) => {
-              const v = Number(e.target.value);
+            label={L.volume}
+            onValueChange={(v) => {
               setVolume(v);
               if (audio.current) audio.current.volume = v;
             }}
-            className="w-24 accent-[var(--accent)]"
+            className="w-20 max-sm:hidden"
           />
         </div>
         <a
           href={media.download}
           download={media.name}
-          className="inline-flex h-8 items-center gap-2 rounded-md border border-border bg-elevated px-3 text-sm hover:border-border-strong"
+          className="inline-flex h-8 items-center gap-2 rounded-md px-2.5 text-sm text-secondary-foreground hover:bg-hover hover:text-foreground"
         >
           <Download className="size-4" aria-hidden />
           {L.download}

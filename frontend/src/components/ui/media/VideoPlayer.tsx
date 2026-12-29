@@ -9,6 +9,7 @@ import { cn } from "@/lib/utils/cn";
 import { isEditableTarget, videoKeyAction } from "./keys";
 import { usePlaybackRegistration } from "./hooks";
 import { aspectLabel, clamp, formatDuration, percentOf, snapToFrame } from "./time";
+import { MediaRange } from "./MediaRange";
 import type { Marker, MediaRef } from "./types";
 import { useT } from "@/i18n";
 import { uiMessages } from "../messages";
@@ -286,7 +287,6 @@ export function VideoPlayer({
     }
   };
 
-  const fraction = duration && duration > 0 ? clamp(time / duration, 0, 1) : 0;
   const hasCaptions = tracks.length > 0;
 
   return (
@@ -362,7 +362,7 @@ export function VideoPlayer({
       </div>
 
       {/* Scrubber with playhead and marker ticks. */}
-      <div className="relative mx-auto w-full pt-3">
+      <div className="relative mx-auto w-full">
         <div className="relative h-5">
           {markers.map((m) => (
             <span
@@ -372,17 +372,14 @@ export function VideoPlayer({
               style={{ left: `${percentOf(m.start, duration)}%`, width: m.end != null ? `${percentOf(m.end - m.start, duration)}%` : undefined }}
             />
           ))}
-          <input
-            type="range"
-            min={0}
+          <MediaRange
+            value={time}
             max={duration ?? 0}
             step={1 / fps}
-            value={time}
-            aria-label={t("position")}
-            aria-valuetext={t("timeOf", { time: formatDuration(time), duration: formatDuration(duration) })}
-            onChange={(e) => seekTo(Number(e.target.value))}
-            className="absolute inset-x-0 top-2 w-full accent-[var(--accent)] [&::-webkit-slider-runnable-track]:bg-border [&::-moz-range-track]:bg-border"
-            style={{ ["--progress" as string]: `${fraction * 100}%` }}
+            label={t("position")}
+            valueText={t("timeOf", { time: formatDuration(time), duration: formatDuration(duration) })}
+            onValueChange={seekTo}
+            className="absolute inset-x-0 top-0 w-full"
           />
         </div>
         {markers.length > 0 ? (
@@ -405,7 +402,7 @@ export function VideoPlayer({
           <StepBack />
         </IconButton>
         ) : null}
-        <IconButton label={playing ? t("pause") : t("play")} variant="secondary" size="md" onClick={() => void togglePlay()}>
+        <IconButton label={playing ? t("pause") : t("play")} variant="ghost" size="md" onClick={() => void togglePlay()}>
           {playing ? <Pause /> : <Play />}
         </IconButton>
         {!compact ? (
@@ -450,7 +447,7 @@ export function VideoPlayer({
             <select
               value={rate}
               onChange={(e) => setRate(Number(e.target.value))}
-              className="h-8 rounded-sm border border-input-border bg-elevated px-2 font-mono text-sm"
+              className="h-8 cursor-pointer appearance-none rounded-md bg-transparent px-2 text-center font-mono text-sm text-secondary-foreground hover:bg-hover hover:text-foreground"
             >
               {SPEEDS.map((s) => (
                 <option key={s} value={s}>
@@ -462,16 +459,7 @@ export function VideoPlayer({
           <IconButton label={muted ? t("unmute") : t("mute")} variant="ghost" size="sm" onClick={toggleMute}>
             {muted ? <VolumeX /> : <Volume2 />}
           </IconButton>
-          <input
-            type="range"
-            min={0}
-            max={1}
-            step={0.05}
-            value={muted ? 0 : volume}
-            aria-label={t("volume")}
-            onChange={(e) => setVol(Number(e.target.value))}
-            className="w-20 accent-[var(--accent)] [&::-webkit-slider-runnable-track]:bg-border [&::-moz-range-track]:bg-border"
-          />
+          <MediaRange value={muted ? 0 : volume} max={1} step={0.05} label={t("volume")} onValueChange={setVol} className="w-20 max-sm:hidden" />
           {hasCaptions ? (
             <IconButton label={captions ? t("captionsOff") : t("captionsOn")} variant="ghost" size="sm" onClick={() => setCaptions((c) => !c)} aria-pressed={captions}>
               <Captions />
@@ -489,7 +477,7 @@ export function VideoPlayer({
           <a
             href={media.download}
             download={media.name}
-            className="inline-flex h-8 items-center gap-2 rounded-md border border-border bg-elevated px-3 text-sm hover:border-border-strong"
+            className="inline-flex h-8 items-center gap-2 rounded-md px-2.5 text-sm text-secondary-foreground hover:bg-hover hover:text-foreground"
           >
             <Download className="size-4" aria-hidden />
             {t("download")}

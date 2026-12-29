@@ -11,6 +11,9 @@ export type IconButtonProps = Omit<ButtonProps, "children" | "icon"> & {
   tooltip?: boolean;
 };
 
+/** Square at every size: an icon has no text that could give the button its width. */
+const SQUARE: Record<string, string> = { sm: "size-8", md: "size-9", lg: "size-10", icon: "size-9" };
+
 export function IconButton({ label, children, tooltip = true, className, variant = "ghost", size = "icon", ref, ...props }: IconButtonProps) {
   const button = (
     <button
@@ -18,7 +21,7 @@ export function IconButton({ label, children, tooltip = true, className, variant
       type={props.type ?? "button"}
       aria-label={label}
       disabled={props.disabled || props.loading}
-      className={cn(buttonVariants({ variant, size: size ?? "icon" }), "px-0", className)}
+      className={cn(buttonVariants({ variant, size: size ?? "icon" }), "px-0", SQUARE[size ?? "icon"], className)}
       {...props}
     >
       {children}

@@ -56,6 +56,8 @@ export function AnalysisPage() {
   const videos = options.data?.local_videos ?? [];
   // The first library video is the default until the person picks another one.
   const name = chosen ?? videos[0]?.name ?? null;
+  // Until there is a report, the right side shows the film that will be read.
+  const sample = source === "library" ? (videos.find((v) => v.name === name)?.video ?? null) : (uploaded?.media ?? null);
 
   React.useEffect(() => {
     if (finishedNow) void queryClient.invalidateQueries({ queryKey: ["analysis", "history"] });
@@ -162,7 +164,7 @@ export function AnalysisPage() {
           </section>
 
           <section aria-label={t("reportHeading")} className="flex min-w-0 flex-col gap-8">
-            <h2 className="text-base font-medium text-foreground">{t("reportHeading")}</h2>
+            <h2 className="text-base font-medium text-foreground">{report || running || failed || !sample ? t("reportHeading") : t("sampleHeading")}</h2>
             {running ? (
               <div className="flex flex-col gap-4">
                 <JobProgress job={running} />
@@ -173,7 +175,13 @@ export function AnalysisPage() {
               <ErrorState title={failed.state === "cancelled" ? t("cancelled") : t("failed")} cause={failed.problem?.message} hint={failed.problem?.hint} onRetry={onAnalyse} />
             ) : null}
             {report && shownRun ? <Report t={t} report={report} run={shownRun} local={localOf(shownRun.job.id)} player={player} /> : null}
-            {!running && !failed && !report ? (
+            {!running && !failed && !report && sample ? (
+              <div className="flex flex-col gap-3">
+                <VideoPlayer key={sample.url} media={sample} label={t("sampleHeading")} className="max-w-2xl" />
+                <p className="max-w-2xl text-sm text-muted-foreground">{t("reportEmptyDesc")}</p>
+              </div>
+            ) : null}
+            {!running && !failed && !report && !sample ? (
               <EmptyState icon={<Film className="size-5" aria-hidden />} title={t("reportEmptyTitle")} description={t("reportEmptyDesc")} />
             ) : null}
 
@@ -182,7 +190,7 @@ export function AnalysisPage() {
               {history.isLoading ? <Skeleton className="h-16 w-full" /> : null}
               {history.data && history.data.length === 0 ? <p className="text-sm text-muted-foreground">{t("historyEmpty")}</p> : null}
               {history.data && history.data.length > 0 ? (
-                <ul className="flex flex-col divide-y divide-border rounded-lg border border-border">
+                <ul className="flex flex-col divide-y divide-border border-y border-border">
                   {history.data.map((item) => (
                     <li key={item.job.id}>
                       <button

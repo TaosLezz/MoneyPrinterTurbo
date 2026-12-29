@@ -54,3 +54,9 @@ def cancel_item(batch_id: str, n: int) -> service.BatchDetail:
 @router.post("/{batch_id}/items/{n}/retry", response_model=service.BatchDetail, summary="Build again one video that failed")
 def retry(batch_id: str, n: int) -> service.BatchDetail:
     return service.retry(batch_id, n)
+
+
+@router.post("/angles", response_model=service.AnglesOut,
+             summary="Different angles for one topic, written by the configured writer (409 when none is ready)")
+def angles(body: service.AnglesIn) -> service.AnglesOut:
+    return service.angles(body)

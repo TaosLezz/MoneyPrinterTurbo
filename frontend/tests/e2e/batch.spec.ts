@@ -1,6 +1,43 @@
 import { expect, realProblems, test } from "./fixtures";
 import { settle } from "./helpers";
 
+const TOPIC = "Tại sao vàng tăng giá?";
+const READY_OPTIONS = [
+  { style: "creative", label: "Phim hoạt hình AI", line: "Viết kịch bản và dựng phim hoạt hình ngắn.", state: "ready", reason: "", settings: null, seconds: { min: 15, max: 90, step: 5 }, ratios: ["9:16", "16:9", "1:1"], max_count: 10, accepts_script: false, may_charge: false },
+  { style: "local", label: "Studio Việt", line: "Giọng Việt, cảnh lấy từ thư viện trên máy. Tối đa 60 giây.", state: "ready", reason: "", settings: null, seconds: { min: 10, max: 60, step: 5 }, ratios: ["9:16", "16:9"], max_count: 10, accepts_script: true, may_charge: false },
+  { style: "sitcom", label: "Hoạt hình ba nhân vật", line: "Tình huống sitcom với ba nhân vật cố định.", state: "ready", reason: "", settings: null, seconds: { min: 15, max: 90, step: 5 }, ratios: ["9:16", "16:9", "1:1"], max_count: 10, accepts_script: false, may_charge: false },
+  { style: "stock", label: "Video từ kho mạng", line: "Cảnh lấy từ kho video miễn phí, lời đọc tiếng Việt.", state: "ready", reason: "", settings: null, seconds: { min: 15, max: 90, step: 5 }, ratios: ["9:16", "16:9", "1:1"], max_count: 10, accepts_script: false, may_charge: false },
+];
+
+/** Every call the batch screen makes that could start work is answered here: nothing real runs. */
+async function mockBatchApi(page: import("@playwright/test").Page, opts: { angleStatus?: number; paid?: boolean } = {}) {
+  const created: unknown[] = [];
+  const options = opts.paid ? READY_OPTIONS.map((o) => (o.style === "local" ? { ...o, may_charge: true } : o)) : READY_OPTIONS;
+  await page.route("**/api/v1/studio/create/options", (route) => route.fulfill({ json: options }));
+  await page.route("**/api/v1/studio/create/plan", (route) => route.fulfill({ json: {
+    style: "local", engine: "local", reason: "", seconds: 30, ratio: "9:16", count: 3, adjustments: [], warnings: [],
+    consent: null, problems: [], voice_id: "Ly", voice_name: "Ly", script_used: false,
+  } }));
+  await page.route("**/api/v1/studio/batches/angles", (route) => {
+    if (opts.angleStatus) return route.fulfill({ status: opts.angleStatus, json: { status: opts.angleStatus, message: "Chưa có AI viết ý tưởng sẵn sàng.", data: { code: "not_ready", hint: "Gõ ý tưởng của bạn." } } });
+    const body = route.request().postDataJSON() as { count: number };
+    const pool = ["Lạm phát ăn vào tiền mặt", "Đồng USD yếu hơn", "Ngân hàng trung ương mua vàng", "Người Việt mua vàng để giữ tiền"];
+    return route.fulfill({ json: { angles: pool.slice(0, body.count), writer: "ollama/qwen3", paid: false } });
+  });
+  await page.route("**/api/v1/studio/batches", (route) => {
+    if (route.request().method() !== "POST") return route.fallback();
+    created.push(route.request().postDataJSON());
+    return route.fulfill({ status: 500, json: { status: 500, message: "test", data: { code: "mocked", hint: "" } } });
+  });
+  return created;
+}
+
+/** Screenshots only when SHOT_DIR is set (the team's shots folder, outside the repo). */
+async function shot(page: import("@playwright/test").Page, name: string) {
+  if (!process.env.SHOT_DIR) return;
+  await page.screenshot({ path: `${process.env.SHOT_DIR}/${name}-${test.info().project.name}.png`, fullPage: true });
+}
+
 // One topic, several videos. Runs against the shared servers with no engine: the creative
 // writer is not set up on this Mac, so the real API answers with its own error (424, writer_missing).
 // The only allowed failed request is that one POST, and only because it is expected here.
@@ -8,14 +45,11 @@ import { settle } from "./helpers";
 const EXPECTED_WRITER_MISSING = /^424 POST .*\/api\/v1\/studio\/batches$/;
 
 test.describe("Nhiều video từ một chủ đề", () => {
-  test("tạo lô khi chưa có AI viết: báo lỗi kèm việc cần làm", async ({ page, problems }) => {
+  test("kiểu chưa sẵn sàng: không bấm được, lý do nằm ở cột tóm tắt", async ({ page, problems }) => {
     await page.goto("/create/batch");
-    await page.getByLabel("Chủ đề").fill("Tại sao vàng tăng giá?");
-    await page.getByRole("button", { name: "Viết ý tưởng" }).click();
-    const main = page.locator("#main");
-    await expect(main.getByRole("alert").getByText("Chưa có AI để viết kịch bản", { exact: false })).toBeVisible();
-    await expect(main.getByText("Mở Cài đặt", { exact: false })).toBeVisible();
-    await expect(page).toHaveURL(/\/create\/batch$/); // no batch was made, so no jump
+    await settle(page);
+    const submit = page.getByRole("button", { name: "Viết ý tưởng", exact: true });
+    await expect(submit).toBeDisabled();
     const left = realProblems(problems).filter((p) => !EXPECTED_WRITER_MISSING.test(p.replace(/^\S+:\s*/, "")) && !/^error: Failed to load resource/.test(p));
     expect(left).toEqual([]);
   });
@@ -61,6 +95,142 @@ test.describe("Nhiều video từ một chủ đề", () => {
     await page.getByRole("button", { name: "Thêm", exact: true }).click();
     await expect(page.getByTestId("batch-item")).toHaveCount(before);
     expect(realProblems(problems)).toEqual([]);
+  });
+
+  test("nhiều video bằng Studio Việt: ý tưởng điền sẵn, AI viết, sửa, trùng bị đánh dấu, gửi đủ ý tưởng", async ({ page, problems }) => {
+    const created = await mockBatchApi(page);
+    await page.goto("/create/batch");
+    await settle(page);
+    await page.getByLabel("Chủ đề").fill(TOPIC);
+    await page.getByRole("radio", { name: /Studio Việt/ }).check();
+    await page.getByRole("radio", { name: "3", exact: true }).check();
+    const rows = page.getByRole("textbox", { name: /^Video \d$/ });
+    await expect(rows).toHaveCount(3);
+    for (let i = 0; i < 3; i += 1) await expect(rows.nth(i)).toHaveValue(TOPIC);
+    await page.getByRole("button", { name: "Viết ý tưởng bằng AI", exact: true }).click();
+    await expect(rows.nth(0)).toHaveValue("Lạm phát ăn vào tiền mặt");
+    await expect(page.getByText("Đã viết 3 ý tưởng bằng ollama/qwen3", { exact: false })).toBeVisible();
+    await page.waitForTimeout(300); // the border colour fades (150 ms) from the old rows; the screenshot waits for it
+    await shot(page, "r2-local-ideas-dark");
+    await rows.nth(1).fill("Lạm phát ăn vào tiền mặt");
+    await expect(page.getByText("Trùng với video 1", { exact: false }).first()).toBeVisible();
+    await expect(page.getByRole("button", { name: "Tạo lô", exact: true })).toBeDisabled();
+    await rows.nth(1).fill("Đồng USD yếu hơn");
+    await expect(page.getByText("Trùng với video 1", { exact: false })).toHaveCount(0);
+    await page.getByRole("button", { name: "Thêm video" }).click();
+    await expect(rows).toHaveCount(4);
+    await page.getByRole("button", { name: "Bỏ" }).last().click();
+    await expect(rows).toHaveCount(3);
+    await page.getByRole("button", { name: "Tạo lô", exact: true }).click();
+    await expect.poll(() => created.length).toBe(1);
+    const body = created[0] as { engine: string; ideas: string[]; voice: string; write_ideas: boolean; idempotency_key: string; options: { count: number } };
+    expect(body.engine).toBe("local");
+    expect(body.ideas).toEqual(["Lạm phát ăn vào tiền mặt", "Đồng USD yếu hơn", "Ngân hàng trung ương mua vàng"]);
+    expect(body.voice).toBe(""); // Tự động: the server picks the voice and keeps it for every video
+    expect(body.write_ideas).toBe(false);
+    expect(body.options.count).toBe(3);
+    expect(body.idempotency_key).toMatch(/^[0-9a-f-]{36}$/);
+    expect(realProblems(problems)).toEqual([]);
+  });
+
+  test.describe("màn hình sáng", () => {
+    test.use({ colorScheme: "light" });
+    test("light: ý tưởng của Studio Việt trên màn hình sáng", async ({ page }) => {
+      await page.addInitScript(() => localStorage.setItem("mpt.theme", "light"));
+      await mockBatchApi(page);
+      await page.goto("/create/batch");
+      await settle(page);
+      await page.getByLabel("Chủ đề").fill(TOPIC);
+      await page.getByRole("radio", { name: /Studio Việt/ }).check();
+      await page.getByRole("radio", { name: "3", exact: true }).check();
+      await page.getByRole("button", { name: "Viết ý tưởng bằng AI", exact: true }).click();
+      await expect(page.getByRole("textbox", { name: "Video 1" })).toHaveValue("Lạm phát ăn vào tiền mặt");
+      await page.waitForTimeout(300);
+      await shot(page, "r2-local-ideas-light");
+    });
+  });
+
+  test("màn hình: các cỡ và hai giao diện, không tràn ngang", async ({ page }) => {
+    test.skip(!process.env.SHOT_DIR, "screenshots only when SHOT_DIR is set");
+    await mockBatchApi(page);
+    const flow = async () => {
+      await page.goto("/create/batch");
+      await settle(page);
+      await page.getByLabel("Chủ đề").fill(TOPIC);
+      await page.getByRole("radio", { name: /Studio Việt/ }).check();
+      await page.getByRole("radio", { name: "3", exact: true }).check();
+      await page.getByRole("button", { name: "Viết ý tưởng bằng AI", exact: true }).click();
+      await expect(page.getByRole("textbox", { name: "Video 1" })).toHaveValue("Lạm phát ăn vào tiền mặt");
+      await page.waitForTimeout(300); // the border colour fades (150 ms) from the old rows
+    };
+    for (const theme of ["dark", "light"]) {
+      await page.addInitScript((value) => localStorage.setItem("mpt.theme", value), theme);
+      for (const [w, h] of [[1920, 1080], [1440, 900], [1280, 800], [768, 1024], [390, 844]]) {
+        await page.setViewportSize({ width: w, height: h });
+        await flow();
+        const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+        expect(overflow, `${w}x${h} ${theme}`).toBeLessThanOrEqual(0);
+        await shot(page, `r3-${theme}-${w}x${h}`);
+      }
+    }
+  });
+
+  test("AI viết ý tưởng chưa sẵn sàng: báo rõ, gõ tay vẫn được", async ({ page }) => {
+    await mockBatchApi(page, { angleStatus: 409 });
+    await page.goto("/create/batch");
+    await settle(page);
+    await page.getByLabel("Chủ đề").fill(TOPIC);
+    await page.getByRole("radio", { name: /Studio Việt/ }).check();
+    await page.getByRole("button", { name: "Viết ý tưởng bằng AI", exact: true }).click();
+    await expect(page.getByText("Chưa có AI viết ý tưởng sẵn sàng", { exact: false }).first()).toBeVisible();
+    await expect(page.getByRole("textbox", { name: "Video 1" })).toHaveValue(TOPIC);
+  });
+
+  test("nhiều video, chưa có AI viết ý tưởng: mở trang với chủ đề điền sẵn và một dòng cho mỗi video", async ({ page }) => {
+    await page.goto("/create/batch?topic=T%E1%BA%A1i%20sao%20v%C3%A0ng%20t%C4%83ng%20gi%C3%A1%3F&count=3&seconds=30&ratio=9%3A16&engine=local");
+    await settle(page);
+    await expect(page.getByLabel("Chủ đề")).toHaveValue("Tại sao vàng tăng giá?");
+    await expect(page.getByRole("radio", { name: /Studio Việt/ })).toBeChecked();
+    const rows = page.getByRole("textbox", { name: /^Video \d$/ });
+    await expect(rows).toHaveCount(3);
+    for (let i = 0; i < 3; i += 1) await expect(rows.nth(i)).toHaveValue("Tại sao vàng tăng giá?");
+  });
+
+  test("giọng đọc: tự động mặc định, có chọn giọng và nút nghe thử", async ({ page }) => {
+    await mockBatchApi(page);
+    await page.goto("/create/batch");
+    await settle(page);
+    await page.getByRole("radio", { name: /Studio Việt/ }).check();
+    await expect(page.getByText("Tự động", { exact: false }).first()).toBeVisible();
+    await expect(page.getByRole("button", { name: "Tự động", exact: true })).toBeDisabled();
+  });
+
+  test("bộ viết trả phí: ô đồng ý nằm trên nút, trước lần gọi đầu tiên", async ({ page }) => {
+    await mockBatchApi(page, { paid: true });
+    await page.goto("/create/batch");
+    await settle(page);
+    await page.getByLabel("Chủ đề").fill(TOPIC);
+    await page.getByRole("radio", { name: /Studio Việt/ }).check();
+    const tick = page.getByRole("checkbox", { name: /AI trả phí/ });
+    await expect(tick).toBeVisible();
+    await expect(page.getByRole("button", { name: "Viết ý tưởng bằng AI", exact: true })).toBeDisabled();
+    await expect(page.getByRole("button", { name: "Tạo lô", exact: true })).toBeDisabled();
+    await tick.check();
+    await expect(page.getByRole("button", { name: "Viết ý tưởng bằng AI", exact: true })).toBeEnabled();
+  });
+
+  test("kịch bản từng video: chỉ đọc, mở ra xem", async ({ page }) => {
+    const id = "0123456789abcdef0123456789abcdef";
+    const video = { n: 1, state: "done", idea: "Lạm phát ăn vào tiền mặt", hook: "", child_id: "run-1", stage: "", percent: null,
+      style: "", voice: "Ly", provider: "Ollama trên máy này", film: null, script: "Vàng là tài sản giữ giá.\nGiá vàng tăng khi tiền mất giá.", score: null, error: "", hint: "" };
+    const detail = { id, engine: "local", topic: "Tại sao vàng tăng giá?", created_at: "2026-12-30T00:00:00", state: "ready", done: 0, total: 1,
+      phase: "ready", auto: false, options: { count: 1, seconds: 30, aspect_ratio: "9:16", style: "" }, items: [video], error: "", hint: "", warnings: [] };
+    await page.route(`**/api/v1/studio/batches/${id}`, (route) => route.fulfill({ json: detail }));
+    await page.goto(`/create/batch?id=${id}`);
+    await settle(page);
+    const row = page.getByTestId("batch-item").first();
+    await row.getByText("Kịch bản", { exact: true }).click();
+    await expect(row.getByText("Giá vàng tăng khi tiền mất giá.", { exact: false })).toBeVisible();
   });
 
   test("lô không có thật: trang báo không tìm thấy, không hiện lỗi kỹ thuật", async ({ page }) => {

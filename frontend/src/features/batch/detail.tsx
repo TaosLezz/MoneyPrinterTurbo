@@ -178,6 +178,12 @@ function Row({ batch, item, picked, onPick, sharedFailureText }: { batch: BatchD
             {errorText} {item.hint ? <span className="text-muted-foreground">{item.hint}</span> : null}
           </p>
         ) : null}
+        {item.script ? (
+          <details className="mt-3 text-sm">
+            <summary className="cursor-pointer text-muted-foreground hover:text-foreground">{t("scriptTitle")}</summary>
+            <p className="mt-2 whitespace-pre-line leading-6 text-secondary-foreground">{item.script}</p>
+          </details>
+        ) : null}
         {item.film ? (
           <div className="mt-3 max-w-sm">
             <video key={item.film.url as string} src={item.film.url as string} controls preload="metadata"

@@ -24,8 +24,9 @@ PER_LINE_SECONDS = 5
 STYLES = ("auto", "local", "review", "creative", "sitcom", "stock")
 # Styles that accept a pasted script. Everything else says so before the start.
 SCRIPT_STYLES = ("local", "review")
-# Styles where several videos are made through a batch.
-BATCH_STYLES = ("creative",)
+# Styles where several videos are made through a batch. Creative writes its own ideas; the others get
+# their ideas from the app's writer, or the person types them on /create/batch (see the plan line).
+BATCH_STYLES = ("creative", "local", "sitcom", "stock")
 
 ENGINE_NAMES = {
     "local": "Studio Việt",
@@ -160,6 +161,11 @@ def make_plan(
     if count > 1 and chosen not in BATCH_STYLES:
         warnings.append("Kiểu này làm một video mỗi lần. Để làm nhiều video, chọn Phim hoạt hình AI.")
         used_count = 1
+    if count > 1 and chosen in BATCH_STYLES and chosen != "creative":
+        warnings.append(f"{count} video, mỗi video một ý tưởng khác. AI viết ý tưởng trước; nếu chưa có AI, "
+                        "bạn gõ ý tưởng ở trang Tạo lô. Lô không dùng kịch bản bạn dán.")
+        if has_script:
+            warnings.append("Lô nhiều video không dùng kịch bản bạn dán. Muốn dùng kịch bản, làm một video.")
 
     if chosen == "auto":
         blocker = _first_blocker(ready)

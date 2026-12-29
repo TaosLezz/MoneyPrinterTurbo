@@ -73,11 +73,13 @@ def test_round_seconds_clamps_to_range():
     assert round_seconds(45) == 45
 
 
-def test_several_videos_only_natively_for_creative():
+def test_several_videos_are_a_batch_for_creative_local_sitcom_and_stock():
     plan = make_plan("local", 30, "9:16", 3, ALL_READY, voice=VOICE)
-    assert plan.count == 1
-    assert plan.warnings
+    assert plan.count == 3 and plan.warnings  # the warning says that ideas come first
     assert make_plan("creative", 30, "9:16", 3, ALL_READY).count == 3
+    assert make_plan("sitcom", 30, "9:16", 3, ALL_READY).count == 3
+    review = make_plan("review", 30, "9:16", 3, ALL_READY, voice=VOICE)
+    assert review.count == 1 and review.warnings  # review stays one video at a time
 
 
 def test_pasted_script_is_used_by_studio_viet_and_its_length_follows_the_lines():

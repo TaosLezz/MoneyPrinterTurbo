@@ -141,9 +141,30 @@ def _start_creative(start: Start) -> dict:
     return {"job_ids": [make_id("creative-request", detail.id)], "project_id": None, "batch_id": None}
 
 
+def _batch(start: Start, engine: str, voice: str = "") -> dict:
+    """Several videos: one batch whose ideas the app's writer writes first (the person types them if no writer)."""
+    from app.studio import batches
+
+    try:
+        detail = batches.create(batches.BatchIn(
+            engine=engine, topic=start.topic, auto=True, write_ideas=True, consent=start.consent,
+            voice=voice, options=batches.BatchOptions(count=start.count, seconds=start.seconds,
+                                                      aspect_ratio=start.ratio, style=""),
+            idempotency_key=_key(start.key, f"{engine}-batch"),
+        ))
+    except StudioError as exc:
+        if exc.code == "not_ready":
+            raise StudioError(409, "ideas_needed", "Nhiều video cần ý tưởng. Chưa có AI viết ý tưởng sẵn sàng.",
+                              "Mở Tạo lô, gõ ý tưởng cho từng video rồi dựng.") from exc
+        raise
+    return {"job_ids": [], "project_id": None, "batch_id": detail.id}
+
+
 def _start_local(start: Start, *, review: bool = False) -> dict:
     if not start.voice_id:
         raise StudioError(409, "not_ready", "Chưa chọn giọng đọc.", "Mở danh sách giọng rồi chọn một giọng.")
+    if start.count > 1 and not review:
+        return _batch(start, "local", voice=start.voice_id)
     body = StartIn(
         topic=start.topic, voice=start.voice_id, seconds=start.seconds,
         style="review" if review else "standard",
@@ -160,15 +181,18 @@ def _start_review(start: Start) -> dict:
 
 def _start_stock(start: Start) -> dict:
     from app.controllers.studio import classic as classic_controller
-    from app.models.schema import TaskVideoRequest, VideoAspect
+    from app.models.schema import VideoAspect
     from app.studio.create.options import free_stock_source
     from app.studio.classic import admission
+    from app.studio.classic.models import ClassicVideoRequest
 
+    if start.count > 1:
+        return _batch(start, "classic", voice=start.voice_id or STOCK_VOICE)
     source = free_stock_source()
     if source is None:
         raise StudioError(409, "not_ready", "Chưa có nguồn video miễn phí nào có khóa.",
                           "Mở Cài đặt › Video và thêm khóa cho một nguồn miễn phí.")
-    params = TaskVideoRequest(
+    params = ClassicVideoRequest(
         video_subject=start.topic,
         video_script="",  # the configured LLM writes the script from the topic
         video_language="vi",
@@ -188,6 +212,8 @@ def _start_stock(start: Start) -> dict:
 
 
 def _start_sitcom(start: Start) -> dict:
+    if start.count > 1:
+        return _batch(start, "sitcom")
     job = sitcom_start(SitcomStart(topic=start.topic, idempotency_key=_key(start.key, "sitcom")))
     return {"job_ids": [job.id], "project_id": None, "batch_id": None}
 

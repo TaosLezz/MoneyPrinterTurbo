@@ -57,9 +57,13 @@ from app.studio.creative.series import SeriesStart
 from app.studio.errors import StudioError
 
 ENGINE = "batch"  # background engine name of the supervisor job
-ADAPTER_ENGINES = ("local", "sitcom")  # children started through the engine's own start function
-ADAPTER_PROVIDER = "Ollama trên máy này"  # the writer the adapter engines use (people words)
+ADAPTER_ENGINES = ("local", "sitcom", "classic")  # children started through the engine's own start function
+ADAPTER_PROVIDER = {  # who writes and what runs, in people words
+    "local": "Ollama trên máy này", "sitcom": "Ollama trên máy này",
+    "classic": "Nguồn video miễn phí có khóa, AI viết kịch bản đã cài",
+}
 IDEAS_MAX = 10
+NO_STOP_HINT = "Video đang chạy trên Studio Việt không dừng được từ lô. Nó sẽ chạy xong, kết quả không được nhận vào lô."
 _IDEM_LOCK = threading.Lock()
 POLL_SECONDS = 2.0
 LOCK_TIMEOUT = 10.0
@@ -82,6 +86,7 @@ class Item(BaseModel):
     voice: str = ""
     provider: str = ""
     film: dict | None = None
+    script: str = Field("", description="The script the engine wrote for this video (read-only); empty until it exists")
     score: float | None = None
     error: str = ""
     hint: str = ""
@@ -95,7 +100,7 @@ class BatchOptions(BaseModel):
 
 
 class BatchIn(BaseModel):
-    engine: str = Field("creative", pattern=r"^(creative|series|local|sitcom)$")
+    engine: str = Field("creative", pattern=r"^(creative|series|local|sitcom|classic)$")
     topic: str = Field(min_length=1, max_length=300)
     options: BatchOptions = BatchOptions()
     auto: bool = Field(False, description="Tự làm luôn: build every idea without the stop to review")
@@ -105,6 +110,7 @@ class BatchIn(BaseModel):
     voice: str = Field("", max_length=120, description="Studio Việt only: the voice of every video")
     ideas: list[str] = Field([], max_length=IDEAS_MAX,
                              description="local and sitcom: one idea per video, typed by the person")
+    write_ideas: bool = Field(False, description="local and sitcom: the writer of the app writes the angles first")
     idempotency_key: str = Field("", max_length=80, description="Same key, same batch: a double click creates one")
 
 
@@ -279,6 +285,227 @@ def _create(body: BatchIn) -> BatchDetail:
     return get(batch_id)
 
 
+class AnglesIn(BaseModel):
+    topic: str = Field(min_length=1, max_length=300)
+    count: int = Field(3, ge=1, le=IDEAS_MAX)
+    seconds: int = Field(30, ge=15, le=90)
+    aspect_ratio: str = Field("9:16", pattern=r"^(9:16|16:9|1:1)$")
+    consent: bool = Field(False, description="Paid writer: consent for this one call")
+
+
+class AnglesOut(BaseModel):
+    angles: list[str] = Field(description="Different angles, equal ones removed; may be fewer than asked")
+    writer: str = Field(description="Which configured writer answered, people words")
+    paid: bool = Field(description="True when the writer may bill; consent was needed")
+
+
+class _AnglesAnswer(BaseModel):
+    angles: list[str] = Field(min_length=1, max_length=IDEAS_MAX)
+
+
+def _angle_key(text: str) -> str:
+    return " ".join(text.lower().split())
+
+
+def angles(body: AnglesIn) -> AnglesOut:
+    """Ask the configured writer (the same LLM functions the Creative engine uses) for n different angles.
+
+    No writer ready: a 409, and the person types the angles. A paid writer: consent is required per call.
+    """
+    from app.creative.planner import llm  # the writer's own function; no prompt of its own beyond the brief
+    from app.creative.contracts import CreativeRequest as Request
+
+    ready = writers.readiness()
+    if not ready.ready:
+        raise StudioError(409, "not_ready", "Chưa có AI viết ý tưởng sẵn sàng.",
+                          "Gõ ý tưởng của bạn, hoặc mở Cài đặt để thêm AI viết kịch bản.")
+    paid = bool(ready.paid)
+    if paid and not body.consent:
+        raise StudioError(422, "consent_required", "Cần đồng ý dùng dịch vụ trả phí để viết ý tưởng.",
+                          "Đánh dấu ô đồng ý, hoặc gõ ý tưởng của bạn.")
+    topic = _clean(body.topic)
+    request = Request(topic=topic, count=body.count, duration=body.seconds, aspect_ratio=body.aspect_ratio,
+                      quality="preview", allow_paid_api=paid and body.consent)
+    prompt = (f"Viết {body.count} góc nhìn khác nhau cho video ngắn về chủ đề: {topic}. "
+              "Mỗi góc nhìn là một câu tiếng Việt ngắn, nói rõ điều khác với các góc nhìn còn lại. "
+              "Không trùng nhau, không đánh số.")
+    try:
+        answer = llm.ask("ideas", prompt, _AnglesAnswer, request=request, ledger=[])
+    except StudioError:
+        raise
+    except Exception as exc:  # the writer's own error text is not shown: it may name a key or a URL
+        raise StudioError(502, "writer_failed", "AI viết ý tưởng chưa trả lời.",
+                          "Thử lại, hoặc gõ ý tưởng của bạn.") from exc
+    seen: set[str] = set()
+    out: list[str] = []
+    for text in answer.angles:
+        clean = _clean(text)
+        if clean and _angle_key(clean) not in seen:
+            seen.add(_angle_key(clean))
+            out.append(clean[:300])
+    if not out:
+        raise StudioError(502, "writer_failed", "AI viết ý tưởng chưa trả về ý tưởng nào.",
+                          "Thử lại, hoặc gõ ý tưởng của bạn.")
+    row = next((w for w in ready.writers if w.role == "ideas" and w.configured), None)
+    label = (f"{row.provider}/{row.model}" if row and row.model else (row.provider if row else "writer"))
+    return AnglesOut(angles=out[: body.count], writer=label, paid=paid)
+
+
+def _create_adapter(body: BatchIn) -> BatchDetail:
+    """Studio Việt or sitcom: the ideas are typed here, or written first by the app's writer."""
+    ideas = [_clean(idea) for idea in body.ideas if _clean(idea)]
+    if body.write_ideas and ideas:
+        raise StudioError(422, "ideas_conflict", "Chọn hoặc tự gõ ý tưởng, không cả hai.",
+                          "Xóa ý tưởng đã gõ, hoặc bỏ chọn viết ý tưởng tự động.")
+    if not body.write_ideas and not 1 <= len(ideas) <= IDEAS_MAX:
+        raise StudioError(422, "ideas_required", "Cần từ 1 đến 10 ý tưởng cho lô này.",
+                          "Nhập một ý tưởng cho mỗi video.")
+    if body.write_ideas:
+        ready = writers.readiness()
+        if not ready.ready:
+            raise StudioError(409, "not_ready", "Chưa có AI viết ý tưởng sẵn sàng.",
+                              "Gõ ý tưởng của bạn, hoặc mở Cài đặt để thêm AI viết kịch bản.")
+        if ready.paid and not body.consent:
+            raise StudioError(422, "consent_required", "Cần đồng ý dùng dịch vụ trả phí để viết ý tưởng.",
+                              "Đánh dấu ô đồng ý, hoặc gõ ý tưởng của bạn.")
+    if body.engine == "classic":
+        _classic_free_source()  # refuses at create time, not on the tenth video
+    voice = body.voice.strip()
+    if body.engine == "local":
+        from app.studio.create import quick
+
+        pick = quick.pick_vn_voice(_clean(body.topic), voice or "auto", False)
+        if pick.problem is not None:
+            raise StudioError(409, "not_ready", pick.problem.message, "Mở Cài đặt › Giọng nói để cài giọng đọc.")
+        voice = pick.id
+        if body.options.seconds > 60:
+            raise StudioError(422, "seconds_range", "Studio Việt chỉ làm video tới 60 giây.",
+                              "Chọn độ dài từ 15 đến 60 giây.")
+    batch_id = uuid.uuid4().hex
+    record: dict[str, Any] = {
+        "id": batch_id, "engine": body.engine, "topic": _clean(body.topic),
+        "options": body.options.model_copy(update={"count": max(1, len(ideas))}).model_dump(),
+        "created_at": datetime.now().isoformat(timespec="seconds"), "phase": "ready", "auto": body.auto,
+        "budget_usd": 0, "prices": {}, "consent_items": 0, "children": [],
+        "items": [_new_item(n, idea) for n, idea in enumerate(ideas, start=1)],
+        "cancelled": False, "supervisor": "", "error": "", "hint": "", "voice": voice,
+    }
+    if body.write_ideas:
+        record.update(phase="ideas", items=[], ideas_consent=bool(body.consent),
+                      options=body.options.model_dump())
+    _save(batch_id, record)
+    if body.write_ideas:
+        ensure_supervisor(batch_id)  # the ideas step runs first, then the build if auto
+    elif body.auto:
+        _update(batch_id, phase="building")
+        ensure_supervisor(batch_id)
+    return get(batch_id)
+
+
+# --- adapters for the other engines ----------------------------------------------------------
+
+class Busy(Exception):
+    """The engine has no free slot right now: the item waits and is tried again."""
+
+
+def _child_key(record: dict, item: dict) -> str:
+    return f"batch-{record['id']}-{item['n']}-{item['attempt']}"
+
+
+def _adapter_start(record: dict, item: dict) -> str:
+    """Start (or adopt) the child run. Returns the engine's local id of the run."""
+    key = _child_key(record, item)
+    opt = record["options"]
+    try:
+        if record["engine"] == "local":
+            run = local_service.start(StartIn(
+                topic=item["idea"], voice=record.get("voice", ""), seconds=opt["seconds"],
+                style="standard", writer="ollama", idempotency_key=key,
+            ))
+            return run.run_id
+        if record["engine"] == "classic":
+            return _classic_start(record, item)
+        job = sitcom_service.start(SitcomStart(topic=item["idea"], idempotency_key=key))
+        return job.id.split(":", 1)[-1]
+    except StudioError as exc:
+        if exc.code == "busy":
+            raise Busy from exc
+        raise
+    except ValueError as exc:  # pydantic: a value the engine does not take
+        raise StudioError(422, "invalid_request", "Lô này có giá trị không hợp lệ.",
+                          "Sửa độ dài hoặc giọng đọc rồi tạo lại.") from exc
+
+
+def _adapter_status(engine: str, child: str) -> dict[str, Any]:
+    """What the engine reports for one run: state, percent (or None), stage, film, error."""
+    if engine == "local":
+        report = local_service.report(child)
+        return {
+            "state": report.state, "percent": report.progress, "stage": report.stage_label,
+            "film": report.video.model_dump(mode="json") if report.video else None,
+            "voice": report.voice, "error": report.error_tail or "",
+        }
+    if engine == "classic":
+        from app.studio.engines.classic import ClassicSource
+
+        found = ClassicSource().get(child)
+        if found is None:
+            raise StudioError(404, "not_found", "Không tìm thấy video này.")
+        film = found.outputs[0].model_dump(mode="json") if found.outputs else None
+        return {"state": found.state, "percent": found.progress, "stage": found.stage, "film": film,
+                "voice": "", "error": found.problem.message if found.problem else ""}
+    job = sitcom_service.job(child)
+    film = job.outputs[0].model_dump(mode="json") if job.outputs else None
+    return {
+        "state": job.state, "percent": job.progress, "stage": job.stage, "film": film,
+        "voice": "", "error": job.problem.message if job.problem else "",
+    }
+
+
+def _adapter_script(engine: str, child: str) -> str:
+    """The script the engine wrote for one run, from the same readers the project page uses."""
+    if engine == "local":
+        from app.studio import jobs
+
+        extras = jobs.sources()["vietnamese"].details(child)
+        return (extras.script or "") if extras else ""
+    if engine == "classic":
+        from app.studio.engines.classic import ClassicSource
+
+        extras = ClassicSource().details(child)
+        return (extras.script or "") if extras else ""
+    job = sitcom_service.job(child)
+    if not job.outputs:
+        return ""
+    name = job.outputs[0].url.split("vn-outputs/", 1)[-1]
+    data = sitcom_service._load(sitcom_service._outputs_dir() / name)
+    if not data:
+        return ""
+    return "\n".join(f"{line.speaker}: {line.text}" for line in sitcom_service._dialogue(data[1]))
+
+
+def _adapter_view(record: dict, raw: dict) -> Item:
+    view = Item(**{k: raw[k] for k in ("n", "state", "idea", "hook", "child_id", "error", "hint") if k in raw})
+    view.provider = ADAPTER_PROVIDER.get(record["engine"], "")
+    if not raw.get("child_id") or raw["state"] in ("queued", "cancelled"):
+        return view
+    try:
+        status = _adapter_status(record["engine"], raw["child_id"])
+    except StudioError:
+        return view
+    view.voice = status["voice"]
+    if raw["state"] in ACTIVE_ITEM:
+        view.stage = status["stage"]
+        view.percent = status["percent"]
+    if status["film"] and raw["state"] == "done":
+        view.film = status["film"]
+    try:
+        view.script = _adapter_script(record["engine"], raw["child_id"])
+    except (StudioError, OSError, ValueError, KeyError):
+        view.script = ""  # the script is shown when the engine has written it; no script yet is not an error
+    return view
+
+
 def _writer(writers_: list[dict]) -> str:
     for row in writers_:
         if row.get("role") == "writer":
@@ -301,6 +528,7 @@ def _item_view(raw: dict) -> Item:
         view.percent = detail.percent
     if detail.videos:
         video = detail.videos[0]
+        view.script = getattr(video, "script", "") or ""
         view.voice = video.voice
         view.film = video.video
         view.score = video.score
@@ -369,6 +597,8 @@ def get(batch_id: str) -> BatchDetail:
         items: list[Item] = []
         for child in record.get("children", []):
             items.extend(_series_items(child))
+    elif record.get("engine") in ADAPTER_ENGINES:
+        items = [_adapter_view(record, raw) for raw in record.get("items", [])]
     else:
         items = [_item_view(raw) for raw in record.get("items", [])]
     state = _batch_state(record, items)
@@ -419,7 +649,7 @@ def build(batch_id: str, body: BuildIn) -> BatchDetail:
     if not queued:
         raise StudioError(422, "nothing_to_build", "Không còn video nào để dựng.",
                           "Thêm ý tưởng mới hoặc tạo lô khác.")
-    if _paid() and not body.consent:
+    if record.get("engine") == "creative" and _paid() and not body.consent:
         raise StudioError(422, "consent_required", "Cần đồng ý dùng dịch vụ trả phí cho lô này.",
                           "Đánh dấu ô đồng ý, hoặc chọn một AI chạy trên máy này.")
     def apply(rec: dict) -> None:
@@ -434,10 +664,11 @@ def build(batch_id: str, body: BuildIn) -> BatchDetail:
 
 def add_item(batch_id: str, body: ItemIn) -> BatchDetail:
     record = _record(batch_id)
-    if record.get("phase") not in ("ready", "building", "done", "failed") or record.get("engine") != "creative":
+    engine = record.get("engine")
+    if record.get("phase") not in ("ready", "building", "done", "failed") or engine not in ("creative", *ADAPTER_ENGINES):
         raise StudioError(409, "wrong_phase", "Không thêm được video vào lô này.",
                           "Chỉ thêm được khi lô đã có ý tưởng.")
-    if _paid() and not body.consent:
+    if engine == "creative" and _paid() and not body.consent:
         raise StudioError(422, "consent_required", "Cần đồng ý dùng dịch vụ trả phí cho video này.",
                           "Đánh dấu ô đồng ý, hoặc chọn một AI chạy trên máy này.")
     def apply(rec: dict) -> None:
@@ -482,6 +713,19 @@ def remove_item(batch_id: str, n: int) -> BatchDetail:
 
 def cancel(batch_id: str) -> BatchDetail:
     record = _record(batch_id)
+    if record.get("engine") in ADAPTER_ENGINES:
+        running = [i for i in record.get("items", []) if i["state"] in ACTIVE_ITEM and i.get("child_id")]
+        def stop_all(rec: dict) -> None:
+            rec["cancelled"] = True
+            for item in rec.get("items", []):
+                if item["state"] in OPEN_ITEM:
+                    item["state"] = "cancelled"
+            if running and record["engine"] in ("local", "classic"):
+                rec["hint"] = NO_STOP_HINT
+        _update(batch_id, stop_all)
+        for item in running:
+            _stop_adapter(record["engine"], item["child_id"])
+        return get(batch_id)
     stops = [f"request:{c['child_id']}" for c in record.get("children", []) if c.get("engine") == "creative"]
     stops += [i["child_id"] for i in record.get("items", []) if i["state"] in ACTIVE_ITEM and i["child_id"]]
     def apply(rec: dict) -> None:
@@ -505,17 +749,24 @@ def cancel_item(batch_id: str, n: int) -> BatchDetail:
     item = _item(record, n)
     if item["state"] not in OPEN_ITEM:
         raise StudioError(409, "wrong_state", "Video này đã xong hoặc đã dừng.")
+    engine = record.get("engine")
     if item["state"] in ACTIVE_ITEM and item["child_id"]:
-        jobs.stop_run(f"request:{item['child_id']}")
+        if engine in ADAPTER_ENGINES:
+            _stop_adapter(engine, item["child_id"])
+        else:
+            jobs.stop_run(f"request:{item['child_id']}")
     def apply(rec: dict) -> None:
         _item(rec, n)["state"] = "cancelled"
+        if item["state"] in ACTIVE_ITEM and engine in ("local", "classic"):
+            rec["hint"] = NO_STOP_HINT
     _update(batch_id, apply)
     return get(batch_id)
 
 
 def retry(batch_id: str, n: int) -> BatchDetail:
     record = _record(batch_id)
-    if record.get("engine") != "creative":
+    engine = record.get("engine")
+    if engine == "series":
         raise StudioError(422, "retry_unsupported", "Chỉ thử lại được video trong lô viết kịch bản.",
                           "Với loạt phim, chạy lại bằng cách tạo lô mới.")
     item = _item(record, n)
@@ -526,12 +777,58 @@ def retry(batch_id: str, n: int) -> BatchDetail:
                           "Bấm dựng lô trước.")
     def apply(rec: dict) -> None:
         target = _item(rec, n)
-        target.update(state="queued", error="", hint="")
+        # Adapter engines: a new attempt is a new child key, so the engine starts a new run.
+        target.update(state="queued", error="", hint="", child_id="" if engine in ADAPTER_ENGINES else target["child_id"])
         rec["phase"] = "building"
         rec["cancelled"] = False
     _update(batch_id, apply)
     ensure_supervisor(batch_id)
     return get(batch_id)
+
+
+def _classic_free_source() -> tuple[str, str]:
+    """Only a free stock source with its key set, and no paid writer: a batch never bills."""
+    from app.studio.create.options import free_stock_source
+
+    if writers.readiness().paid:
+        raise StudioError(409, "paid_writer", "Lô này không dùng AI viết trả phí.",
+                          "Chọn AI chạy trên máy này, hoặc tạo từng video riêng.")
+    source = free_stock_source()
+    if source is None:
+        raise StudioError(409, "not_ready", "Chưa có nguồn video miễn phí nào có khóa.",
+                          "Mở Cài đặt › Video và thêm khóa cho một nguồn miễn phí.")
+    return source
+
+
+def _classic_start(record: dict, item: dict) -> str:
+    """The classic engine's own generate, for a free source only. Its claim joins a run that is still going."""
+    from app.controllers.studio import classic as classic_controller
+    from app.models.schema import VideoAspect
+    from app.studio.classic import admission
+    from app.studio.classic.models import ClassicVideoRequest
+
+    source_id, _label = _classic_free_source()
+    params = ClassicVideoRequest(
+        video_subject=item["idea"], video_script="", video_language="vi", video_source=source_id,
+        video_aspect=VideoAspect(record["options"]["aspect_ratio"]),
+        voice_name=record.get("voice") or "vi-VN-HoaiMyNeural-Female", video_count=1,
+    )
+    checked = admission.check(params)
+    if checked.consents:
+        raise StudioError(409, "paid_source", "Nguồn này có phí, không đưa vào lô.",
+                          "Chọn nguồn miễn phí có khóa, hoặc tạo video này riêng.")
+    out = classic_controller.generate(classic_controller.GenerateIn(
+        params=params, signature=checked.signature, consents=[]))
+    return out.task_id
+
+
+def _stop_adapter(engine: str, child: str) -> None:
+    if engine == "sitcom":
+        try:
+            sitcom_service.cancel(child)
+        except StudioError:
+            pass  # the run already ended; the item is marked cancelled either way
+    # local: the Studio Việt queue has no stop; the item is marked cancelled and the batch says so.
 
 
 # --- supervisor -------------------------------------------------------------------------
@@ -553,7 +850,7 @@ def ensure_supervisor(batch_id: str) -> None:
 
 def _has_work(batch_id: str) -> bool:
     record = _record(batch_id)
-    if record.get("cancelled") or record.get("engine") != "creative":
+    if record.get("cancelled") or record.get("engine") not in ("creative", *ADAPTER_ENGINES):
         return False
     if record.get("phase") == "ideas":
         return True
@@ -563,7 +860,11 @@ def _has_work(batch_id: str) -> bool:
 def _advance(batch_id: str) -> bool:
     """One step. Returns True when the supervisor should look again later."""
     record = _record(batch_id)
-    if record.get("cancelled") or record.get("engine") != "creative":
+    if record.get("cancelled"):
+        return False
+    if record.get("engine") in ADAPTER_ENGINES:
+        return _advance_adapter(batch_id, record)
+    if record.get("engine") != "creative":
         return False
     if record.get("phase") == "ideas":
         return _ideas_step(batch_id, record)
@@ -590,6 +891,77 @@ def _advance(batch_id: str) -> bool:
         return True
     _settle(batch_id, n, detail)
     return True
+
+
+def _advance_adapter(batch_id: str, record: dict) -> bool:
+    """One step for an adapter engine: start the next queued item, or look at the running one."""
+    if record.get("phase") == "ideas":
+        return _adapter_ideas_step(batch_id, record)
+    if record.get("phase") != "building":
+        return False
+    n = next((i["n"] for i in record["items"] if i["state"] in ACTIVE_ITEM), None)
+    if n is None:
+        queued = next((i for i in record["items"] if i["state"] == "queued"), None)
+        if queued is None:
+            _update(batch_id, phase="done")
+            return False
+        n = _begin_adapter(batch_id, queued["n"])["n"]
+    item = _item(_record(batch_id), n)
+    if item["state"] == "starting":
+        try:
+            child = _adapter_start(record, item)
+        except Busy:
+            _update(batch_id, lambda rec: _item(rec, n).update(state="queued"))  # the GPU slot is taken: wait
+            return True
+        except StudioError as exc:
+            _fail(batch_id, n, exc.message, exc.hint)
+            return True
+        CHECKPOINT("child_started")
+        _update(batch_id, lambda rec: _item(rec, n).update(state="running", child_id=child))
+        CHECKPOINT("running")
+        item = _item(_record(batch_id), n)
+    try:
+        status = _adapter_status(record["engine"], item["child_id"])
+    except StudioError:
+        return True  # the engine has not written its first file yet; look again
+    if status["state"] in ("queued", "running", "unknown"):
+        return True
+    if status["state"] == "done" and status["film"]:
+        _update(batch_id, lambda rec: _item(rec, n).update(state="done", error="", hint=""))
+        CHECKPOINT("settled")
+        return True
+    _fail(batch_id, n, status["error"] or "Chưa dựng được video này.", "Thử lại video này.")
+    CHECKPOINT("settled")
+    return True
+
+
+def _adapter_ideas_step(batch_id: str, record: dict) -> bool:
+    """The writer writes the angles once. Failure hands the batch to the person (phase ready, no items)."""
+    opt = record["options"]
+    try:
+        out = angles(AnglesIn(topic=record["topic"], count=opt["count"], seconds=opt["seconds"],
+                              aspect_ratio=opt["aspect_ratio"], consent=bool(record.get("ideas_consent"))))
+    except StudioError as exc:
+        _update(batch_id, phase="ready", error=exc.message, hint=exc.hint)
+        return False
+    items = [_new_item(n, angle) for n, angle in enumerate(out.angles, start=1)]
+    CHECKPOINT("ideas_written")
+    phase = "building" if record.get("auto") else "ready"
+    _update(batch_id, phase=phase, items=items, error="", hint=f"Ý tưởng do {out.writer} viết. Sửa trước khi dựng."
+            if phase == "ready" else "", options={**opt, "count": len(items)})
+    return phase == "building"
+
+
+def _begin_adapter(batch_id: str, n: int) -> dict:
+    """queued → starting, with the attempt written first: the child key is then fixed for this attempt."""
+    holder: dict[str, dict] = {}
+    def apply(rec: dict) -> None:
+        item = _item(rec, n)
+        item.update(state="starting", attempt=item.get("attempt", 0) + 1, error="", hint="", child_id="")
+        holder["item"] = dict(item)
+    _update(batch_id, apply)
+    CHECKPOINT("begin")
+    return holder["item"]
 
 
 def _child_of(batch_id: str, n: int) -> str:

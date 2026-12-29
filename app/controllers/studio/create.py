@@ -133,6 +133,10 @@ def _plan(body: PlanIn) -> PlanOut:
                 provider=", ".join(paid),
                 what_is_sent="Chủ đề và yêu cầu của bạn được gửi tới nhà cung cấp trả phí để viết kịch bản.",
             )
+    warnings = list(plan.warnings)
+    if plan.count > 1 and plan.style in ("local", "sitcom", "stock") and not writers_service.readiness().ready:
+        warnings.append("Chưa có AI viết ý tưởng sẵn sàng, nên nhiều video sẽ không bắt đầu từ đây. "
+                        "Mở Tạo lô để gõ ý tưởng cho từng video.")
     return PlanOut(
         style=plan.style,
         engine=plan.engine,
@@ -141,7 +145,7 @@ def _plan(body: PlanIn) -> PlanOut:
         ratio=plan.ratio,
         count=plan.count,
         adjustments=plan.adjustments,
-        warnings=plan.warnings,
+        warnings=warnings,
         consent=consent,
         problems=[ProblemOut(code="not_ready", message=p.message, settings=p.settings) for p in plan.problems],
         voice_id=plan.voice_id,

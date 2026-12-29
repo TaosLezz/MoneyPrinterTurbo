@@ -167,7 +167,7 @@ def options() -> list[dict]:
             "seconds": {"min": 10 if key in ("local", "review") else 15,
                         "max": 60 if key in ("local", "review") else 90, "step": 5},
             "ratios": ["9:16", "16:9"] if key in ("local", "review", "sitcom", "stock") else ["9:16", "16:9", "1:1"],
-            "max_count": 10 if key == "creative" else 1,
+            "max_count": 10 if key in ("creative", "local", "sitcom", "stock") else 1,
             "accepts_script": key in ("local", "review"),
             "may_charge": key == "creative" and bool(writers_service.readiness().paid),
         })

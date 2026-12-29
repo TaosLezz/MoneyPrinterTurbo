@@ -84,3 +84,37 @@ export const useCancelItem = () =>
 export const useRetryItem = () =>
   useChange((id, body: { n: number }) =>
     unwrap(api.POST("/api/v1/studio/batches/{batch_id}/items/{n}/retry", { params: { path: { batch_id: id, n: body.n } } })));
+
+export type AnglesIn = components["schemas"]["AnglesIn"];
+export type AnglesOut = components["schemas"]["AnglesOut"];
+export type StyleOption = components["schemas"]["StyleOut"];
+
+/** Ready state of every kind of video on this machine (the same list the home page uses). */
+export function useStyleOptions() {
+  return useQuery<StyleOption[]>({
+    queryKey: ["create", "options"],
+    queryFn: ({ signal }) => unwrap(api.GET("/api/v1/studio/create/options", { signal })),
+    staleTime: 30_000,
+  });
+}
+
+/** Different angles from the configured writer. Rejects with 409 when no writer is ready (the person types them). */
+export function useWriteAngles() {
+  return useMutation({
+    mutationFn: (body: AnglesIn) => unwrap(api.POST("/api/v1/studio/batches/angles", { body })),
+  });
+}
+
+/** The voice the home plan would pick for a Studio Việt video (people name, or the problem to fix). */
+export function usePlanVoice(topic: string, enabled: boolean) {
+  return useQuery({
+    queryKey: ["create", "plan-voice", topic],
+    enabled: enabled && topic.trim().length > 0,
+    queryFn: ({ signal }) =>
+      unwrap(api.POST("/api/v1/studio/create/plan", {
+        body: { topic: topic.trim(), style: "local", seconds: 30, ratio: "9:16", count: 1, script: "", voice: "" },
+        signal,
+      })),
+    staleTime: 30_000,
+  });
+}

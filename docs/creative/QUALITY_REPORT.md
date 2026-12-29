@@ -20,21 +20,21 @@ Một agent độc lập xem khung hình, đo âm thanh rồi chấm chín mục
 | 2. Con gì vừa bơi qua | 54,5 | 61,75 |  |
 | 3. Rơi xuống đáy vực | 58,25 | 65,25 | 69 |
 | 4. Lumo và khu vườn sáng | 55,25 | 65 |  |
-| 5. Một ngày ở rạn san hô | 60,25 | 66,5 |  |
+| 5. Một ngày ở rạn san hô | 60,25 | 66,5 | 69,25 |
 
 ## Điểm từng mục, vòng mới nhất
 
 | Mục | Tối đa | V1 | V2 | V3 | V4 | V5 |
 |---|---|---|---|---|---|---|
 | Mở đầu | 10 | 8,5 | 7 | 7,25 | 7 | 6,75 |
-| Kịch bản | 15 | 12 | 10 | 11,75 | 10,75 | 10 |
-| Hình ảnh | 15 | 12 | 9 | 10,25 | 10,5 | 11,25 |
-| Chuyển động | 20 | 14,5 | 11,5 | 14,25 | 13 | 13,5 |
-| Máy quay | 10 | 7,25 | 6,25 | 7,25 | 6,25 | 6,5 |
+| Kịch bản | 15 | 12 | 10 | 11,75 | 10,75 | 10,5 |
+| Hình ảnh | 15 | 12 | 9 | 10,25 | 10,5 | 12 |
+| Chuyển động | 20 | 14,5 | 11,5 | 14,25 | 13 | 13,75 |
+| Máy quay | 10 | 7,25 | 6,25 | 7,25 | 6,25 | 6,75 |
 | Âm thanh | 10 | 4,5 | 4,5 | 4,5 | 4,5 | 4,5 |
-| Nhịp | 10 | 7,5 | 6,75 | 7 | 6,5 | 6,75 |
+| Nhịp | 10 | 7,5 | 6,75 | 7 | 6,5 | 7,5 |
 | Độc đáo | 5 | 4 | 3,25 | 3 | 3 | 3 |
-| Kết, xem lại | 5 | 4,25 | 3,5 | 3,75 | 3,5 | 4,25 |
+| Kết, xem lại | 5 | 4,25 | 3,5 | 3,75 | 3,5 | 4,5 |
 
 ## Lỗi lớn còn lại
 
@@ -70,9 +70,8 @@ Lấy từ lần chấm mới nhất của từng video. Lỗi có thể đã đ
 - **16,55–17,65 s:** Lumo ra khỏi khung ở khoảng 16.6 s, hàm sập ở khoảng 16.9 s, nên không còn cảm giác suýt bị đớp.
 - **24,2–27,3 s:** Còn một phần từ vòng 1. Lumo nay quay mặt về máy ở 22.3-24.2 s, nhưng sau đó nhỏ dần tới khoảng 1/5 bề ngang và lẫn vào cụm hoa; 3 s không lời, tảng đá đen chắn phía dưới.
 
-### 5. Một ngày ở rạn san hô (vòng 2, 4 lỗi lớn)
+### 5. Một ngày ở rạn san hô (vòng 3, 3 lỗi lớn)
 
-- **2,5–22 s:** Còn một phần từ vòng 1. Góc ngang và chân trời gần như không đổi suốt vòng; cát trống ở góc dưới trái 4-14 s, nước trống ở nửa trên 3-5 s và 12.5-17 s.
-- **6,7–10,6 s:** Còn từ vòng 1 và nay rõ hơn. Ở 7.5 s sứa hồng nằm trọn trong sứa tím, trông như một con; ở 8.1-8.4 s ba con dính thành một chuỗi, mũ con này nằm trong tua con kia; ở 10.0 s hồng và tím lại chồng dọc.
-- **11,8–14,2 s:** Sứa cuối cùng ra khỏi khung ở khoảng 11.5 s, rùa chỉ ló ở mép phải từ 13.75 s và còn rất nhỏ.
-- **14–22,5 s:** Rùa chỉ chiếm khoảng 1/7 bề ngang ở 14.5-16.5 s. Từ 17.5 tới 22.5 s nó lơ lửng gần như một chỗ ở bên trái, bị mép khung cắt từ 20 s.
+- **2–22,5 s:** Vẫn còn: một góc ngang và chân trời gần như không đổi cả vòng; nửa trên trống ở 2-6 s và 13-22 s, cát trống phía trước ở 14-24 s.
+- **6,4–12,7 s:** Vòng 2 đã ghi, vẫn còn và nay thấy ở nhiều con hơn: sứa lớn đảo khoảng 50 độ trong 0,9 s (6,4-7,3 s), nghiêng lại ở 8,3-8,6 s rồi thẳng ở 8,9 s; sứa xanh lá nghiêng khoảng 45 độ ở 11,9 s và ngả ngược ở 12,6 s.
+- **20,5–23,8 s:** Rùa nhỏ và kẹt mép trái: đã sửa phần lớn, nay lớn gấp đôi và nằm trong khung ở 15,5-21 s.

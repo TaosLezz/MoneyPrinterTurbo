@@ -9,7 +9,7 @@ Cập nhật ngày 29/12/2026. Nhánh `claude/creative-engine`.
 | 1. Khảo sát | Xong: [CURRENT_STATE.md](CURRENT_STATE.md), [ARCHITECTURE_PROPOSAL.md](ARCHITECTURE_PROPOSAL.md) |
 | 2. Nghiên cứu video | 176 video từ 1 triệu lượt xem, 163 link đã xác nhận. **Chưa ai xem chúng** |
 | 3. So sánh công nghệ | 40 repo |
-| 4. Creative Engine | Đủ thành phần, từ ô nhập chủ đề tới video. Phần viết kịch bản mới chạy với LLM giả |
+| 4. Creative Engine | Đủ thành phần, từ ô nhập chủ đề tới video. Đã bấm dựng thật trên trang ba phim (2D nháp, 2D đủ cỡ, 3D từ mẫu `.glb`). Phần viết kịch bản mới chạy với LLM giả |
 | 5. Thư viện mẫu | 8 kit, trong đó `model_stage` nhận mẫu `.glb` của người dùng: [MODELS_3D.md](MODELS_3D.md). Mục tiêu 20–30: [ROADMAP.md](ROADMAP.md) |
 | 6. Nhiều mô hình | Có lớp trừu tượng, thử lại, cache, sổ chi phí. Chưa cắt được theo ngân sách |
 | 7. Năm video | Xem bảng dưới |
@@ -19,7 +19,7 @@ Cập nhật ngày 29/12/2026. Nhánh `claude/creative-engine`.
 
 Kết quả chấm và lỗi theo từng giây: [QUALITY_REPORT.md](QUALITY_REPORT.md).
 
-Mốc cần đạt là 85/100. **Chưa video nào đạt.** Cả năm đã có bản 1080×1920 và đã sửa storyboard theo lỗi được chấm; bản sửa của video 5, 3, 4, 2 đang render lần lượt.
+Mốc cần đạt là 85/100. **Chưa video nào đạt.** Cả năm đã có bản 1080×1920 và đã sửa storyboard theo lỗi được chấm; bản sửa của video 3, 4, 2, 1 đang render lần lượt.
 
 | # | Storyboard | Ý tưởng | Điểm gần nhất |
 |---|---|---|---|
@@ -27,7 +27,7 @@ Mốc cần đạt là 85/100. **Chưa video nào đạt.** Cả năm đã có b
 | 2 | `what_passed_over.json` | Câu đố: con gì vừa bơi qua đầu người thợ lặn | 61,75 (vòng 2) |
 | 3 | `fall_to_the_abyss.json` | Rơi từ mặt biển xuống 10.935 m | 69 (vòng 3) |
 | 4 | `lumo_glowing_world.json` | Cá Lumo tìm thấy khu vườn phát sáng | 65 (vòng 2) |
-| 5 | `reef_day_loop.json` | 24 giờ dưới rạn san hô, lặp không vết nối | 66,5 (vòng 2) |
+| 5 | `reef_day_loop.json` | 24 giờ dưới rạn san hô, lặp không vết nối | 69,25 (vòng 3) |
 
 Ngoài năm video trên còn phim khủng long `hunters_hunted.json`, dựng từ mẫu `.glb` miễn phí. Phim này chưa được chấm.
 
@@ -38,7 +38,7 @@ Máy Mac, 29/12/2026:
 | Nhóm | Kết quả |
 |---|---|
 | planner, director, motion2d | 44, 247, 57 qua |
-| core, studio, page, sea | 68, 6, 13, 28 qua (sea bỏ qua 1) |
+| core, studio, page, sea | 69, 6, 13, 28 qua (sea bỏ qua 1) |
 | sound, quality, models | 63, 51, 34 qua |
 | `ruff check app cli.py main.py webui test docs/skill` | 3 lỗi có từ trước, không thuộc Creative Engine |
 

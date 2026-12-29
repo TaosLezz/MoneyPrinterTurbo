@@ -54,7 +54,8 @@ def board(entry: models.Entry, place="grassland", time="day", height: float | No
         }
 
     title = {"kind": "title", "text": entry.name, "start": 0.3, "end": 3.0, "x": 0.5, "y": 0.16}
-    size = {"kind": "label", "text": f"Cao {tall:g} m".replace(".", ","), "start": 0.5, "end": 2.6, "x": 0.5, "y": 0.2}
+    # Not a label with a pointer: where the head ends up differs from model to model.
+    size = {**title, "text": f"Cao {tall:g} m".replace(".", ","), "end": 2.6}
     shots = []
     go = run or walk
     if go:

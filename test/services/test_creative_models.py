@@ -155,6 +155,9 @@ def test_a_trial_fits_whatever_actions_a_model_has(library, names):
     board = trial.board(entry, "jungle", "storm")
     assert isinstance(board, Storyboard) and pipeline.check(board) == []
     assert 5 < board.frames()[-1][1] / board.fps < 16
+    # A pointer needs a place to point at, and that differs from model to model.
+    texts = [h for shot in board.shots for h in shot.hud]
+    assert "Cao 2,5 m" in [h.text for h in texts] and all(h.kind == "title" for h in texts)
     path = trial.save(library, entry.id, "desert", "golden")
     assert path.name == "directed.json"
     assert Storyboard.model_validate_json(path.read_text("utf-8")).id == path.parent.name

@@ -1,12 +1,14 @@
 "use client";
 import * as React from "react";
-import { Plus, Sparkles, Trash2, Lock, Unlock } from "lucide-react";
-import { Button, Input, Textarea, Field, Switch, Sheet, SheetContent, ConfirmDialog, InlineAlert, EmptyState, ErrorState, Skeleton, Badge } from "@/components/ui";
+import { Pencil, Play, Plus, Sparkles, Trash2, Lock, Unlock } from "lucide-react";
+import { AudioPlayer, Button, Input, Textarea, Field, Switch, Sheet, SheetContent, ConfirmDialog, InlineAlert, EmptyState, ErrorState, Skeleton, Badge } from "@/components/ui";
 import { PageWorkspace } from "@/components/layout/page";
 import { cn } from "@/lib/utils/cn";
 import { VoicePicker } from "@/features/voices/voice-picker";
 import { useAllVoices, type VoiceOut } from "@/features/voices/api";
-import { displayName } from "@/features/voices/names";
+import { displayName, defaultSentence } from "@/features/voices/names";
+import { ConsentPrompt } from "@/features/voices/consent";
+import { useVoicePreview } from "@/features/voices/preview";
 import { usePhone } from "@/features/voices/use-phone";
 import { useCharacters, useDeleteCharacter, useSaveCharacter, isRevisionConflict, type CharacterOut } from "./api";
 import { CastPanel } from "./cast-panel";
@@ -30,6 +32,70 @@ function traitsOf(text: string): string[] {
 }
 
 /**
+ * What the character is, read at a glance: name, voice with a preview, personality, and where it is used.
+ * Changing anything goes through "Sửa", which opens the form.
+ */
+function CharacterView({ character, voice, onEdit }: { character: CharacterOut; voice: VoiceOut | undefined; onEdit: () => void }) {
+  const t = useT(messages);
+  const preview = useVoicePreview(defaultSentence(voice?.language));
+  return (
+    <div className="flex min-w-0 max-w-2xl flex-col gap-6 px-4 py-5 sm:px-6">
+      <header className="flex flex-col gap-1">
+        <h2 className="flex items-center gap-2 text-lg font-semibold text-foreground">
+          {character.name}
+          {character.locked ? <Lock aria-label={t("voiceLocked")} className="size-3.5 text-muted-foreground" /> : null}
+        </h2>
+        {character.role ? <p className="text-sm text-muted-foreground">{character.role}</p> : null}
+      </header>
+
+      <section aria-label={t("voice")} className="flex flex-col gap-3 border-t border-border pt-5">
+        <h3 className="text-sm font-medium text-foreground">{t("voice")}</h3>
+        {voice ? (
+          <div className="flex flex-wrap items-center gap-3">
+            <span className="text-sm text-foreground">{displayName(voice)}</span>
+            <Button variant="secondary" size="sm" icon={<Play aria-hidden />} loading={preview.state === "making"} onClick={() => preview.play(voice)}>
+              {t("listen")}
+            </Button>
+          </div>
+        ) : (
+          <p className="text-sm text-muted-foreground">{character.voice_id ? t("pickedGone") : t("noVoicePicked")}</p>
+        )}
+        {preview.gate.request ? <ConsentPrompt request={preview.gate.request} onConfirm={preview.gate.confirm} onCancel={preview.gate.cancel} /> : null}
+        {preview.media ? <AudioPlayer media={preview.media} variant="row" /> : null}
+        {preview.error ? <p className="text-sm text-danger">{preview.error}</p> : null}
+      </section>
+
+      {character.personality ? (
+        <section className="flex flex-col gap-2">
+          <h3 className="text-sm font-medium text-foreground">{t("personality")}</h3>
+          <p className="text-sm leading-6 whitespace-pre-line text-secondary-foreground">{character.personality}</p>
+        </section>
+      ) : null}
+      {character.traits.length > 0 ? (
+        <section className="flex flex-col gap-2">
+          <h3 className="text-sm font-medium text-foreground">{t("traits")}</h3>
+          <p className="text-sm text-secondary-foreground">{character.traits.join(", ")}</p>
+        </section>
+      ) : null}
+
+      <section className="flex flex-col gap-2">
+        <h3 className="text-sm font-medium text-foreground">{t("usedHeading")}</h3>
+        <p className="text-sm leading-6 text-muted-foreground">
+          {character.used_by && character.used_by.length > 0
+            ? t("usedBy", { names: character.used_by.map((e) => (USED_BY[e] ? t(USED_BY[e]) : e)).join(", ") })
+            : t("notUsed")}
+        </p>
+      </section>
+
+      <div className="flex flex-wrap items-center gap-2 border-t border-border pt-4">
+        <Button variant="secondary" icon={<Pencil aria-hidden />} onClick={onEdit}>{t("edit")}</Button>
+        {character.built_in ? <span className="text-xs text-muted-foreground">{t("builtInHint")}</span> : null}
+      </div>
+    </div>
+  );
+}
+
+/**
  * The user's cast: characters with a role, a personality in plain words and a voice.
  * Two panes (list | editor); on phones the editor opens as a sheet. Every save carries the list
  * revision, so a change made elsewhere is refused (409) and shown, never overwritten.
@@ -39,17 +105,21 @@ export function CharactersPage() {
   const list = useCharacters();
   const voices = useAllVoices();
   const [view, setView] = React.useState<View>({ kind: "none" });
+  const [editingFor, setEditingFor] = React.useState<string | null>(null);
   const [notice, setNotice] = React.useState<string | null>(null);
   const phone = usePhone();
   const items = list.data?.items ?? [];
-  const selected = view.kind === "edit" && view.id ? items.find((c) => c.id === view.id) ?? null : null;
+  // Wide screens: the first character is open at once, so the right pane is never empty.
+  const current: View = view.kind === "none" && !phone && items.length > 0 ? { kind: "edit", id: items[0].id } : view;
+  const selected = current.kind === "edit" && current.id ? items.find((c) => c.id === current.id) ?? null : null;
+  const editing = current.kind === "edit" && (current.id === null || editingFor === current.id);
   const voiceName = (id: string | null | undefined) => {
     if (!id) return null;
     const v = voices.data?.items.find((x) => x.id === id);
     return v ? displayName(v) : id;
   };
 
-  const pane = view.kind === "cast" ? (
+  const pane = current.kind === "cast" ? (
     <CastPanel
       characters={items}
       revision={list.data?.revision ?? 0}
@@ -57,18 +127,27 @@ export function CharactersPage() {
       audition={list.data?.audition}
       onApplied={() => setNotice(t("castApplied"))}
     />
-  ) : view.kind === "edit" ? (
+  ) : current.kind === "edit" && selected && !editing ? (
+    <CharacterView
+      key={`view-${selected.id}`}
+      character={selected}
+      voice={selected.voice_id ? voices.data?.items.find((v) => v.id === selected.voice_id) : undefined}
+      onEdit={() => setEditingFor(selected.id)}
+    />
+  ) : current.kind === "edit" ? (
     <Editor
-      key={view.id ?? "new"}
+      key={current.id ?? "new"}
       character={selected}
       revision={list.data?.revision ?? 0}
       voices={voices.data?.items ?? []}
-      onSaved={(text) => {
+      onSaved={(text, id) => {
         setNotice(text);
-        setView({ kind: "none" });
+        setEditingFor(null);
+        setView(id ? { kind: "edit", id } : { kind: "none" });
       }}
       onDeleted={() => {
         setNotice(t("deleted"));
+        setEditingFor(null);
         setView({ kind: "none" });
       }}
       onReload={() => void list.refetch()}
@@ -87,9 +166,9 @@ export function CharactersPage() {
         ) : null}
         <div className="grid min-h-0 flex-1 grid-cols-1 lg:grid-cols-[20rem_minmax(0,1fr)]">
           <aside className="flex min-h-0 flex-col gap-3 border-b border-border px-4 py-4 sm:px-6 lg:border-r lg:border-b-0" aria-label={t("listLabel")}>
-            <div className="flex flex-wrap gap-2">
-              <Button variant="primary" size="sm" icon={<Plus aria-hidden />} onClick={() => { setNotice(null); setView({ kind: "edit", id: null }); }}>{t("add")}</Button>
-              <Button variant="secondary" size="sm" icon={<Sparkles aria-hidden />} onClick={() => { setNotice(null); setView({ kind: "cast" }); }} disabled={items.length === 0}>{t("autoCast")}</Button>
+            <div className="flex flex-wrap items-center gap-1">
+              <Button variant="primary" size="sm" icon={<Plus aria-hidden />} onClick={() => { setNotice(null); setEditingFor(null); setView({ kind: "edit", id: null }); }}>{t("add")}</Button>
+              <Button variant="ghost" size="sm" icon={<Sparkles aria-hidden />} onClick={() => { setNotice(null); setEditingFor(null); setView({ kind: "cast" }); }} disabled={items.length === 0}>{t("autoCast")}</Button>
             </div>
             {list.isPending ? (
               <div className="flex flex-col gap-2" aria-label={t("loading")}>
@@ -102,13 +181,13 @@ export function CharactersPage() {
             ) : (
               <ul className="flex flex-col" role="list" aria-label={t("listLabel")}>
                 {items.map((c) => {
-                  const on = view.kind === "edit" && view.id === c.id;
+                  const on = current.kind === "edit" && current.id === c.id;
                   return (
                     <li key={c.id}>
                       <button
                         type="button"
                         aria-current={on ? "true" : undefined}
-                        onClick={() => { setNotice(null); setView({ kind: "edit", id: c.id }); }}
+                        onClick={() => { setNotice(null); setEditingFor(null); setView({ kind: "edit", id: c.id }); }}
                         className={cn("relative flex w-full min-w-0 flex-col gap-0.5 rounded-md px-3 py-2.5 text-left", on ? "bg-surface before:absolute before:inset-y-2 before:left-0 before:w-0.5 before:rounded-full before:bg-accent" : "hover:bg-hover")}
                       >
                         <span className="flex min-w-0 items-center gap-2">
@@ -125,8 +204,8 @@ export function CharactersPage() {
           </aside>
 
           {phone ? (
-            <Sheet open={view.kind !== "none"} onOpenChange={(o) => { if (!o) setView({ kind: "none" }); }}>
-              <SheetContent title={view.kind === "cast" ? t("autoCast") : view.kind === "edit" && view.id === null ? t("newCharacter") : selected?.name ?? t("character")}>
+            <Sheet open={current.kind !== "none"} onOpenChange={(o) => { if (!o) { setEditingFor(null); setView({ kind: "none" }); } }}>
+              <SheetContent title={current.kind === "cast" ? t("autoCast") : current.kind === "edit" && current.id === null ? t("newCharacter") : selected?.name ?? t("character")}>
                 {pane}
               </SheetContent>
             </Sheet>
@@ -145,7 +224,7 @@ function Editor({
   character: CharacterOut | null;
   revision: number;
   voices: VoiceOut[];
-  onSaved: (text: string) => void;
+  onSaved: (text: string, id: string | null) => void;
   onDeleted: () => void;
   onReload: () => void;
 }) {
@@ -173,7 +252,7 @@ function Editor({
     save.mutate(
       { id: character?.id ?? null, revision, fields },
       {
-        onSuccess: () => onSaved(character ? t("saved") : t("added")),
+        onSuccess: (out) => onSaved(character ? t("saved") : t("added"), character?.id ?? (out as { id?: string } | undefined)?.id ?? null),
         onError: (err) => {
           if (isRevisionConflict(err)) setConflict(true);
           else setError(t("saveFailed"));
@@ -183,7 +262,7 @@ function Editor({
   };
 
   return (
-    <div className="flex min-w-0 flex-col gap-5 px-4 py-5 sm:px-6">
+    <div className="flex min-w-0 max-w-2xl flex-col gap-5 px-4 py-5 sm:px-6">
       <div className="flex items-center justify-between gap-3">
         <h2 className="text-lg font-semibold text-foreground">{character ? character.name : t("newCharacter")}</h2>
         {builtIn ? <Badge tone="neutral">{t("builtIn")}</Badge> : null}
@@ -236,14 +315,6 @@ function Editor({
           <Switch id="char-lock" checked={draft.locked} onCheckedChange={(c) => setDraft({ ...draft, locked: c === true })} aria-label={t("lockVoice")} />
         </div>
       </div>
-
-      {character ? (
-        <p className="text-xs leading-5 text-muted-foreground">
-          {character.used_by && character.used_by.length > 0
-            ? t("usedBy", { names: character.used_by.map((e) => (USED_BY[e] ? t(USED_BY[e]) : e)).join(", ") })
-            : t("notUsed")}
-        </p>
-      ) : null}
 
       {error ? <InlineAlert tone="danger">{error}</InlineAlert> : null}
 

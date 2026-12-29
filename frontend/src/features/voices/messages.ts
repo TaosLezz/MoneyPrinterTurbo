@@ -2,6 +2,8 @@ import { defineMessages } from "@/i18n";
 
 export const messages = defineMessages({
   vi: {
+    servicesNotReady: "Dịch vụ chưa sẵn sàng ({count})",
+    moreLanguages: "Xem thêm {count} ngôn ngữ",
     langUnknown: "Chưa rõ ngôn ngữ",
     female: "Nữ",
     male: "Nam",
@@ -181,6 +183,8 @@ export const messages = defineMessages({
     count: "{count} giọng",
   },
   en: {
+    servicesNotReady: "Services not ready ({count})",
+    moreLanguages: "Show {count} more languages",
     langUnknown: "Unknown language",
     female: "Female",
     male: "Male",

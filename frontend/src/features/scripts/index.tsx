@@ -2,16 +2,15 @@
 
 import { Suspense, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Copy, EllipsisVertical, Plus, RotateCcw, Trash2 } from "lucide-react";
+import { Copy, EllipsisVertical, FileText, Plus, RotateCcw, Sparkles, Trash2 } from "lucide-react";
 
-import { Page } from "@/components/layout/page";
+import { Page, PageWorkspace } from "@/components/layout/page";
 import { Button, ConfirmDialog, EmptyState, ErrorState, IconButton, InlineAlert, Panel, SegmentedControl, Skeleton, Input } from "@/components/ui";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
 import { asApiError } from "@/lib/api/errors";
 import { useT } from "@/i18n";
 import { useDeleteScript, useDuplicateScript, useRestoreScript, useSaveScript, useScript, useScriptList, useScriptOptions, useTrash, type ScriptSummary, type TrashItem, type ScriptOptions } from "./api";
-import { ScriptEditor, formatSeconds } from "./editor";
-import { usePreferences } from "@/stores/preferences";
+import { ScriptEditor, type ScriptPanel } from "./editor";
 import { EMPTY_DOC } from "./editor-model";
 import { messages } from "./messages";
 
@@ -37,7 +36,10 @@ function ScriptsScreen() {
   const create = useSaveScript();
   const [problem, setProblem] = useState<string | null>(null);
 
-  const open = (id: string) => router.replace(`/scripts?id=${encodeURIComponent(id)}`, { scroll: false });
+  const openPanel = params.get("panel");
+  const initialPanel: ScriptPanel = openPanel === "import" || openPanel === "ai" ? openPanel : null;
+  const open = (id: string, panel?: ScriptPanel) =>
+    router.replace(`/scripts?id=${encodeURIComponent(id)}${panel ? `&panel=${panel}` : ""}`, { scroll: false });
 
   const newest = list.data?.items[0]?.id;
   useEffect(() => {
@@ -47,65 +49,81 @@ function ScriptsScreen() {
     router.replace(`/scripts?id=${encodeURIComponent(newest)}`, { scroll: false });
   }, [selected, newest, tab, router]);
 
-  const newScript = async () => {
+  const newScript = async (panel?: ScriptPanel) => {
     setProblem(null);
     try {
       const record = await create.mutateAsync({ id: null, doc: { ...EMPTY_DOC, title: t("untitled") }, baseRevision: null });
-      open(record.id);
+      open(record.id, panel);
     } catch (error) {
       setProblem(asApiError(error).message);
     }
   };
 
   return (
-    <Page width="wide" intro={t("description")} actions={
-      <Button variant="primary" icon={<Plus aria-hidden className="size-4" />} loading={create.isPending} onClick={() => void newScript()}>
-        {t("newScript")}
-      </Button>
-    }>
-      {problem ? <InlineAlert tone="danger">{problem}</InlineAlert> : null}
-      <div className="grid gap-6 lg:grid-cols-[320px_minmax(0,1fr)]">
-        <aside className={`${selected ? "hidden" : "flex"} flex-col gap-3 lg:flex`} aria-label={t("tabScripts")}>
-          <SegmentedControl
-            label={t("tabScripts")}
-            value={tab}
-            onValueChange={(value) => setTab(value as "scripts" | "trash")}
-            options={[
-              { value: "scripts", label: t("tabScripts") },
-              { value: "trash", label: t("tabTrash") },
-            ]}
-            fullWidth
-          />
-          {tab === "scripts" ? (
-            <>
-              <Input aria-label={t("search")} placeholder={t("search")} value={query} onChange={(event) => setQuery(event.target.value)} type="search" />
-              <ScriptList
-                summaries={list.data?.items}
-                loading={list.isPending}
-                error={list.isError ? asApiError(list.error) : null}
-                retry={() => void list.refetch()}
-                searching={debounced.trim() !== ""}
-                selected={selected}
-                onOpen={open}
-              />
-            </>
-          ) : (
-            <TrashList items={trash.data?.items} loading={trash.isPending} error={trash.isError ? asApiError(trash.error) : null} retry={() => void trash.refetch()} />
-          )}
-        </aside>
-        <section className={`${selected ? "flex" : "hidden"} min-w-0 flex-col gap-4 lg:flex`} aria-label={t("title")}>
-          {selected ? (
-            <Opened key={selected} id={selected} options={options.data} onBack={() => router.replace("/scripts", { scroll: false })} />
-          ) : (
-            <EmptyState title={t("chooseOne")} description={t("emptyHint")} />
-          )}
-        </section>
-      </div>
-    </Page>
+    <PageWorkspace>
+      <Page width="full" className="lg:min-h-0 lg:overflow-hidden">
+        {problem ? <InlineAlert tone="danger">{problem}</InlineAlert> : null}
+        <div className="grid min-h-0 flex-1 gap-6 lg:grid-cols-[260px_minmax(0,1fr)]">
+          <aside className={`${selected ? "hidden" : "flex"} min-h-0 flex-col gap-3 lg:flex lg:overflow-y-auto`} aria-label={t("tabScripts")}>
+            <Button variant={selected ? "secondary" : "primary"} size="sm" className="self-start lg:w-full" icon={<Plus aria-hidden className="size-4" />} loading={create.isPending} onClick={() => void newScript()}>
+              {t("newScript")}
+            </Button>
+            <SegmentedControl
+              label={t("tabScripts")}
+              value={tab}
+              onValueChange={(value) => setTab(value as "scripts" | "trash")}
+              options={[
+                { value: "scripts", label: t("tabScripts") },
+                { value: "trash", label: t("tabTrash") },
+              ]}
+              fullWidth
+            />
+            {tab === "scripts" ? (
+              <>
+                <Input aria-label={t("search")} placeholder={t("search")} value={query} onChange={(event) => setQuery(event.target.value)} type="search" />
+                <ScriptList
+                  summaries={list.data?.items}
+                  loading={list.isPending}
+                  error={list.isError ? asApiError(list.error) : null}
+                  retry={() => void list.refetch()}
+                  searching={debounced.trim() !== ""}
+                  selected={selected}
+                  onOpen={(id) => open(id)}
+                />
+              </>
+            ) : (
+              <TrashList items={trash.data?.items} loading={trash.isPending} error={trash.isError ? asApiError(trash.error) : null} retry={() => void trash.refetch()} />
+            )}
+          </aside>
+          <section className={`${selected ? "flex" : "hidden"} min-h-0 min-w-0 flex-col lg:flex`} aria-label={t("title")}>
+            {selected ? (
+              <Opened key={selected} id={selected} options={options.data} initialPanel={initialPanel} onBack={() => router.replace("/scripts", { scroll: false })} />
+            ) : (
+              <StartChoices title={t("chooseOne")} onNew={(panel) => void newScript(panel)} busy={create.isPending} />
+            )}
+          </section>
+        </div>
+      </Page>
+    </PageWorkspace>
   );
 }
 
-function Opened({ id, options, onBack }: { id: string; options: ScriptOptions | undefined; onBack: () => void }) {
+/** The ways to begin when no script is open: a blank script, pasted text, or text written by AI. */
+function StartChoices({ title, onNew, busy }: { title: string; onNew: (panel?: ScriptPanel) => void; busy: boolean }) {
+  const t = useT(messages);
+  return (
+    <div className="flex flex-col items-start gap-4 rounded-lg border border-dashed border-border p-8">
+      <p className="text-sm text-muted-foreground">{title}</p>
+      <div className="flex flex-wrap gap-2">
+        <Button variant="primary" size="sm" icon={<Plus aria-hidden className="size-4" />} loading={busy} onClick={() => onNew()}>{t("newScript")}</Button>
+        <Button variant="secondary" size="sm" icon={<FileText aria-hidden className="size-4" />} disabled={busy} onClick={() => onNew("import")}>{t("importText")}</Button>
+        <Button variant="secondary" size="sm" icon={<Sparkles aria-hidden className="size-4" />} disabled={busy} onClick={() => onNew("ai")}>{t("writeWithAi")}</Button>
+      </div>
+    </div>
+  );
+}
+
+function Opened({ id, options, initialPanel, onBack }: { id: string; options: ScriptOptions | undefined; initialPanel: ScriptPanel; onBack: () => void }) {
   const t = useT(messages);
   const record = useScript(id);
   if (record.isPending) return <Skeleton className="h-96 w-full" />;
@@ -115,8 +133,8 @@ function Opened({ id, options, onBack }: { id: string; options: ScriptOptions | 
   }
   return (
     <>
-      <button type="button" onClick={onBack} className="self-start text-sm text-accent underline underline-offset-4 lg:hidden">{t("tabScripts")}</button>
-      <ScriptEditor record={record.data} options={options} />
+      <button type="button" onClick={onBack} className="mb-3 self-start text-sm text-accent underline underline-offset-4 lg:hidden">{t("tabScripts")}</button>
+      <ScriptEditor record={record.data} options={options} initialPanel={initialPanel} />
     </>
   );
 }
@@ -139,7 +157,6 @@ function ScriptList({
   onOpen: (id: string) => void;
 }) {
   const t = useT(messages);
-  const locale = usePreferences((state) => state.locale);
   const duplicate = useDuplicateScript();
   const remove = useDeleteScript();
   const [pendingDelete, setPendingDelete] = useState<ScriptSummary | null>(null);
@@ -158,7 +175,7 @@ function ScriptList({
               className={`min-w-0 flex-1 rounded-md px-2 py-1 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring/50 ${selected === item.id ? "bg-surface-muted" : "hover:bg-surface-muted"}`}>
               <span className="block truncate text-sm font-medium text-foreground">{item.title || t("untitled")}</span>
               <span className="block truncate text-xs text-muted-foreground">
-                {[item.topic || null, t("scenes", { count: item.line_count }), t("estimate", { time: formatSeconds(item.reading_seconds, locale) })].filter(Boolean).join(" · ")}
+                {[item.topic || null, t("scenes", { count: item.line_count })].filter(Boolean).join(" · ")}
               </span>
             </button>
             {/* Phones: one menu button; desktop: the two icons appear on hover or keyboard focus. */}

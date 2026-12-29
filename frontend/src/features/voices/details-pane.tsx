@@ -49,17 +49,17 @@ export function VoiceDetails({ voice, providers, chosen, inCompare, canCompare, 
         </InlineAlert>
       ) : null}
 
-      <div className="flex flex-col gap-2">
-        <div className="flex flex-wrap gap-2">
+      <div className="flex flex-col gap-3">
+        <Button variant="primary" className="w-full" disabled={!ready} onClick={onChoose}>
+          {chosen ? t("inUse") : t("useNew")}
+        </Button>
+        <div className="flex flex-wrap items-center gap-1">
           <Button variant="secondary" size="sm" onClick={onPlay} disabled={!ready}>{t("listen")}</Button>
-          <Button variant="secondary" size="sm" onClick={onToggleFavourite}>{voice.favourite ? t("unfav") : t("fav")}</Button>
-          <Button variant="secondary" size="sm" onClick={onAddCompare} disabled={!ready || inCompare || !canCompare} title={!canCompare ? t("compareMaxTitle") : undefined}>
+          <Button variant="ghost" size="sm" onClick={onToggleFavourite}>{voice.favourite ? t("unfav") : t("fav")}</Button>
+          <Button variant="ghost" size="sm" onClick={onAddCompare} disabled={!ready || inCompare || !canCompare} title={!canCompare ? t("compareMaxTitle") : undefined}>
             {inCompare ? t("addedCompare") : t("addCompare")}
           </Button>
         </div>
-        <Button variant="primary" disabled={!ready} onClick={onChoose}>
-          {chosen ? t("inUse") : t("useNew")}
-        </Button>
       </div>
 
       <AssignCharacter voice={voice} disabled={!ready} title={t("assignHint")} />
@@ -114,8 +114,7 @@ function AssignCharacter({ voice, disabled, title }: { voice: VoiceOut; disabled
   }
   const row = rows.find((r) => r.id === characterId);
   return (
-    <div className="flex flex-col gap-2">
-      <span className="text-xs font-medium text-muted-foreground">{t("assignTo")}</span>
+    <Disclosure title={t("assignTo")}>
       <div className="flex gap-2">
         <Select
           className="min-w-0 flex-1"
@@ -140,6 +139,6 @@ function AssignCharacter({ voice, disabled, title }: { voice: VoiceOut; disabled
       {row?.locked ? <p className="text-xs text-muted-foreground">{t("charLockedHint")}</p> : null}
       {save.isSuccess ? <Badge tone="success">{t("assigned")}</Badge> : null}
       {save.isError ? <InlineAlert tone="danger">{t("assignFailed")}</InlineAlert> : null}
-    </div>
+    </Disclosure>
   );
 }

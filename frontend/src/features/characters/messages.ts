@@ -2,6 +2,9 @@ import { defineMessages } from "@/i18n";
 
 export const messages = defineMessages({
   vi: {
+    listen: "Nghe thử",
+    edit: "Sửa",
+    usedHeading: "Dùng ở",
     usedSitcom: "phim sitcom",
     usedCreative: "video sáng tạo",
     noVoice: "Chưa có giọng",
@@ -68,6 +71,9 @@ export const messages = defineMessages({
     removeFailed: "Không xóa được nhân vật. Thử lại sau.",
   },
   en: {
+    listen: "Listen",
+    edit: "Edit",
+    usedHeading: "Used in",
     usedSitcom: "sitcom films",
     usedCreative: "creative videos",
     noVoice: "No voice yet",

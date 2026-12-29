@@ -12,8 +12,10 @@ test("characters: list, built-in cast, new-character form and the cast entry", a
   // Built-in characters are listed and say plainly that they cannot be deleted.
   const firstRow = list.first().getByRole("button").first();
   await firstRow.click();
-  // The editor shows at once: in the right pane on wide screens, in a sheet on phones.
-  // The editor is in #main on wide screens and in a sheet (outside #main) on phones: look at the page.
+  // The character opens as a view (voice, preview, where it is used): in the right pane on wide screens, in a sheet on phones.
+  await expect(page.getByRole("button", { name: "Sửa" })).toBeVisible();
+  // "Sửa" opens the form. The form is in #main on wide screens and in a sheet (outside #main) on phones: look at the page.
+  await page.getByRole("button", { name: "Sửa" }).click();
   await expect(page.getByLabel("Tên")).toBeVisible();
   // On phones the editor is a sheet over the page: close it before using the header buttons.
   if ((page.viewportSize()?.width ?? 1440) < 640) {

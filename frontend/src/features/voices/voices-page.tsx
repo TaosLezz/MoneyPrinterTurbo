@@ -1,7 +1,7 @@
 "use client";
 import * as React from "react";
 import { SlidersHorizontal, Plus, X } from "lucide-react";
-import { Button, Input, Textarea, Sheet, SheetContent, SheetTrigger, Skeleton, ErrorState, EmptyState, InlineAlert, Badge, Dialog, DialogContent } from "@/components/ui";
+import { Button, Disclosure, Input, Textarea, Sheet, SheetContent, SheetTrigger, Skeleton, ErrorState, EmptyState, InlineAlert, Badge, Dialog, DialogContent } from "@/components/ui";
 import { PageWorkspace } from "@/components/layout/page";
 import { useLocalDraft } from "@/hooks/use-local-draft";
 import { cn } from "@/lib/utils/cn";
@@ -55,6 +55,7 @@ export function VoicesPage() {
   const [filtersOpen, setFiltersOpen] = React.useState(false);
   const [detailsOpen, setDetailsOpen] = React.useState(false);
   const [notice, setNotice] = React.useState<string | null>(null);
+  const [sampleFocus, setSampleFocus] = React.useState(false);
 
   const langs = React.useMemo(() => languageFacets(items, locale), [items, locale]);
   const defaultLanguage = langs.find((l) => l.code.startsWith("vi"))?.code ?? "all";
@@ -138,15 +139,17 @@ export function VoicesPage() {
           <div className="flex min-w-0 basis-full flex-col gap-1 sm:flex-row sm:items-start sm:gap-2 md:basis-auto md:flex-1">
             <label htmlFor="voice-sample" className="shrink-0 text-xs font-medium text-muted-foreground sm:pt-2">{t("sample")}</label>
             <div className="min-w-0 flex-1">
+              {/* One line at rest; it grows with the sentence while it has the focus. */}
               <Textarea
                 id="voice-sample"
                 rows={1}
-                autoGrow
-                className="w-full text-sm"
+                autoGrow={sampleFocus}
+                onFocus={() => setSampleFocus(true)}
+                onBlur={() => setSampleFocus(false)}
+                className={cn("w-full resize-none text-sm", sampleFocus ? "" : "h-9 min-h-0 overflow-hidden py-1.5 whitespace-nowrap")}
                 value={draft.value}
-                onChange={(e) => draft.set(e.target.value)}
+                onChange={(e) => draft.set(e.target.value.slice(0, 200))}
                 placeholder={defaultSentence(active?.language)}
-                maxLength={200}
               />
             </div>
           </div>
@@ -264,7 +267,12 @@ function FilterColumn(props: {
 }) {
   const t = useT(messages);
   const [langSearch, setLangSearch] = React.useState("");
-  const shownLangs = props.langs.filter((l) => l.name.toLowerCase().includes(langSearch.toLowerCase()));
+  const [allLangs, setAllLangs] = React.useState(false);
+  const matching = props.langs.filter((l) => l.name.toLowerCase().includes(langSearch.toLowerCase()));
+  // Six languages at rest; the rest behind one quiet button, so the filters never push the list down.
+  const shownLangs = allLangs || langSearch.trim() !== "" ? matching : matching.slice(0, 6);
+  const hiddenLangs = matching.length - shownLangs.length;
+  const notReady = props.providers.filter((p) => p.state !== "ready");
   return (
     <div className="flex flex-col gap-6">
       <nav aria-label={t("groups")} className="flex flex-col">
@@ -302,6 +310,11 @@ function FilterColumn(props: {
             <span className="font-mono text-xs text-muted-foreground">{l.count}</span>
           </button>
         ))}
+        {hiddenLangs > 0 ? (
+          <button type="button" onClick={() => setAllLangs(true)} className="flex min-h-8 items-center rounded-md px-2 text-left text-xs text-muted-foreground hover:bg-hover hover:text-foreground">
+            {t("moreLanguages", { count: hiddenLangs })}
+          </button>
+        ) : null}
       </div>
 
       <div className="flex flex-col gap-1.5">
@@ -314,18 +327,20 @@ function FilterColumn(props: {
         ))}
       </div>
 
-      {props.providers.length > 0 ? (
-        <div className="flex flex-col gap-2">
-          <span className="px-1 text-xs font-medium text-muted-foreground">{t("services")}</span>
-          {props.providers.map((p) => (
-            <div key={p.provider} className="flex flex-col gap-0.5 px-1 text-xs">
-              <span className="text-secondary-foreground">{p.label}</span>
-              {p.state !== "ready" ? (
-                <a href={p.settings_link} className="text-warning underline-offset-4 hover:underline">{p.reason || t("notReadyCap")}{p.action ? `. ${p.action}` : ""}</a>
-              ) : <span className="text-muted-foreground">{t("ready")}</span>}
-            </div>
-          ))}
-        </div>
+      {/* Only what is not ready is listed, behind one line: "ready" on every service is noise. */}
+      {notReady.length > 0 ? (
+        <Disclosure title={t("servicesNotReady", { count: notReady.length })}>
+          <div className="flex flex-col gap-3">
+            {notReady.map((p) => (
+              <div key={p.provider} className="flex flex-col gap-0.5 text-xs">
+                <span className="text-secondary-foreground">{p.label}</span>
+                <a href={p.settings_link} className="text-warning underline-offset-4 hover:underline">
+                  {[p.reason || t("notReadyCap"), p.action].filter(Boolean).map((text) => text.replace(/[.\s]+$/, "")).join(". ")}
+                </a>
+              </div>
+            ))}
+          </div>
+        </Disclosure>
       ) : null}
     </div>
   );

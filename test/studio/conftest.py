@@ -2,6 +2,8 @@
 
 import pytest
 
+from app.config import config as cfg
+
 
 @pytest.fixture
 def studio_home(tmp_path, monkeypatch):
@@ -44,3 +46,49 @@ def jobs_home(tmp_path, monkeypatch):
                     background.cancel(run)
                 except Exception:
                     pass
+
+
+# Fake config.toml for the settings tests (shared by test_settings_preservation and test_settings_actions).
+
+FAKE = (
+    "\ufeff"
+    "# Cấu hình thử nghiệm: có chú thích, tiếng Việt và đường dẫn Windows\n"
+    "[app]\n"
+    "hide_config = false\n"
+    "api_key = \"sk-fake-SECRET0001\"\n"
+    "max_concurrent_tasks = 2\n"
+    "video_dir = \"C:\\\\Users\\\\nguoi-dung\\\\videos\"\n"
+    "absolute_model_dir = \"/opt/mpt/models\"\n"
+    "custom_unknown_flag = \"giữ nguyên\"\n"
+    "pexels_api_keys = [\"pk-one-SECRET0002\"]\n"
+    "[diagnostics]\n"
+    "log_requests = false\n"
+    "[ui]\n"
+    "language = \"vi\"\n"
+    "[unknown_section]\n"
+    "keep_me = 42\n"
+)
+
+
+@pytest.fixture
+def fake(tmp_path, monkeypatch):
+    path = tmp_path / "config.toml"
+    path.write_bytes(FAKE.encode("utf-8"))
+    monkeypatch.setattr(cfg, "config_file", str(path))
+    monkeypatch.setattr(cfg, "root_dir", str(tmp_path))
+    saved_cfg = {k: (dict(v) if isinstance(v, dict) else v) for k, v in cfg._cfg.items()}
+    sections = {name: dict(getattr(cfg, name)) for name in ("app", "ui", "diagnostics")}
+    parsed = cfg._load_toml_config(str(path))
+    cfg._cfg.clear()
+    cfg._cfg.update(parsed)
+    for name in sections:
+        obj = getattr(cfg, name)
+        dict.clear(obj)
+        dict.update(obj, parsed.get(name, {}))
+    yield path
+    cfg._cfg.clear()
+    cfg._cfg.update(saved_cfg)
+    for name, body in sections.items():
+        obj = getattr(cfg, name)
+        dict.clear(obj)
+        dict.update(obj, body)

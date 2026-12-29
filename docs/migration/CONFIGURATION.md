@@ -1,6 +1,39 @@
 # Configuration and data: where settings live and what a save touches
 
-Status: backend has the LLM, material key list, TTS key, performance and advanced fields; backup export/import with preview; provider readiness. Frontend: the settings screen with sections, provider list, sticky save bar, backup panel, theme and language in the browser. Verified by `test/studio/test_settings_*.py`, `test/studio/test_config_preservation.py` (31 pytest) and `frontend/src/features/settings/__tests__` (11 vitest). Not done: OAuth actions, connection tests, model list fetch, cache sizes and clearing, Studio paths (vn-local.json), privacy and logging options, desktop storage, publish. See `parity/classic.md` section 1.9 for each row.
+Status: the settings API covers the catalogue (LLM, material keys, TTS keys, publish, privacy, performance, advanced), backup export/import with preview, provider readiness, the LLM connection test (billed, confirmed, job with cancel and timeout), model lists, account logins (ChatGPT, Kimi Code), cache sizes and clearing, and a read-only studio status. Verified by `test/studio/test_settings_*.py` (incl. `test_settings_preservation.py`: the ten rules) and `test/studio/test_config_preservation.py`; frontend by `frontend/src/features/settings/__tests__` (vitest) and `frontend/tests/e2e/settings.spec.ts`. Not done: Codex login screen (no LLM provider entry for it), model lists for TTS and video providers (no fixed list in the old UI; free input only), log level (a top-level key, not editable here), desktop storage change, publishing action, provider connection tests other than the LLM one. See `parity/classic.md` section 1.9.
+
+## Ten rules and the test that proves each one
+Tests: `test/studio/test_settings_preservation.py` (fake config with comments, unknown keys, unknown section, absolute and Windows paths, Vietnamese text; real save path; HTTP API).
+
+| Rule | Test |
+| --- | --- |
+| 1. Starting the app changes no file | `test_rule_start_changes_nothing` |
+| 2. Nothing is reset; a save touches only the named fields | `test_rule_never_resets_other_values` (also: no reset route exists) |
+| 3. Never overwrite the whole file for one field | `test_rule_never_overwrites_whole_file_for_one_field` |
+| 4. Never delete unknown keys | `test_rule_never_deletes_unknown_keys` |
+| 5. Never move models, projects or media (save and cache clear) | `test_rule_never_moves_models_or_data` |
+| 6. Never change absolute paths | `test_rule_never_changes_absolute_paths` |
+| 7. No destructive migration (no other file removed or renamed) | `test_rule_no_destructive_migration` |
+| 8. No copies (no backup file, no temp file left) | `test_rule_no_copies_left_behind` |
+| 9. No secret in any answer the screen reads | `test_rule_no_secret_in_frontend_answers` |
+| 10. A key not edited keeps its value | `test_rule_key_not_edited_keeps_its_value` |
+
+Comments in `config.toml` are still lost on a save (see above); the rules are about values, keys and sections.
+
+## New actions and what protects them
+- Connection test (`app/studio/settings/connection.py`): refused without `confirm_paid`; one running test per provider (double click returns the same job); cancel drops a late answer; the screen stops waiting after 45 s (`timeout`). It does not hold the config lock during the call; it works on a snapshot. Tests: `test_settings_actions.py` (`test_llm_test_*`).
+- Model lists (`models.py`): only OpenAI-compatible providers with a stored key call `GET {base}/models`; the key goes only to that address; no key in any answer. TTS and video return an honest "no fixed list" reason.
+- Logins (`oauth.py`): start, poll, cancel, disconnect for ChatGPT and Kimi Code; tokens never leave the engines. Tests use fakes only; no real login was opened.
+- Caches (`caches.py`): two caches only: `cache_videos` (files `vid-<32 hex>.mp4`, via `cache_manager`) and `cache_material_search` (files `<64 hex>.json`). Clearing needs `confirm: true`; ranges 7, 30, 90 days or all. Tests: `test_cache_*`, and rule 5.
+- Studio status (`studio_status.py`): read only; GPU, Ollama, FFmpeg, Blender, writer and voice model state; Vietnamese studio folders shown relative to the project or as "custom folder"; ComfyUI reported as not configured.
+- Publish fields (`app.upload_post_*`): auto upload is a separate switch that only works with publishing enabled.
+
+## UNVERIFIED
+- Real provider connection tests and real logins (not run on purpose: billed calls and external logins).
+- Model list against a real OpenAI-compatible endpoint.
+- Windows paths and file mode (see above).
+- Caches with real files of the production size.
+
 
 ## Where each kind of setting lives
 - Settings: `config.toml` at the runtime root (`config_file` in `app/config/config.py`). Example: `config.example.toml`.
@@ -64,9 +97,3 @@ Not yet proven: Windows paths on a real Windows machine (Codex), file mode on Wi
 - Models, media, voice profiles, library folders, and absolute paths. The settings API never reads or writes them.
 - Keys outside the catalogue, which are preserved byte-for-byte in value (but not in comments; see above).
 - The Streamlit UI and `webui/settings/**` are unchanged in this phase.
-
-## Not done in Phase A
-- Full catalogue (LLM providers, TTS, material, publish, storage paths, backup export/import, OAuth login actions, connection tests). Only `[app]` runtime fields are catalogued.
-- The `vn-local.json` path display, cache sizes and clearing.
-- Connection tests with `costs` and `sends` flags.
-- Frontend (`frontend/src/features/settings/**`).

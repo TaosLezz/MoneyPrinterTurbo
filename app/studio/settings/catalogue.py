@@ -82,8 +82,8 @@ def _material_fields() -> tuple[Field, ...]:
     out = []
     for spec in MATERIAL_PROVIDER_REGISTRY:
         if spec.key_list_field:
-            out.append(Field(f"app.{spec.key_list_field}", f"Khóa {spec.default_label}", "secret_list",
-                             group=spec.provider_id, sends=spec.default_label))
+            out.append(Field(f"app.{spec.key_list_field}", f"Khóa API {spec.default_label}", "secret_list",
+                             group=spec.provider_id, group_label=spec.default_label, sends=spec.default_label))
     return tuple(out)
 
 
@@ -96,7 +96,7 @@ def _tts_fields() -> tuple[Field, ...]:
             if path in seen:
                 continue
             kind = "secret" if key.endswith(("key", "token")) else "text"
-            seen[path] = Field(path, key.replace("_", " "), kind, group=p.provider_id)
+            seen[path] = Field(path, key.replace("_", " "), kind, group=p.provider_id, group_label=p.label)
     return tuple(seen.values())
 
 
@@ -111,6 +111,14 @@ CATALOGUE: tuple[Section, ...] = (
     Section("material", "Tư liệu hình ảnh và video", _material_fields()),
     Section("tts", "Giọng đọc", _tts_fields()),
     Section("studio", "Mô hình và công cụ", ()),
+    Section("publish", "Đăng tải", (
+        Field("app.upload_post_enabled", "Bật đăng tải qua Upload-Post", "switch", False,
+              help="Cho phép gửi video lên các mạng xã hội qua Upload-Post."),
+        Field("app.upload_post_api_key", "Khóa API Upload-Post", "secret", sends="Upload-Post"),
+        Field("app.upload_post_username", "Tên hồ sơ Upload-Post", "text", sends="Upload-Post"),
+        Field("app.upload_post_auto_upload", "Tự đăng sau khi tạo video", "switch", False,
+              help="Đăng ra ngoài ngay khi video xong. Chỉ có tác dụng khi đã bật đăng tải."),
+    )),
     Section("privacy", "Riêng tư và nhật ký", (
         Field("diagnostics.log_requests", "Ghi nhật ký yêu cầu API", "switch", False,
               help="Ghi lại các yêu cầu API để tìm lỗi. Nhật ký không chứa khóa API."),

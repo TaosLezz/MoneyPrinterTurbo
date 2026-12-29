@@ -8,7 +8,7 @@ The Next.js route ``/settings/[section]`` redirects an alias to its section.
 from urllib.parse import quote
 
 SECTIONS = frozenset({
-    "general", "backup", "llm", "material", "tts", "studio", "performance", "privacy", "advanced",
+    "general", "backup", "llm", "material", "tts", "studio", "publish", "performance", "privacy", "advanced",
 })
 
 ALIASES = {

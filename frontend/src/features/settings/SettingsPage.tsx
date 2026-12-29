@@ -11,9 +11,12 @@ import { ApiError } from "@/lib/api/errors";
 import { usePreferences } from "@/stores/preferences";
 
 import { useSaveSettings, useSettingsCatalogue, useSettingsValues } from "./api";
+import { CachesPanel, StudioPanel } from "./MaintenancePanels";
+import { LlmConnectionTest, LoginPanel, ModelPicker } from "./ProviderExtras";
 import { BackupPanel } from "./BackupPanel";
 import { GeneralPanel } from "./GeneralPanel";
 import { messages } from "./messages";
+import { actionMessages } from "./messages-actions";
 import { SettingsField } from "./SettingsField";
 import {
   EMPTY_DRAFT,
@@ -29,7 +32,8 @@ import {
   setDraftValue,
   sortProviders,
 } from "./model";
-import type { FieldOut, SectionOut, SettingsOut } from "./types";
+import { LOGIN_FOR_PROVIDER } from "./model";
+import type { FieldOut, ProviderEntryOut, SectionOut, SettingsOut } from "./types";
 
 type Notice = { tone: "success" | "warning" | "danger"; text: string };
 
@@ -59,6 +63,12 @@ export function SettingsPage({ sectionId }: { sectionId: string }) {
     window.addEventListener("beforeunload", handler);
     return () => window.removeEventListener("beforeunload", handler);
   }, [dirty]);
+
+  const aliasTarget = catalogue.data?.aliases?.[sectionId];
+  const qsNow = params.toString();
+  React.useEffect(() => {
+    if (aliasTarget) router.replace(`/settings/${aliasTarget}${qsNow ? `?${qsNow}` : ""}`);
+  }, [aliasTarget, qsNow, router]);
 
   if (catalogue.isPending || values.isPending) return <SettingsSkeleton label={t("loading")} />;
   if (catalogue.isError || values.isError) {
@@ -108,7 +118,7 @@ export function SettingsPage({ sectionId }: { sectionId: string }) {
           <nav aria-label={t("sections")} className="flex gap-1 overflow-x-auto lg:flex-col">
             {[...LOCAL_SECTIONS.map((s) => ({ id: s.id, title: t(s.titleKey) })), ...sections.map((s) => ({ id: s.id, title: s.title }))].map((s) => (
               <Link key={s.id} href={`/settings/${s.id}`} aria-current={s.id === current ? "page" : undefined}
-                className={`whitespace-nowrap rounded-md px-3 py-2 text-sm transition-colors ${s.id === current ? "bg-accent-soft text-foreground" : "text-muted-foreground hover:bg-elevated hover:text-foreground"}`}>
+                className={`flex min-h-10 items-center whitespace-nowrap rounded-md px-3 text-sm transition-colors ${s.id === current ? "bg-accent-soft text-foreground" : "text-muted-foreground hover:bg-hover hover:text-foreground"}`}>
                 {s.title}
               </Link>
             ))}
@@ -117,8 +127,8 @@ export function SettingsPage({ sectionId }: { sectionId: string }) {
 
         {searching ? (
           <SearchResults sections={sections} query={query} draft={draft} settings={settings} setDraft={setDraft} fieldsOf={fieldsOf} />
-        ) : current === "llm" && section ? (
-          <ProviderArea section={section} allFields={allFields} settings={settings} activeId={activeProvider} draft={draft}
+        ) : section && (hasProviders(section) || (catalogue.data.providers ?? []).some((p) => p.section === section.id)) ? (
+          <ProviderArea section={section} allFields={allFields} providers={catalogue.data.providers ?? []} settings={settings} activeId={activeProvider} draft={draft} canActivate={section.id === "llm"}
             setDraft={setDraft} notice={notice} hasDetail={detailOnPhone} onBack={() => router.push("/settings/llm")} />
         ) : isLocal && current === "general" ? (
           <main className="min-w-0 flex-1 overflow-y-auto px-4 pb-24 pt-5 sm:px-6 lg:px-8">
@@ -133,10 +143,12 @@ export function SettingsPage({ sectionId }: { sectionId: string }) {
             <div className="flex max-w-[640px] flex-col gap-6">
               <h2 className="text-base font-semibold">{section.title}</h2>
               {notice ? <p role="status" className={`text-sm ${notice.tone === "danger" ? "text-danger" : notice.tone === "warning" ? "text-warning" : "text-success"}`}>{notice.text}</p> : null}
-              {fieldsOf(section).length === 0 ? <EmptyState title={t("empty")} /> : null}
+              {fieldsOf(section).length === 0 && current !== "studio" && current !== "performance" ? <EmptyState title={t("empty")} /> : null}
               {fieldsOf(section).map((f) => (
                 <FieldRowFor key={f.path} field={f} settings={settings} draft={draft} setDraft={setDraft} />
               ))}
+              {current === "performance" ? <CachesPanel /> : null}
+              {current === "studio" ? <StudioPanel /> : null}
             </div>
           </main>
         ) : (
@@ -198,26 +210,32 @@ function SearchResults({ sections, query, draft, settings, setDraft, fieldsOf }:
   );
 }
 
-function ProviderArea({ section, allFields, settings, activeId, draft, setDraft, notice, hasDetail, onBack }: {
-  section: SectionOut; allFields: FieldOut[]; settings: SettingsOut; activeId: string; draft: Draft;
+function hasProviders(section: SectionOut): boolean {
+  return section.fields.some((f) => Boolean(f.group) && !f.group.startsWith("__"));
+}
+
+function ProviderArea({ section, allFields, providers, settings, activeId, canActivate, draft, setDraft, notice, hasDetail, onBack }: {
+  section: SectionOut; allFields: FieldOut[]; providers: ProviderEntryOut[]; settings: SettingsOut; activeId: string; canActivate: boolean; draft: Draft;
   setDraft: React.Dispatch<React.SetStateAction<Draft>>; notice: Notice | null; hasDetail: boolean; onBack: () => void;
 }) {
   const t = useT(messages);
+  const ta = useT(actionMessages);
   const params = useSearchParams();
   const [q, setQ] = React.useState("");
+  const active = canActivate ? activeId : "";
   const readiness = React.useMemo(() => new Map((settings.providers ?? []).map((p) => [p.id, p])), [settings.providers]);
-  const providerIds = React.useMemo(() => Array.from(new Set(section.fields.map((f) => f.group).filter((g) => g && !g.startsWith("__")))), [section.fields]);
+  const sectionProviders = React.useMemo(() => providers.filter((p) => p.section === section.id), [providers, section.id]);
   const rows = React.useMemo(() => {
-    const labelOf = (id: string) => section.fields.find((f) => f.group === id)?.group_label || id;
-    const list = providerIds.map((id) => ({
-      id,
-      label: labelOf(id),
-      status: providerStatus(id, allFields, settings, activeId) as ProviderStatus,
+    const list = sectionProviders.map((p) => ({
+      id: p.id,
+      label: p.label,
+      hasFields: p.has_fields,
+      status: providerStatus(p.id, allFields, settings, active) as ProviderStatus,
     }));
     return sortProviders(list);
-  }, [providerIds, section.fields, allFields, settings, activeId]);
+  }, [sectionProviders, allFields, settings, active]);
   const visible = rows.filter((p) => matchesQuery(`${p.label} ${p.id}`, q));
-  const selected = params.get("provider") ?? activeId;
+  const selected = params.get("provider") ?? active;
   const current = rows.find((p) => p.id === selected);
   const ownFields = section.fields.filter((f) => f.group === selected);
   const groups = [
@@ -240,10 +258,10 @@ function ProviderArea({ section, allFields, settings, activeId, draft, setDraft,
               <ul>
                 {g.items.map((p) => (
                   <li key={p.id}>
-                    <Link href={`/settings/llm?provider=${encodeURIComponent(p.id)}`} aria-current={p.id === selected ? "true" : undefined}
-                      className={`flex items-center justify-between gap-2 rounded-md px-2 py-2 text-sm ${p.id === selected ? "bg-accent-soft" : "hover:bg-elevated"}`}>
+                    <Link href={`/settings/${section.id}?provider=${encodeURIComponent(p.id)}`} aria-current={p.id === selected ? "true" : undefined}
+                      className={`flex items-center justify-between gap-2 rounded-md px-2 py-2 text-sm ${p.id === selected ? "bg-accent-soft" : "hover:bg-hover"}`}>
                       <span className="truncate">{p.label}</span>
-                      {p.status === "active" ? <span className="shrink-0 text-xs text-accent">{t("inUse")}</span> : null}
+                      {p.status === "active" ? <span className="shrink-0 text-xs font-medium text-foreground">{t("inUse")}</span> : null}
                     </Link>
                   </li>
                 ))}
@@ -263,17 +281,25 @@ function ProviderArea({ section, allFields, settings, activeId, draft, setDraft,
               <div className="flex flex-col gap-2">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <h2 className="text-base font-semibold">{current.label}</h2>
-                  {current.status !== "active" ? (
+                  {canActivate && current.status !== "active" ? (
                     <Button size="sm" variant="secondary" onClick={() => setDraft((d) => setDraftValue(d, "app.llm_provider", current.id))}>
                       {t("useThisProvider")}
                     </Button>
-                  ) : <span className="text-xs text-accent">{t("inUse")}</span>}
+                  ) : current.status === "active" ? <span className="text-xs font-medium text-foreground">{t("inUse")}</span> : null}
                 </div>
                 {incompleteActive ? <p className="text-sm text-warning">{t("setupNeeded")}</p> : null}
               </div>
               {ownFields.map((f) => (
                 <FieldRowFor key={f.path} field={f} settings={settings} draft={draft} setDraft={setDraft} />
               ))}
+              {current.hasFields === false ? <p className="text-sm text-muted-foreground">{ta("noKeyProvider")}</p> : null}
+              {section.id === "llm" && current.id ? (
+                <ModelPicker provider={current.id} enabled
+                  value={String(draft.values["app." + current.id + "_model_name"] ?? "")}
+                  onChange={(v) => setDraft((d) => setDraftValue(d, "app." + current.id + "_model_name", v))} />
+              ) : null}
+              {section.id === "llm" && current.id ? <LlmConnectionTest key={current.id} provider={current.id} /> : null}
+              {section.id === "llm" && LOGIN_FOR_PROVIDER[current.id] ? <LoginPanel provider={LOGIN_FOR_PROVIDER[current.id]} /> : null}
             </>
           )}
           {notice ? <p role="status" className="text-sm text-secondary-foreground">{notice.text}</p> : null}

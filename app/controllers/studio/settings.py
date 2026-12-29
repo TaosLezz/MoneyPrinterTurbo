@@ -5,7 +5,7 @@ from pydantic import BaseModel, Field
 
 from app.studio.errors import StudioError
 from app.studio.settings import labels, links, service
-from app.studio.settings.catalogue import CATALOGUE, find
+from app.studio.settings.catalogue import CATALOGUE, all_fields, find
 from app.controllers.studio import new_router
 
 router = new_router("settings")
@@ -35,8 +35,16 @@ class SectionOut(BaseModel):
     fields: list[FieldOut]
 
 
+class ProviderEntryOut(BaseModel):
+    id: str
+    label: str
+    section: str = Field(description="Section that lists it: llm | tts | material")
+    has_fields: bool = Field(description="False: nothing to fill in on this screen; the row still selects it")
+
+
 class CatalogueOut(BaseModel):
     sections: list[SectionOut]
+    providers: list[ProviderEntryOut] = []
     aliases: dict[str, str] = Field(default_factory=dict, description="Old section names → canonical section id")
 
 
@@ -82,7 +90,23 @@ def get_catalogue(lang: str = Query("vi", max_length=8)):
                      placeholder=f.placeholder, runtime_only=f.runtime_only)
             for f in s.fields
         ]) for s in CATALOGUE
-    ], aliases=dict(links.ALIASES))
+    ], providers=_provider_entries(), aliases=dict(links.ALIASES))
+
+
+def _provider_entries() -> list[ProviderEntryOut]:
+    """Every provider the screen can select with ?provider=, including the ones that need no key."""
+    from app.models.llm_provider import LLM_PROVIDER_REGISTRY
+    from app.providers.material.registry import MATERIAL_PROVIDER_REGISTRY
+    from app.providers.tts.registry import TTS_PROVIDER_REGISTRY
+
+    with_fields = {(f.group) for f in all_fields()}
+    out = [ProviderEntryOut(id=p.provider_id, label=p.default_label, section="llm",
+                            has_fields=p.provider_id in with_fields) for p in LLM_PROVIDER_REGISTRY]
+    out += [ProviderEntryOut(id=p.provider_id, label=p.label, section="tts",
+                             has_fields=p.provider_id in with_fields) for p in TTS_PROVIDER_REGISTRY]
+    out += [ProviderEntryOut(id=p.provider_id, label=p.default_label, section="material",
+                             has_fields=p.provider_id in with_fields) for p in MATERIAL_PROVIDER_REGISTRY]
+    return out
 
 
 @router.get("", response_model=SettingsOut)
@@ -164,3 +188,147 @@ def apply_backup(body: BackupApplyIn):
     result = service.save(chosen, [], "")
     message = "Sẽ được lưu khi video hiện tại xong." if result["status"] == "pending" else "Đã lưu."
     return PatchOut(message=message, **result)
+
+
+# ---- connection test, model lists, logins, caches, studio status ---------------------------
+
+from app.studio.settings import caches, connection, models, oauth, studio_status  # noqa: E402
+
+
+class ConnectionIn(BaseModel):
+    provider: str = Field(description="LLM provider id, as the screen shows it")
+    confirm_paid: bool = Field(False, description="Required: the test may be billed by the provider")
+
+
+class ConnectionOut(BaseModel):
+    id: str
+    provider: str
+    state: str = Field(description="running | done | cancelled | timeout")
+    ok: bool | None = None
+    message: str = ""
+    elapsed_seconds: float | None = None
+
+
+@router.post("/connection/llm", response_model=ConnectionOut, operation_id="settings_start_llm_test",
+             summary="Start a connection test for an LLM provider (billed; needs confirm_paid)")
+def start_llm_test(body: ConnectionIn):
+    return ConnectionOut(**connection.start_llm_test(body.provider, body.confirm_paid))
+
+
+@router.get("/connection/{job_id}", response_model=ConnectionOut, operation_id="settings_get_llm_test")
+def get_llm_test(job_id: str):
+    return ConnectionOut(**connection.get_test(job_id))
+
+
+@router.post("/connection/{job_id}/cancel", response_model=ConnectionOut, operation_id="settings_cancel_llm_test")
+def cancel_llm_test(job_id: str):
+    return ConnectionOut(**connection.cancel_test(job_id))
+
+
+class ModelListOut(BaseModel):
+    supported: bool
+    models: list[str] = []
+    reason: str = ""
+    error: bool = False
+
+
+@router.get("/models/{kind}", response_model=ModelListOut, operation_id="settings_model_list",
+            summary="Models of a provider: kind = llm | tts | video. Free input always stays possible.")
+def list_models(kind: str, provider: str = Query(..., min_length=1, max_length=120)):
+    if kind == "llm":
+        return ModelListOut(**models.list_llm_models(provider))
+    if kind in ("tts", "video"):
+        return ModelListOut(**models.list_media_models(kind, provider))
+    raise StudioError(404, "unknown_kind", "Không có loại model này.", "Tải lại trang cài đặt.")
+
+
+class LoginStateOut(BaseModel):
+    provider: str
+    connected: bool
+    authorized: bool
+    account: str = ""
+    pending: bool = False
+    user_code: str = Field("", description="Short code for the device flows (Codex, Kimi)")
+    open_url: str = Field("", description="Address the person opens to approve the login")
+    level: str = Field("", description="success | warning | error | empty")
+    message: str = ""
+    error: str = ""
+
+
+class LoginStartIn(BaseModel):
+    region: str = Field("", max_length=32, description="Kimi Code region id; empty = default")
+
+
+@router.get("/logins/{provider}", response_model=LoginStateOut, operation_id="settings_login_status")
+def login_status(provider: str):
+    return LoginStateOut(**oauth.status(provider))
+
+
+@router.post("/logins/{provider}/start", response_model=LoginStateOut, operation_id="settings_login_start")
+def login_start(provider: str, body: LoginStartIn | None = None):
+    return LoginStateOut(**oauth.start(provider, (body.region if body else "")))
+
+
+@router.post("/logins/{provider}/poll", response_model=LoginStateOut, operation_id="settings_login_poll")
+def login_poll(provider: str):
+    return LoginStateOut(**oauth.poll(provider))
+
+
+@router.post("/logins/{provider}/cancel", response_model=LoginStateOut, operation_id="settings_login_cancel")
+def login_cancel(provider: str):
+    return LoginStateOut(**oauth.cancel(provider))
+
+
+@router.post("/logins/{provider}/disconnect", response_model=LoginStateOut, operation_id="settings_login_disconnect")
+def login_disconnect(provider: str):
+    return LoginStateOut(**oauth.disconnect(provider))
+
+
+class CacheOut(BaseModel):
+    cache: str
+    file_count: int
+    total_size: int
+    oldest_mtime: float | None = None
+
+
+class CachesOut(BaseModel):
+    caches: list[CacheOut]
+    ranges: list[int | None]
+
+
+class CacheClearIn(BaseModel):
+    max_age_days: int | None = Field(None, description="None = everything; otherwise 7, 30 or 90")
+    confirm: bool = Field(False, description="Required before anything is deleted")
+
+
+class CacheClearOut(BaseModel):
+    cache: str
+    deleted_count: int
+    deleted_size: int
+    failed_count: int
+    before_count: int
+
+
+@router.get("/caches", response_model=CachesOut, operation_id="settings_caches")
+def list_caches():
+    return CachesOut(**caches.overview())
+
+
+@router.post("/caches/{cache}/clear", response_model=CacheClearOut, operation_id="settings_cache_clear")
+def clear_cache(cache: str, body: CacheClearIn):
+    return CacheClearOut(**caches.clear(cache, body.max_age_days, body.confirm))
+
+
+class StudioStatusOut(BaseModel):
+    gpu: dict | None
+    capabilities: list[dict]
+    vn_folders: list[dict]
+    comfyui: dict
+    desktop: dict
+    settings_link: str
+
+
+@router.get("/studio", response_model=StudioStatusOut, operation_id="settings_studio_status",
+            summary="Read-only: GPU, Ollama, FFmpeg, Vietnamese studio folders. Nothing is changed here.")
+def read_studio_status():
+    return StudioStatusOut(**studio_status.view())

@@ -1,6 +1,9 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { api, unwrap } from "@/lib/api/client";
+import type { components } from "@/lib/api/schema";
+
+type S = components["schemas"];
 
 import type { Draft } from "./model";
 import { buildPatch } from "./model";
@@ -34,5 +37,91 @@ export function useSaveSettings() {
       return unwrap(api.PATCH("/api/v1/studio/settings", { body: { revision, changes, clear } }));
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: settingsKeys.values }),
+  });
+}
+
+/* ---- connection test, model lists, logins, caches, studio status ---------------------------- */
+
+export function useStartLlmTest() {
+  return useMutation({
+    mutationFn: (provider: string) =>
+      unwrap(api.POST("/api/v1/studio/settings/connection/llm", { body: { provider, confirm_paid: true } })),
+  });
+}
+
+/** Polls a test until it is no longer running; the server reports `timeout` when it stops waiting. */
+export function useLlmTestJob(jobId: string | null) {
+  return useQuery({
+    queryKey: ["settings", "llm-test", jobId],
+    enabled: Boolean(jobId),
+    queryFn: ({ signal }) => unwrap(api.GET("/api/v1/studio/settings/connection/{job_id}", { params: { path: { job_id: jobId! } }, signal })),
+    refetchInterval: (q) => (q.state.data?.state === "running" ? 800 : false),
+  });
+}
+
+export function useCancelLlmTest() {
+  return useMutation({
+    mutationFn: (jobId: string) =>
+      unwrap(api.POST("/api/v1/studio/settings/connection/{job_id}/cancel", { params: { path: { job_id: jobId } } })),
+  });
+}
+
+export function useModelList(kind: "llm" | "tts" | "video", provider: string, enabled: boolean) {
+  return useQuery({
+    queryKey: ["settings", "models", kind, provider],
+    enabled: enabled && Boolean(provider),
+    staleTime: 60_000,
+    queryFn: ({ signal }) =>
+      unwrap(api.GET("/api/v1/studio/settings/models/{kind}", { params: { path: { kind }, query: { provider } }, signal })),
+  });
+}
+
+export function useLogin(provider: string) {
+  return useQuery({
+    queryKey: ["settings", "login", provider],
+    enabled: Boolean(provider),
+    queryFn: ({ signal }) =>
+      unwrap<S["LoginStateOut"]>(api.GET("/api/v1/studio/settings/logins/{provider}", { params: { path: { provider } }, signal })),
+    refetchInterval: (q) => (q.state.data?.pending ? 2000 : false),
+  });
+}
+
+export function useLoginAction(provider: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (action: "start" | "poll" | "cancel" | "disconnect") => {
+      const path = { provider } as const;
+      if (action === "start") return unwrap(api.POST("/api/v1/studio/settings/logins/{provider}/start", { params: { path }, body: { region: "" } }));
+      if (action === "poll") return unwrap(api.POST("/api/v1/studio/settings/logins/{provider}/poll", { params: { path } }));
+      if (action === "cancel") return unwrap(api.POST("/api/v1/studio/settings/logins/{provider}/cancel", { params: { path } }));
+      return unwrap(api.POST("/api/v1/studio/settings/logins/{provider}/disconnect", { params: { path } }));
+    },
+    onSuccess: (data) => qc.setQueryData(["settings", "login", provider], data),
+  });
+}
+
+export function useCaches() {
+  return useQuery({
+    queryKey: ["settings", "caches"],
+    queryFn: ({ signal }) => unwrap<S["CachesOut"]>(api.GET("/api/v1/studio/settings/caches", { signal })),
+  });
+}
+
+export function useClearCache() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ cache, maxAgeDays }: { cache: string; maxAgeDays: number | null }) =>
+      unwrap<S["CacheClearOut"]>(api.POST("/api/v1/studio/settings/caches/{cache}/clear", {
+        params: { path: { cache } },
+        body: { max_age_days: maxAgeDays, confirm: true },
+      })),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["settings", "caches"] }),
+  });
+}
+
+export function useStudioStatus() {
+  return useQuery({
+    queryKey: ["settings", "studio"],
+    queryFn: ({ signal }) => unwrap<S["StudioStatusOut"]>(api.GET("/api/v1/studio/settings/studio", { signal })),
   });
 }

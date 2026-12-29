@@ -1,0 +1,141 @@
+"use client";
+import * as React from "react";
+import { ExternalLink, Search } from "lucide-react";
+
+import { Button, Checkbox, Input, Skeleton } from "@/components/ui";
+import { useT } from "@/i18n";
+
+import { actionMessages } from "./messages-actions";
+import { useCancelLlmTest, useLlmTestJob, useLogin, useLoginAction, useModelList, useStartLlmTest } from "./api";
+import { matchesQuery } from "./model";
+
+/** Connection test of one LLM provider. Billed by the provider, so consent is asked for each test. */
+export function LlmConnectionTest({ provider }: { provider: string }) {
+  const t = useT(actionMessages);
+  const [consent, setConsent] = React.useState(false);
+  const [jobId, setJobId] = React.useState<string | null>(null);
+  const start = useStartLlmTest();
+  const job = useLlmTestJob(jobId);
+  const cancel = useCancelLlmTest();
+  const state = job.data?.state;
+  const running = state === "running" || start.isPending;
+
+  const result = (() => {
+    if (!job.data) return null;
+    if (state === "done") return job.data.ok ? { tone: "success", text: t("testOk") } : { tone: "danger", text: job.data.message };
+    if (state === "timeout") return { tone: "warning", text: t("testTimeout") };
+    if (state === "cancelled") return { tone: "muted", text: t("testCancelled") };
+    return null;
+  })();
+
+  return (
+    <section aria-labelledby="llm-test-title" className="flex flex-col gap-3">
+      <h3 id="llm-test-title" className="text-sm font-medium">{t("testTitle")}</h3>
+      <label className="flex items-start gap-2 text-sm text-secondary-foreground">
+        <Checkbox checked={consent} onCheckedChange={(v) => setConsent(v === true)} aria-describedby="llm-test-consent" />
+        <span id="llm-test-consent">{t("testConsent")}</span>
+      </label>
+      <div className="flex flex-wrap items-center gap-2">
+        <Button variant="secondary" disabled={!consent || running} loading={running}
+          onClick={async () => {
+            const started = await start.mutateAsync(provider);
+            setJobId(started.id);
+          }}>
+          {running ? t("testRunning") : t("testRun")}
+        </Button>
+        {running && jobId ? (
+          <Button variant="ghost" onClick={() => cancel.mutate(jobId)}>{t("testCancel")}</Button>
+        ) : null}
+      </div>
+      {result ? (
+        <p role="status" aria-live="polite" className={`text-sm ${result.tone === "success" ? "text-success" : result.tone === "danger" ? "text-danger" : result.tone === "warning" ? "text-warning" : "text-muted-foreground"}`}>
+          {result.text}
+          {state === "done" && job.data?.elapsed_seconds != null ? ` ${t("testSeconds", { seconds: job.data.elapsed_seconds })}` : null}
+        </p>
+      ) : null}
+      {start.isError ? <p role="alert" className="text-sm text-danger">{start.error instanceof Error ? start.error.message : ""}</p> : null}
+    </section>
+  );
+}
+
+/** Model list of a provider with search. The free input stays in the field next to it. */
+export function ModelPicker({ provider, value, onChange, enabled }: { provider: string; value: string; onChange: (v: string) => void; enabled: boolean }) {
+  const t = useT(actionMessages);
+  const [open, setOpen] = React.useState(false);
+  const [q, setQ] = React.useState("");
+  const list = useModelList("llm", provider, enabled && open);
+  const models = list.data?.supported ? list.data.models : [];
+  const visible = models.filter((m) => matchesQuery(m, q)).slice(0, 200);
+  return (
+    <div className="flex flex-col gap-2">
+      <Button variant="ghost" size="sm" className="-ml-3 self-start" onClick={() => setOpen((o) => !o)} aria-expanded={open}>{t("modelsTitle")}</Button>
+      {open ? (
+        <div className="flex flex-col gap-2 rounded-md border border-border p-2">
+          {list.isPending && enabled ? <Skeleton className="h-24 w-full" /> : null}
+          {list.data && !list.data.supported ? <p className={`text-sm ${list.data.error ? "text-danger" : "text-muted-foreground"}`}>{list.data.reason}</p> : null}
+          {list.data?.supported ? (
+            <>
+              <div className="relative">
+                <Search className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
+                <Input aria-label={t("modelsSearch")} placeholder={t("modelsSearch")} value={q} onChange={(e) => setQ(e.target.value)} className="pl-8" />
+              </div>
+              <ul className="max-h-56 overflow-y-auto" aria-label={t("modelsTitle")}>
+                {visible.length === 0 ? <li className="px-2 py-1 text-sm text-muted-foreground">{t("modelsEmpty")}</li> : null}
+                {visible.map((m) => (
+                  <li key={m}>
+                    <button type="button" onClick={() => onChange(m)} aria-pressed={m === value}
+                      className={`flex w-full rounded-sm px-2 py-1.5 text-left font-mono text-xs ${m === value ? "bg-accent-soft text-foreground" : "hover:bg-elevated"}`}>
+                      {m}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </>
+          ) : null}
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+/** Account login (ChatGPT, Codex, Kimi): start, poll, cancel, disconnect. Tokens never reach the browser. */
+export function LoginPanel({ provider }: { provider: string }) {
+  const t = useT(actionMessages);
+  const status = useLogin(provider);
+  const act = useLoginAction(provider);
+  const data = status.data;
+  if (status.isPending) return <Skeleton className="h-16 w-full" />;
+  if (status.isError || !data) return <p role="alert" className="text-sm text-danger">{t("loginFailed")}</p>;
+  return (
+    <section aria-labelledby="login-title" className="flex flex-col gap-3">
+      <h3 id="login-title" className="text-sm font-medium">{t("loginTitle")}</h3>
+      <p className="text-sm text-secondary-foreground" aria-live="polite">
+        {data.authorized || data.connected ? t("loginConnected") : t("loginNotConnected")}
+        {data.account ? ` · ${data.account}` : ""}
+      </p>
+      {data.pending ? (
+        <div className="flex flex-col gap-2 text-sm">
+          <p className="text-muted-foreground">{t("loginPending")}</p>
+          {data.user_code ? <p>{t("loginCode")}: <span className="font-mono tabular-nums text-foreground">{data.user_code}</span></p> : null}
+          <div className="flex flex-wrap gap-2">
+            {data.open_url ? (
+              <a href={data.open_url} target="_blank" rel="noreferrer" className="inline-flex min-h-10 items-center gap-1 rounded-md px-3 text-sm text-foreground underline-offset-2 hover:underline">
+                <ExternalLink className="size-4" aria-hidden />{t("loginOpen")}
+              </a>
+            ) : null}
+            <Button variant="ghost" onClick={() => act.mutate("cancel")}>{t("loginCancel")}</Button>
+            <Button variant="ghost" onClick={() => act.mutate("poll")}>{t("loginPoll")}</Button>
+          </div>
+        </div>
+      ) : (
+        <div className="flex flex-wrap gap-2">
+          {!data.authorized ? <Button variant="secondary" loading={act.isPending} onClick={() => act.mutate("start")}>{t("loginStart")}</Button> : null}
+          {data.connected || data.authorized ? <Button variant="ghost" onClick={() => act.mutate("disconnect")}>{t("loginDisconnect")}</Button> : null}
+        </div>
+      )}
+      {data.message ? <p role="status" className={`text-sm ${data.level === "error" ? "text-danger" : data.level === "warning" ? "text-warning" : "text-success"}`}>{data.message}</p> : null}
+      {data.error ? <p role="alert" className="text-sm text-danger">{data.error}</p> : null}
+      {act.isError ? <p role="alert" className="text-sm text-danger">{t("loginFailed")}</p> : null}
+    </section>
+  );
+}

@@ -8,3 +8,4 @@ export type PatchOut = components["schemas"]["PatchOut"];
 
 export type SecretValue = { set: boolean; masked: string };
 export type SecretList = { count: number; items: string[] };
+export type ProviderEntryOut = components["schemas"]["ProviderEntryOut"];

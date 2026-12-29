@@ -83,3 +83,22 @@ export function matchesQuery(text: string, query: string): boolean {
 export function normalize(text: string): string {
   return text.toLowerCase().normalize("NFD").replace(/\p{Diacritic}/gu, "").replace(/đ/g, "d").trim();
 }
+
+/** Bytes for people: 512 B, 1,4 MB. */
+export function formatBytes(bytes: number): string {
+  if (!Number.isFinite(bytes) || bytes <= 0) return "0 B";
+  const units = ["B", "KB", "MB", "GB", "TB"];
+  let value = bytes;
+  let i = 0;
+  while (value >= 1024 && i < units.length - 1) {
+    value /= 1024;
+    i += 1;
+  }
+  return `${i === 0 ? value.toFixed(0) : value.toFixed(1).replace(".", ",")} ${units[i]}`;
+}
+
+/** Provider ids of the LLM list that sign in with an account; the value is the login id the API uses. */
+export const LOGIN_FOR_PROVIDER: Record<string, "chatgpt" | "kimi"> = {
+  openai_chatgpt: "chatgpt",
+  kimi_code: "kimi",
+};

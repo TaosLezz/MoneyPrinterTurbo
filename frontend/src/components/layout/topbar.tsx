@@ -6,6 +6,8 @@ import { useTheme } from "next-themes";
 import { useState, type ReactNode } from "react";
 
 import { useHasMounted } from "@/hooks/use-has-mounted";
+import { useT } from "@/i18n";
+import { shellMessages } from "./messages";
 
 import { IconButton } from "@/components/ui/icon-button";
 import { usePreferences } from "@/stores/preferences";
@@ -23,6 +25,7 @@ const LOCALE_OPTIONS: { value: Locale; label: string }[] = [
 ];
 
 export function TopBar({ title }: { title: string }) {
+  const t = useT(shellMessages);
   return (
     <header className="sticky top-0 z-30 flex h-14 shrink-0 items-center gap-2 border-b border-border bg-background/95 px-3 backdrop-blur supports-[backdrop-filter]:bg-background/80 md:px-5">
       <MobileNav />
@@ -30,13 +33,13 @@ export function TopBar({ title }: { title: string }) {
       <SystemStatus />
       <JobsIndicator />
       <IconButton
-        label="Tìm lệnh (Ctrl+K)"
+        label={t("findCommand")}
         onClick={() => window.dispatchEvent(new Event("mpt:open-command-palette"))}
       >
         <Command aria-hidden className="size-4" />
       </IconButton>
       <IconButton
-        label="Phím tắt (?)"
+        label={t("shortcuts")}
         onClick={() => window.dispatchEvent(new Event("mpt:open-shortcuts"))}
         className="hidden sm:inline-flex"
       >
@@ -49,9 +52,10 @@ export function TopBar({ title }: { title: string }) {
 
 /** A quiet dot and a word. Shows "Máy chủ sẵn sàng" only when the health check answers. */
 export function SystemStatus() {
+  const t = useT(shellMessages);
   const { isError, isPending, isSuccess } = useBackendHealth();
   const ok = isSuccess;
-  const label = ok ? "Máy chủ sẵn sàng" : isPending ? "Đang kiểm tra máy chủ" : "Máy chủ chưa kết nối";
+  const label = ok ? t("backendReady") : isPending ? t("backendChecking") : t("backendOffline");
   return (
     <span role="status" className="hidden items-center gap-1.5 text-xs text-muted-foreground lg:inline-flex">
       <span
@@ -64,6 +68,7 @@ export function SystemStatus() {
 }
 
 export function ThemeLocaleMenu() {
+  const t = useT(shellMessages);
   const { theme, setTheme } = useTheme();
   const locale = usePreferences((state) => state.locale);
   const setLocale = usePreferences((state) => state.setLocale);
@@ -74,20 +79,20 @@ export function ThemeLocaleMenu() {
   return (
     <DropdownMenu.Root>
       <DropdownMenu.Trigger asChild>
-        <IconButton label="Giao diện và ngôn ngữ">
+        <IconButton label={t("themeLocale")}>
           <ThemeIcon aria-hidden className="size-4" />
         </IconButton>
       </DropdownMenu.Trigger>
       <DropdownMenu.Portal>
         <DropdownMenu.Content align="end" sideOffset={8} className="z-50 w-52 rounded-lg border border-border bg-elevated p-1 shadow-popover">
-          <DropdownMenu.Label className="px-2 py-1.5 text-xs text-muted-foreground">Giao diện</DropdownMenu.Label>
+          <DropdownMenu.Label className="px-2 py-1.5 text-xs text-muted-foreground">{t("theme")}</DropdownMenu.Label>
           <DropdownMenu.RadioGroup value={shown ?? "dark"} onValueChange={setTheme}>
-            <MenuRadio value="dark" icon={<Moon className="size-4" aria-hidden />}>Nền tối</MenuRadio>
-            <MenuRadio value="light" icon={<Sun className="size-4" aria-hidden />}>Nền sáng</MenuRadio>
-            <MenuRadio value="system" icon={<Monitor className="size-4" aria-hidden />}>Theo máy</MenuRadio>
+            <MenuRadio value="dark" icon={<Moon className="size-4" aria-hidden />}>{t("dark")}</MenuRadio>
+            <MenuRadio value="light" icon={<Sun className="size-4" aria-hidden />}>{t("light")}</MenuRadio>
+            <MenuRadio value="system" icon={<Monitor className="size-4" aria-hidden />}>{t("system")}</MenuRadio>
           </DropdownMenu.RadioGroup>
           <DropdownMenu.Separator className="my-1 h-px bg-border" />
-          <DropdownMenu.Label className="px-2 py-1.5 text-xs text-muted-foreground">Ngôn ngữ giao diện</DropdownMenu.Label>
+          <DropdownMenu.Label className="px-2 py-1.5 text-xs text-muted-foreground">{t("language")}</DropdownMenu.Label>
           <DropdownMenu.RadioGroup value={locale} onValueChange={(value) => setLocale(value as Locale)}>
             {LOCALE_OPTIONS.map((option) => (
               <MenuRadio key={option.value} value={option.value} icon={<Languages className="size-4" aria-hidden />}>
@@ -115,11 +120,12 @@ function MenuRadio({ value, icon, children }: { value: string; icon: ReactNode; 
 
 /** Below md the sidebar is a sheet opened from the top bar. */
 export function MobileNav() {
+  const t = useT(shellMessages);
   const [open, setOpen] = useState(false);
   return (
     <Dialog.Root open={open} onOpenChange={setOpen}>
       <Dialog.Trigger asChild>
-        <IconButton label="Mở menu" className="md:hidden">
+        <IconButton label={t("openMenu")} className="md:hidden">
           <Menu aria-hidden className="size-5" />
         </IconButton>
       </Dialog.Trigger>
@@ -131,13 +137,13 @@ export function MobileNav() {
               <BrandMark /> MoneyPrinter
             </span>
             <Dialog.Close asChild>
-              <IconButton label="Đóng menu">
+              <IconButton label={t("closeMenu")}>
                 <X aria-hidden className="size-4" />
               </IconButton>
             </Dialog.Close>
           </div>
-          <Dialog.Title className="sr-only">Menu</Dialog.Title>
-          <nav aria-label="Trang chính" className="flex flex-1 flex-col gap-0.5 overflow-y-auto">
+          <Dialog.Title className="sr-only">{t("menu")}</Dialog.Title>
+          <nav aria-label={t("mainNav")} className="flex flex-1 flex-col gap-0.5 overflow-y-auto">
             {PRIMARY_NAV.map((item) => (
               <NavLink key={item.href} item={item} onNavigate={() => setOpen(false)} />
             ))}

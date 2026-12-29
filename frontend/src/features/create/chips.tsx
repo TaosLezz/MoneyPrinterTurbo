@@ -100,16 +100,18 @@ export function NumberChips({ input, onChange, maxCount, maxSeconds }: { input: 
   );
 }
 
-/** Real voice list through the shared picker. "auto" is shown as Tự động. */
+/** A chip like the others; it opens the shared voice picker (the real list from the API). */
 export function VoiceChip({ value, onChange }: { value: string; onChange: (voice: string) => void }) {
+  const shown = value === "auto" ? "Tự động" : value;
   return (
-    <VoicePicker
-      id="home-voice"
-      label="Giọng"
-      value={value === "auto" ? null : value}
-      placeholder="Tự động"
-      onChange={(voiceId) => onChange(voiceId)}
-      className="h-8"
-    />
+    <Chip label="Giọng" value={`Giọng: ${shown}`}>
+      <VoicePicker
+        id="home-voice"
+        label="Giọng"
+        value={value === "auto" ? null : value}
+        placeholder="Tự động"
+        onChange={(voiceId) => onChange(voiceId)}
+      />
+    </Chip>
   );
 }

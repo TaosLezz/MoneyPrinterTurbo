@@ -22,9 +22,10 @@ test.describe("sitcom", () => {
     await page.getByRole("button", { name: "Thay bằng lời đã dán" }).click();
     const second = page.getByRole("textbox", { name: "Câu của Vinh" });
     await expect(second).toHaveValue("Vâng.");
-    await expect(page.getByText("Cần ít nhất hai từ.")).toBeVisible();
+    const row = page.getByRole("listitem").filter({ has: second });
+    await expect(row.getByText("Cần ít nhất hai từ.").first()).toBeVisible();
     await second.fill("Tại lạm phát đó bố, mọi thứ lên giá.");
-    await expect(page.getByText("Cần ít nhất hai từ.")).toHaveCount(0);
+    await expect(row.getByText("Cần ít nhất hai từ.")).toHaveCount(0);
   });
 
   test("the render button says why it cannot run", async ({ page }) => {

@@ -6,13 +6,14 @@ import { ArrowRight, Clapperboard, Library } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
 import { Button } from "@/components/ui/button";
-import { JobProgress, MediaCard } from "@/components/ui/media";
+import { MediaCard } from "@/components/ui/media";
+import type { Job } from "@/types/job";
 import { SectionBoundary } from "@/components/layout/section-boundary";
 import { useActiveJobs } from "@/hooks/use-jobs-summary";
 import { useLocalDraft } from "@/hooks/use-local-draft";
 import { rememberProject } from "@/hooks/use-recent-projects";
 import { ApiError } from "@/lib/api/errors";
-import { formatRelative } from "@/lib/format";
+import { formatPercent, formatRelative } from "@/lib/format";
 import { writeDraft } from "@/lib/drafts";
 import { cn } from "@/lib/utils/cn";
 import { useCreateOptions, usePlan, useQuick, useRecentProjects, type ProjectPage } from "./api";
@@ -194,20 +195,7 @@ export function CreatePage() {
       </section>
 
       <SectionBoundary title="Đang làm">
-        {running.data && running.data.length > 0 ? (
-          <section aria-labelledby="running" className="space-y-3">
-            <h3 id="running" className="text-sm font-medium">Đang làm</h3>
-            <ul className="space-y-2">
-              {running.data.slice(0, 4).map((job) => (
-                <li key={job.id}>
-                  <Link href={`/queue?job=${encodeURIComponent(job.id)}`} className="block rounded-lg border border-border bg-surface p-3 hover:border-accent/40">
-                    <JobProgress job={job} variant="compact" />
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </section>
-        ) : null}
+        <RunningSection jobs={running.data ?? []} />
       </SectionBoundary>
 
       <SectionBoundary title="Gần đây">
@@ -218,6 +206,34 @@ export function CreatePage() {
         <OtherWays styles={styles} failed={options.isError} />
       </SectionBoundary>
     </div>
+  );
+}
+
+/** At most three rows: title once, the stage, and a percentage only when the engine reports one. */
+function RunningSection({ jobs }: { jobs: Job[] }) {
+  if (jobs.length === 0) return null;
+  return (
+    <section aria-labelledby="running" className="space-y-2">
+      <div className="flex items-center justify-between">
+        <h3 id="running" className="text-sm font-medium">Đang làm</h3>
+        <Link href="/queue" className="text-sm text-accent underline-offset-4 hover:underline">Xem tất cả trong Hàng đợi</Link>
+      </div>
+      <ul className="divide-y divide-border rounded-lg border border-border bg-surface">
+        {jobs.slice(0, 3).map((job) => (
+          <li key={job.id}>
+            <Link href={`/queue?job=${encodeURIComponent(job.id)}`} className="flex items-center gap-3 px-3 py-2 text-sm hover:bg-elevated/60">
+              <span className="min-w-0 flex-1 truncate">{job.title}</span>
+              <span className="hidden min-w-0 truncate text-xs text-muted-foreground sm:inline">
+                {job.stage || (job.state === "queued" ? "Đang chờ" : "Đang xử lý")}
+              </span>
+              {job.progress !== null ? (
+                <span className="shrink-0 font-mono text-xs tabular-nums text-muted-foreground">{formatPercent(job.progress)}</span>
+              ) : null}
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
 

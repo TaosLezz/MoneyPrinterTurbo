@@ -5,7 +5,8 @@ import type { NextConfig } from "next";
 // blob: and data: are only for previews (wavesurfer, generated stills, object URLs).
 const CSP = [
   "default-src 'self'",
-  "script-src 'self' 'unsafe-inline'",
+  // React and the dev server need eval for stack traces in development only.
+  `script-src 'self' 'unsafe-inline'${process.env.NODE_ENV === "development" ? " 'unsafe-eval'" : ""}`,
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob:",
   "media-src 'self' blob:",

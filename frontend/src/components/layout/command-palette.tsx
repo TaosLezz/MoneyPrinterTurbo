@@ -7,6 +7,8 @@ import { useTheme } from "next-themes";
 import { useEffect, useState } from "react";
 
 import { useShortcut } from "@/hooks/use-shortcut";
+import { useT } from "@/i18n";
+import { shellMessages } from "./messages";
 import { useProjectsRecent } from "@/hooks/use-recent-projects";
 import { cn } from "@/lib/utils/cn";
 import { CREATE_MODES, EXPLORE_NAV, PRIMARY_NAV, SETTINGS_NAV } from "./nav";
@@ -17,6 +19,7 @@ export function CommandPalette() {
   const router = useRouter();
   const { resolvedTheme, setTheme } = useTheme();
   const recent = useProjectsRecent();
+  const t = useT(shellMessages);
 
   useShortcut("mod+k", () => setOpen((value) => !value), { allowInInput: true });
 
@@ -39,15 +42,15 @@ export function CommandPalette() {
           aria-describedby={undefined}
           className="fixed left-1/2 top-[12vh] z-50 w-[min(640px,calc(100vw-2rem))] -translate-x-1/2 overflow-hidden rounded-xl border border-border bg-elevated shadow-popover outline-none"
         >
-          <Dialog.Title className="sr-only">Tìm lệnh</Dialog.Title>
-          <Command label="Tìm lệnh" loop className="flex flex-col">
+          <Dialog.Title className="sr-only">{t("paletteTitle")}</Dialog.Title>
+          <Command label={t("paletteTitle")} loop className="flex flex-col">
             <Command.Input
-              placeholder="Gõ để tìm trang, chế độ hoặc lệnh…"
+              placeholder={t("palettePlaceholder")}
               className="h-12 w-full border-b border-border bg-transparent px-4 text-sm outline-none placeholder:text-muted-foreground"
             />
             <Command.List className="max-h-[60vh] overflow-y-auto p-2">
-              <Command.Empty className="px-3 py-6 text-center text-sm text-muted-foreground">Không có kết quả phù hợp.</Command.Empty>
-              <Command.Group heading="Trang" className="text-xs text-muted-foreground [&_[cmdk-group-heading]]:px-2 [&_[cmdk-group-heading]]:py-1.5">
+              <Command.Empty className="px-3 py-6 text-center text-sm text-muted-foreground">{t("paletteEmpty")}</Command.Empty>
+              <Command.Group heading={t("pages")} className="text-xs text-muted-foreground [&_[cmdk-group-heading]]:px-2 [&_[cmdk-group-heading]]:py-1.5">
                 {[...PRIMARY_NAV, ...EXPLORE_NAV, SETTINGS_NAV].map((item) => (
                   <Item key={item.href} value={`trang ${item.label}`} onSelect={() => go(item.href)}>
                     <item.icon aria-hidden className="size-4" />
@@ -55,7 +58,7 @@ export function CommandPalette() {
                   </Item>
                 ))}
               </Command.Group>
-              <Command.Group heading="Chế độ tạo video" className="text-xs text-muted-foreground [&_[cmdk-group-heading]]:px-2 [&_[cmdk-group-heading]]:py-1.5">
+              <Command.Group heading={t("createModes")} className="text-xs text-muted-foreground [&_[cmdk-group-heading]]:px-2 [&_[cmdk-group-heading]]:py-1.5">
                 {CREATE_MODES.map((mode) => (
                   <Item key={mode.href} value={`tạo ${mode.label} ${mode.hint}`} onSelect={() => go(mode.href)}>
                     {mode.label}
@@ -64,7 +67,7 @@ export function CommandPalette() {
                 ))}
               </Command.Group>
               {recent.length > 0 ? (
-                <Command.Group heading="Dự án gần đây" className="text-xs text-muted-foreground [&_[cmdk-group-heading]]:px-2 [&_[cmdk-group-heading]]:py-1.5">
+                <Command.Group heading={t("recentProjects")} className="text-xs text-muted-foreground [&_[cmdk-group-heading]]:px-2 [&_[cmdk-group-heading]]:py-1.5">
                   {recent.map((project) => (
                     <Item key={project.id} value={`dự án ${project.name}`} onSelect={() => go(`/projects/${project.id}`)}>
                       {project.name}

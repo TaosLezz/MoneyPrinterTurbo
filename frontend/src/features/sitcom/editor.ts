@@ -108,11 +108,11 @@ export function setText(lines: Line[], index: number, text: string): Line[] {
 /** Sentence-level example topics for the first moment. */
 export const EXAMPLE_TOPICS = ["Tại sao tiền mất giá?", "Vì sao cà phê tăng giá?", "Có nên để dành tiền mặt?"];
 
-/** Roles and what people call them. The colour is a token name, never a raw hex. */
-export const ROLE_INFO: Record<Role, { name: string; short: string; tone: "accent" | "info" | "success" }> = {
-  0: { name: "Bố Bình", short: "Bố", tone: "accent" },
-  1: { name: "Mẹ Ly", short: "Mẹ", tone: "info" },
-  2: { name: "Vinh", short: "Con", tone: "success" },
+/** Roles and what people call them. Each role has one fixed colour token, the same in the cast and the dialogue. */
+export const ROLE_INFO: Record<Role, { name: string; short: string; dot: string }> = {
+  0: { name: "Bố Bình", short: "Bố", dot: "bg-accent" },
+  1: { name: "Mẹ Ly", short: "Mẹ", dot: "bg-warning" },
+  2: { name: "Vinh", short: "Con", dot: "bg-success" },
 };
 
 const SPEAKER_ROLE: Record<string, Role> = {

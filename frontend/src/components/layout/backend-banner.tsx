@@ -6,6 +6,8 @@ import { toast } from "sonner";
 
 import { useBackendHealth } from "@/lib/api/health";
 import { ApiError } from "@/lib/api/errors";
+import { useT } from "@/i18n";
+import { shellMessages } from "./messages";
 
 /**
  * Calm notice when the video engine cannot be reached. Recovery is automatic:
@@ -15,6 +17,7 @@ import { ApiError } from "@/lib/api/errors";
 export function BackendBanner() {
   const { error, isError, isSuccess } = useBackendHealth();
   const queryClient = useQueryClient();
+  const t = useT(shellMessages);
   const wasDown = useRef(false);
   const offline = isError && error instanceof ApiError && (error.code === "backend_offline" || error.code === "network");
 
@@ -30,10 +33,8 @@ export function BackendBanner() {
   if (!offline) return null;
   return (
     <div role="status" className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-warning/40 bg-warning/10 px-4 py-2 text-sm text-foreground">
-      <span className="font-medium">Chưa kết nối được máy chủ xử lý video.</span>
-      <span className="text-muted-foreground">
-        Các màn hình đã mở vẫn xem được. Ứng dụng sẽ tự kết nối lại khi máy chủ sẵn sàng.
-      </span>
+      <span className="font-medium">{t("offline")}</span>
+      <span className="text-muted-foreground">{t("offlineDetail")}</span>
     </div>
   );
 }

@@ -34,8 +34,7 @@ test("the choices read the current values at a glance", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByRole("button", { name: "Thời lượng: 30 giây" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Tỷ lệ khung hình: 9:16" })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Giọng", exact: true })).toBeVisible();
-  await expect(page.getByText("Tự động", { exact: true }).first()).toBeVisible();
+  await expect(page.getByRole("button", { name: "Giọng: Tự động" })).toBeVisible();
 });
 
 const project = {

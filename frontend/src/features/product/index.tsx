@@ -4,11 +4,11 @@ import * as React from "react";
 import { Copy, Sparkles, Upload } from "lucide-react";
 
 import { Page, PageWorkspace } from "@/components/layout/page";
-import { Button, Checkbox, ErrorState, Field, Input, InlineAlert, Panel, RadioCards, Skeleton, type RadioCardOption } from "@/components/ui";
+import { Button, Checkbox, Disclosure, ErrorState, Field, Input, InlineAlert, Panel, RadioCards, Skeleton, type RadioCardOption } from "@/components/ui";
 import { FileDrop, JobProgress, Thumbnail, VideoPlayer, type MediaRef } from "@/components/ui/media";
 import { useLocalDraft } from "@/hooks/use-local-draft";
 import { useCancelJob } from "@/lib/api/jobs";
-import { copyValue, COPY_LIMITS, MOTIF_NAMES, MOVE_NAMES, PALETTE_NAMES, PHOTO_RULES, photoStillKept, framesDone, type CopyField } from "./logic";
+import { copyValue, COPY_LIMITS, CHOICE_NOTES, CHOICE_TITLES, firstAvailable, MOTIF_NAMES, MOVE_NAMES, PALETTE_NAMES, PHOTO_HINT, PHOTO_RULES, photoStillKept, framesDone, type CopyField } from "./logic";
 import { resultIdOf, uploadPhoto, useAdJob, useProductHistory, useProductOptions, useProductResult, useStartAd, type ProductResult } from "./api";
 
 type PhotoState = { id: string; media: MediaRef; at: number; name: string };
@@ -67,10 +67,10 @@ export function ProductPage() {
     if (!data) return [];
     return data.choices.map((c) => ({
       value: c.key,
-      title: c.label,
-      description: c.description,
+      title: CHOICE_TITLES[c.key] ?? c.label,
+      description: CHOICE_NOTES[c.key] ?? c.description,
       disabled: !c.available,
-      disabledReason: c.reason,
+      disabledReason: c.available ? undefined : c.reason,
     }));
   }, [options.data]);
 
@@ -81,7 +81,9 @@ export function ProductPage() {
 
   const current = job.data;
   const running = current?.state === "queued" || current?.state === "running";
-  const director = draft.value.choice === "director";
+  // Never start on a disabled style: the first one that works is used until the person picks another.
+  const choice = options.data ? firstAvailable(options.data.choices, draft.value.choice) : draft.value.choice;
+  const director = choice === "director";
   const directorBlocked = director && options.data?.choices.find((c) => c.key === "director")?.available === false;
   const blocked = !options.data?.can_start ? options.data?.blocked_reason : null;
   const canStart = Boolean(photo && stillKept) && !running && !blocked && !directorBlocked && !start.isPending;
@@ -93,7 +95,7 @@ export function ProductPage() {
     start.mutate(
       {
         upload_id: photo.id,
-        choice: draft.value.choice,
+        choice,
         name: copyValue(draft.value.name),
         detail: copyValue(draft.value.detail),
         slogan: copyValue(draft.value.slogan),
@@ -143,7 +145,7 @@ export function ProductPage() {
                 <FileDrop
                   label="Ảnh sản phẩm"
                   rules={PHOTO_RULES}
-                  hint="JPG, PNG hoặc WebP, tối đa 20 MB. Nên chọn ảnh rõ nét, có một sản phẩm chính."
+                  hint={PHOTO_HINT}
                   upload={async (file, opts) => {
                     setPhotoProgress(0);
                     const record = await uploadPhoto(file, { ...opts, onProgress: (p) => { setPhotoProgress(p.fraction); opts.onProgress(p); } });
@@ -162,13 +164,10 @@ export function ProductPage() {
               {options.isError ? <ErrorState title="Không tải được phong cách" onRetry={() => options.refetch()} /> : null}
               {options.data ? (
                 <>
-                  <RadioCards label="Phong cách quảng cáo" value={draft.value.choice} onValueChange={(v) => draft.set((d) => ({ ...d, choice: v }))} options={choices} columns={2} />
-                  <details className="text-sm">
-                    <summary className="cursor-pointer text-muted-foreground">Chọn một mẫu cố định</summary>
-                    <div className="mt-3">
-                      <RadioCards label="Mẫu có sẵn" value={styleChoices.some((s) => s.value === draft.value.choice) ? draft.value.choice : ""} onValueChange={(v) => draft.set((d) => ({ ...d, choice: v }))} options={styleChoices} columns={2} />
-                    </div>
-                  </details>
+                  <RadioCards label="Phong cách quảng cáo" value={choice} onValueChange={(v) => draft.set((d) => ({ ...d, choice: v }))} options={choices} columns={2} />
+                  <Disclosure title="Chọn một mẫu cố định">
+                    <RadioCards label="Mẫu có sẵn" value={styleChoices.some((s) => s.value === choice) ? choice : ""} onValueChange={(v) => draft.set((d) => ({ ...d, choice: v }))} options={styleChoices} columns={2} />
+                  </Disclosure>
                 </>
               ) : null}
             </div>
@@ -192,7 +191,18 @@ export function ProductPage() {
 
           <section aria-labelledby="product-result" className="flex min-w-0 flex-col gap-4">
             <h2 id="product-result" className="text-base font-medium">Video</h2>
-            {!current && !shown ? <p className="text-sm text-muted-foreground">Video sẽ hiện ở đây sau khi bấm Tạo quảng cáo.</p> : null}
+            {!current && !shown ? (
+              photo && stillKept ? (
+                <div className="flex flex-col gap-2">
+                  <div className="relative w-full max-w-xs overflow-hidden rounded-md border border-border bg-elevated" style={{ aspectRatio: "9 / 16" }}>
+                    <Thumbnail src={photo.media.poster ?? photo.media.url} kind="image" alt={`Ảnh ${photo.name}`} aspect={9 / 16} className="size-full object-contain" />
+                  </div>
+                  <span className="text-xs text-muted-foreground">Khung video 9:16. Bấm Tạo quảng cáo để dựng 12 giây.</span>
+                </div>
+              ) : (
+                <p className="text-sm text-muted-foreground">Video sẽ hiện ở đây sau khi tải ảnh và bấm Tạo quảng cáo.</p>
+              )
+            ) : null}
             {running && current ? (
               <Panel className="flex flex-col gap-3 p-4">
                 <JobProgress job={current} />

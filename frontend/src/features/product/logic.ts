@@ -13,9 +13,24 @@ export function copyValue(field: CopyField): string | null {
 export const COPY_LIMITS = { name: 42, detail: 48, slogan: 48 } as const;
 
 export const PHOTO_RULES = {
-  accept: [".jpg", ".jpeg", ".png", ".webp"],
-  maxBytes: 20 * 1024 * 1024,
+  accept: [".jpg", ".jpeg", ".png", ".webp", ".avif", ".bmp"],
+  maxBytes: 32 * 1024 * 1024,
 };
+export const PHOTO_HINT = "JPG, PNG, WebP, AVIF hoặc BMP, tối đa 32 MB. Nên chọn ảnh rõ nét, có một sản phẩm chính.";
+
+/** Plain names for the style choices. The technical name goes in the description, never the title. */
+export const CHOICE_TITLES: Record<string, string> = { director: "Dựng riêng theo ảnh", auto: "Tự động" };
+export const CHOICE_NOTES: Record<string, string> = {
+  director: "AI Art Director · phân tích ảnh trên máy",
+  auto: "Chọn một mẫu theo loại sản phẩm",
+};
+
+/** The first choice that can run, so the screen never starts on a disabled option. */
+export function firstAvailable(keys: { key: string; available: boolean }[], wanted: string): string {
+  const current = keys.find((k) => k.key === wanted);
+  if (current?.available) return wanted;
+  return keys.find((k) => k.available)?.key ?? wanted;
+}
 
 /** Uploads are kept 48 hours on the server; a draft older than this asks for the photo again. */
 export const UPLOAD_TTL_MS = 47 * 60 * 60 * 1000;

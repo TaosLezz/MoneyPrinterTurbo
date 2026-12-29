@@ -4,7 +4,8 @@ import * as React from "react";
 import { ArrowDown, ArrowUp, Plus, Trash2, Undo2, Clapperboard, PenLine, Mic } from "lucide-react";
 
 import { Page, PageWorkspace } from "@/components/layout/page";
-import { Button, InlineAlert, Textarea, Input, EmptyState, ErrorState, Skeleton, Panel } from "@/components/ui";
+import { Button, InlineAlert, Textarea, Input, EmptyState, ErrorState, Skeleton, Panel, Dialog, DialogTrigger, DialogContent } from "@/components/ui";
+import { VoicePicker } from "@/features/voices/voice-picker";
 import { JobProgress, VideoPlayer } from "@/components/ui/media";
 import { useLocalDraft } from "@/hooks/use-local-draft";
 import { useUndoable } from "@/hooks/use-undoable";
@@ -138,15 +139,24 @@ export function SitcomPage() {
         className="pb-24"
       >
         {!ready.renderReady ? (
-          <InlineAlert tone="warning" title="Chưa dựng được phim trên máy này">
-            <ul className="list-disc pl-5">
-              {ready.blocked.map((c) => (
-                <li key={c.key}>
-                  {c.reason} {c.action ? <span className="text-muted-foreground">{c.action}</span> : null}
-                </li>
-              ))}
-            </ul>
-            <span className="mt-1 block text-muted-foreground">Bạn vẫn có thể viết hoặc dán lời thoại; bản nháp được giữ lại.</span>
+          <InlineAlert tone="warning">
+            <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
+              <span>Máy chưa dựng được phim. Bạn vẫn viết và sửa lời được.</span>
+              <Dialog>
+                <DialogTrigger asChild>
+                  <Button size="sm" variant="ghost">Xem cần cài gì</Button>
+                </DialogTrigger>
+                <DialogContent title="Cần cài gì để dựng phim" description="Mỗi mục nói rõ lý do và cách làm.">
+                  <ul className="flex flex-col gap-3 text-sm">
+                    {ready.blocked.map((c) => (
+                      <li key={c.key}>
+                        <span className="font-medium">{c.label}:</span> {c.reason} {c.action}
+                      </li>
+                    ))}
+                  </ul>
+                </DialogContent>
+              </Dialog>
+            </span>
           </InlineAlert>
         ) : null}
         {notice ? <InlineAlert tone="success">{notice}</InlineAlert> : null}
@@ -163,7 +173,7 @@ export function SitcomPage() {
               placeholder="Ví dụ: Tại sao tiền mất giá?"
               value={draft.value.topic}
               onChange={(e) => draft.set((d) => ({ ...d, topic: e.target.value }))}
-              className="flex-1"
+              className="w-full sm:flex-1"
             />
             <Button
               variant="secondary"
@@ -176,7 +186,7 @@ export function SitcomPage() {
             </Button>
           </div>
           {!ready.writerReady ? (
-            <p className="text-sm text-muted-foreground">Máy chưa viết được lời: mở Ollama và tải qwen3.5:4b. Bạn vẫn có thể tự viết hoặc dán lời thoại bên dưới.</p>
+            <p className="text-sm text-muted-foreground">Cần Ollama để máy viết lời. Bạn vẫn có thể tự viết hoặc dán lời thoại.</p>
           ) : null}
           <div className="flex flex-wrap gap-2">
             {EXAMPLE_TOPICS.map((topic) => (
@@ -192,14 +202,14 @@ export function SitcomPage() {
 
         <section aria-labelledby="sitcom-cast" className="flex flex-col gap-3 border-t border-border pt-6">
           <h2 id="sitcom-cast" className="text-base font-medium">2. Nhân vật và giọng</h2>
-          <div className="grid gap-3 md:grid-cols-3">
+          <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-end sm:gap-6">
             {(options.data?.cast ?? []).map((member) => (
               <CastCell key={member.role} member={member} value={draft.value.voices[member.role] ?? null} onChange={(v) => castVoice(member.role, v)} />
             ))}
-            {options.isPending ? <Skeleton className="h-20 md:col-span-3" /> : null}
+            {options.isPending ? <Skeleton className="h-9 w-full" /> : null}
             {options.isError ? <ErrorState title="Không tải được nhân vật" onRetry={() => options.refetch()} /> : null}
           </div>
-          <p className="text-sm text-muted-foreground">Để &quot;Máy tự chọn&quot; để bộ máy chọn giọng theo lời thoại.</p>
+          <p className="text-sm text-muted-foreground">Để &quot;Tự chọn giọng&quot; là máy tự chọn giọng theo lời thoại.</p>
         </section>
 
         <section aria-labelledby="sitcom-dialogue" className="flex flex-col gap-3 border-t border-border pt-6">
@@ -332,26 +342,20 @@ export function SitcomPage() {
 
 function CastCell({ member, value, onChange }: { member: CastMember; value: string | null; onChange: (v: string | null) => void }) {
   const info = ROLE_INFO[member.role as Role];
-  const id = `cast-${member.role}`;
   return (
-    <div className="flex flex-col gap-2 rounded-md border border-border p-3">
-      <div className="flex items-center gap-2">
-        <span aria-hidden className="size-2 rounded-full bg-accent" />
-        <span className="font-medium">{info.name}</span>
-      </div>
-      <label htmlFor={id} className="sr-only">Giọng của {info.name}</label>
-      <select
-        id={id}
-        value={value ?? ""}
-        onChange={(e) => onChange(e.target.value || null)}
-        className="h-9 rounded-md border border-input-border bg-surface px-2 text-sm"
-      >
-        <option value="">Máy tự chọn</option>
-        {member.voices.map((v) => (
-          <option key={v.id} value={v.id}>{v.name}</option>
-        ))}
-      </select>
-      {member.voices.length === 0 ? <span className="text-xs text-muted-foreground">Chưa có giọng nào cho vai này trên máy.</span> : null}
+    <div className="flex min-w-0 flex-1 flex-col gap-1.5 sm:max-w-xs">
+      <span className="flex items-center gap-2 text-sm font-medium">
+        <span aria-hidden className={`size-2.5 rounded-full ${info.dot}`} />
+        {info.name}
+      </span>
+      <VoicePicker
+        label={`Giọng của ${info.name}`}
+        value={value}
+        scope={{ engine: "vieneu" }}
+        placeholder="Tự chọn giọng"
+        onChange={(_id, voice) => onChange(`v3:${voice.name}`)}
+      />
+      {member.voices.length === 0 ? <span className="text-xs text-muted-foreground">Chưa có giọng V3 trên máy cho vai này.</span> : null}
     </div>
   );
 }
@@ -376,6 +380,7 @@ function LineRow(props: {
     <li className="flex flex-col gap-2 p-3 sm:flex-row sm:items-start">
       <div className="flex items-center gap-2 sm:w-36 sm:shrink-0">
         <span className="font-mono text-xs tabular-nums text-muted-foreground">{index + 1}</span>
+        <span aria-hidden className={`size-2.5 shrink-0 rounded-full ${info.dot}`} />
         <label htmlFor={`${textId}-role`} className="sr-only">Người nói</label>
         <select id={`${textId}-role`} value={line.role} onChange={(e) => props.onRole(Number(e.target.value) as Role)} className="h-8 rounded-md border border-input-border bg-surface px-2 text-sm">
           {([0, 1, 2] as Role[]).map((r) => (

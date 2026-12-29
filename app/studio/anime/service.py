@@ -27,6 +27,8 @@ from app.studio.errors import StudioError
 from app.studio.settings.links import settings_link
 
 ENGINE = "anime"
+# Planning writes scenes, not a video: its own engine name keeps it out of Projects.
+PLAN_ENGINE = "anime-plan"
 STILLS_ROOT = "studio-anime-stills"
 PLAN_STAGES = (("plan", "Viết ba cảnh"),)
 RENDER_STAGES = (
@@ -282,8 +284,16 @@ def _outputs(lines: list[str]) -> list[MediaRef]:
     return runs.output_refs(lines, "vn-outputs", media.ref)
 
 
+def _find(local: str) -> Path:
+    """A run folder of either engine: a film (``anime``) or a planning run (``anime-plan``)."""
+    try:
+        return runs.run_folder(ENGINE, local)
+    except StudioError:
+        return runs.run_folder(PLAN_ENGINE, local)
+
+
 def _job(folder: Path, declared: tuple[tuple[str, str], ...]) -> Job:
-    job = runs.job_of(ENGINE, folder, declared, outputs=_outputs, steps_as_stages=False)
+    job = runs.job_of(folder.parent.name, folder, declared, outputs=_outputs, steps_as_stages=False)
     lines = runs.lines_of(folder)
     current = _current_stage(lines, job.state, declared)
     job.stages = jobs.stage_rows(list(declared), current, job.state)
@@ -310,14 +320,14 @@ def start_plan(body: PlanStart) -> Job:
     if body.planner == "codex" and not body.consent_chatgpt:
         raise StudioError(422, "consent_required", "Cần đồng ý gửi mô tả đến ChatGPT qua Codex.",
                           "Bật ô đồng ý rồi bấm lại. Lượt này có thể dùng hạn mức tài khoản.")
-    existing = background.find_by_key(ENGINE, body.idempotency_key)
+    existing = background.find_by_key(PLAN_ENGINE, body.idempotency_key)
     if existing is not None:
         return _job(existing, PLAN_STAGES)
     _require_planner(body.planner)
     out = runs.requests_dir() / f"{uuid.uuid4().hex}.anime-plan.json"
     request_file = runs.write_request({"mode": "plan", "text": text, "planner": body.planner, "out": str(out)})
     folder = runs.start_run(
-        ENGINE, "Viết ba cảnh anime", _python_argv(request_file), declared=PLAN_STAGES,
+        PLAN_ENGINE, "Viết ba cảnh anime", _python_argv(request_file), declared=PLAN_STAGES,
         facts={"Nguồn": "Ollama trên máy" if body.planner == "local" else "ChatGPT qua Codex"},
         idempotency_key=body.idempotency_key, workdir=_workdir(), env={"PYTHONPATH": ""},
     )
@@ -325,7 +335,7 @@ def start_plan(body: PlanStart) -> Job:
 
 
 def plan_result(local: str) -> PlanResult:
-    folder = runs.run_folder(ENGINE, local)
+    folder = _find(local)
     if _mode_of(folder) != "plan":
         raise StudioError(404, "not_found", "Tác vụ này không phải viết cảnh.")
     job = _job(folder, PLAN_STAGES)
@@ -361,7 +371,7 @@ def start_render(body: RenderStart) -> Job:
 
 
 def job(local: str) -> Job:
-    folder = runs.run_folder(ENGINE, local)
+    folder = _find(local)
     return _job(folder, _declared_for(folder))
 
 
@@ -393,7 +403,7 @@ def history(limit: int = 30) -> list[AnimeRun]:
 
 
 def cancel(local: str) -> Job:
-    folder = runs.run_folder(ENGINE, local)
+    folder = _find(local)
     background.cancel(folder)
     return _job(folder, _declared_for(folder))
 

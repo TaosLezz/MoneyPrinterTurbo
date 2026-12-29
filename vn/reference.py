@@ -311,3 +311,76 @@ def analyze(data, record=None):
         images,
         jpeg(wave),
     )
+
+
+def narration_lines(record, count, source):
+    """Narration per shot, only when the record is a verified Studio film with matching scenes."""
+    if not record or source != "studio":
+        return []
+    story = record.get("story")
+    scenes = story.get("scenes") if isinstance(story, dict) else None
+    if isinstance(scenes, list) and len(scenes) == count:
+        return [
+            str(s.get("narration", ""))[:600] if isinstance(s, dict) else ""
+            for s in scenes
+        ]
+    return []
+
+
+def _request_main(path):
+    """Analyse one request written by the studio and write its results into ``out``.
+
+    ``source`` is ``{"kind": "local", "output", "jobs", "name"}`` or ``{"kind": "upload", "path"}``.
+    Writes ``report.json`` (report, narration, source label), ``shot-NN.jpg`` and ``wave.jpg``
+    atomically at the end. Prints ``STEP`` lines, then ``FAILED <Vietnamese>`` on error.
+    """
+    import sys
+
+    def step(text):
+        print("STEP " + text, flush=True)
+
+    try:
+        request = json.loads(Path(path).read_text("utf8"))
+        source = request["source"]
+        step("Đọc khung hình và âm thanh")
+        if source["kind"] == "local":
+            data, record = read_local(Path(source["output"]), Path(source["jobs"]), source["name"])
+        elif source["kind"] == "upload":
+            upload = Path(source["path"])
+            if upload.stat().st_size > LIMIT:
+                raise ValueError("Tệp vượt quá 150 MB.")
+            data, record = upload.read_bytes(), None
+        else:
+            raise ValueError("Nguồn video không hợp lệ.")
+        report, images, wave = analyze(data, record)
+        step("Ghi báo cáo và ảnh")
+        out = Path(request["out"])
+        out.mkdir(parents=True, exist_ok=True)
+        for i, raw in enumerate(images, 1):
+            (out / f"shot-{i:02}.jpg").write_bytes(raw)
+        (out / "wave.jpg").write_bytes(wave)
+        payload = {
+            "label": source.get("label", ""),
+            "report": report,
+            "narration": narration_lines(record, len(images), report["source"]),
+        }
+        tmp = out / "report.json.part"
+        tmp.write_text(json.dumps(payload, ensure_ascii=False, indent=2), "utf8")
+        tmp.replace(out / "report.json")
+        return 0
+    except ValueError as exc:
+        print(f"FAILED {exc}", flush=True)
+        return 1
+    except (OSError, KeyError, TypeError, OverflowError, MemoryError) as exc:
+        print("FAILED Không phân tích được video. Kiểm tra định dạng MP4, giới hạn tệp và FFmpeg/FFprobe.", flush=True)
+        print(f"detail {type(exc).__name__}", file=sys.stderr, flush=True)
+        return 1
+
+
+if __name__ == "__main__":
+    import sys
+
+    if sys.argv[1:2] != ["--request"] or len(sys.argv) != 3:
+        print("FAILED Yêu cầu không hợp lệ.", flush=True)
+        sys.exit(2)
+    sys.exit(_request_main(sys.argv[2]))

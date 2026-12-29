@@ -2,6 +2,7 @@
 
 import subprocess
 import streamlit as st
+from app.studio.anime import spec
 from vn import anime
 
 
@@ -11,7 +12,7 @@ def render_anime():
             "3 cảnh + đoạn kết chia ba khung · 12 giây · 720p · 24 fps · Không cần ảnh, video nguồn hay API key."
         )
         brief = st.text_area(
-            "Kịch bản anime", value=anime.EXAMPLE, key="anime_brief", max_chars=1200
+            "Kịch bản anime", value=anime.EXAMPLE, key="anime_brief", max_chars=spec.BRIEF_MAX
         )
         mode = st.radio(
             "Viết phân cảnh",
@@ -53,17 +54,15 @@ def render_anime():
             )
             shots = [
                 st.text_area(
-                    f"Cảnh {i+1}", key=f"anime_line_{i}", max_chars=420, height=83
+                    f"Cảnh {i+1}", key=f"anime_line_{i}", max_chars=spec.SHOT_MAX, height=83
                 )
                 for i in range(3)
             ]
             a, b = st.columns(2)
-            seed = a.number_input("Seed", 0, 99999999, 74136, key="anime_seed")
-            small = b.selectbox(
-                "Độ phân giải sinh ảnh",
-                ["576 × 320", "448 × 256 · nhẹ"],
-                key="anime_size",
-            ).startswith("448")
+            seed = a.number_input("Seed", spec.SEED_MIN, spec.SEED_MAX, spec.SEED_DEFAULT, key="anime_seed")
+            labels = [label for _key, _w, _h, label in spec.SIZES]
+            picked = b.selectbox("Độ phân giải sinh ảnh", labels, key="anime_size")
+            small = spec.small_of(spec.SIZES[labels.index(picked)][0])
             st.caption(
                 "AnyLoRA vẽ 3 ảnh. AnimateDiff sinh 16 khung hình mỗi cảnh. FFmpeg nội suy, ghép cảnh và phối nhạc. Kết quả tự lưu trong thư mục video."
             )
@@ -73,7 +72,7 @@ def render_anime():
                 "Dựng anime trên GPU",
                 key="anime_start",
                 disabled=not anime.available()
-                or any(len(v.strip()) < 8 for v in shots),
+                or not spec.shots_ready(shots),
             ):
                 message = st.empty()
                 try:

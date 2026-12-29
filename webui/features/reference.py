@@ -169,21 +169,9 @@ def render_analysis(output, jobs, expanded=False):
                         else ref.read_local(output, jobs, choice)
                     )
                     analysis = ref.analyze(data, record)
-                    lines = []
-                    if record and analysis[0]["source"] == "studio":
-                        story = record.get("story")
-                        scenes = (
-                            story.get("scenes") if isinstance(story, dict) else None
-                        )
-                        if isinstance(scenes, list) and len(scenes) == len(analysis[1]):
-                            lines = [
-                                (
-                                    str(s.get("narration", ""))[:600]
-                                    if isinstance(s, dict)
-                                    else ""
-                                )
-                                for s in scenes
-                            ]
+                    lines = ref.narration_lines(
+                        record, len(analysis[1]), analysis[0]["source"]
+                    )
                     state["ref_result"] = analysis, lines
             except (
                 OSError,

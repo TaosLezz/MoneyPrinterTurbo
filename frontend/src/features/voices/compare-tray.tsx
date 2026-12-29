@@ -2,8 +2,9 @@
 import * as React from "react";
 import { Loader2 } from "lucide-react";
 import { AudioPlayer } from "@/components/ui/media";
-import { Button, Badge, Checkbox, InlineAlert, Textarea, Field } from "@/components/ui";
-import { useCompare, useVoiceJob, type VoiceOut } from "./api";
+import { Button, Checkbox, InlineAlert, Textarea, Field } from "@/components/ui";
+import { useCompare, useCompareResults, type VoiceOut } from "./api";
+import { ConsentPrompt, isConsentError, useConsentGate } from "./consent";
 import { displayName } from "./names";
 
 export type CompareTrayProps = {
@@ -23,21 +24,31 @@ export function similarityWords(value: number | null | undefined): string | null
 /** Bottom tray: 2–4 voices, one sentence, A/B/C results. Blind mode hides the names until you reveal one. */
 export function CompareTray({ voices, onRemove, onClear, sample, onSampleChange }: CompareTrayProps) {
   const compare = useCompare();
-  const [jobId, setJobId] = React.useState<string | null>(null);
-  const job = useVoiceJob(jobId);
+  const gate = useConsentGate();
+  const [jobIds, setJobIds] = React.useState<string[]>([]);
+  const job = useCompareResults(jobIds);
   const [blind, setBlind] = React.useState(false);
   const [revealed, setRevealed] = React.useState<Set<string>>(new Set());
   const canRun = voices.length >= 2 && sample.trim().length > 0;
   const results = job.data?.results ?? [];
+  const jobId = jobIds[0] ?? null;
   const letters = ["A", "B", "C", "D"];
 
-  const run = () => {
+  function start(consent: boolean) {
     setRevealed(new Set());
+    setJobIds([]);
     compare.mutate(
-      { voice_ids: voices.map((v) => v.id), text: sample.trim() },
-      { onSuccess: (out) => setJobId(out.job_id) },
+      { voice_ids: voices.map((v) => v.id), text: sample.trim(), consent },
+      {
+        onSuccess: (out) => setJobIds(out.job_ids?.length ? out.job_ids : [out.job_id]),
+        onError: (err) => {
+          // The server wants consent this session did not give: ask inline, then run again.
+          if (isConsentError(err)) gate.ask(voices, sample.trim(), "so sánh", start);
+        },
+      },
     );
-  };
+  }
+  const run = () => gate.guard(voices, sample.trim(), "so sánh", start);
 
   if (voices.length === 0) return null;
   return (
@@ -67,7 +78,8 @@ export function CompareTray({ voices, onRemove, onClear, sample, onSampleChange 
             So sánh {voices.length} giọng
           </Button>
         </div>
-        {compare.isError ? <InlineAlert tone="danger">Không tạo được bản so sánh. Kiểm tra máy chủ rồi thử lại.</InlineAlert> : null}
+        {gate.request ? <ConsentPrompt request={gate.request} onConfirm={gate.confirm} onCancel={gate.cancel} /> : null}
+        {compare.isError && !isConsentError(compare.error) ? <InlineAlert tone="danger">Không tạo được bản so sánh. Kiểm tra máy chủ rồi thử lại.</InlineAlert> : null}
         {job.data?.state === "failed" || job.data?.state === "cancelled" || job.data?.state === "interrupted" ? (
           <InlineAlert tone="danger">{job.data.error || "Bản so sánh không hoàn thành."}</InlineAlert>
         ) : null}

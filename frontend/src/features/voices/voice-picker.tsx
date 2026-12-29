@@ -1,12 +1,17 @@
 "use client";
 import * as React from "react";
 import { ChevronDown } from "lucide-react";
-import { Popover, PopoverContent, PopoverTrigger, Input, Skeleton, ErrorState } from "@/components/ui";
+import { Popover, PopoverContent, PopoverTrigger, Sheet, SheetContent, SheetTrigger, Input, Skeleton, ErrorState, InlineAlert } from "@/components/ui";
 import { useT } from "@/i18n";
-import { useAllVoices, type VoiceOut } from "./api";
+import { useAllVoices, useProviders, type VoiceOut } from "./api";
 import { messages } from "./messages";
 import { VoiceList } from "./voice-list";
 import { voiceMatches } from "./facets";
+import { ConsentPrompt } from "./consent";
+import { useVoicePreview } from "./preview";
+import { defaultSentence, displayName } from "./names";
+import { settingsHref } from "./settings-link";
+import { usePhone } from "./use-phone";
 
 export type VoiceScope = { engine?: string; provider?: string };
 
@@ -23,8 +28,15 @@ export type VoicePickerProps = {
   className?: string;
 };
 
+/** Favourites first, then recently used, then the rest. The order inside each group stays as the list gave it. */
+export function pickerOrder(items: VoiceOut[]): VoiceOut[] {
+  const rank = (v: VoiceOut) => (v.favourite ? 0 : v.recent ? 1 : 2);
+  return [...items].sort((a, b) => rank(a) - rank(b));
+}
+
 /**
  * Shared voice choice for create screens. Same list and keyboard as the Voices page, compact rows.
+ * A popover on wide screens, a sheet on phones. Preview works here too, with the same consent rules.
  * Use it wherever a voice is picked: characters, new videos, agents.
  */
 export function VoicePicker({ id, label, value, onChange, scope, disabled, placeholder, className }: VoicePickerProps) {
@@ -33,60 +45,111 @@ export function VoicePicker({ id, label, value, onChange, scope, disabled, place
   const [q, setQ] = React.useState("");
   const [active, setActive] = React.useState<string | null>(value);
   const voices = useAllVoices();
-  const items = React.useMemo(() => {
-    const all: VoiceOut[] = voices.data?.items ?? [];
-    return all
-      .filter((v) => (scope?.engine ? v.engine === scope.engine : true))
-      .filter((v) => (scope?.provider ? v.provider === scope.provider : true))
-      .filter((v) => voiceMatches(v, q));
-  }, [voices.data, scope, q]);
-  const chosen: VoiceOut | null = voices.data?.items.find((v) => v.id === value) ?? null;
+  const providers = useProviders();
+  const phone = usePhone();
   const labelId = React.useId();
+
+  const scopeEngine = scope?.engine;
+  const scopeProvider = scope?.provider;
+  const scoped = React.useMemo(
+    () =>
+      (voices.data?.items ?? [])
+        .filter((v) => (scopeEngine ? v.engine === scopeEngine : true))
+        .filter((v) => (scopeProvider ? v.provider === scopeProvider : true)),
+    [voices.data, scopeEngine, scopeProvider],
+  );
+  const items = React.useMemo(() => pickerOrder(scoped.filter((v) => voiceMatches(v, q))), [scoped, q]);
+  const chosen: VoiceOut | null = voices.data?.items.find((v) => v.id === value) ?? null;
+  const previewSentence = defaultSentence((items.find((v) => v.id === active) ?? chosen)?.language);
+  const preview = useVoicePreview(previewSentence);
+
+  // Providers that serve these voices and are not ready: say why, and where to fix it.
+  const offered = new Set(scoped.map((v) => v.provider));
+  const notReady = (providers.data ?? []).filter((p) => offered.has(p.provider) && p.state !== "ready");
+
+  const trigger = (
+    <button
+      id={id}
+      type="button"
+      disabled={disabled}
+      aria-label={label}
+      aria-haspopup="dialog"
+      className={`flex h-9 w-full items-center justify-between gap-2 rounded-md border border-input-border bg-surface px-3 text-left text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring/40 disabled:opacity-50 ${className ?? ""}`}
+    >
+      <span className="flex min-w-0 items-center gap-2">
+        <span className={chosen ? "truncate text-foreground" : "truncate text-muted-foreground"}>
+          {chosen ? displayName(chosen) : value ? value : placeholder ?? t("pickerNone")}
+        </span>
+        {chosen && chosen.state !== "ready" ? <span className="shrink-0 text-xs text-warning">Chưa dùng được</span> : null}
+      </span>
+      <ChevronDown aria-hidden className="size-4 shrink-0 text-muted-foreground" />
+    </button>
+  );
+
+  const body = (
+    <div className="flex min-w-0 flex-col gap-2">
+      {notReady.map((p) => {
+        const href = settingsHref(p.settings_link);
+        return (
+          <InlineAlert key={p.provider} tone="warning" title={`${p.label}: ${p.reason || "chưa sẵn sàng"}`}>
+            {p.action ? <span>{p.action}</span> : null}
+            {href ? <a href={href} className="mt-1 block text-accent underline-offset-4 hover:underline">Mở cài đặt</a> : null}
+          </InlineAlert>
+        );
+      })}
+      {preview.gate.request ? <ConsentPrompt request={preview.gate.request} onConfirm={preview.gate.confirm} onCancel={preview.gate.cancel} /> : null}
+      <Input size="sm" value={q} onChange={(e) => setQ(e.target.value)} placeholder={t("pickerSearch")} aria-label={t("pickerSearch")} />
+      {chosen ? <p className="text-xs text-muted-foreground">Đang chọn: <span className="text-foreground">{displayName(chosen)}</span></p> : null}
+      {voices.isPending ? (
+        <div className="flex flex-col gap-2" aria-label={t("loading")}>
+          <Skeleton className="h-11 w-full" />
+          <Skeleton className="h-11 w-full" />
+        </div>
+      ) : voices.isError ? (
+        <ErrorState title={t("errorTitle")} hint={t("errorHint")} retryLabel={t("retry")} onRetry={() => void voices.refetch()} />
+      ) : items.length === 0 ? (
+        <p className="py-3 text-sm text-muted-foreground">Không có giọng nào khớp. Thử từ khóa khác.</p>
+      ) : (
+        <VoiceList
+          compact
+          showChoose
+          items={items}
+          labelledBy={labelId}
+          activeId={active}
+          onActiveChange={setActive}
+          playingId={preview.playingId}
+          previewState={preview.state}
+          previewMedia={preview.media}
+          previewError={preview.error}
+          onPlay={preview.play}
+          chosenId={value}
+          onChoose={(v) => {
+            onChange(v.id, v);
+            setOpen(false);
+          }}
+        />
+      )}
+    </div>
+  );
+
+  if (phone) {
+    return (
+      <Sheet open={open} onOpenChange={setOpen}>
+        <SheetTrigger asChild>{trigger}</SheetTrigger>
+        <SheetContent title={t("pickerTitle")}>
+          <div id={labelId} className="sr-only">{t("pickerTitle")}</div>
+          {body}
+        </SheetContent>
+      </Sheet>
+    );
+  }
 
   return (
     <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger asChild>
-        <button
-          id={id}
-          type="button"
-          disabled={disabled}
-          aria-label={label}
-          aria-haspopup="dialog"
-          className={`flex h-9 w-full items-center justify-between gap-2 rounded-md border border-input-border bg-surface px-3 text-left text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring/40 disabled:opacity-50 ${className ?? ""}`}
-        >
-          <span className={chosen ? "truncate text-foreground" : "truncate text-muted-foreground"}>
-            {chosen?.name ?? (value ? value : placeholder ?? t("pickerNone"))}
-          </span>
-          <ChevronDown aria-hidden className="size-4 shrink-0 text-muted-foreground" />
-        </button>
-      </PopoverTrigger>
+      <PopoverTrigger asChild>{trigger}</PopoverTrigger>
       <PopoverContent className="flex w-[min(92vw,26rem)] flex-col gap-2 p-3" align="start">
         <h3 id={labelId} className="text-sm font-semibold">{t("pickerTitle")}</h3>
-        <Input size="sm" value={q} onChange={(e) => setQ(e.target.value)} placeholder={t("pickerSearch")} aria-label={t("pickerSearch")} />
-        {voices.isPending ? (
-          <div className="flex flex-col gap-2" aria-label={t("loading")}>
-            <Skeleton className="h-11 w-full" />
-            <Skeleton className="h-11 w-full" />
-          </div>
-        ) : voices.isError ? (
-          <ErrorState title={t("errorTitle")} hint={t("errorHint")} retryLabel={t("retry")} onRetry={() => void voices.refetch()} />
-        ) : (
-          <VoiceList
-            compact
-            showChoose
-            items={items}
-            labelledBy={labelId}
-            playingId={null}
-            onPlay={undefined}
-            activeId={active}
-            onActiveChange={setActive}
-            chosenId={value}
-            onChoose={(v) => {
-              onChange(v.id, v);
-              setOpen(false);
-            }}
-          />
-        )}
+        {body}
       </PopoverContent>
     </Popover>
   );

@@ -21,7 +21,7 @@ export function languageName(code: string | null | undefined): string {
   }
 }
 
-const GENDER: Record<string, string> = { female: "Nữ", male: "Nam", Female: "Nữ", Male: "Nam", Nữ: "Nữ", Nam: "Nam" };
+const GENDER: Record<string, string> = { female: "Nữ", male: "Nam", neutral: "Trung tính", Female: "Nữ", Male: "Nam", Nữ: "Nữ", Nam: "Nam" };
 
 /** Short line under the name: language, gender, style. Only what the provider states. */
 export function shortLine(v: VoiceOut): string {

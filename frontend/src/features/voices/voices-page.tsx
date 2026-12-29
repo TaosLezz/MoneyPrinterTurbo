@@ -1,15 +1,17 @@
 "use client";
 import * as React from "react";
 import { SlidersHorizontal, Plus, X } from "lucide-react";
-import { Button, Input, Sheet, SheetContent, SheetTrigger, Skeleton, ErrorState, EmptyState, InlineAlert, Badge, Dialog, DialogContent } from "@/components/ui";
+import { Button, Input, Textarea, Sheet, SheetContent, SheetTrigger, Skeleton, ErrorState, EmptyState, InlineAlert, Badge, Dialog, DialogContent } from "@/components/ui";
 import { PageWorkspace } from "@/components/layout/page";
 import { useLocalDraft } from "@/hooks/use-local-draft";
 import { cn } from "@/lib/utils/cn";
-import { useAllVoices, useProviders, usePreview, useVoiceJob, useVoicePrefs, useSetFavourite, useRememberVoice, type VoiceOut } from "./api";
+import { useAllVoices, useProviders, useVoicePrefs, useSetFavourite, useRememberVoice, type VoiceOut } from "./api";
 import { VoiceList } from "./voice-list";
 import { VoiceDetails } from "./details-pane";
 import { CompareTray } from "./compare-tray";
-import { CloneFlow } from "./clone-flow";
+import { CloneFlow, type SavedProfile } from "./clone-flow";
+import { ConsentPrompt } from "./consent";
+import { useVoicePreview } from "./preview";
 import { languageFacets, providerFacets, tabCounts, tabFilter, voiceMatches, type TabKey } from "./facets";
 import { defaultSentence, languageName } from "./names";
 
@@ -33,7 +35,6 @@ export function VoicesPage() {
   const prefs = useVoicePrefs();
   const favourite = useSetFavourite();
   const remember = useRememberVoice();
-  const preview = usePreview();
   const items = React.useMemo<VoiceOut[]>(() => all.data?.items ?? [], [all.data]);
 
   const draft = useLocalDraft<string>({ key: SAMPLE_KEY, version: SAMPLE_VERSION, initial: "", validate: (v): v is string => typeof v === "string" });
@@ -62,65 +63,8 @@ export function VoicesPage() {
   const active = items.find((v) => v.id === activeId) ?? filtered[0] ?? null;
   const sentence = draft.value.trim() || defaultSentence(active?.language);
 
-  // Preview: one at a time, job-aware. The server keeps the result, so a reload can pick it up.
-  const [playingId, setPlayingId] = React.useState<string | null>(null);
-  const [jobId, setJobId] = React.useState<string | null>(null);
-  const [previewMedia, setPreviewMedia] = React.useState<import("@/components/ui/media").MediaRef | null>(null);
-  const [previewState, setPreviewState] = React.useState<"idle" | "making" | "ready" | "failed">("idle");
-  const [previewError, setPreviewError] = React.useState<string | undefined>(undefined);
-  const job = useVoiceJob(jobId);
-  React.useEffect(() => {
-    const d = job.data;
-    if (!d) return;
-    if (d.state === "done") {
-      const r = d.results?.[0];
-      if (r?.media) {
-        setPreviewMedia(r.media);
-        setPreviewState("ready");
-      } else {
-        setPreviewState("failed");
-        setPreviewError(r?.error || "Không tạo được bản nghe thử.");
-      }
-    } else if (["failed", "cancelled", "interrupted"].includes(d.state)) {
-      setPreviewState("failed");
-      setPreviewError(d.error || "Không tạo được bản nghe thử.");
-    }
-  }, [job.data]);
-
-  const play = (v: VoiceOut) => {
-    if (playingId === v.id) {
-      setPlayingId(null);
-      setPreviewState("idle");
-      setJobId(null);
-      return;
-    }
-    if (v.state !== "ready") {
-      setNotice(`${v.reason || "Giọng này chưa dùng được."}`);
-      return;
-    }
-    setPlayingId(v.id);
-    setPreviewMedia(null);
-    setPreviewState("making");
-    setPreviewError(undefined);
-    setJobId(null);
-    preview.mutate(
-      { voice_id: v.id, text: sentence },
-      {
-        onSuccess: (out) => {
-          if (out.state === "ready" && out.media) {
-            setPreviewMedia(out.media);
-            setPreviewState("ready");
-          } else if (out.job_id) {
-            setJobId(out.job_id);
-          }
-        },
-        onError: () => {
-          setPreviewState("failed");
-          setPreviewError("Không nghe thử được giọng này. Kiểm tra máy chủ rồi thử lại.");
-        },
-      },
-    );
-  };
+  const preview = useVoicePreview(sentence);
+  const { playingId, state: previewState, media: previewMedia, error: previewError, play, gate } = preview;
 
   const choose = (v: VoiceOut) => {
     setChosenId(v.id);
@@ -138,6 +82,22 @@ export function VoicesPage() {
   };
   const compareVoices = compareIds.map((id) => items.find((v) => v.id === id)).filter((v): v is VoiceOut => Boolean(v));
 
+  // After a profile is saved the list is refreshed at once; the buttons on the done screen use it.
+  const afterSave = (saved: SavedProfile) => {
+    setNotice(`Đã lưu hồ sơ “${saved.name}”. Hồ sơ nằm trong mục Hồ sơ của tôi, chỉ lưu trên máy này.`);
+    setTab("profile");
+    void all.refetch();
+  };
+  const withSaved = (ids: string[], run: (v: VoiceOut) => void) => {
+    const v = items.find((x) => ids.includes(x.id));
+    if (v) {
+      setActiveId(v.id);
+      run(v);
+    } else {
+      setNotice("Giọng của hồ sơ chưa có trong danh sách. Tải lại trang rồi thử lại.");
+    }
+  };
+
   const activeFilters: { key: string; label: string; clear: () => void }[] = [];
   if (language !== "all") activeFilters.push({ key: "lang", label: languageName(language), clear: () => setLanguageChoice("all") });
   if (provider) activeFilters.push({ key: "prov", label: provider, clear: () => setProvider(null) });
@@ -149,21 +109,34 @@ export function VoicesPage() {
       langs={langs} language={language} setLanguage={setLanguageChoice}
       providerRows={providerFacets(items)} provider={provider} setProvider={setProvider}
       providers={providers.data ?? []}
-      onNewClone={() => setCloneOpen(true)}
     />
   );
+
+  const details = active ? (
+    <VoiceDetails
+      voice={active}
+      providers={providers.data}
+      chosen={chosenId === active.id}
+      inCompare={compareIds.includes(active.id)}
+      canCompare={compareIds.length < COMPARE_MAX}
+      onChoose={() => choose(active)}
+      onAddCompare={() => toggleCompare(active)}
+      onPlay={() => play(active)}
+      onToggleFavourite={() => favourite.mutate({ voiceId: active.id, favourite: !active.favourite })}
+    />
+  ) : null;
 
   return (
     <PageWorkspace>
       <div className="flex min-h-0 flex-1 flex-col lg:h-[calc(100dvh-3.5rem)]">
         <div className="flex flex-col gap-2 border-b border-border px-4 py-3 sm:flex-row sm:flex-wrap sm:items-center sm:gap-3 sm:px-6">
-          <label htmlFor="voice-sample" className="sr-only">Câu nghe thử</label>
-          <div className="flex min-w-0 flex-1 items-center gap-2">
-            <span className="shrink-0 text-xs font-medium text-muted-foreground">Câu nghe thử</span>
-            <Input
+          <div className="flex min-w-0 basis-full flex-col gap-1 sm:flex-row sm:items-start sm:gap-2 md:basis-auto md:flex-1">
+            <label htmlFor="voice-sample" className="shrink-0 text-xs font-medium text-muted-foreground sm:pt-2">Câu nghe thử</label>
+            <Textarea
               id="voice-sample"
-              size="sm"
-              className="min-w-0"
+              rows={1}
+              autoGrow
+              className="w-full min-w-0 flex-1 text-sm"
               value={draft.value}
               onChange={(e) => draft.set(e.target.value)}
               placeholder={defaultSentence(active?.language)}
@@ -184,7 +157,7 @@ export function VoicesPage() {
         {activeFilters.length > 0 ? (
           <div className="flex flex-wrap gap-2 px-4 pt-3 sm:px-6 lg:hidden">
             {activeFilters.map((f) => (
-              <button key={f.key} type="button" onClick={f.clear} className="inline-flex min-h-8 items-center gap-1 rounded-full border border-border bg-surface px-3 text-xs text-secondary-foreground">
+              <button key={f.key} type="button" onClick={f.clear} className="inline-flex min-h-10 items-center gap-1 rounded-full sm:min-h-8 border border-border bg-surface px-3 text-xs text-secondary-foreground">
                 {f.label}<X aria-hidden className="size-3" /><span className="sr-only">Bỏ lọc</span>
               </button>
             ))}
@@ -199,10 +172,18 @@ export function VoicesPage() {
           <section className="flex min-h-0 min-w-0 flex-col gap-3 px-4 py-4 sm:px-6" aria-labelledby="voice-list-title">
             <div className="flex items-center gap-3">
               <h2 id="voice-list-title" className="sr-only">Danh sách giọng</h2>
-              <Input size="md" className="min-w-0 flex-1" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Tìm theo tên, ngôn ngữ, nguồn" aria-label="Tìm giọng" />
+              <Input
+                size="md"
+                className="min-w-0 flex-1"
+                value={q}
+                onChange={(e) => setQ(e.target.value)}
+                placeholder="Tìm theo tên, ngôn ngữ, nguồn"
+                aria-label="Tìm giọng"
+              />
               <span className="shrink-0 font-mono text-xs tabular-nums text-muted-foreground">{filtered.length} giọng</span>
             </div>
             {notice ? <InlineAlert tone="info">{notice}</InlineAlert> : null}
+            {gate.request ? <ConsentPrompt request={gate.request} onConfirm={gate.confirm} onCancel={gate.cancel} /> : null}
             {all.isPending ? (
               <div className="flex flex-col gap-2" aria-label="Đang tải danh sách giọng">
                 {Array.from({ length: 8 }, (_, i) => <Skeleton key={i} className="h-14 w-full" />)}
@@ -236,19 +217,7 @@ export function VoicesPage() {
           </section>
 
           <aside className="hidden min-h-0 overflow-y-auto border-l border-border xl:block" aria-label="Chi tiết giọng">
-            {active ? (
-              <VoiceDetails
-                voice={active}
-                providers={providers.data}
-                chosen={chosenId === active.id}
-                inCompare={compareIds.includes(active.id)}
-                canCompare={compareIds.length < COMPARE_MAX}
-                onChoose={() => choose(active)}
-                onAddCompare={() => toggleCompare(active)}
-                onPlay={() => play(active)}
-                onToggleFavourite={() => favourite.mutate({ voiceId: active.id, favourite: !active.favourite })}
-              />
-            ) : null}
+            {details}
           </aside>
         </div>
 
@@ -264,22 +233,18 @@ export function VoicesPage() {
       {active ? (
         <Dialog open={detailsOpen} onOpenChange={setDetailsOpen}>
           <DialogContent title={active.name} className={cn("xl:hidden max-w-md p-0")}>
-            <VoiceDetails
-              voice={active}
-              providers={providers.data}
-              chosen={chosenId === active.id}
-              inCompare={compareIds.includes(active.id)}
-              canCompare={compareIds.length < COMPARE_MAX}
-              onChoose={() => choose(active)}
-              onAddCompare={() => toggleCompare(active)}
-              onPlay={() => play(active)}
-              onToggleFavourite={() => favourite.mutate({ voiceId: active.id, favourite: !active.favourite })}
-            />
+            {details}
           </DialogContent>
         </Dialog>
       ) : null}
 
-      <CloneFlow open={cloneOpen} onOpenChange={setCloneOpen} onSaved={() => setNotice("Đã lưu hồ sơ giọng. Hồ sơ nằm trong mục Hồ sơ của tôi.")} />
+      <CloneFlow
+        open={cloneOpen}
+        onOpenChange={setCloneOpen}
+        onSaved={afterSave}
+        onPreview={(ids) => withSaved(ids, play)}
+        onCompare={(ids) => withSaved(ids, toggleCompare)}
+      />
     </PageWorkspace>
   );
 }
@@ -289,7 +254,6 @@ function FilterColumn(props: {
   langs: { code: string; name: string; count: number }[]; language: string; setLanguage: (c: string) => void;
   providerRows: { provider: string; count: number }[]; provider: string | null; setProvider: (p: string | null) => void;
   providers: { provider: string; label: string; state: string; reason: string; action: string; settings_link: string }[];
-  onNewClone: () => void;
 }) {
   const [langSearch, setLangSearch] = React.useState("");
   const shownLangs = props.langs.filter((l) => l.name.toLowerCase().includes(langSearch.toLowerCase()));
@@ -306,7 +270,7 @@ function FilterColumn(props: {
               onClick={() => props.setTab(t.key)}
               className={cn(
                 "relative flex min-h-9 items-center justify-between rounded-md pr-2.5 pl-3 text-left text-sm transition-colors duration-150",
-                on ? "bg-surface text-foreground before:absolute before:inset-y-1.5 before:left-0 before:w-0.5 before:rounded-full before:bg-accent" : "text-secondary-foreground hover:bg-surface hover:text-foreground",
+                on ? "bg-surface text-foreground before:absolute before:inset-y-1.5 before:left-0 before:w-0.5 before:rounded-full before:bg-accent" : "text-secondary-foreground hover:bg-hover hover:text-foreground",
               )}
             >
               <span>{t.label}</span>
@@ -319,13 +283,13 @@ function FilterColumn(props: {
       <div className="flex flex-col gap-1.5">
         <span className="px-1 text-xs font-medium text-muted-foreground">Ngôn ngữ</span>
         {props.langs.length > 8 ? (
-          <Input size="sm" value={langSearch} onChange={(e) => setLangSearch(e.target.value)} placeholder="Tìm ngôn ngữ" aria-label="Tìm ngôn ngữ" />
+          <input type="search" value={langSearch} onChange={(e) => setLangSearch(e.target.value)} placeholder="Tìm ngôn ngữ" aria-label="Tìm ngôn ngữ" className="h-8 rounded-md border border-input-border bg-surface px-2.5 text-sm text-foreground outline-none placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring/40" />
         ) : null}
-        <button type="button" aria-pressed={props.language === "all"} onClick={() => props.setLanguage("all")} className={cn("flex min-h-8 items-center justify-between rounded-md px-2 text-left text-sm", props.language === "all" ? "bg-surface text-foreground" : "text-secondary-foreground hover:bg-surface")}>
+        <button type="button" aria-pressed={props.language === "all"} onClick={() => props.setLanguage("all")} className={cn("flex min-h-8 items-center justify-between rounded-md px-2 text-left text-sm", props.language === "all" ? "bg-surface text-foreground" : "text-secondary-foreground hover:bg-hover")}>
           Tất cả ngôn ngữ
         </button>
         {shownLangs.map((l) => (
-          <button key={l.code} type="button" aria-pressed={props.language === l.code} onClick={() => props.setLanguage(l.code)} className={cn("flex min-h-8 items-center justify-between gap-2 rounded-md px-2 text-left text-sm", props.language === l.code ? "bg-surface text-foreground" : "text-secondary-foreground hover:bg-surface")}>
+          <button key={l.code} type="button" aria-pressed={props.language === l.code} onClick={() => props.setLanguage(l.code)} className={cn("flex min-h-8 items-center justify-between gap-2 rounded-md px-2 text-left text-sm", props.language === l.code ? "bg-surface text-foreground" : "text-secondary-foreground hover:bg-hover")}>
             <span className="truncate">{l.name}</span>
             <span className="font-mono text-xs text-muted-foreground">{l.count}</span>
           </button>
@@ -335,7 +299,7 @@ function FilterColumn(props: {
       <div className="flex flex-col gap-1.5">
         <span className="px-1 text-xs font-medium text-muted-foreground">Nguồn</span>
         {props.providerRows.map((p) => (
-          <button key={p.provider} type="button" aria-pressed={props.provider === p.provider} onClick={() => props.setProvider(props.provider === p.provider ? null : p.provider)} className={cn("flex min-h-8 items-center justify-between gap-2 rounded-md px-2 text-left text-sm", props.provider === p.provider ? "bg-surface text-foreground" : "text-secondary-foreground hover:bg-surface")}>
+          <button key={p.provider} type="button" aria-pressed={props.provider === p.provider} onClick={() => props.setProvider(props.provider === p.provider ? null : p.provider)} className={cn("flex min-h-8 items-center justify-between gap-2 rounded-md px-2 text-left text-sm", props.provider === p.provider ? "bg-surface text-foreground" : "text-secondary-foreground hover:bg-hover")}>
             <span className="truncate">{p.provider}</span>
             <span className="font-mono text-xs text-muted-foreground">{p.count}</span>
           </button>

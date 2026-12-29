@@ -96,6 +96,20 @@ export function usePreview() {
   });
 }
 
+/** Mixed comparison: local and cloud jobs read together from one endpoint. */
+export function useCompareResults(jobIds: string[]) {
+  return useQuery({
+    queryKey: ["voices", "compare", jobIds],
+    enabled: jobIds.length > 0,
+    queryFn: ({ signal }) =>
+      unwrap(api.GET("/api/v1/studio/voices/compare/results", { params: { query: { jobs: jobIds.join(",") } }, signal })),
+    refetchInterval: (q) => {
+      const s = q.state.data?.state;
+      return s === "done" || s === "failed" || s === "cancelled" || s === "interrupted" ? false : 1200;
+    },
+  });
+}
+
 export function useCompare() {
   return useMutation({
     mutationFn: (body: { voice_ids: string[]; text: string; consent?: boolean }) =>

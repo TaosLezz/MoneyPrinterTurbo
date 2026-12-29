@@ -346,19 +346,3 @@ def status() -> dict:
         "library": library_state(),
         "heavy_job_running": heavy_job_running(),
     }
-
-
-def set_library_paused(paused: bool) -> dict:
-    from vn.library import worker as worker_module
-
-    library = worker_module.shared()
-    library.pause(bool(paused))
-    return library_state()
-
-
-def rescan() -> dict:
-    from vn.library import worker as worker_module
-
-    library = worker_module.shared()
-    library.refresh.set()
-    return library_state()

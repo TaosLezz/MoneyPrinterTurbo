@@ -42,9 +42,9 @@ describe("counter and topic limit", () => {
 
 describe("jobs filter", () => {
   it("never sends a group name the backend does not know", () => {
-    expect(listJobsPath({ state: "active" })).toBe("/api/v1/studio/jobs");
-    expect(listJobsPath({ state: "finished" })).toBe("/api/v1/studio/jobs");
-    expect(listJobsPath({})).toBe("/api/v1/studio/jobs");
-    expect(listJobsPath({ projectId: "p1" })).toBe("/api/v1/studio/jobs?project_id=p1");
+    expect(listJobsPath({ state: "active" })).toBe("/api/v1/studio/jobs?limit=200");
+    expect(listJobsPath({ state: "finished" })).toBe("/api/v1/studio/jobs?limit=200");
+    expect(listJobsPath({})).toBe("/api/v1/studio/jobs?limit=200");
+    expect(listJobsPath({ parentId: "batch:p1" })).toBe("/api/v1/studio/jobs?limit=200&parent=batch%3Ap1");
   });
 });

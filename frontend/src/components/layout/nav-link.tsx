@@ -4,7 +4,10 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 import { cn } from "@/lib/utils/cn";
-import type { NavItem } from "./nav";
+import { useT } from "@/i18n";
+import { usePreferences } from "@/stores/preferences";
+import { shellMessages } from "./messages";
+import { navLabel, type NavItem } from "./nav";
 import { Playhead } from "./playhead";
 
 export function isActivePath(pathname: string, href: string) {
@@ -30,14 +33,17 @@ export function NavLink({
   const pathname = usePathname();
   const active = isActivePath(pathname, item.href);
   const Icon = item.icon;
+  const t = useT(shellMessages);
+  const label = navLabel(item, usePreferences((state) => state.locale));
+  const waiting = badge && badge > 0 ? t("waitingJobs", { count: badge }) : "";
   return (
     <Link
       href={item.href}
       aria-current={active ? "page" : undefined}
-      aria-label={collapsed ? item.label : undefined}
+      aria-label={collapsed ? [label, waiting].filter(Boolean).join(", ") : undefined}
       onClick={onNavigate}
       className={cn(
-        "relative flex h-9 items-center gap-3 rounded-md px-2.5 text-sm outline-none transition-colors",
+        "relative flex h-9 items-center gap-3 rounded-md px-2.5 text-sm outline-none transition-colors max-md:h-11",
         "focus-visible:ring-2 focus-visible:ring-ring",
         active
           ? "bg-elevated text-foreground"
@@ -47,16 +53,17 @@ export function NavLink({
     >
       <Playhead active={active} />
       <Icon aria-hidden className="size-4 shrink-0" />
-      {collapsed ? null : <span className="truncate">{item.label}</span>}
-      {badge && badge > 0 ? (
+      {collapsed ? null : <span className="truncate">{label}</span>}
+      {waiting ? (
         <span
-          aria-label={`${badge} việc đang chờ`}
+          title={waiting}
           className={cn(
             "ml-auto rounded-full bg-accent/15 px-1.5 font-mono text-[11px] tabular-nums text-accent",
             collapsed && "absolute right-1 top-0.5 ml-0 px-1 text-[10px]",
           )}
         >
-          {badge}
+          <span aria-hidden>{badge}</span>
+          {collapsed ? null : <span className="sr-only">{waiting}</span>}
         </span>
       ) : null}
     </Link>

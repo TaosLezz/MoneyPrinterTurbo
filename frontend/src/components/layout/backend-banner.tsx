@@ -26,9 +26,9 @@ export function BackendBanner() {
     if (isSuccess && wasDown.current) {
       wasDown.current = false;
       void queryClient.invalidateQueries();
-      toast.success("Đã kết nối lại với máy chủ.");
+      toast.success(t("reconnected"));
     }
-  }, [isSuccess, offline, queryClient]);
+  }, [isSuccess, offline, queryClient, t]);
 
   if (!offline) return null;
   return (

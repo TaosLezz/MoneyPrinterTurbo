@@ -1,7 +1,7 @@
 "use client";
 
 import { DropdownMenu, Dialog } from "radix-ui";
-import { Command, Keyboard, Languages, Menu, Monitor, Moon, Sun, X } from "lucide-react";
+import { Keyboard, Languages, Menu, Monitor, Moon, Search, Sun, X } from "lucide-react";
 import { useTheme } from "next-themes";
 import { useState, type ReactNode } from "react";
 
@@ -11,9 +11,7 @@ import { shellMessages } from "./messages";
 
 import { IconButton } from "@/components/ui/icon-button";
 import { usePreferences } from "@/stores/preferences";
-import { useBackendHealth } from "@/lib/api/health";
 import type { Locale } from "@/i18n";
-import { cn } from "@/lib/utils/cn";
 import { EXPLORE_NAV, PRIMARY_NAV, SETTINGS_NAV } from "./nav";
 import { NavLink } from "./nav-link";
 import { JobsIndicator } from "./jobs-indicator";
@@ -24,20 +22,28 @@ const LOCALE_OPTIONS: { value: Locale; label: string }[] = [
   { value: "en", label: "English" },
 ];
 
+const openPalette = () => window.dispatchEvent(new Event("mpt:open-command-palette"));
+
 export function TopBar({ title }: { title: string }) {
   const t = useT(shellMessages);
   return (
     <header className="sticky top-0 z-30 flex h-14 shrink-0 items-center gap-2 border-b border-border bg-background/95 px-3 backdrop-blur supports-[backdrop-filter]:bg-background/80 md:px-5">
       <MobileNav />
       <h1 className="min-w-0 flex-1 truncate text-sm font-semibold md:text-base">{title}</h1>
-      <SystemStatus />
-      <JobsIndicator />
-      <IconButton
-        label={t("findCommand")}
-        onClick={() => window.dispatchEvent(new Event("mpt:open-command-palette"))}
+      <button
+        type="button"
+        title={t("findCommand")}
+        onClick={openPalette}
+        className="hidden h-8 w-64 items-center gap-2 whitespace-nowrap rounded-md border border-border bg-surface px-2.5 text-sm text-muted-foreground outline-none transition-colors hover:border-border-strong hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring lg:flex"
       >
-        <Command aria-hidden className="size-4" />
+        <Search aria-hidden className="size-4" />
+        <span className="truncate">{t("find")}</span>
+        <kbd aria-hidden className="ml-auto shrink-0 font-mono text-xs">Ctrl K</kbd>
+      </button>
+      <IconButton label={t("findCommand")} onClick={openPalette} className="lg:hidden">
+        <Search aria-hidden className="size-4" />
       </IconButton>
+      <JobsIndicator />
       <IconButton
         label={t("shortcuts")}
         onClick={() => window.dispatchEvent(new Event("mpt:open-shortcuts"))}
@@ -47,23 +53,6 @@ export function TopBar({ title }: { title: string }) {
       </IconButton>
       <ThemeLocaleMenu />
     </header>
-  );
-}
-
-/** A quiet dot and a word. Shows "Máy chủ sẵn sàng" only when the health check answers. */
-export function SystemStatus() {
-  const t = useT(shellMessages);
-  const { isError, isPending, isSuccess } = useBackendHealth();
-  const ok = isSuccess;
-  const label = ok ? t("backendReady") : isPending ? t("backendChecking") : t("backendOffline");
-  return (
-    <span role="status" className="hidden items-center gap-1.5 text-xs text-muted-foreground lg:inline-flex">
-      <span
-        aria-hidden
-        className={cn("size-1.5 rounded-full", ok ? "bg-success" : isError ? "bg-error" : "bg-border")}
-      />
-      {label}
-    </span>
   );
 }
 
@@ -147,7 +136,7 @@ export function MobileNav() {
             {PRIMARY_NAV.map((item) => (
               <NavLink key={item.href} item={item} onNavigate={() => setOpen(false)} />
             ))}
-            <p className="mt-4 px-2.5 pb-1 text-xs font-medium text-muted-foreground">Khám phá</p>
+            <p className="mt-4 px-2.5 pb-1 text-xs font-medium text-muted-foreground">{t("explore")}</p>
             {EXPLORE_NAV.map((item) => (
               <NavLink key={item.href} item={item} onNavigate={() => setOpen(false)} />
             ))}

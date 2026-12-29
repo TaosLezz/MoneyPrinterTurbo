@@ -23,6 +23,8 @@
   --accent: #8b5cf6;
   --accent-strong: #7c3aed;
   --accent-foreground: #ffffff;
+  /* Accent as TEXT (4.5:1+ on background, surface, elevated, accent-soft). Fills keep --accent. */
+  --accent-text: #a78bfa;
   --accent-soft: rgb(139 92 246 / 0.16);
   --success: #34d399;
   --success-soft: rgb(52 211 153 / 0.14);
@@ -51,6 +53,7 @@
   --accent: #6d28d9;
   --accent-strong: #5b21b6;
   --accent-foreground: #ffffff;
+  --accent-text: #6d28d9;
   --accent-soft: rgb(109 40 217 / 0.1);
   --success: #047857;
   --success-soft: rgb(4 120 87 / 0.1);
@@ -78,6 +81,7 @@
   --color-accent: var(--accent);
   --color-accent-strong: var(--accent-strong);
   --color-accent-foreground: var(--accent-foreground);
+  --color-accent-text: var(--accent-text);
   --color-accent-soft: var(--accent-soft);
   --color-success: var(--success);
   --color-success-soft: var(--success-soft);
@@ -168,6 +172,10 @@
 }
 
 @layer utilities {
+  /* Text in the accent colour uses the text token (contrast-safe); fills keep --color-accent. */
+  .text-accent {
+    color: var(--accent-text);
+  }
   /*
    * Playhead signature: a 2 px accent line with a 6 px cap on top, like the
    * head of a timeline. Apply to the element that is "current" (nav item,
@@ -201,6 +209,41 @@
   }
   .no-scrollbar::-webkit-scrollbar {
     display: none;
+  }
+}
+
+/*
+ * Touch: at least 40 px targets on phones and coarse pointers. Desktop density is unchanged.
+ * Checkbox and switch keep their shape: an invisible area around them takes the touch.
+ */
+@media (pointer: coarse), (max-width: 639px) {
+  button:not([role="checkbox"], [role="switch"], [role="radio"]),
+  input:not([type="checkbox"], [type="radio"], [type="range"], [aria-hidden="true"], .sr-only),
+  select,
+  [role="button"],
+  [role="option"],
+  [role="tab"] {
+    min-height: 2.5rem;
+  }
+  button.size-5,
+  button.size-6,
+  button.size-7,
+  button.size-8,
+  button.size-9 {
+    min-width: 2.5rem;
+  }
+  button:is([role="checkbox"], [role="switch"], [role="radio"]) {
+    position: relative;
+    min-width: 0;
+  }
+  button:is([role="checkbox"], [role="switch"])::after {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: max(100%, 2.5rem);
+    height: 2.5rem;
+    transform: translate(-50%, -50%);
   }
 }
 

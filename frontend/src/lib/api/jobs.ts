@@ -10,18 +10,18 @@ import { ApiError } from "./errors";
 export const JOBS_PATH = "/api/v1/studio/jobs";
 /** Server-sent events: `job` (Job), `removed` ({id}), `snapshot` ({jobs}). */
 export const JOBS_EVENTS_URL = `${JOBS_PATH}/events`;
-/** The one cache entry all job views share: `["jobs"]` holds Job[]. */
+/** Root of everything about jobs. Lists live under `["jobs", "list", …]` as Job[], single jobs under `["jobs", "item", id]`. */
 export const jobsKey = ["jobs"] as const;
 export const jobKey = (id: string) => ["jobs", "item", id] as const;
 
 export type JobsFilter = {
   state?: "active" | "finished" | "all";
-  projectId?: string;
   parentId?: string;
 };
 
 export function jobsQueryKey(filter: JobsFilter = {}) {
-  return [...jobsKey, "list", filter.state ?? "all", filter.projectId ?? "", filter.parentId ?? ""] as const;
+  // The state is a view on the same data (`select`), so it is not part of the key.
+  return [...jobsKey, "list", filter.parentId ?? ""] as const;
 }
 
 export type JobEvent =
@@ -51,27 +51,35 @@ export function sortJobs(jobs: Job[]): Job[] {
 
 /** Writes one stream event into the cache. Used by the single shared SSE connection. */
 export function writeJobEvent(queryClient: QueryClient, event: JobEvent) {
-  queryClient.setQueriesData<Job[]>({ queryKey: jobsKey }, (current) => {
-    if (current === undefined) return current;
-    return applyJobEvent(current, event);
-  });
+  for (const [key, current] of queryClient.getQueriesData<Job[]>({ queryKey: [...jobsKey, "list"] })) {
+    if (!Array.isArray(current)) continue;
+    const parentId = key[2];
+    queryClient.setQueryData<Job[]>(key, applyJobEvent(current, forList(event, typeof parentId === "string" ? parentId : "")));
+  }
   if (event.type === "job") queryClient.setQueryData<Job>(jobKey(event.data.id), event.data);
   if (event.type === "removed") queryClient.removeQueries({ queryKey: jobKey(event.data.id) });
 }
 
-/** The URL for a jobs list. Pure, so the filter rules can be tested. */
-export function listJobsPath(filter: JobsFilter = {}): string {
-  const params = new URLSearchParams();
-  // The backend filters by real job states only. "active" and "finished" are
-  // groups, so they are sent unfiltered and narrowed by `select` in useJobs.
-  if (filter.projectId) params.set("project_id", filter.projectId);
-  if (filter.parentId) params.set("parent_id", filter.parentId);
-  const query = params.size ? `?${params}` : "";
-  return `${JOBS_PATH}${query}`;
+/** A list of the children of one job must not collect the jobs of others. */
+function forList(event: JobEvent, parentId: string): JobEvent {
+  if (!parentId) return event;
+  if (event.type === "snapshot") {
+    return { type: "snapshot", data: { jobs: event.data.jobs.filter((job) => job.parent_id === parentId) } };
+  }
+  if (event.type === "job" && event.data.parent_id !== parentId) return { type: "removed", data: { id: event.data.id } };
+  return event;
 }
 
-export function listJobs(filter: JobsFilter = {}, signal?: AbortSignal) {
-  return studioFetch<Job[]>(listJobsPath(filter), { signal });
+/** The URL for a jobs list. "active" and "finished" are groups of states and are narrowed in `useJobs`. */
+export function listJobsPath(filter: JobsFilter = {}): string {
+  const params = new URLSearchParams({ limit: "200" });
+  if (filter.parentId) params.set("parent", filter.parentId);
+  return `${JOBS_PATH}?${params}`;
+}
+
+export async function listJobs(filter: JobsFilter = {}, signal?: AbortSignal): Promise<Job[]> {
+  const page = await studioFetch<{ jobs: Job[] }>(listJobsPath(filter), { signal });
+  return page.jobs;
 }
 
 export function getJob(id: string, signal?: AbortSignal) {

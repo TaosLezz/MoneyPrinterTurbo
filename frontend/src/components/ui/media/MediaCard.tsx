@@ -20,6 +20,8 @@ export interface MediaCardProps {
   /** Shown after the duration, for example "9:16". */
   aspectLabel?: string | null;
   state?: { label: string; tone?: "neutral" | "accent" | "success" | "warning" | "danger" };
+  /** Quiet text in the meta line, for example "4 phút trước". */
+  note?: string | null;
   /** Shows a checkbox that toggles selection. */
   selectable?: boolean;
   selected?: boolean;
@@ -53,6 +55,7 @@ export function MediaCard({
   duration,
   aspectLabel,
   state,
+  note,
   selectable = false,
   selected = false,
   onSelectedChange,
@@ -117,7 +120,8 @@ export function MediaCard({
     <button
       type="button"
       onClick={onOpen}
-      className="line-clamp-2 min-w-0 break-words text-left text-sm font-medium leading-5 text-foreground underline-offset-4 hover:underline"
+      // The whole card opens the item; actions and the checkbox stay above this area.
+      className="line-clamp-2 min-w-0 break-words text-left text-sm font-medium leading-5 text-foreground underline-offset-4 outline-none after:absolute after:inset-0 after:z-10 after:rounded-md group-hover:underline focus-visible:after:ring-2 focus-visible:after:ring-ring max-sm:min-h-0"
       aria-label={`${openLabel}: ${title}`}
     >
       {title}
@@ -130,14 +134,14 @@ export function MediaCard({
     <article
       data-selected={selected || undefined}
       className={cn(
-        "group relative flex gap-3 rounded-md border bg-surface p-2",
-        selected ? "border-accent" : "border-border",
-        variant === "card" ? "flex-col" : "flex-row items-center",
+        "group relative flex rounded-md",
+        variant === "card" ? "flex-col gap-2.5" : "flex-row items-center gap-3 p-2",
+        selected && "outline-2 outline-offset-4 outline-accent",
         className,
       )}
     >
       {selectable ? (
-        <label className="absolute left-3 top-3 z-20 flex size-7 cursor-pointer items-center justify-center rounded-xs bg-background/80">
+        <label className="absolute left-2 top-2 z-20 flex size-7 cursor-pointer items-center justify-center rounded-xs bg-background/80">
           <input
             type="checkbox"
             checked={selected}
@@ -150,11 +154,14 @@ export function MediaCard({
       {media}
       <div className="flex min-w-0 flex-1 flex-col gap-1">
         {titleNode}
-        <div className="flex flex-wrap items-center gap-2">
-          {meta ? <span className="font-mono text-xs tabular-nums text-muted-foreground">{meta}</span> : null}
-          {state ? <Badge tone={state.tone ?? "neutral"}>{state.label}</Badge> : null}
-        </div>
-        {actions ? <div className="mt-1 flex flex-wrap items-center gap-1">{actions}</div> : null}
+        {meta || note || state?.label ? (
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+            {meta ? <span className="font-mono text-xs tabular-nums text-muted-foreground">{meta}</span> : null}
+            {note ? <span className="text-xs text-muted-foreground">{note}</span> : null}
+            {state?.label ? <Badge tone={state.tone ?? "neutral"}>{state.label}</Badge> : null}
+          </div>
+        ) : null}
+        {actions ? <div className="relative z-20 mt-1 flex flex-wrap items-center gap-1">{actions}</div> : null}
       </div>
     </article>
   );

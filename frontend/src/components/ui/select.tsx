@@ -19,6 +19,8 @@ export type SelectProps = {
   invalid?: boolean;
   name?: string;
   "aria-describedby"?: string;
+  /** Accessible name of the trigger (required when there is no visible label). */
+  "aria-label"?: string;
   className?: string;
   size?: "sm" | "md" | "lg";
 };
@@ -49,6 +51,7 @@ export function Select({ id, value, defaultValue, onValueChange, options = [], g
         id={id}
         aria-invalid={invalid || undefined}
         aria-describedby={aria["aria-describedby"]}
+        aria-label={aria["aria-label"]}
         className={cn(
           "flex w-full min-w-0 items-center justify-between gap-2 rounded-md border border-input-border bg-surface px-3 text-left text-foreground outline-none transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-ring/40 disabled:cursor-not-allowed disabled:opacity-50 aria-[invalid=true]:border-danger",
           sizeClass,

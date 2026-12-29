@@ -1,7 +1,6 @@
 """Storyboards as the scene editor sees them: revision, stale saves, real film stills. No render, no network."""
 
 import hashlib
-import json
 import shutil
 from pathlib import Path
 

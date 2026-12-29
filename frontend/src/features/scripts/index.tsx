@@ -59,13 +59,16 @@ function ScriptsScreen() {
     }
   };
 
+  // Nothing written yet: the ways to begin are the page, also on a phone where the list normally stands alone.
+  const nothingYet = !selected && !debounced.trim() && list.data?.items.length === 0;
+
   return (
     <PageWorkspace>
       <Page width="full" className="lg:min-h-0 lg:overflow-hidden">
         {problem ? <InlineAlert tone="danger">{problem}</InlineAlert> : null}
         <div className="grid min-h-0 flex-1 gap-6 lg:grid-cols-[260px_minmax(0,1fr)]">
           <aside className={`${selected ? "hidden" : "flex"} min-h-0 flex-col gap-3 lg:flex lg:overflow-y-auto`} aria-label={t("tabScripts")}>
-            <Button variant={selected ? "secondary" : "primary"} size="sm" className="self-start lg:w-full" icon={<Plus aria-hidden className="size-4" />} loading={create.isPending} onClick={() => void newScript()}>
+            <Button variant={selected ? "secondary" : "primary"} size="sm" className={`self-start lg:w-full ${selected ? "" : nothingYet ? "hidden" : "lg:hidden"}`} icon={<Plus aria-hidden className="size-4" />} loading={create.isPending} onClick={() => void newScript()}>
               {t("newScript")}
             </Button>
             <SegmentedControl
@@ -95,11 +98,11 @@ function ScriptsScreen() {
               <TrashList items={trash.data?.items} loading={trash.isPending} error={trash.isError ? asApiError(trash.error) : null} retry={() => void trash.refetch()} />
             )}
           </aside>
-          <section className={`${selected ? "flex" : "hidden"} min-h-0 min-w-0 flex-col lg:flex`} aria-label={t("title")}>
+          <section className={`${selected ? "flex" : nothingYet ? "order-first flex lg:order-none" : "hidden"} min-h-0 min-w-0 flex-col lg:flex`} aria-label={t("title")}>
             {selected ? (
               <Opened key={selected} id={selected} options={options.data} initialPanel={initialPanel} onBack={() => router.replace("/scripts", { scroll: false })} />
             ) : (
-              <StartChoices title={t("chooseOne")} onNew={(panel) => void newScript(panel)} busy={create.isPending} />
+              <StartChoices title={nothingYet ? t("startHint") : t("chooseOne")} onNew={(panel) => void newScript(panel)} busy={create.isPending} />
             )}
           </section>
         </div>
@@ -164,7 +167,7 @@ function ScriptList({
   if (loading) return <Skeleton className="h-64 w-full" />;
   if (error) return <ErrorState title={error.message} cause={error.hint} onRetry={retry} retryLabel={t("tryAgain")} />;
   if (!summaries || summaries.length === 0) {
-    return <EmptyState title={searching ? t("noMatch") : t("empty")} description={searching ? undefined : t("emptyHint")} />;
+    return <p className="px-1 py-2 text-sm text-muted-foreground">{searching ? t("noMatch") : t("empty")}</p>;
   }
   return (
     <>

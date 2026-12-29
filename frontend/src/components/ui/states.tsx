@@ -15,7 +15,7 @@ export function EmptyState({ icon, title, description, action, className }: { ic
       <span className="flex size-10 items-center justify-center rounded-md bg-elevated text-muted-foreground">{icon ?? <Inbox className="size-5" aria-hidden />}</span>
       <div className="flex max-w-sm flex-col gap-1">
         <h3 className="text-base font-medium text-foreground">{title}</h3>
-        {description ? <p className="text-sm leading-6 text-muted-foreground">{description}</p> : null}
+        {description ? <p className="text-sm leading-6 text-balance text-muted-foreground">{description}</p> : null}
       </div>
       {action}
     </div>

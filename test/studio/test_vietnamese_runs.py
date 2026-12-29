@@ -207,7 +207,7 @@ def test_a_waiting_video_has_its_own_id_and_can_be_stopped_and_started_again(job
         assert job.state == "cancelled" and job.can_retry
         again = source.retry(ident)
         assert again.state == "queued" and again.id != job.id and again.title == "Biển"
-        source.cancel(again.id.split(":", 1)[1])
+        assert source.cancel(again.id.split(":", 1)[1]).state == "cancelled"
         source.delete(ident)
         assert source.get(ident) is None
 
@@ -219,7 +219,8 @@ def test_a_waiting_paid_request_is_not_run_again(jobs, tmp_path, monkeypatch):
     kwargs = dict(topic="Biển", voice="Ly", seconds=20, api=None, options={}, script="", codex=True)
     with FileLock(str(foreign)):
         _, ident = heavy.start_vietnamese(vn_queue.shared_queue(), background.new_run_id(), kwargs)
-        assert not source.cancel(ident).can_retry
+        job = source.cancel(ident)  # at once, before the supervisor has loaded
+        assert job.state == "cancelled" and not job.can_retry
         with pytest.raises(PermissionError):
             source.retry(ident)
 

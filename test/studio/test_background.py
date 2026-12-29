@@ -102,6 +102,18 @@ def _alive_pid(pid):
         return False
 
 
+@pytest.mark.parametrize("pause", [0.0, 0.05, 0.2, 0.5])
+def test_cancel_right_after_the_start_is_never_lost(jobs_home, tmp_path, pause):
+    """The supervisor needs a moment to load. A stop in that moment must win, or end what just began."""
+    marker = tmp_path / "ran-to-the-end"
+    code = f"import time, pathlib; time.sleep(2); pathlib.Path({str(marker)!r}).touch()"
+    folder = bg.start("demo", "Dừng ngay", [PY, "-c", code])
+    time.sleep(pause)
+    assert bg.cancel(folder) == "cancelled"
+    time.sleep(2.5)
+    assert not marker.exists() and bg.derive_state(folder) == "cancelled" and not bg.is_alive(folder)
+
+
 def test_cancel_does_not_overwrite_done(jobs_home):
     folder = bg.start("demo", "Xong rồi", [PY, "-c", "print('ok')"])
     assert _wait(lambda: bg.derive_state(folder) == "done")

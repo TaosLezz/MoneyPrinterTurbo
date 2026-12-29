@@ -294,7 +294,19 @@ def cancel(folder: Path) -> str:
     A run that already ended keeps its own state: cancel never turns "done" into "cancelled".
     """
     if not is_alive(folder):
-        return derive_state(folder)
+        if derive_state(folder) != "queued":
+            return derive_state(folder)
+        # Started a moment ago: whoever takes the claim first decides. With ours the supervisor starts nothing.
+        try:
+            (folder / "claim").touch(exist_ok=False)
+        except FileExistsError:
+            deadline = time.time() + SUPERVISOR_LOCK_TIMEOUT
+            while not is_alive(folder) and derive_state(folder) == "queued" and time.time() < deadline:
+                time.sleep(0.05)
+        else:
+            update_record(folder, only_unfinished=True, cancel_requested=True, state="cancelled",
+                          finished_at=time.time())
+            return derive_state(folder)
     record = update_record(folder, only_unfinished=True, cancel_requested=True)
     pid = int(record.get("pid") or 0)
     if pid:

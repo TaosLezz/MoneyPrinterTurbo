@@ -88,6 +88,9 @@ export function CommandPalette() {
                   {t(resolvedTheme === "dark" ? "switchToLight" : "switchToDark")}
                 </Item>
               </Command.Group>
+              <Command.Group heading={t("help")} className="text-xs text-muted-foreground [&_[cmdk-group-heading]]:px-2 [&_[cmdk-group-heading]]:py-1.5">
+                <Item value={t("guide")} onSelect={() => go("/?guide=1")}>{t("guide")}</Item>
+              </Command.Group>
             </Command.List>
           </Command>
         </Dialog.Content>

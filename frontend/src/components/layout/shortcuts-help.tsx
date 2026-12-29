@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { Dialog } from "radix-ui";
 import { useEffect, useState } from "react";
 
@@ -41,6 +42,9 @@ export function ShortcutsHelp() {
               </div>
             ))}
           </dl>
+          <Link href="/?guide=1" onClick={() => setOpen(false)} className="mt-5 inline-block text-sm text-accent underline underline-offset-4">
+            {t("guide")}
+          </Link>
         </Dialog.Content>
       </Dialog.Portal>
     </Dialog.Root>

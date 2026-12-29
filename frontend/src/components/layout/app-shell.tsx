@@ -38,6 +38,8 @@ export function AppShell({ children }: { children: ReactNode }) {
       </div>
       <CommandPalette />
       <ShortcutsHelp />
+      {/* The desktop window removes its loading screen when this element exists (desktop/ui/startup.js). */}
+      <span id="mpt-desktop-ready" hidden />
     </div>
   );
 }

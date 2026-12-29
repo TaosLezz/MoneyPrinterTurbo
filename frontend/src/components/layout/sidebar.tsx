@@ -12,6 +12,7 @@ import { cn } from "@/lib/utils/cn";
 import { shellMessages } from "./messages";
 import { EXPLORE_NAV, navLabel, PRIMARY_NAV, SETTINGS_NAV } from "./nav";
 import { NavLink } from "./nav-link";
+import { ShellNotices } from "./shell-notices";
 
 export function Sidebar() {
   const collapsed = usePreferences((state) => state.sidebarCollapsed);
@@ -56,6 +57,7 @@ export function Sidebar() {
         ))}
       </nav>
       <div className="flex flex-col gap-0.5 border-t border-border px-2 py-2">
+        <ShellNotices collapsed={collapsed} />
         <Collapsible collapsed={collapsed} label={navLabel(SETTINGS_NAV, locale)}>
           <NavLink item={SETTINGS_NAV} collapsed={collapsed} />
         </Collapsible>

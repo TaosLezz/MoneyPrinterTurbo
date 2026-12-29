@@ -65,6 +65,18 @@ class SystemStatus(BaseModel):
     heavy_job_running: bool
 
 
+class UpdateNotice(BaseModel):
+    version: str
+    url: str
+
+
+class Notices(BaseModel):
+    """What the shell shows on every page. Data only: the words are the interface's."""
+
+    low_disks: list[DiskStatus] = Field(description="Disks under the warning limit of the old page (30 GB)")
+    update: UpdateNotice | None = Field(None, description="A newer release; None while the check runs, fails or finds none")
+
+
 @router.get("/health", response_model=Health, summary="Backend health")
 def health() -> Health:
     try:
@@ -96,4 +108,19 @@ def status() -> SystemStatus:
         disks=[DiskStatus(**d) for d in data["disks"]],
         library=LibraryStatus(**data["library"]),
         heavy_job_running=data["heavy_job_running"],
+    )
+
+
+@router.get("/notices", response_model=Notices, operation_id="studio_system_notices",
+            summary="Low disk space and a newer release")
+def notices() -> Notices:
+    from app.config import config
+    from app.services import version_checker
+
+    # Same check as the old page: in the background, at most every 12 hours, silent when it fails.
+    found = version_checker.poll_available_update(config.project_version)
+    return Notices(
+        low_disks=[DiskStatus(**d) for d in service.disks() if d["low"]],
+        update=UpdateNotice(version=found.available_version, url=version_checker.LATEST_RELEASE_PAGE_URL)
+        if found.available_version else None,
     )

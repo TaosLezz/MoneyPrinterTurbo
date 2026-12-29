@@ -15,6 +15,7 @@ import type { Locale } from "@/i18n";
 import { EXPLORE_NAV, PRIMARY_NAV, SETTINGS_NAV } from "./nav";
 import { NavLink } from "./nav-link";
 import { JobsIndicator } from "./jobs-indicator";
+import { ShellNotices } from "./shell-notices";
 import { BrandMark } from "./sidebar";
 
 const LOCALE_OPTIONS: { value: Locale; label: string }[] = [
@@ -143,6 +144,7 @@ export function MobileNav() {
               <NavLink key={item.href} item={item} onNavigate={() => setOpen(false)} />
             ))}
             <div className="mt-auto border-t border-border pt-2">
+              <ShellNotices onNavigate={() => setOpen(false)} />
               <NavLink item={SETTINGS_NAV} onNavigate={() => setOpen(false)} />
             </div>
           </nav>

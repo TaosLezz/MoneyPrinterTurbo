@@ -9,8 +9,11 @@ import type { Locale } from "@/i18n";
 type Preferences = {
   locale: Locale;
   sidebarCollapsed: boolean;
+  /** The short guide on the home page was closed. */
+  guideClosed: boolean;
   setLocale: (locale: Locale) => void;
   setSidebarCollapsed: (collapsed: boolean) => void;
+  setGuideClosed: (closed: boolean) => void;
 };
 
 export const usePreferences = create<Preferences>()(
@@ -18,8 +21,10 @@ export const usePreferences = create<Preferences>()(
     (set) => ({
       locale: "vi",
       sidebarCollapsed: false,
+      guideClosed: false,
       setLocale: (locale) => set({ locale }),
       setSidebarCollapsed: (sidebarCollapsed) => set({ sidebarCollapsed }),
+      setGuideClosed: (guideClosed) => set({ guideClosed }),
     }),
     {
       name: "mpt.preferences",

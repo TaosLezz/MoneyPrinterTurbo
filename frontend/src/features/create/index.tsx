@@ -1,5 +1,6 @@
 "use client";
 
+import { batchEngineOf, batchPrefillHref } from "@/features/batch/prefill";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowRight, Clapperboard, Library } from "lucide-react";
@@ -18,6 +19,7 @@ import { formatPercent, formatRelative } from "@/lib/format";
 import { writeDraft } from "@/lib/drafts";
 import { useCreateOptions, usePlan, useQuick, useRecentProjects, type ProjectPage } from "./api";
 import { NumberChips, StyleChip, VoiceChip } from "./chips";
+import { Guide } from "./guide";
 import { PlanLine } from "./plan-line";
 import { OTHER_WAYS } from "./other-ways";
 import { messages } from "./messages";
@@ -65,6 +67,7 @@ export function CreatePage() {
   const plan = usePlan(input, options.isSuccess);
   const quick = useQuick();
   const running = useActiveJobs();
+  const recent = useRecentProjects();
 
   useEffect(() => {
     // Focus only on desktop; a phone should not open the keyboard by itself.
@@ -98,11 +101,23 @@ export function CreatePage() {
         rememberProject({ id: result.project_id, name: input.topic.trim().slice(0, 60) });
         router.push(`/projects/${result.project_id}`);
       } else if (result.batch_id) {
-        router.push(`/create/batch?batch=${encodeURIComponent(result.batch_id)}`);
+        router.push(`/create/batch?id=${encodeURIComponent(result.batch_id)}`);
       } else {
         router.push(`/queue${result.job_ids[0] ? `?job=${encodeURIComponent(result.job_ids[0])}` : ""}`);
       }
     } catch (error) {
+      // Several videos and no writer for the ideas: the batch page opens with the form filled in and one row per video.
+      if (error instanceof ApiError && error.code === "ideas_needed") {
+        draft.set((value) => ({ ...value, pending: undefined }));
+        router.push(batchPrefillHref({
+          topic: input.topic.trim(),
+          count: input.count,
+          seconds: input.seconds,
+          ratio: input.ratio,
+          engine: batchEngineOf(plan.data?.style ?? input.style),
+        }));
+        return;
+      }
       // The key stays on the draft: a retry of the same request reuses it.
       setStartError(error instanceof ApiError ? error.message : t("startFailed"));
     } finally {
@@ -202,6 +217,8 @@ export function CreatePage() {
           </div>
         ) : null}
       </section>
+
+      <Guide firstVisit={recent.data?.projects.length === 0} stockReady={styles.some((s) => s.style === "stock" && s.state === "ready")} />
 
       <SectionBoundary title={t("running")}>
         <RunningSection jobs={running.data ?? []} />

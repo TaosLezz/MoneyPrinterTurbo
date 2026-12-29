@@ -90,3 +90,21 @@ def test_heavy_job_detected_by_render_lock(tmp_path, monkeypatch):
         assert system.heavy_job_running() is True
     finally:
         holder.release()
+
+
+def test_notices_show_only_low_disks_and_a_real_update(client, monkeypatch):
+    from app.services import version_checker
+    from app.studio import system
+
+    snapshot = version_checker.UpdateCheckSnapshot
+    monkeypatch.setattr(system, "disks", lambda: [
+        {"label": "A", "free_gb": 12.0, "total_gb": 228.0, "low": True},
+        {"label": "B", "free_gb": 500.0, "total_gb": 1000.0, "low": False},
+    ])
+    monkeypatch.setattr(version_checker, "poll_available_update", lambda _v: snapshot(complete=False))
+    body = client.get("/api/v1/studio/system/notices").json()
+    assert [d["label"] for d in body["low_disks"]] == ["A"] and body["update"] is None
+
+    monkeypatch.setattr(version_checker, "poll_available_update", lambda _v: snapshot(True, "9.9.9"))
+    update = client.get("/api/v1/studio/system/notices").json()["update"]
+    assert update["version"] == "9.9.9" and update["url"].startswith("https://github.com/")

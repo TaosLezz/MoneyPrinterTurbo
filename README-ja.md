@@ -500,6 +500,29 @@ docker compose -f docker-compose.release.yml up
 
 ブラウザーで http://127.0.0.1:8501 を開きます
 
+##### Studio（新しい画面）
+
+Studio は、WebUI と同じエンジン、プロジェクト、`config.toml` を使う新しい画面です（Next.js のフロントエンドと同じ FastAPI サービス）。上記の Python 環境に加えて [Node.js](https://nodejs.org) 20.19 以上が必要です。最初に一度だけパッケージをインストールします。
+
+```shell
+cd frontend
+corepack enable
+pnpm install --frozen-lockfile
+cd ..
+```
+
+その後、プロジェクトのルートで起動します。初回は画面のビルドに 1〜2 分かかります。
+
+```powershell
+.\studio.bat
+```
+
+```shell
+./studio.sh
+```
+
+http://127.0.0.1:8517 を開いてください。どちらのサービスもこのコンピューターだけで待ち受けます。`studio.bat status` は不足しているものを表示し、`studio.bat stop` で停止、`studio.bat legacy` で以前の Studio を開きます。上記の WebUI も引き続き使えます。詳しくは [docs/migration/NEW_ARCHITECTURE.md](docs/migration/NEW_ARCHITECTURE.md) をご覧ください。
+
 #### ③ API ドキュメントにアクセスする
 
 ブラウザーで http://127.0.0.1:8080/docs または http://127.0.0.1:8080/redoc を開きます

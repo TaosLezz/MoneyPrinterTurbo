@@ -569,6 +569,29 @@ MPT_WEBUI_HOST=0.0.0.0 sh webui.sh
 
 启动后，会自动打开浏览器（如果打开是空白，建议换成 **Chrome** 或者 **Edge** 打开）
 
+##### Studio 新界面
+
+Studio 是新版界面，与 WebUI 使用同一套引擎、项目和 `config.toml`（Next.js 前端，后端仍是同一个 FastAPI 服务）。除上述 Python 环境外，还需要 [Node.js](https://nodejs.org) 20.19 或更高版本。首次使用先安装前端依赖：
+
+```shell
+cd frontend
+corepack enable
+pnpm install --frozen-lockfile
+cd ..
+```
+
+然后在项目根目录启动。第一次启动会构建界面，需要一到两分钟。
+
+```powershell
+.\studio.bat
+```
+
+```shell
+./studio.sh
+```
+
+打开 http://127.0.0.1:8517 即可使用。两个服务都只监听本机。`studio.bat status` 查看缺少什么，`studio.bat stop` 停止，`studio.bat legacy` 打开旧版 Studio。上面的 WebUI 仍可继续使用。详见 [docs/migration/NEW_ARCHITECTURE.md](docs/migration/NEW_ARCHITECTURE.md)。
+
 #### ③ 启动 API 服务 🚀
 
 ```shell

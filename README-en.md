@@ -570,6 +570,29 @@ MPT_WEBUI_HOST=0.0.0.0 sh webui.sh
 
 The browser opens automatically when the WebUI starts. If you see a blank page, try opening it in Chrome or Edge.
 
+##### Studio, the new interface
+
+The Studio is a second, newer interface for the same engines, projects and `config.toml` (Next.js in front of the same FastAPI service). It needs Python as above plus [Node.js](https://nodejs.org) 20.19 or newer. Install its packages once:
+
+```shell
+cd frontend
+corepack enable
+pnpm install --frozen-lockfile
+cd ..
+```
+
+Then start it from the project root. The first start builds the interface, which takes a minute or two.
+
+```powershell
+.\studio.bat
+```
+
+```shell
+./studio.sh
+```
+
+Open http://127.0.0.1:8517. Both services listen on this computer only. `studio.bat status` says what is missing, `studio.bat stop` ends it, and `studio.bat legacy` opens the previous Studio. The WebUI above stays available. More: [docs/migration/NEW_ARCHITECTURE.md](docs/migration/NEW_ARCHITECTURE.md).
+
 #### ③ Launch the API Service 🚀
 
 ```shell

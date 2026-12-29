@@ -4,6 +4,32 @@ Chạy từ thư mục gốc MoneyPrinterTurbo trên Windows bằng PowerShell.
 
 Mở **Thư viện** trên thanh điều hướng để xem lại các lần xuất, tìm tài nguyên và chỉnh thẻ. Xem [hướng dẫn nguồn dữ liệu, phân loại và sao lưu](library/README.md).
 
+## Giao diện mới
+
+Giao diện mới chạy bằng Next.js, dùng chung bộ dựng, dự án, thư viện và `config.toml` với giao diện cũ. Cần thêm [Node.js](https://nodejs.org) 20.19 trở lên. Cài gói giao diện một lần:
+
+```powershell
+cd frontend
+corepack enable
+pnpm install --frozen-lockfile
+cd ..
+```
+
+Sau đó chạy `.\studio.bat` (macOS và Linux: `./studio.sh`) rồi mở http://127.0.0.1:8517/. Lần đầu máy dựng giao diện, mất một đến hai phút. Đóng cửa sổ hoặc bấm Ctrl+C để dừng.
+
+| Muốn làm | Vào trang |
+|---|---|
+| Gõ một chủ đề rồi có video | **Tạo video** |
+| Giọng Việt với B-roll trong máy | **Tạo video → Studio Việt** |
+| Kho video, dịch vụ AI, tệp của bạn | **Tạo video → Video từ nhiều nguồn** |
+| Phim hoạt hình, mô hình 3D | **Tạo video → Phim hoạt hình AI** |
+| Nhiều video từ một chủ đề | **Tạo video → Một chủ đề, nhiều video** |
+| Nghe, so sánh, tạo hồ sơ giọng | **Giọng nói** |
+| Xem tiến độ, dừng, chạy lại | **Hàng đợi** |
+| Xem, tải, so sánh bản dựng | **Dự án** |
+
+`.\studio.bat status` báo máy còn thiếu gì. `.\studio.bat legacy` mở giao diện cũ mô tả bên dưới; dữ liệu dùng chung nên đổi qua lại không mất gì.
+
 ## Studio hợp nhất
 
 Chạy `python -X utf8 -m vn.launch` bằng Python đã cấu hình cho giọng Việt. Khi có môi trường `.venv` đầy đủ của MoneyPrinterTurbo tại gốc repo, máy chủ dùng môi trường này cho giao diện. Tiến trình giọng và Whisper dùng Python khởi chạy, có thể chỉ định bằng biến môi trường `MPT_VN_PYTHON`. Nếu thiếu .venv, trình khởi động giữ giao diện tiếng Việt cũ. Sau khi thay đổi mã cần khởi động lại máy chủ khi hoàn tất các lượt xuất.

@@ -14,10 +14,12 @@ from fastapi import APIRouter, Depends, Request
 from fastapi.responses import JSONResponse
 from loguru import logger
 
+from app.config import config
 from app.controllers import base
 from app.studio.errors import StudioError
 
 PREFIX = "/api/v1/studio"
+HEALTH_PATH = f"{PREFIX}/system/health"
 failed: dict[str, str] = {}
 
 
@@ -38,6 +40,24 @@ def allowed_hosts() -> frozenset[str]:
     return frozenset(h.strip().lower() for h in extra.split(",") if h.strip())
 
 
+def host_allowed(request: Request) -> bool:
+    """Loopback, or an address listed in ``MPT_ALLOWED_HOSTS``. Anything else may be DNS rebinding."""
+    host = _host_name(request.headers.get("host", ""))
+    return host in LOOPBACK_HOSTS or host in allowed_hosts()
+
+
+def has_launch_token(request: Request) -> bool:
+    """True when the request carries the token that the launcher shares with the web server."""
+    expected = os.environ.get("MPT_STUDIO_TOKEN", "")
+    given = request.headers.get("x-studio-token", "")
+    return bool(expected) and secrets.compare_digest(given.encode(), expected.encode())
+
+
+def host_refused() -> StudioError:
+    return StudioError(403, "host_refused", "Địa chỉ truy cập này không được phép.",
+                       "Mở Studio bằng địa chỉ trên máy này, hoặc thêm địa chỉ vào MPT_ALLOWED_HOSTS.")
+
+
 def guard(request: Request):
     """Accept the launcher's token, else apply the rule of the rest of the API.
 
@@ -45,21 +65,18 @@ def guard(request: Request):
     servers, so the web app works when ``app.api_key`` is set without the browser ever
     seeing that key.
 
-    With no launch token, a request whose Host is not loopback (or listed in
-    ``MPT_ALLOWED_HOSTS``) is refused: this blocks DNS rebinding from a web page. The
-    classic ``/api/v1`` routes are not affected.
+    A request without it needs an allowed Host (this blocks DNS rebinding from a web page).
+    When the launcher made a token, it also needs the API key: a foreign page can load a local
+    address without an Origin header, for example as a picture. Only the health check stays open.
     """
-    expected = os.environ.get("MPT_STUDIO_TOKEN", "")
-    given = request.headers.get("x-studio-token", "")
-    if expected and secrets.compare_digest(given.encode(), expected.encode()):
+    if has_launch_token(request):
         return
-    # Review fix: the Host check applies whenever the launch token is missing or wrong.
-    # Before, a configured token skipped it, so a DNS-rebinding page could reach the API.
-    host = _host_name(request.headers.get("host", ""))
-    if host not in LOOPBACK_HOSTS and host not in allowed_hosts():
-        raise StudioError(403, "host_refused", "Địa chỉ truy cập này không được phép.",
-                          "Mở Studio bằng địa chỉ trên máy này, hoặc thêm địa chỉ vào MPT_ALLOWED_HOSTS.")
+    if not host_allowed(request):
+        raise host_refused()
     base.verify_token(request)
+    if os.environ.get("MPT_STUDIO_TOKEN") and not config.app.get("api_key") and request.url.path != HEALTH_PATH:
+        raise StudioError(403, "token_required", "Yêu cầu này phải đi qua giao diện Studio.",
+                          "Mở Studio bằng địa chỉ của giao diện (mặc định http://127.0.0.1:8517).")
 
 
 def new_router(name: str) -> APIRouter:
@@ -68,10 +85,13 @@ def new_router(name: str) -> APIRouter:
 
 
 def error_response(_: Request, error: StudioError) -> JSONResponse:
+    # Some messages carry raw exception text (provider echoes, paths): one redaction pass here, for all.
+    from app.studio.redact import redact
+
     return JSONResponse(
         status_code=error.status,
-        content={"status": error.status, "message": error.message,
-                 "data": {"code": error.code, "hint": error.hint}},
+        content={"status": error.status, "message": redact(error.message),
+                 "data": {"code": error.code, "hint": redact(error.hint)}},
     )
 
 

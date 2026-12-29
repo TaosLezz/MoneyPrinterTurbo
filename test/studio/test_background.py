@@ -178,3 +178,10 @@ def test_task_helper_calls_a_function(jobs_home, tmp_path):
                                       '{"word": "xin chào"}'], env=env)
     assert _wait(lambda: bg.derive_state(folder) == "done", seconds=20)
     assert marker.read_text("utf-8") == "xin chào"
+
+
+@pytest.mark.skipif(os.name == "nt", reason="POSIX file modes")
+def test_the_job_folder_is_private(jobs_home):
+    # job.log keeps the raw output of an engine; other accounts of the machine must not read it.
+    folder = bg.start("test", "T", [PY, "-c", "print('x')"])
+    assert (folder.stat().st_mode & 0o077) == 0

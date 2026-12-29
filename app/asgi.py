@@ -409,6 +409,18 @@ async def protect_generated_task_files(request: Request, call_next):
     return await call_next(request)
 
 
+@app.middleware("http")
+async def refuse_foreign_host_in_studio_mode(request: Request, call_next):
+    """With the Studio launcher the API is for this machine only: also the classic routes and /tasks.
+
+    A page that rebinds its own domain to 127.0.0.1 sends a matching Origin, so the Origin check
+    alone does not stop it. Outside of the Studio (servers behind a domain) nothing changes.
+    """
+    if os.getenv("MPT_STUDIO") == "1" and not studio.has_launch_token(request) and not studio.host_allowed(request):
+        return studio.error_response(request, studio.host_refused())
+    return await call_next(request)
+
+
 # 默认遵循浏览器同源策略；仅在用户显式配置可信网页来源时开放跨域。
 cors_allowed_origins = parse_cors_allowed_origins(
     os.getenv("CORS_ALLOWED_ORIGINS", "")

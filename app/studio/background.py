@@ -214,6 +214,7 @@ def start(
                 return existing
         folder = engine_dir(engine) / new_run_id()
         folder.mkdir(parents=True, exist_ok=False)
+        folder.chmod(0o700)  # job.log is raw output of the engine: for this user only (no effect on Windows)
         _write_json(folder / "job.json", {
             "engine": engine,
             "title": title,

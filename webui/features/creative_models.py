@@ -26,6 +26,14 @@ def _try(folder: Path, id: str):
         state["creative_model_note"] = str(exc)
 
 
+def _starter():
+    try:
+        names = ", ".join(e.name for e in models.starter())
+        st.session_state["creative_model_note"] = f"Đã thêm {names}. Mở thẻ Dùng mẫu để dựng thử."
+    except (OSError, ValueError) as exc:
+        st.session_state["creative_model_note"] = f"Chưa tải được mẫu: {exc}"
+
+
 def _add():
     file = st.file_uploader("File .glb", type=["glb"], key="creative_model_file")
     left, right = st.columns(2)
@@ -81,5 +89,7 @@ def section(folder: Path):
                 _list(folder, found)
             else:
                 st.info("Chưa có mẫu nào.")
+                st.button("Tải 4 khủng long miễn phí (1,4 MB)", on_click=_starter, key="creative_model_starter",
+                          help="Của tác giả Quaternius, giấy phép CC0, lấy từ poly.pizza")
     if note := st.session_state.pop("creative_model_note", None):
         st.info(note)

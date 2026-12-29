@@ -6,6 +6,9 @@ import subprocess
 import sys
 import time
 
+from streamlit.testing.v1 import AppTest
+
+from app.creative import models
 from app.creative.contracts import Storyboard, load
 from webui.features import creative
 
@@ -59,3 +62,23 @@ def test_stop_ends_the_build(tmp_path):
     finally:
         child.kill()
         child.wait()
+
+
+def test_an_empty_model_library_offers_the_free_set(tmp_path, monkeypatch):
+    def page():
+        from pathlib import Path
+
+        from webui.features import creative_models
+
+        creative_models.section(Path("unused"))
+
+    def refused():
+        raise OSError("no network")
+
+    monkeypatch.setattr(models, "LIBRARY", tmp_path / "models")
+    monkeypatch.setattr(models, "starter", refused)
+    screen = AppTest.from_function(page).run()
+    assert not screen.exception
+    screen.button(key="creative_model_starter").click().run()
+    assert not screen.exception
+    assert any("no network" in x.value for x in screen.info)

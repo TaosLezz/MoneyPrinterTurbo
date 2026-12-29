@@ -272,6 +272,8 @@ class Actor:
         keys = [(k["t"], k["value"]) for k in self.spec["lamps_keys"]]
         self.model.lamps = self.spec["lamps"] * (keyed(t, closed(keys, self.clock.duration, self.clock.loop)) if keys else 1.0)
         act = self.acting(t, actors)
+        if keys := [(k["t"], k["value"]) for k in self.spec["hide_keys"]]:
+            act["hidden"] = float(keyed(t, closed(keys, self.clock.duration, self.clock.loop)))
         self._pose(self.model, t, t, self.where(t), 0.0, self.index, act)
         for mate, place, late, seed, turn in self.flock:
             at = self.where(t + late) + place
@@ -371,6 +373,8 @@ def clearings(actors, rig, clock, params):
     """Places the camera or an animal passes near the floor, to keep free of props."""
     spots, keep = [], []
     room = 0.55 * params["scale"]
+    if params["clearings"]:
+        return [(*c["at"][:2], c["radius"], c["at"][2]) for c in params["clearings"]], keep
     for t in np.linspace(0, clock.duration, 28):
         eye, look = rig.at(t)
         spots.append((eye[0], eye[1], room, eye[2] - 0.5 * room))
@@ -418,6 +422,8 @@ def build(ctx):
         spots, keep = clearings(actors, rig, clock, p)
         spots = [(x, y, r, top - p["floor"]) for x, y, r, top in spots]
         middle = np.mean([rig.at(t)[1][:2] for t in np.linspace(0, clock.duration, 9)], 0)
+        if p["clearings"]:
+            middle = np.mean([c["at"][:2] for c in p["clearings"]], 0)
         floor = Seabed(p["environment"], ctx, clock, scale=p["scale"], visibility=p["visibility"],
                        centre=middle, clear=spots, keep=keep, glow=p["glow"], density=p["density"])
         for actor in actors.values():

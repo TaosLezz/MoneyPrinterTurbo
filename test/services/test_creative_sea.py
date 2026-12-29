@@ -236,6 +236,31 @@ class MotionTest(unittest.TestCase):
         with self.assertRaises(ValidationError):
             Abyss(camera=CAMERA, creatures=[fish(startle=1)])
 
+    def test_a_jellyfish_tips_slowly_and_never_far(self):
+        # A path that doubles back within a second used to swing the bell like a pendulum.
+        zigzag = [{"t": t, "at": [(-1) ** t * 0.6, 0, 0.3 * t]} for t in range(9)]
+        spec = Abyss(camera=CAMERA, creatures=[fish(species="jellyfish", path=zigzag)]).model_dump()["creatures"][0]
+        actor = abyss.Actor(spec, 0, Clock(8), build=False)
+        lean = np.degrees(np.linalg.norm(actor.lean, axis=1))
+        rate = np.degrees(np.linalg.norm(np.diff(actor.lean, axis=0), axis=1)) / actor.track.t[1]
+        self.assertLess(lean.max(), 15.1)
+        self.assertLess(rate.max(), 15)
+        self.assertIsNone(abyss.Actor({**spec, "path": zigzag[:1]}, 0, Clock(8), build=False).lean)
+
+    def test_hiding_and_clearings_need_the_right_shot(self):
+        dark, room = [{"t": 0, "value": 1}, {"t": 1, "value": 0}], [{"at": [0, 0, -1], "radius": 0.5}]
+        Abyss(camera=CAMERA, environment="glow_garden", clearings=room, creatures=[fish(hide_keys=dark)])
+        for wrong in ({"clearings": room}, {"creatures": [fish(hide_keys=dark[::-1])]},
+                      {"creatures": [fish(species="school", hide_keys=dark)]}):
+            with self.subTest(wrong=wrong), self.assertRaises(ValidationError):
+                Abyss(camera=CAMERA, **wrong)
+
+    def test_the_same_clearings_make_the_same_garden(self):
+        room = Abyss(camera=CAMERA, environment="reef", clearings=[{"at": [1, 2, -1], "radius": 0.5}]).model_dump()
+        for x in (0, 3):  # wherever the camera stands
+            rig = abyss.Rig({**room, "camera": [{"t": 0, "at": [x, -5, 0], "look": [0, 0, 0]}]}, Clock(4), {}, 1080, 1920)
+            self.assertEqual(abyss.clearings({}, rig, Clock(4), room), ([(1, 2, 0.5, -1)], []))
+
     def test_every_mood_has_a_face(self):
         moods = Mood.model_fields["mood"].annotation.__args__
         self.assertEqual(set(moods), set(abyss.MOODS))

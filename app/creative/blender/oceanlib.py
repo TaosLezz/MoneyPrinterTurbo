@@ -277,6 +277,7 @@ class Surface:
         self.n = Nodes(self.mat.node_tree)
         info = self.mat.node_tree.nodes.new("ShaderNodeObjectInfo")
         self.glow = self.n.add("ShaderNodeSeparateColor", {0: info.outputs["Color"]}, 0)
+        self.present = self.glow.node.outputs[1]  # like shown, but also while the body hides
         self.shown = info.outputs["Alpha"]
         self.random = info.outputs["Random"]
         self.geo = self.mat.node_tree.nodes.new("ShaderNodeNewGeometry")

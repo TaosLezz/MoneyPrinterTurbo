@@ -139,6 +139,8 @@ class Creature(Strict):
     mouth_keys: Annotated[list[Jaw], Field(max_length=16)] = []
     # amphipod and sea_cucumber: keep the feet on the floor; the path's z is ignored.
     crawl: bool = False
+    # 1 fades the body into the water; the bulb of an anglerfish keeps shining alone.
+    hide_keys: Annotated[list[DaylightKey], Field(max_length=12)] = []
     # Number of animals: 2-400 in a school (default 120), 1-40 loose amphipods (default
     # 1), 1 for all others. spread is the extent of the group in metres, avoid lists
     # animals a school keeps clear of.
@@ -162,6 +164,9 @@ class Creature(Strict):
         increasing(self.facing, f"{self.id}.facing")
         increasing(self.lamps_keys, f"{self.id}.lamps_keys")
         increasing(self.mouth_keys, f"{self.id}.mouth_keys")
+        increasing(self.hide_keys, f"{self.id}.hide_keys")
+        if self.hide_keys and self.species == "school":
+            raise ValueError(f"{self.id}: a school cannot use hide_keys")
         if (self.startle is not None or self.gaze_from) and self.species != "diver":
             raise ValueError(f"{self.id}: only a diver has gaze_from and startle")
         if self.vanish is not None and self.vanish <= self.appear:
@@ -207,6 +212,13 @@ class Landmark(Strict):
         return self
 
 
+class Clearing(Strict):
+    """No plant or rock reaches above ``at`` within ``radius``."""
+
+    at: Point
+    radius: Annotated[float, Field(gt=0, le=20)]
+
+
 class CameraKey(Strict):
     """Metres. With follow set, both points are offsets from that animal."""
 
@@ -245,6 +257,10 @@ class Params(Strict):
     # fish, 6 a whale.
     scale: Annotated[float, Field(ge=0.03, le=12)] = 1
     density: Annotated[float, Field(ge=0, le=2)] = 1
+    # Plants and rocks keep out of the way of the camera and the animals, so the same place
+    # looks different in every shot. Two shots with the same clearings, seed, floor, scale,
+    # visibility and density share one garden.
+    clearings: Annotated[list[Clearing], Field(max_length=16)] = []
     landmarks: Annotated[list[Landmark], Field(max_length=3)] = []
     # Clouds of mud from things that land.
     dust: Annotated[list[Dust], Field(max_length=4)] = []
@@ -311,6 +327,8 @@ class Params(Strict):
             raise ValueError("landmarks pass once, so they need a shot without loop")
         if self.dust and (self.environment == "open_water" or self.loop):
             raise ValueError("dust needs an environment with a floor and no loop")
+        if self.clearings and self.environment == "open_water":
+            raise ValueError("clearings need an environment with a floor")
         if self.floor_depth is not None and self.environment == "open_water":
             raise ValueError("floor_depth needs an environment with a floor")
         return self

@@ -229,15 +229,17 @@ def skin(name, image=None, color=(0.5, 0.5, 0.5), *, rough=0.42, coat=0.3, bump=
               "Subsurface Weight": sss, "Subsurface Radius": sss_color, "Subsurface Scale": 0.04}
     if glow:
         level = n.math("MAXIMUM", n.math("SUBTRACT", m.glow, glow_from), 0.0)
-        inputs |= {"Emission Color": color, "Emission Strength": n.math("MULTIPLY", level, glow)}
+        # Squared, so that bands and shading survive on a body that shines.
+        inputs |= {"Emission Color": n.vec("MULTIPLY", color, color), "Emission Strength": n.math("MULTIPLY", level, glow)}
     if height is not None:
         inputs["Normal"] = n.add("ShaderNodeBump", {"Strength": 0.7, "Distance": bump,
                                                     "Height": height})
     return m.finish(n.add("ShaderNodeBsdfPrincipled", inputs), color)
 
 
-def fin_skin(name, inner, outer, *, rays=26.0, alpha=0.86, glow=0.0, rough=0.4, streak=0.35):
-    """Thin fin: rays, a coloured edge and light passing through it."""
+def fin_skin(name, inner, outer, *, rays=26.0, alpha=0.86, glow=0.0, rough=0.4, streak=0.35, burst=0.0):
+    """Thin fin: rays, a coloured edge and light passing through it. ``burst`` is the extra
+    light for every step of glow above 1.5."""
     m = Surface(name)
     n = m.n
     split = n.add("ShaderNodeSeparateXYZ", {0: n.add("ShaderNodeUVMap", uv_map="uv")}).node.outputs
@@ -246,7 +248,8 @@ def fin_skin(name, inner, outer, *, rays=26.0, alpha=0.86, glow=0.0, rough=0.4, 
     color = n.mix(ray, n.vec("SCALE", color, scale=1 - streak), color)
     front = n.add("ShaderNodeBsdfPrincipled", {
         "Base Color": color, "Roughness": rough, "Coat Weight": 0.2, "Emission Color": rgba(outer),
-        "Emission Strength": n.math("MULTIPLY", m.glow, glow)})
+        "Emission Strength": n.math("ADD", n.math("MULTIPLY", m.glow, glow), n.math(
+            "MULTIPLY", n.math("MAXIMUM", n.math("SUBTRACT", m.glow, 1.5), 0.0), burst))})
     shader = n.add("ShaderNodeMixShader", {
         0: 0.45, 1: front, 2: n.add("ShaderNodeBsdfTranslucent", {0: color})})
     see = None
@@ -256,8 +259,10 @@ def fin_skin(name, inner, outer, *, rays=26.0, alpha=0.86, glow=0.0, rough=0.4, 
     return m.finish(shader, color, alpha=see)
 
 
-def plain(name, color, *, rough=0.3, emit=0.0, coat=0.0, metal=0.0):
+def plain(name, color, *, rough=0.3, emit=0.0, coat=0.0, metal=0.0, lamp=False):
+    """``lamp``: keeps showing while the rest of the animal hides in the dark."""
     m = Surface(name)
+    m.shown = m.present if lamp else m.shown
     return m.finish(m.n.add("ShaderNodeBsdfPrincipled", {
         "Base Color": rgba(color), "Roughness": rough, "Coat Weight": coat, "Metallic": metal,
         "Coat Roughness": 0.03, "Emission Color": rgba(color),
@@ -400,8 +405,9 @@ class Animal:
             out = out + (table[i] * (1 - f) + table[i + 1] * f) * local[:, axis : axis + 1]
         return out * self.length
 
-    def pose(self, position, heading=0.0, pitch=0.0, roll=0.0, glow=1.0, shown=1.0, **state):
-        """Radians: heading turns left about Z, pitch lifts the nose, roll dips the right side."""
+    def pose(self, position, heading=0.0, pitch=0.0, roll=0.0, glow=1.0, shown=1.0, hidden=0.0, **state):
+        """Radians: heading turns left about Z, pitch lifts the nose, roll dips the right side.
+        ``hidden`` fades the body into the water but not the lamp it carries."""
         self.object.hide_render = shown <= 0.001
         if self.object.hide_render:
             return
@@ -410,7 +416,7 @@ class Animal:
         state["up"] = tuple(turn.transposed().to_3x3() @ Vector((0, 0, 1)))
         move_mesh(self.object, self.shape(self.state(**state)))
         self.object.matrix_world = Matrix.Translation([float(c) for c in position]) @ turn
-        self.object.color = (glow, 0, 0, shown)
+        self.object.color = (glow, shown, 0, shown * (1 - hidden))
         for lamp, power, where, start, aim in self.lights:
             lamp.data.energy = power * self.lamps * max(0.0, glow - start) * shown * self.length**2
             if aim is not None:
@@ -455,12 +461,15 @@ class Animal:
             root = np.array([0, side * (y - radius * (1 - bulge)), z])
             flip = np.array([1, side, 1])
             rest = _turn(forward, tilt)
+            # A closed lid lies flatter: the whole eye draws back into the head.
+            sink = -0.34 * radius * (rest @ [0, 1, 0]) * flip if lids is not None else np.zeros(3)
             for (p, f), mat, role in pieces:
                 a = np.arccos(np.clip(p[:, 1] / np.linalg.norm(p, axis=1), -1, 1))
                 turn = np.arctan2(p[:, 2], p[:, 0]) / TAU % 1
 
-                def local(state, p=p, role=role, root=root, flip=flip, rest=rest, side=side):
+                def local(state, p=p, role=role, root=root, flip=flip, rest=rest, side=side, sink=sink):
                     m = rest
+                    root = root + sink * float(smooth(0.55, 1.0, max(state["blink"], state["lid"])))
                     if role == "look":
                         across, up = state["look"][0 if side == 1 else 1], state["look"][2]
                         m = rest @ _turn(np.clip(across, -0.45, 0.45), np.clip(up, -0.4, 0.4))
@@ -604,7 +613,7 @@ class HeroFish(Animal):
         body = self.mat(skin("lumo_skin", paint("lumo", self.loft, self.brush), rough=0.36,
                              coat=0.55, bump=0.0009, sss=0.12, sss_color=(1.0, 0.4, 0.15),
                              glow=0.55, glow_from=1.5))
-        fins = self.mat(fin_skin("lumo_fin", linear("#ff9a2e"), linear("#ff4f7a"), glow=0.10))
+        fins = self.mat(fin_skin("lumo_fin", linear("#ff9a2e"), linear("#ff4f7a"), glow=0.10, burst=0.9))
         lids = self.mat(plain("lumo_lid", linear("#f08a24"), rough=0.38, coat=0.4))
         self.parts.append(loft_part(self.loft, body))
         self.mouth()
@@ -1198,7 +1207,8 @@ class Anglerfish(Animal):
             # Short at the corners, or a closing jaw would push them across the eyes.
             low = min(v, 1 - v)
             long *= 1.25 * (1 - 0.65 * smooth(0.10, 0.19, low)) if low < 0.25 else 0.85
-            to = np.array([0.35, -root[1] * 1.6, -np.sign(root[2] + 0.01)]) + rng.normal(0, 0.10, 3)
+            long = min(long, 0.100)  # longer ones cross the lip when the mouth shuts
+            to = np.array([0.35, -root[1] * 1.6, -np.sign(root[2] + 0.01)]) + rng.normal(0, 0.05, 3)
             to /= np.linalg.norm(to)
             bow = np.array([-0.30, 0, 0])
             line = np.array([0, root[1] * 0.95, root[2] * 0.96]) + long * (
@@ -1253,7 +1263,7 @@ class Anglerfish(Animal):
 
     def lure(self):
         rod = self.mat(plain("angler_rod", linear("#4a372b"), rough=0.4, coat=0.4))
-        bulb = self.mat(plain("angler_bulb", linear("#57f5df"), rough=0.2, emit=4.5))
+        bulb = self.mat(plain("angler_bulb", linear("#57f5df"), rough=0.2, emit=4.5, lamp=True))
         r = 0.0100 * (1 - 0.55 * np.linspace(0, 1, 26))
         self.parts.append(Part(np.zeros(26 * 8), lambda state: tube(self.stalk(state), r, 8).reshape(-1, 3),
                                [grid_faces(26, 8, wrap=True)], rod))

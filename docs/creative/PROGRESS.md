@@ -19,7 +19,7 @@ Cập nhật ngày 29/12/2026. Nhánh `claude/creative-engine`.
 
 Kết quả chấm và lỗi theo từng giây: [QUALITY_REPORT.md](QUALITY_REPORT.md).
 
-Mốc cần đạt là 85/100. **Chưa video nào đạt.** Cả năm đã có bản 1080×1920 và đã sửa storyboard theo lỗi được chấm; bản sửa của video 2, 1 và 5 đang render lần lượt.
+Mốc cần đạt là 85/100. **Chưa video nào đạt.** Cả năm đã có bản 1080×1920 và đã sửa storyboard theo lỗi được chấm; bản sửa của video 2, 1, 5 và 4 đang render lần lượt.
 
 | # | Storyboard | Ý tưởng | Điểm gần nhất |
 |---|---|---|---|
@@ -38,7 +38,7 @@ Máy Mac, 29/12/2026:
 | Nhóm | Kết quả |
 |---|---|
 | planner, director, motion2d | 44, 247, 57 qua |
-| core, studio, page, sea | 69, 6, 13, 28 qua (sea bỏ qua 1) |
+| core, studio, page, sea | 69, 6, 13, 31 qua (sea bỏ qua 1) |
 | sound, quality, models | 63, 51, 34 qua |
 | `ruff check app cli.py main.py webui test docs/skill` | 3 lỗi có từ trước, không thuộc Creative Engine |
 
@@ -56,4 +56,6 @@ Toàn bộ test chạy không cần mạng và không gọi LLM thật.
 - **San hô ở đáy vực (video 3).** Đáy Challenger Deep là bùn mịn, nên đã bỏ hết san hô và đá.
 - **Sứa không nghiêng theo đường bơi (kit `abyss`).** Trước đây sứa đổi hướng nghiêng tới 50 độ trong 0,9 giây khi đường bơi uốn cong. Giờ thân giữ hướng, chỉ nghiêng tối đa 15 độ và đổi từ từ.
 - **Đêm nhìn từ dưới lên, trưa nhìn từ trên xuống (video 5).** Một góc ngang suốt 24 giây làm hai vòng chấm liền trừ điểm máy quay.
+- **Chỉ thấy mồi sáng trước chữ "răng" (video 4).** Hai vòng chấm đều bắt lỗi hàm răng lộ sớm. Thân cá giờ tan vào nước tối, chỉ còn bóng đèn, rồi hiện ra đúng chữ.
+- **Một khu vườn cho hai cảnh (video 4).** Cây tự tránh máy quay nên mỗi cảnh một kiểu vườn. Thêm `clearings` để cảnh tối và cảnh bừng sáng là cùng một chỗ.
 - **24 mẫu thay vì 48.** Lệch trung bình 0,13/255, nhanh gần gấp đôi.

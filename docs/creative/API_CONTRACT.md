@@ -61,6 +61,8 @@ Engine không tự biết vật nằm ở đâu trên hình. Nếu máy quay đ�
 | `creatures[].lamps`, `lamps_keys` | Đèn của con vật hoặc con tàu rọi mạnh tới đâu lên vật xung quanh. Giảm xuống khi đèn ở sát đáy để mặt bùn không cháy trắng |
 | `creatures[].gaze_from`, `startle` | Chỉ cho `diver`: lúc nào mới quay nhìn vật ở `gaze`, và lúc nào giật mình (giơ tay, co chân, ngừng đạp) |
 | `shade_keys` | Phần ánh sáng mất đi khi một vật khổng lồ lướt qua đầu. Khác `daylight`: nước giữ nguyên màu |
+| `creatures[].hide_keys` | 1 là thân tan vào nước, 0 là hiện rõ. Bóng đèn của cá cần câu vẫn sáng, nên có thể chỉ thấy một đốm sáng rồi con cá mới hiện ra |
+| `clearings` | Các chỗ không để cây, đá mọc lên che: `at`, `radius`. Bỏ trống thì engine tự tránh máy quay và con vật, nên mỗi cảnh một kiểu vườn. Hai cảnh ghi cùng `clearings`, `floor`, `scale`, `visibility`, `density` sẽ có chung một khu vườn |
 | `sparks_keys` | Độ sáng của đốm phát quang theo thời gian, ví dụ chỉ rực lên sau khi tàu tắt đèn |
 
 `transition`: `cut` và `match` là cắt thẳng, `dissolve` hòa 0,4 giây với phần kéo dài thật của cảnh trước.

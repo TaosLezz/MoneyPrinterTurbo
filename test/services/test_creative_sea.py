@@ -89,6 +89,12 @@ class ParamsTest(unittest.TestCase):
             with self.subTest(wrong=wrong), self.assertRaises(ValidationError):
                 Abyss(camera=CAMERA, **wrong)
 
+    def test_lamp_keys_must_be_in_order(self):
+        keys = [{"t": 1, "value": 0}, {"t": 2, "value": 1}]
+        self.assertEqual(Abyss(camera=CAMERA, creatures=[fish(lamps_keys=keys)]).creatures[0].lamps, 1)
+        with self.assertRaises(ValidationError):
+            Abyss(camera=CAMERA, creatures=[fish(lamps_keys=keys[::-1])])
+
     def test_reef_fluoresces_only_when_asked(self):
         self.assertEqual(Abyss(camera=CAMERA, environment="reef").glow, 0)
         self.assertEqual(Abyss(camera=CAMERA, environment="glow_garden").glow, 1)

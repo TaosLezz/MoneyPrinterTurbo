@@ -319,6 +319,7 @@ class Animal:
         self.length = float(length or self.LENGTH)
         self.seed, self.options = seed, options
         self.mats, self.parts, self.lights = [], [], []
+        self.lamps = 1.0  # how much of its light reaches other things
         self.model()
         if options.get("silhouette"):
             self.mats = [plain("silhouette", (0.006, 0.012, 0.018), rough=1.0)] * len(self.mats)
@@ -409,7 +410,7 @@ class Animal:
         self.object.matrix_world = Matrix.Translation([float(c) for c in position]) @ turn
         self.object.color = (glow, 0, 0, shown)
         for lamp, power, where, start, aim in self.lights:
-            lamp.data.energy = power * max(0.0, glow - start) * shown * self.length**2
+            lamp.data.energy = power * self.lamps * max(0.0, glow - start) * shown * self.length**2
             if aim is not None:
                 ahead = turn.to_3x3() @ Vector([float(c) for c in aim])
                 lamp.rotation_euler = ahead.to_track_quat("-Z", "Y").to_euler()
@@ -1186,8 +1187,10 @@ class Anglerfish(Animal):
             v = (v + rng.uniform(-0.010, 0.010)) % 1
             root = self.rim(np.array([v]))[0]
             long = 0.035 + 0.11 * rng.random() ** 1.7
-            long *= (1.25 if v < 0.25 or v > 0.75 else 0.85)
-            to = np.array([0.35, -root[1] * 1.6, -np.sign(root[2] + 0.01)]) + rng.normal(0, 0.16, 3)
+            # Short at the corners, or a closing jaw would push them across the eyes.
+            low = min(v, 1 - v)
+            long *= 1.25 * (1 - 0.65 * smooth(0.10, 0.19, low)) if low < 0.25 else 0.85
+            to = np.array([0.35, -root[1] * 1.6, -np.sign(root[2] + 0.01)]) + rng.normal(0, 0.10, 3)
             to /= np.linalg.norm(to)
             bow = np.array([-0.30, 0, 0])
             line = np.array([0, root[1] * 0.95, root[2] * 0.96]) + long * (

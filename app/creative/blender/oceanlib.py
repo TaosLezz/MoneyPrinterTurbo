@@ -461,7 +461,7 @@ class Ocean:
             color = n.mix(split[0], rgba(GLOWS[0]), rgba(GLOWS[1]))
             color = n.mix(n.range(split[1], 0.6, 0.7), color, rgba(GLOWS[2]))
             bright = n.math("MULTIPLY", n.value("bright", 1.0), 5.0)
-            return s.finish(n.add("ShaderNodeEmission", {0: color, 1: bright}), alpha=self._soft(s, self.box))
+            return s.finish(n.add("ShaderNodeEmission", {0: color, 1: bright}), alpha=n.math("POWER", self._soft(s, self.box), 2.4))
 
         size = self.box * 0.0007 * (0.5 + self.rng.pareto(3.0, count).clip(0, 2.0))
         sparks = self._specks("sparks", count, size, build)

@@ -19,22 +19,22 @@ Một agent độc lập xem khung hình, đo âm thanh rồi chấm chín mục
 | 1. Rút cạn đại dương | 69 |  |  |
 | 2. Con gì vừa bơi qua | 54,5 |  |  |
 | 3. Rơi xuống đáy vực | 58,25 | 65,25 | 69 |
-| 4. Lumo và khu vườn sáng | 55,25 |  |  |
+| 4. Lumo và khu vườn sáng | 55,25 | 65 |  |
 | 5. Một ngày ở rạn san hô | 60,25 | 66,5 |  |
 
 ## Điểm từng mục, vòng mới nhất
 
 | Mục | Tối đa | V1 | V2 | V3 | V4 | V5 |
 |---|---|---|---|---|---|---|
-| Mở đầu | 10 | 8 | 6,5 | 7,25 | 4,5 | 6,75 |
-| Kịch bản | 15 | 11 | 9,5 | 11,75 | 8,5 | 10 |
-| Hình ảnh | 15 | 11,5 | 8,5 | 10,25 | 10 | 11,25 |
-| Chuyển động | 20 | 12,5 | 10,5 | 14,25 | 11 | 13,5 |
-| Máy quay | 10 | 6,5 | 5 | 7,25 | 5,5 | 6,5 |
+| Mở đầu | 10 | 8 | 6,5 | 7,25 | 7 | 6,75 |
+| Kịch bản | 15 | 11 | 9,5 | 11,75 | 10,75 | 10 |
+| Hình ảnh | 15 | 11,5 | 8,5 | 10,25 | 10,5 | 11,25 |
+| Chuyển động | 20 | 12,5 | 10,5 | 14,25 | 13 | 13,5 |
+| Máy quay | 10 | 6,5 | 5 | 7,25 | 6,25 | 6,5 |
 | Âm thanh | 10 | 4,5 | 4,5 | 4,5 | 4,5 | 4,5 |
-| Nhịp | 10 | 7,5 | 5 | 7 | 5,5 | 6,75 |
+| Nhịp | 10 | 7,5 | 5 | 7 | 6,5 | 6,75 |
 | Độc đáo | 5 | 3,75 | 3 | 3 | 3 | 3 |
-| Kết, xem lại | 5 | 3,75 | 2 | 3,75 | 2,75 | 4,25 |
+| Kết, xem lại | 5 | 3,75 | 2 | 3,75 | 3,5 | 4,25 |
 
 ## Lỗi lớn còn lại
 
@@ -62,14 +62,13 @@ Lấy từ lần chấm mới nhất của từng video. Lỗi có thể đã đ
 - **25,4–28,4 s:** Câu hỏi là 'bao lâu nó mới chạm đáy' nhưng tàu lơ lửng trên cát tới hết cảnh, càng tàu không chạm, không có bụi.
 - **29,2–30,95 s:** Còn một phần từ vòng 2. Con vật nay vào khung sớm, nhưng ở 29.3-30.2 s dựng nghiêng khoảng 60 độ khi xuống dốc, trông như trượt; ở 30.2-30.9 s đầu và râu chui sau chữ 'thứ' đúng lúc nói 'sống'.
 
-### 4. Lumo và khu vườn sáng (vòng 1, 6 lỗi lớn)
+### 4. Lumo và khu vườn sáng (vòng 2, 5 lỗi lớn)
 
-- **0–4,2 s:** 4,2 s đầu chỉ có Lumo bơi ngang rạn, lời giới thiệu không đặt câu hỏi.
-- **13–17,3 s:** Răng đã thấy ngay ở 13.07 s, trước chữ 'có răng' ở 13.9 s, nên mất bất ngờ.
-- **17,2–21 s:** Ở 17.2 s cá cần câu chiếm khung, ở 17.4 s Lumo một mình trong nền đen, ở 21.0 s đã ở trong vườn.
-- **18–20,9 s:** Lời nói 'Lumo nhắm mắt lại'. Ở 18.6-19.0 s mắt mở to; ở 19.5, 20.0, 20.4 và 20.85 s mí chỉ che nửa mắt theo đường chéo, con ngươi vẫn nhìn và mặt trông cáu giận.
-- **22,6–27,5 s:** Khi khu vườn sáng lên Lumo quay lưng, nhỏ dần và lẫn vào san hô cam ở 24.2 s; không thấy nét kinh ngạc.
-- **30,7–32,9 s:** Hai giây cuối Lumo quay lưng, nhỏ dần; sứa con chồng lên đuôi từ 31 s như dính vào.
+- **13,4–14,4 s:** Còn từ vòng 1. Răng sáng thấy rõ ngay từ 13.4 s, trước chữ 'răng' ở 14.5 s; miệng chỉ há thêm ở 14.3-14.5 s.
+- **13,4–17,65 s:** Khi hàm khép, một răng dưới dài chĩa lên đè qua mắt trái, vài răng khác nằm ngoài môi trên và cắt chéo hình chữ X.
+- **16,5–21,4 s:** Còn một phần từ vòng 1. Đã có cảnh cá cần câu lướt đi, nhưng Lumo lơ lửng giữa nước trống ngay dưới nó ở 17.7-19 s, sáng rõ, mà nó không thấy.
+- **16,55–17,65 s:** Lumo ra khỏi khung ở khoảng 16.6 s, hàm sập ở khoảng 16.9 s, nên không còn cảm giác suýt bị đớp.
+- **24,2–27,3 s:** Còn một phần từ vòng 1. Lumo nay quay mặt về máy ở 22.3-24.2 s, nhưng sau đó nhỏ dần tới khoảng 1/5 bề ngang và lẫn vào cụm hoa; 3 s không lời, tảng đá đen chắn phía dưới.
 
 ### 5. Một ngày ở rạn san hô (vòng 2, 4 lỗi lớn)
 

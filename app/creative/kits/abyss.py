@@ -118,6 +118,7 @@ class Creature(Strict):
     # How much of its light falls on things around it. Less keeps a floor close to the
     # lamps from burning out; the beam and the cabin stay as bright.
     lamps: Annotated[float, Field(ge=0, le=2)] = 1
+    lamps_keys: Annotated[list[Level], Field(max_length=12)] = []
     color: Hex | None = None
     accent: Hex | None = None
     # A dark shape without markings, for hiding what the animal is. Not for schools.
@@ -155,6 +156,7 @@ class Creature(Strict):
         increasing(self.moods, f"{self.id}.moods")
         increasing(self.glow_keys, f"{self.id}.glow_keys")
         increasing(self.facing, f"{self.id}.facing")
+        increasing(self.lamps_keys, f"{self.id}.lamps_keys")
         increasing(self.mouth_keys, f"{self.id}.mouth_keys")
         if self.vanish is not None and self.vanish <= self.appear:
             raise ValueError(f"{self.id}: vanish must come after appear")

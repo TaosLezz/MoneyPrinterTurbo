@@ -21,5 +21,6 @@ Cycles chậm khoảng 10 lần, nên mọi kit dùng EEVEE.
 | Video | Cỡ | Dài | Thời gian dựng |
 |---|---|---|---|
 | `drained-ocean`, bản nháp | 540×960 | 39,4 s | 15 phút 42 giây |
+| `hunters-hunted` (mẫu `.glb`), 2 tiến trình | 1080×1920 | 24,8 s | 16 phút 32 giây |
 
 Kiểm tra chất lượng bản nháp trên: 9,7 giây.

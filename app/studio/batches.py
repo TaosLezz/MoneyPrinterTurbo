@@ -1,49 +1,90 @@
-"""One batch model for the whole Studio: a topic that makes several films, side by side.
+"""One topic, several videos: /api/v1/studio/batches.
 
-A batch is a parent record on disk (``<creative home>/batches/<id>/batch.json``) with one child
-run. The child is a Creative Engine topic request (count 1–10) or a local series. Its items are read
-from the child's own files, so what is shown is what the engine wrote. The child folder name is
-fixed by its content (requests) or stored in the parent before the start (series), and a child
-that is already there is never started again: a restart resumes, it does not resubmit.
+A batch is a parent record on disk (``<creative home>/batches/<id>/batch.json``).
 
-Known limits: a single child per batch, so no sequential submission yet; retry only for
-creative requests (continue); cancel stops the child run.
+Creative batches (one video per item):
+1. **Ideas**: one write-only Creative request with ``count`` films. Its ideas become the items.
+   With ``auto`` the batch goes on to build at once; otherwise it waits in phase ``ready`` where the
+   person can edit or remove items.
+2. **Building**: a detached supervisor (background engine ``batch``) starts the items one after
+   another. Each item is one Creative request with ``count=1`` and ``build=True``. A heavy job
+   never runs in parallel because the supervisor waits for each child to end.
+
+Crash safety: every step is written before the next one starts. An item is ``starting`` with
+its child folder name recorded before the child is created; on resume an existing child folder
+is adopted, never created again. Items that are ``done`` are never started again. A failed
+item does not stop the rest. One supervisor per batch holds ``supervisor.lock``.
+
+Adapter batches (``local`` = Studio Việt, ``sitcom``): the person types one idea per video
+(no writer is called to invent them here). Each item is one child run started through the
+engine's own start function with a key that is unique per item and attempt
+(``batch-<id>-<n>-<attempt>``). The engine answers the same run for the same key, so a crash
+between "started" and "recorded" adopts the run instead of starting it again. A busy GPU queue
+is not a failure: the item waits in ``queued`` and the supervisor tries again.
+Cancelling does not stop a running Studio Việt video (its engine has no stop); the item shows
+cancelled and the batch says so.
+
+Series batches keep the old single-child behaviour (a local series, no items).
 """
 
 from __future__ import annotations
 
+import hashlib
 import json
+import shutil
+import sys
+import threading
+import time
 import uuid
+from collections.abc import Callable
 from datetime import datetime
 from pathlib import Path
+from typing import Any
 
+from filelock import FileLock, Timeout
 from pydantic import BaseModel, Field
 
+from app.creative.contracts import CreativeRequest
 from app.studio import background
 from app.studio import media as media_service
-from app.studio.creative import jobs, requests as requests_service, series as series_service
-from app.studio.creative.requests import RequestIn
+from app.studio.cartoons import sitcom as sitcom_service
+from app.studio.cartoons.sitcom import SitcomStart
+from app.studio.create import local as local_service
+from app.studio.create.models import StartIn
+from app.studio.creative import jobs, requests as requests_service, series as series_service, writers
+from app.studio.creative.requests import PriceIn, RequestIn
 from app.studio.creative.series import SeriesStart
 from app.studio.errors import StudioError
+
+ENGINE = "batch"  # background engine name of the supervisor job
+ADAPTER_ENGINES = ("local", "sitcom")  # children started through the engine's own start function
+ADAPTER_PROVIDER = "Ollama trên máy này"  # the writer the adapter engines use (people words)
+IDEAS_MAX = 10
+_IDEM_LOCK = threading.Lock()
+POLL_SECONDS = 2.0
+LOCK_TIMEOUT = 10.0
+ACTIVE_ITEM = ("starting", "running")
+OPEN_ITEM = ("queued", "starting", "running")
+# Crash tests replace this. Called at each step, after the step is written to disk.
+def CHECKPOINT(name: str) -> None:  # noqa: N802 - replaced by tests
+    return None
 
 
 class Item(BaseModel):
     n: int
-    engine: str
-    job_id: str = ""
-    project_id: str | None = None
-    state: str
+    state: str = Field(description="queued, starting, running, done, failed or cancelled")
+    idea: str = ""
+    hook: str = ""
+    child_id: str = ""
     stage: str = ""
     percent: float | None = None
-    title: str = ""
-    idea: str = ""
-    script: str = ""
     style: str = ""
     voice: str = ""
     provider: str = ""
     film: dict | None = None
     score: float | None = None
     error: str = ""
+    hint: str = ""
 
 
 class BatchOptions(BaseModel):
@@ -51,16 +92,35 @@ class BatchOptions(BaseModel):
     seconds: int = Field(30, ge=15, le=90)
     aspect_ratio: str = Field("9:16", pattern=r"^(9:16|16:9|1:1)$")
     style: str = Field("", max_length=200)
-    build: bool = False
 
 
 class BatchIn(BaseModel):
-    engine: str = Field(pattern=r"^(creative|series)$")
+    engine: str = Field("creative", pattern=r"^(creative|series|local|sitcom)$")
     topic: str = Field(min_length=1, max_length=300)
     options: BatchOptions = BatchOptions()
-    consent: bool = Field(False, description="Paid writers: consent for this run only, never stored")
+    auto: bool = Field(False, description="Tự làm luôn: build every idea without the stop to review")
+    consent: bool = Field(False, description="Paid writers: consent for this batch, never a standing setting")
+    budget_usd: float = Field(0, ge=0, le=100, description="Limit per video; 0 means no limit")
+    prices: dict[str, PriceIn] = {}
+    voice: str = Field("", max_length=120, description="Studio Việt only: the voice of every video")
+    ideas: list[str] = Field([], max_length=IDEAS_MAX,
+                             description="local and sitcom: one idea per video, typed by the person")
+    idempotency_key: str = Field("", max_length=80, description="Same key, same batch: a double click creates one")
+
+
+class BuildIn(BaseModel):
+    consent: bool = False
     budget_usd: float = Field(0, ge=0, le=100)
-    prices: dict[str, dict] = {}
+    prices: dict[str, PriceIn] = {}
+
+
+class ItemIn(BaseModel):
+    idea: str = Field(min_length=1, max_length=300)
+    consent: bool = False
+
+
+class ItemEdit(BaseModel):
+    idea: str = Field(min_length=1, max_length=300)
 
 
 class BatchSummary(BaseModel):
@@ -74,10 +134,16 @@ class BatchSummary(BaseModel):
 
 
 class BatchDetail(BatchSummary):
+    phase: str = ""
+    auto: bool = False
     options: BatchOptions
     items: list[Item] = []
+    error: str = ""
+    hint: str = ""
     warnings: list[str] = []
 
+
+# --- storage ----------------------------------------------------------------------------
 
 def _root() -> Path:
     return media_service._creative_home() / "batches"
@@ -93,66 +159,202 @@ def _record(batch_id: str) -> dict:
 def _save(batch_id: str, record: dict) -> None:
     folder = _root() / batch_id
     folder.mkdir(parents=True, exist_ok=True)
-    (folder / "batch.json").write_text(json.dumps(record, ensure_ascii=False, indent=1), "utf8")
+    temp = folder / f"batch.{uuid.uuid4().hex[:8]}.tmp"
+    temp.write_text(json.dumps(record, ensure_ascii=False, indent=1), "utf8")
+    temp.replace(folder / "batch.json")
+
+
+def _update(batch_id: str, fn: Callable[[dict], None] | None = None, **changes: Any) -> dict:
+    """Read-modify-write under the batch record lock."""
+    folder = _root() / batch_id
+    folder.mkdir(parents=True, exist_ok=True)
+    with FileLock(str(folder / "record.lock")).acquire(timeout=LOCK_TIMEOUT):
+        record = _record(batch_id)
+        if fn is not None:
+            fn(record)
+        record.update(changes)
+        _save(batch_id, record)
+        return record
+
+
+def _item(record: dict, n: int) -> dict:
+    found = next((i for i in record.get("items", []) if i["n"] == n), None)
+    if found is None:
+        raise StudioError(404, "not_found", "Không tìm thấy video này trong lô.")
+    return found
+
+
+def _prices(record: dict) -> dict[str, PriceIn]:
+    return {k: PriceIn(**v) for k, v in (record.get("prices") or {}).items()}
+
+
+def _clean(text: str) -> str:
+    return " ".join(text.split())
+
+
+def _child_request(record: dict, idea: str) -> CreativeRequest:
+    """The same request create() makes for one item: same folder name, so a child is found again."""
+    opt = record["options"]
+    return CreativeRequest(topic=_clean(idea), count=1, duration=opt["seconds"],
+                           aspect_ratio=opt["aspect_ratio"], style=opt["style"].strip() or "auto",
+                           quality="preview")
+
+
+# --- create / read ----------------------------------------------------------------------
+
+def _idem_path() -> Path:
+    return _root() / "idempotency.json"
+
+
+def _idem_load() -> dict[str, Any]:
+    try:
+        return json.loads(_idem_path().read_text("utf8"))
+    except (OSError, ValueError):
+        return {}
+
+
+def _fingerprint(body: BatchIn) -> str:
+    payload = body.model_dump(mode="json", exclude={"idempotency_key"})
+    return hashlib.sha256(json.dumps(payload, ensure_ascii=False, sort_keys=True).encode("utf8")).hexdigest()
 
 
 def create(body: BatchIn) -> BatchDetail:
+    """Create a batch. With ``idempotency_key`` the same request returns the same batch (no second one)."""
+    if not body.idempotency_key:
+        return _create(body)
+    digest = _fingerprint(body)
+    with _IDEM_LOCK:
+        seen = _idem_load().get(body.idempotency_key)
+        if seen:
+            if seen.get("fingerprint") != digest:
+                raise StudioError(409, "idempotency_conflict", "Mã yêu cầu này đã dùng cho một lô khác.",
+                                  "Tạo lại yêu cầu với mã mới.")
+            return get(seen["batch_id"])
+        detail = _create(body)  # raises before anything is remembered
+        records = _idem_load()
+        records[body.idempotency_key] = {"fingerprint": digest, "batch_id": detail.id}
+        folder = _idem_path().parent
+        folder.mkdir(parents=True, exist_ok=True)
+        temp = folder / f"idempotency.{uuid.uuid4().hex[:8]}.tmp"
+        temp.write_text(json.dumps(records, ensure_ascii=False, indent=1), "utf8")
+        temp.replace(_idem_path())
+    return detail
+
+
+def _create(body: BatchIn) -> BatchDetail:
+    if body.engine in ADAPTER_ENGINES:
+        return _create_adapter(body)
     batch_id = uuid.uuid4().hex
-    record = {
-        "id": batch_id, "engine": body.engine, "topic": " ".join(body.topic.split()),
+    topic = _clean(body.topic)
+    record: dict[str, Any] = {
+        "id": batch_id, "engine": body.engine, "topic": topic,
         "options": body.options.model_dump(), "created_at": datetime.now().isoformat(timespec="seconds"),
-        "children": [], "cancelled": False,
+        "phase": "ideas" if body.engine == "creative" else "series", "auto": body.auto,
+        "budget_usd": body.budget_usd, "prices": {k: v.model_dump() for k, v in body.prices.items()},
+        "consent_items": 0, "children": [], "items": [], "cancelled": False, "supervisor": "",
+        "error": "", "hint": "",
     }
     _save(batch_id, record)  # the parent exists before any child is started
-    if body.engine == "creative":
-        detail = requests_service.create(RequestIn(
-            topic=body.topic, count=body.options.count, seconds=body.options.seconds,
-            aspect_ratio=body.options.aspect_ratio, style=body.options.style, build=body.options.build,
-            consent=body.consent, budget_usd=body.budget_usd, prices=body.prices,
-        ))
-        child = detail.id
-    else:
-        child = series_service.start(SeriesStart(topic=body.topic)).id
-    record["children"] = [{"n": 1, "engine": body.engine, "child_id": child}]
+    try:
+        if body.engine == "creative":
+            planned = requests_service.create(RequestIn(
+                topic=topic, count=body.options.count, seconds=body.options.seconds,
+                aspect_ratio=body.options.aspect_ratio, style=body.options.style, build=False,
+                consent=body.consent, budget_usd=body.budget_usd, prices=body.prices,
+            ))
+            child = planned.id
+            children = [{"n": 0, "engine": "creative", "role": "ideas", "child_id": child}]
+            if body.auto and body.consent:
+                record["consent_items"] = body.options.count
+        else:
+            child = series_service.start(SeriesStart(topic=topic)).id
+            children = [{"n": 1, "engine": "series", "role": "series", "child_id": child}]
+    except StudioError:
+        shutil.rmtree(_root() / batch_id, ignore_errors=True)  # nothing started, nothing to keep
+        raise
+    record["children"] = children
     _save(batch_id, record)
+    if body.engine == "creative":
+        ensure_supervisor(batch_id)
     return get(batch_id)
 
 
-def _items(child: dict) -> list[Item]:
-    if child["engine"] == "creative":
-        detail = requests_service.get(child["child_id"])
-        job = detail.job_id
-        items = []
-        for v in detail.videos:
-            state = "failed" if v.error else ("done" if v.video else
-                                             (detail.state if detail.state in jobs.ACTIVE else "written"))
-            items.append(Item(
-                n=v.n, engine="creative", job_id=job, state=state,
-                stage=detail.stage if state in jobs.ACTIVE else "",
-                percent=detail.percent if state in jobs.ACTIVE else None,
-                title=v.idea, idea=v.idea, script=v.script, style=detail.style, voice=v.voice,
-                provider=_writer(detail.writers), film=v.video, score=v.score, error=v.error,
-            ))
-        return items
-    detail = series_service.get(child["child_id"])
-    return [Item(
-        n=e.n, engine="series", job_id=detail.job_id, state=e.stage if e.stage != "waiting" else "queued",
-        stage=e.stage, title=e.title, idea=e.title, voice=e.voice, provider=_writer(detail.writers),
-        film=e.film, score=None, error="",
-    ) for e in detail.episodes]
-
-
-def _writer(writers: list[dict]) -> str:
-    for row in writers:
+def _writer(writers_: list[dict]) -> str:
+    for row in writers_:
         if row.get("role") == "writer":
             return f"{row.get('provider')}/{row.get('model')}" if row.get("model") else str(row.get("provider"))
     return ""
 
 
-def _state(items: list[Item], cancelled: bool) -> str:
-    if cancelled:
+def _item_view(raw: dict) -> Item:
+    view = Item(**{k: raw[k] for k in ("n", "state", "idea", "hook", "child_id", "error", "hint") if k in raw})
+    if not raw.get("child_id") or raw["state"] == "queued" or raw["state"] == "cancelled":
+        return view
+    try:
+        detail = requests_service.get(raw["child_id"])
+    except StudioError:
+        return view
+    view.style = detail.style
+    view.provider = _writer(detail.writers)
+    if raw["state"] in ACTIVE_ITEM:
+        view.stage = detail.stage
+        view.percent = detail.percent
+    if detail.videos:
+        video = detail.videos[0]
+        view.voice = video.voice
+        view.film = video.video
+        view.score = video.score
+    return view
+
+
+def _series_items(child: dict) -> list[Item]:
+    detail = series_service.get(child["child_id"])
+    return [Item(
+        n=e.n, state=e.stage if e.stage != "waiting" else "queued", idea=e.title, hook="",
+        child_id=child["child_id"], stage=e.stage, voice=e.voice, provider=_writer(detail.writers),
+        film=e.film,
+    ) for e in detail.episodes]
+
+
+SUPERVISOR_START_GRACE = 15.0  # a supervisor that was just started takes a moment to take its lock
+
+
+def _supervisor_alive(record: dict) -> bool:
+    job = str(record.get("supervisor") or "")
+    if not job:
+        return False
+    if time.time() - float(record.get("supervisor_at") or 0) < SUPERVISOR_START_GRACE:
+        return True
+    return background.is_alive(background.engine_dir(ENGINE) / job)
+
+
+def _batch_state(record: dict, items: list[Item]) -> str:
+    if record.get("cancelled") or record.get("phase") == "cancelled":
         return "cancelled"
-    if any(i.state in jobs.ACTIVE or i.state in ("running", "build", "write", "voice") for i in items):
+    if record.get("engine") == "series":
+        return _series_state(record, items)
+    phase = record.get("phase")
+    if phase == "ideas":
+        return "writing"
+    if phase == "failed":
+        return "failed"
+    if phase == "ready":
+        return "ready"
+    states = [i.state for i in items]
+    if any(s in OPEN_ITEM for s in states):
+        return "running" if _supervisor_alive(record) else "interrupted"
+    if states and all(s == "cancelled" for s in states):
+        return "cancelled"
+    done = sum(1 for s in states if s == "done")
+    if done == len(states) and states:
+        return "done"
+    if done == 0:
+        return "failed"
+    return "partial"
+
+
+def _series_state(record: dict, items: list[Item]) -> str:
+    if any(i.state in ("running", "queued", "waiting", "write", "voice", "build") for i in items):
         return "running"
     if items and all(i.state == "done" for i in items):
         return "done"
@@ -163,14 +365,21 @@ def _state(items: list[Item], cancelled: bool) -> str:
 
 def get(batch_id: str) -> BatchDetail:
     record = _record(batch_id)
-    items: list[Item] = []
-    for child in record.get("children", []):
-        items.extend(_items(child))
-    state = _state(items, record.get("cancelled", False))
+    if record.get("engine") == "series":
+        items: list[Item] = []
+        for child in record.get("children", []):
+            items.extend(_series_items(child))
+    else:
+        items = [_item_view(raw) for raw in record.get("items", [])]
+    state = _batch_state(record, items)
+    total = len(items) or record["options"]["count"]
+    warnings: list[str] = []  # the header already says what to do next
     return BatchDetail(
         id=batch_id, engine=record["engine"], topic=record["topic"], created_at=record["created_at"],
-        state=state, done=sum(1 for i in items if i.state == "done"), total=len(items) or record["options"]["count"],
-        options=BatchOptions(**record["options"]), items=items,
+        state=state, done=sum(1 for i in items if i.state == "done"), total=total,
+        phase=str(record.get("phase", "")), auto=bool(record.get("auto")),
+        options=BatchOptions(**record["options"]), items=items, error=record.get("error", ""),
+        hint=record.get("hint", ""), warnings=warnings,
     )
 
 
@@ -180,6 +389,8 @@ def list_batches() -> list[BatchSummary]:
         return []
     out = []
     for folder in sorted(root.iterdir(), reverse=True):
+        if not (folder / "batch.json").is_file():
+            continue
         try:
             detail = get(folder.name)
         except StudioError:
@@ -190,25 +401,305 @@ def list_batches() -> list[BatchSummary]:
     return out
 
 
+# --- user actions -----------------------------------------------------------------------
+
+def _paid() -> bool:
+    return bool(writers.readiness().paid)
+
+
+def build(batch_id: str, body: BuildIn) -> BatchDetail:
+    record = _record(batch_id)
+    if record.get("phase") == "building" and any(i["state"] in OPEN_ITEM for i in record["items"]):
+        ensure_supervisor(batch_id)  # resume after an interruption: consent was given when it started
+        return get(batch_id)
+    if record.get("phase") != "ready":
+        raise StudioError(409, "wrong_phase", "Lô này chưa sẵn sàng để dựng.",
+                          "Chỉ dựng được khi các ý tưởng đã viết xong.")
+    queued = [i for i in record["items"] if i["state"] == "queued"]
+    if not queued:
+        raise StudioError(422, "nothing_to_build", "Không còn video nào để dựng.",
+                          "Thêm ý tưởng mới hoặc tạo lô khác.")
+    if _paid() and not body.consent:
+        raise StudioError(422, "consent_required", "Cần đồng ý dùng dịch vụ trả phí cho lô này.",
+                          "Đánh dấu ô đồng ý, hoặc chọn một AI chạy trên máy này.")
+    def apply(rec: dict) -> None:
+        rec["phase"] = "building"
+        rec["budget_usd"] = body.budget_usd
+        rec["prices"] = {k: v.model_dump() for k, v in body.prices.items()}
+        rec["consent_items"] = len(queued) if body.consent else 0
+    _update(batch_id, apply)
+    ensure_supervisor(batch_id)
+    return get(batch_id)
+
+
+def add_item(batch_id: str, body: ItemIn) -> BatchDetail:
+    record = _record(batch_id)
+    if record.get("phase") not in ("ready", "building", "done", "failed") or record.get("engine") != "creative":
+        raise StudioError(409, "wrong_phase", "Không thêm được video vào lô này.",
+                          "Chỉ thêm được khi lô đã có ý tưởng.")
+    if _paid() and not body.consent:
+        raise StudioError(422, "consent_required", "Cần đồng ý dùng dịch vụ trả phí cho video này.",
+                          "Đánh dấu ô đồng ý, hoặc chọn một AI chạy trên máy này.")
+    def apply(rec: dict) -> None:
+        n = max([i["n"] for i in rec["items"]] or [0]) + 1
+        rec["items"].append(_new_item(n, _clean(body.idea)))
+        if body.consent:
+            rec["consent_items"] = rec.get("consent_items", 0) + 1
+        if rec["phase"] in ("done", "failed"):
+            rec["phase"] = "building"
+    _update(batch_id, apply)
+    if record.get("phase") in ("building", "done", "failed"):
+        ensure_supervisor(batch_id)
+    return get(batch_id)
+
+
+def _new_item(n: int, idea: str, hook: str = "") -> dict:
+    return {"n": n, "state": "queued", "idea": idea, "hook": hook, "child_id": "", "attempt": 0,
+            "consent": False, "error": "", "hint": ""}
+
+
+def edit_item(batch_id: str, n: int, body: ItemEdit) -> BatchDetail:
+    def apply(rec: dict) -> None:
+        item = _item(rec, n)
+        if item["state"] != "queued":
+            raise StudioError(409, "wrong_state", "Chỉ sửa được ý tưởng chưa dựng.",
+                              "Video này đã bắt đầu hoặc đã xong.")
+        item["idea"] = _clean(body.idea)
+    _update(batch_id, apply)
+    return get(batch_id)
+
+
+def remove_item(batch_id: str, n: int) -> BatchDetail:
+    def apply(rec: dict) -> None:
+        item = _item(rec, n)
+        if item["state"] != "queued":
+            raise StudioError(409, "wrong_state", "Chỉ bỏ được video chưa dựng.",
+                              "Dùng Dừng để dừng video đang chạy.")
+        rec["items"].remove(item)
+    _update(batch_id, apply)
+    return get(batch_id)
+
+
 def cancel(batch_id: str) -> BatchDetail:
     record = _record(batch_id)
-    record["cancelled"] = True
-    _save(batch_id, record)
-    for child in record.get("children", []):
-        if child["engine"] == "creative":
-            job = jobs.active_for(f"request:{child['child_id']}")
-        else:
+    stops = [f"request:{c['child_id']}" for c in record.get("children", []) if c.get("engine") == "creative"]
+    stops += [i["child_id"] for i in record.get("items", []) if i["state"] in ACTIVE_ITEM and i["child_id"]]
+    def apply(rec: dict) -> None:
+        rec["cancelled"] = True
+        for item in rec.get("items", []):
+            if item["state"] in OPEN_ITEM:
+                item["state"] = "cancelled"
+    _update(batch_id, apply)
+    for key in dict.fromkeys(stops):
+        jobs.stop_run(key if key.startswith("request:") else f"request:{key}")
+    if record.get("engine") == "series":
+        for child in record.get("children", []):
             job = jobs.active_for(f"series:{child['child_id']}")
-        if job is not None:
-            background.cancel(job)
+            if job is not None:
+                background.cancel(job)
+    return get(batch_id)
+
+
+def cancel_item(batch_id: str, n: int) -> BatchDetail:
+    record = _record(batch_id)
+    item = _item(record, n)
+    if item["state"] not in OPEN_ITEM:
+        raise StudioError(409, "wrong_state", "Video này đã xong hoặc đã dừng.")
+    if item["state"] in ACTIVE_ITEM and item["child_id"]:
+        jobs.stop_run(f"request:{item['child_id']}")
+    def apply(rec: dict) -> None:
+        _item(rec, n)["state"] = "cancelled"
+    _update(batch_id, apply)
     return get(batch_id)
 
 
 def retry(batch_id: str, n: int) -> BatchDetail:
     record = _record(batch_id)
-    child = next((c for c in record.get("children", []) if c["engine"] == "creative"), None)
-    if child is None:
-        raise StudioError(422, "retry_unsupported", "Chỉ thử lại được phim trong lô viết kịch bản.",
+    if record.get("engine") != "creative":
+        raise StudioError(422, "retry_unsupported", "Chỉ thử lại được video trong lô viết kịch bản.",
                           "Với loạt phim, chạy lại bằng cách tạo lô mới.")
-    requests_service.continue_request(child["child_id"])
+    item = _item(record, n)
+    if item["state"] not in ("failed", "cancelled"):
+        raise StudioError(409, "wrong_state", "Chỉ thử lại được video bị lỗi hoặc đã dừng.")
+    if record.get("phase") not in ("building", "done"):
+        raise StudioError(409, "wrong_phase", "Lô chưa dựng nên chưa thử lại được.",
+                          "Bấm dựng lô trước.")
+    def apply(rec: dict) -> None:
+        target = _item(rec, n)
+        target.update(state="queued", error="", hint="")
+        rec["phase"] = "building"
+        rec["cancelled"] = False
+    _update(batch_id, apply)
+    ensure_supervisor(batch_id)
     return get(batch_id)
+
+
+# --- supervisor -------------------------------------------------------------------------
+
+def ensure_supervisor(batch_id: str) -> None:
+    """Start the detached supervisor unless one is alive. Safe to call twice."""
+    record = _record(batch_id)
+    job = str(record.get("supervisor") or "")
+    if job and background.is_alive(background.engine_dir(ENGINE) / job):
+        return
+    folder = background.start(
+        ENGINE, f"Lô phim · {record['topic'][:50]}",
+        [sys.executable, "-X", "utf8", "-m", "app.studio.batches", "--supervise", batch_id],
+        workdir=background.ROOT, idempotency_key=f"batch:{batch_id}:{uuid.uuid4().hex[:10]}",
+        parent_id=batch_id,
+    )
+    _update(batch_id, supervisor=folder.name, supervisor_at=time.time())
+
+
+def _has_work(batch_id: str) -> bool:
+    record = _record(batch_id)
+    if record.get("cancelled") or record.get("engine") != "creative":
+        return False
+    if record.get("phase") == "ideas":
+        return True
+    return record.get("phase") == "building" and any(i["state"] in OPEN_ITEM for i in record["items"])
+
+
+def _advance(batch_id: str) -> bool:
+    """One step. Returns True when the supervisor should look again later."""
+    record = _record(batch_id)
+    if record.get("cancelled") or record.get("engine") != "creative":
+        return False
+    if record.get("phase") == "ideas":
+        return _ideas_step(batch_id, record)
+    if record.get("phase") != "building":
+        return False
+    item = next((i for i in record["items"] if i["state"] in ACTIVE_ITEM), None)
+    if item is None:
+        queued = next((i for i in record["items"] if i["state"] == "queued"), None)
+        if queued is None:
+            _update(batch_id, phase="done")
+            return False
+        item = _begin(batch_id, queued["n"])
+    n = item["n"]
+    if item["state"] == "starting":
+        _start_child(batch_id, record, item)
+        if _item(_record(batch_id), n)["state"] != "running":
+            return True  # the start itself failed and is recorded; the next item goes on
+    try:
+        detail = requests_service.get(_child_of(batch_id, n))
+    except StudioError:
+        _fail(batch_id, n, "Không đọc được video này.", "Thử lại video này.")
+        return True
+    if detail.state in jobs.ACTIVE:
+        return True
+    _settle(batch_id, n, detail)
+    return True
+
+
+def _child_of(batch_id: str, n: int) -> str:
+    return _item(_record(batch_id), n)["child_id"]
+
+
+def _ideas_step(batch_id: str, record: dict) -> bool:
+    child = record["children"][0]["child_id"]
+    try:
+        detail = requests_service.get(child)
+    except StudioError:
+        _update(batch_id, phase="failed", error="Không tìm thấy lượt viết ý tưởng.",
+                hint="Tạo lô mới.")
+        return False
+    if detail.state in jobs.ACTIVE:
+        return True
+    if not detail.ideas:
+        reason = next(iter(detail.errors.values()), "") or "Chưa viết được ý tưởng nào."
+        _update(batch_id, phase="failed", error=reason,
+                hint="Mở Cài đặt, kiểm tra AI viết kịch bản, rồi tạo lô mới.")
+        return False
+    items = [_new_item(n, idea.title, idea.hook)
+             for n, idea in enumerate(detail.ideas[: record["options"]["count"]], start=1)]
+    CHECKPOINT("ideas_written")
+    phase = "building" if record.get("auto") else "ready"
+    _update(batch_id, phase=phase, items=items)
+    CHECKPOINT("ideas_recorded")
+    return phase == "building"
+
+
+def _begin(batch_id: str, n: int) -> dict:
+    """queued → starting, with the child name written first. A crash after this line is recovered."""
+    holder: dict[str, dict] = {}
+    def apply(rec: dict) -> None:
+        item = _item(rec, n)
+        child = _child_request(rec, item["idea"]) if item["idea"] else None
+        item.update(state="starting", attempt=item["attempt"] + 1, error="", hint="",
+                    child_id=requests_service.folder_name(child) if child else "")
+        paid_consent = rec.get("consent_items", 0) > 0
+        item["consent"] = paid_consent
+        if paid_consent:
+            rec["consent_items"] -= 1
+        holder["item"] = dict(item)
+    _update(batch_id, apply)
+    CHECKPOINT("begin")
+    return holder["item"]
+
+
+def _start_child(batch_id: str, record: dict, item: dict) -> None:
+    """starting → running. An existing child folder is adopted, never created twice."""
+    try:  # only a child still running is adopted; a finished one from an earlier attempt is run again
+        exists = requests_service.get(item["child_id"]).state in jobs.ACTIVE
+    except StudioError:
+        exists = False
+    if not exists:
+        try:
+            requests_service.create(RequestIn(
+                topic=_clean(item["idea"]), count=1, seconds=record["options"]["seconds"],
+                aspect_ratio=record["options"]["aspect_ratio"], style=record["options"]["style"],
+                build=True, consent=bool(item.get("consent")), budget_usd=record.get("budget_usd", 0),
+                prices=_prices(record),
+            ))
+        except StudioError as exc:
+            _fail(batch_id, item["n"], exc.message, exc.hint)
+            return
+    CHECKPOINT("child_started")
+    _update(batch_id, lambda rec: _item(rec, item["n"]).update(state="running"))
+    CHECKPOINT("running")
+
+
+def _settle(batch_id: str, n: int, detail: Any) -> None:
+    video = detail.videos[0] if detail.videos else None
+    if video is not None and video.video and not video.error:
+        _update(batch_id, lambda rec: _item(rec, n).update(state="done", error="", hint=""))
+        CHECKPOINT("settled")
+        return
+    reason = (video.error if video is not None and video.error else "") or next(iter(detail.errors.values()), "")
+    _fail(batch_id, n, reason or "Chưa dựng được video này.", "Thử lại video này.")
+    CHECKPOINT("settled")
+
+
+def _fail(batch_id: str, n: int, message: str, hint: str) -> None:
+    _update(batch_id, lambda rec: _item(rec, n).update(state="failed", error=message, hint=hint))
+
+
+def supervise(batch_id: str) -> int:
+    """The detached loop. One per batch: a second one exits at once."""
+    folder = _root() / batch_id
+    lock = FileLock(str(folder / "supervisor.lock"))
+    while True:
+        try:
+            lock.acquire(timeout=0)
+        except Timeout:
+            return 0
+        try:
+            while _advance(batch_id):
+                time.sleep(POLL_SECONDS)
+        finally:
+            lock.release()
+        if not _has_work(batch_id):  # an item added while we were releasing is not left behind
+            return 0
+
+
+def main(argv: list[str] | None = None) -> int:
+    args = list(sys.argv[1:] if argv is None else argv)
+    if len(args) == 2 and args[0] == "--supervise":
+        return supervise(args[1])
+    print("usage: python -m app.studio.batches --supervise <batch id>", file=sys.stderr)
+    return 2
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

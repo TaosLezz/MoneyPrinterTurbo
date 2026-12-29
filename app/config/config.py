@@ -12,6 +12,7 @@ import toml
 from loguru import logger
 
 from app import __version__, paths
+from app.config import toml_patch
 
 root_dir = str(paths.runtime_root())
 config_file = f"{root_dir}/config.toml"
@@ -593,6 +594,67 @@ class _ConfigTomlEncoder(toml.TomlEncoder):
         return json.dumps(str(value), ensure_ascii=False).replace("\x7f", "\\u007f")
 
 
+# Sections that live in their own thread-safe object; ``_cfg`` holds their last saved values.
+_SYNCHRONIZED_SECTIONS = (
+    "app", "azure", "siliconflow", "minimax_tts", "elevenlabs", "chatterbox",
+    "kokoro", "fish_audio", "voxcpm", "aniwaffle", "ui", "diagnostics",
+)
+
+
+def _dump_value(value) -> str:
+    return str(_ConfigTomlEncoder().dump_value(value))
+
+
+def _studio_config_changes(on_disk: dict) -> dict:
+    """The keys the Studio must write: changed here, compared with the last saved state and the file.
+
+    Values that only exist because the code fills in a default are not written, and a key that
+    another program added or changed in the file meanwhile is kept.
+    """
+    changes = {}
+
+    def same(first, second):
+        return _dump_value(first) == _dump_value(second)
+
+    for section in _SYNCHRONIZED_SECTIONS:
+        mine, saved = dict(globals()[section]), _cfg.get(section) or {}
+        disk = on_disk.get(section) or {}
+        for key, value in mine.items():
+            if value is None:
+                continue
+            if key in disk:
+                unchanged_here = key in saved and same(saved[key], value)
+                if same(disk[key], value) or unchanged_here:
+                    continue
+            elif key in _runtime_defaults.get(section, {}) and same(_runtime_defaults[section][key], value):
+                continue
+            changes[(section, key)] = value
+        for key in saved:
+            if key not in mine and key in disk:
+                changes[(section, key)] = toml_patch.REMOVE
+    for name, value in _cfg.items():
+        if name in _SYNCHRONIZED_SECTIONS:
+            continue
+        if isinstance(value, dict):
+            disk = on_disk.get(name) or {}
+            for key, item in value.items():
+                if item is not None and not (key in disk and same(disk[key], item)):
+                    changes[(name, key)] = item
+        elif value is not None and not (name in on_disk and same(on_disk[name], value)):
+            changes[("", name)] = value
+    return changes
+
+
+def _studio_config_text() -> str | None:
+    """config.toml with only the changed values replaced, or None when that is not possible."""
+    try:
+        with open(config_file, mode="r", encoding="utf-8", newline="") as f:
+            text = f.read()
+        return toml_patch.patch(text, _studio_config_changes(toml_patch.read(text)), _dump_value)
+    except (OSError, ValueError, IndexError):
+        return None
+
+
 def save_config():
     """
     原子保存运行时配置。
@@ -623,12 +685,18 @@ def save_config():
         config_to_save["aniwaffle"] = dict(aniwaffle)
         config_to_save["ui"] = dict(ui)
         config_to_save["diagnostics"] = dict(diagnostics)
-        serialized_config = toml.dumps(config_to_save, encoder=_ConfigTomlEncoder())
+        # The Studio (Next.js) changes one value and leaves the rest of the file, comments
+        # included, as it is. The Streamlit page keeps writing the whole file.
+        studio_text = _studio_config_text() if os.getenv("MPT_STUDIO") == "1" else None
+        line_ends = None if studio_text is None else ""
+        serialized_config = studio_text
+        if serialized_config is None:
+            serialized_config = toml.dumps(config_to_save, encoder=_ConfigTomlEncoder())
 
         # WebUI 完整 rerun 结束时会调用保存。内容没有变化时直接返回，避免每次
         # 点击普通控件都产生一次磁盘写入和 fsync。
         try:
-            with open(config_file, mode="r", encoding="utf-8") as f:
+            with open(config_file, mode="r", encoding="utf-8", newline=line_ends) as f:
                 if f.read() == serialized_config:
                     _cfg.clear()
                     _cfg.update(config_to_save)
@@ -643,7 +711,7 @@ def save_config():
                 suffix=".toml.tmp",
                 dir=root_dir,
             )
-            with os.fdopen(fd, mode="w", encoding="utf-8") as f:
+            with os.fdopen(fd, mode="w", encoding="utf-8", newline=line_ends) as f:
                 f.write(serialized_config)
                 f.flush()
                 os.fsync(f.fileno())
@@ -657,7 +725,7 @@ def save_config():
                     "atomic config replacement is unavailable for the mounted "
                     f"file, fallback to in-place write: {config_file}"
                 )
-                with open(config_file, mode="w", encoding="utf-8") as f:
+                with open(config_file, mode="w", encoding="utf-8", newline=line_ends) as f:
                     f.write(serialized_config)
                     f.flush()
                     os.fsync(f.fileno())
@@ -727,5 +795,15 @@ if _env_ffmpeg:
     os.environ["IMAGEIO_FFMPEG_EXE"] = os.path.expanduser(
         os.path.expandvars(_env_ffmpeg)
     )
+
+# Values that the code above filled in: they are not in the file, and the Studio does not write them.
+_runtime_defaults = {
+    section: {
+        key: copy.deepcopy(value)
+        for key, value in globals()[section].items()
+        if key not in (_cfg.get(section) or {})
+    }
+    for section in _SYNCHRONIZED_SECTIONS
+}
 
 logger.info(f"{project_name} v{project_version}")

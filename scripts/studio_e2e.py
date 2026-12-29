@@ -99,6 +99,19 @@ def make_home(home: Path) -> None:
     )
     (home / "vn-local.json").write_text(json.dumps(VN_LOCAL, indent=2), encoding="utf-8")
     seed_project(home)
+    seed_fake_models(home)
+
+
+def seed_fake_models(home: Path) -> None:
+    """Readiness for the local engine: a fake voice model file, written by the E2E switch (vn/e2e_switch.py)."""
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location("vn_e2e_switch", REPO / "vn" / "e2e_switch.py")
+    module = importlib.util.module_from_spec(spec)
+    assert spec.loader is not None
+    spec.loader.exec_module(module)
+    module.seed_fake_models(home)
+    log("fake voice model and vn folders written by the E2E switch")
 
 
 def seed_project(home: Path) -> None:
@@ -132,6 +145,8 @@ def env_for(home: Path, api_port: int, web_port: int) -> dict[str, str]:
             "MPT_CREATIVE_HOME": str(home / "creative"),
             "MPT_VN_LOCAL": "1",
             "MPT_STUDIO": "1",
+            # Fake outer-edge workers (vn/e2e_switch.py). Only this script sets it, and only for its marked home.
+            "MPT_E2E_FAKE_ENGINES": "1",
             "PYTHONUTF8": "1",
             "NEXT_DIST_DIR": DIST,
             "NEXT_TELEMETRY_DISABLED": "1",
@@ -302,6 +317,10 @@ def main(argv: list[str] | None = None) -> int:
     except (RuntimeError, OSError, subprocess.SubprocessError) as exc:
         log(f"error: {exc}")
         return 1
+    except KeyboardInterrupt:
+        # Ctrl+C: the finally block below stops the launcher and its children; no traceback for the user.
+        log("stopped with Ctrl+C")
+        return 130
     finally:
         stop_stack(proc, env_for(home, api_port, web_port), api_port, web_port)
         if failed or ns.keep:

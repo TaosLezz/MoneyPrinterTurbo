@@ -15,6 +15,7 @@ from uuid import uuid4
 from datetime import datetime
 
 from vn import writer
+from vn.e2e_switch import fake_jobs_script
 
 ROOT = Path(__file__).resolve().parents[1]
 from vn.paths import HOME, WORK  # noqa: E402
@@ -158,6 +159,9 @@ class Queue:
                     self.process.stdin.flush()
                 except (BrokenPipeError, OSError):
                     self.process = None
+            fake = fake_jobs_script()
+            if fake is not None:  # E2E switch only: the outermost worker module is replaced by the fake script
+                cmd[4:6] = [str(fake)]
             if not self.process or self.process.poll() is not None:
                 with (JOBS / "worker.log").open("ab") as stream:
                     self.process = subprocess.Popen(

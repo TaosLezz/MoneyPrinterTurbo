@@ -1,0 +1,383 @@
+"use client";
+import * as React from "react";
+import { useVirtualizer } from "@tanstack/react-virtual";
+import { Check } from "lucide-react";
+import { Thumbnail, canHover, PREVIEW_DELAY_MS } from "@/components/ui/media";
+import { Badge } from "@/components/ui/badge";
+import { formatDateTime, formatDuration } from "@/lib/format";
+import { cn } from "@/lib/utils/cn";
+import { useT } from "@/i18n";
+import type { LibraryItem } from "./api";
+import { messages } from "./messages";
+import { clickSelect, isSelected, moveFocus, selectAll, toggleFocus, type Modifiers, type Selection } from "./selection";
+import type { LibraryView } from "./url-state";
+
+const GAP = 12;
+const CARD_MIN = 170;
+const GRID_ROW = 252;
+const LIST_ROW = 84;
+
+export function aspectOf(item: LibraryItem): number {
+  return item.width && item.height ? item.width / item.height : 16 / 9;
+}
+
+/** Duration and ratio in Geist Mono, tabular figures: the time is always set the same way. */
+export function ItemMeta({ item }: { item: LibraryItem }) {
+  return (
+    <p className="flex min-w-0 items-center gap-2 font-mono text-xs tabular-nums text-muted-foreground">
+      <span>{item.duration != null ? formatDuration(item.duration) : "--:--"}</span>
+      {item.ratio ? <span>{item.ratio}</span> : null}
+    </p>
+  );
+}
+
+/** Only a real problem gets colour. Waiting for analysis is normal, so it stays neutral. */
+function stateTone(item: LibraryItem): "neutral" | "warning" | "danger" {
+  if (item.state === "error") return "danger";
+  if (item.state === "missing" || item.state === "unknown") return "warning";
+  return "neutral";
+}
+
+/** Shows a state only when it differs from normal. A finished item shows nothing. */
+function StateBadge({ item }: { item: LibraryItem }) {
+  if (item.state === "done") return null;
+  return <Badge tone={stateTone(item)}>{item.state_label}</Badge>;
+}
+
+export interface LibraryListProps {
+  items: LibraryItem[];
+  total: number;
+  view: LibraryView;
+  hasNext: boolean;
+  loadingMore: boolean;
+  onLoadMore: () => void;
+  selection: Selection;
+  onSelection: (next: Selection) => void;
+  /** Click without modifiers opens the item in the details pane. */
+  onOpen: (id: string) => void;
+  openId: string | null;
+}
+
+/**
+ * Virtualised grid or list. Keyboard: arrows move, Shift extends, Space toggles, Enter opens, Escape clears,
+ * Ctrl or Cmd with A selects everything loaded. Keyset paging: the next page loads near the end.
+ */
+export function LibraryList({ items, view, hasNext, loadingMore, onLoadMore, selection, onSelection, onOpen, openId }: LibraryListProps) {
+  const t = useT(messages);
+  const scroller = React.useRef<HTMLDivElement | null>(null);
+  const [width, setWidth] = React.useState(0);
+  const reduced = usePrefersReducedMotion();
+
+  React.useEffect(() => {
+    const el = scroller.current;
+    if (!el) return;
+    const observer = new ResizeObserver(() => setWidth(el.clientWidth));
+    observer.observe(el);
+    setWidth(el.clientWidth);
+    return () => observer.disconnect();
+  }, []);
+
+  const columns = view === "grid" ? Math.max(1, Math.floor((width + GAP) / (CARD_MIN + GAP))) : 1;
+  const ids = React.useMemo(() => items.map((i) => i.id), [items]);
+  const rowCount = Math.ceil(items.length / columns);
+
+  // TanStack Virtual returns functions the React Compiler cannot memoise; the list is correct without it.
+  // eslint-disable-next-line react-hooks/incompatible-library
+  const virtualizer = useVirtualizer({
+    count: rowCount,
+    getScrollElement: () => scroller.current,
+    estimateSize: () => (view === "grid" ? GRID_ROW : LIST_ROW),
+    overscan: 4,
+    getItemKey: (index) => `${view}-${columns}-${index}`,
+  });
+
+  const virtualRows = virtualizer.getVirtualItems();
+  const lastRow = virtualRows.length ? virtualRows[virtualRows.length - 1].index : -1;
+  React.useEffect(() => {
+    if (hasNext && !loadingMore && lastRow >= rowCount - 3) onLoadMore();
+  }, [hasNext, loadingMore, lastRow, rowCount, onLoadMore]);
+
+  const focusIndex = selection.focus ? ids.indexOf(selection.focus) : -1;
+  const scrollToFocus = (index: number) => {
+    if (index < 0) return;
+    virtualizer.scrollToIndex(Math.floor(index / columns), { align: "auto" });
+  };
+
+  const pick = (id: string, mods: Modifiers) => {
+    const next = clickSelect(selection, ids, id, mods);
+    onSelection(next);
+    if (!mods.additive && !mods.shift) onOpen(id);
+  };
+
+  const onKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
+    if (ids.length === 0) return;
+    const mod = event.ctrlKey || event.metaKey;
+    let next: Selection | null = null;
+    switch (event.key) {
+      case "ArrowRight":
+        next = moveFocus(selection, ids, 1, event.shiftKey);
+        break;
+      case "ArrowLeft":
+        next = moveFocus(selection, ids, -1, event.shiftKey);
+        break;
+      case "ArrowDown":
+        next = moveFocus(selection, ids, 1, event.shiftKey, columns);
+        break;
+      case "ArrowUp":
+        next = moveFocus(selection, ids, -1, event.shiftKey, columns);
+        break;
+      case "Home":
+        next = moveFocus(selection, ids, -ids.length, event.shiftKey);
+        break;
+      case "End":
+        next = moveFocus(selection, ids, ids.length, event.shiftKey);
+        break;
+      case " ":
+        next = toggleFocus(selection);
+        break;
+      case "Enter":
+        if (selection.focus) onOpen(selection.focus);
+        event.preventDefault();
+        return;
+      case "Escape":
+        onSelection({ ids: [], anchor: null, focus: null });
+        return;
+      case "a":
+      case "A":
+        if (mod) {
+          onSelection(selectAll(ids));
+          event.preventDefault();
+          return;
+        }
+        return;
+      default:
+        return;
+    }
+    event.preventDefault();
+    if (next) {
+      onSelection(next);
+      const index = next.focus ? ids.indexOf(next.focus) : -1;
+      scrollToFocus(index);
+    }
+  };
+
+  const activeId = focusIndex >= 0 ? `lib-item-${ids[focusIndex]}` : undefined;
+
+  return (
+    <div ref={scroller} className="relative min-h-0 flex-1 overflow-y-auto overscroll-contain">
+      {/* Only options may be inside the listbox; paging controls sit outside it. */}
+      <div
+        role="listbox"
+        aria-label={t("title")}
+        aria-multiselectable="true"
+        aria-activedescendant={activeId}
+        tabIndex={0}
+        onKeyDown={onKeyDown}
+        className="relative rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        style={{ height: virtualizer.getTotalSize() }}
+      >
+        {virtualRows.map((row) => {
+          const start = row.index * columns;
+          const rowItems = items.slice(start, start + columns);
+          return (
+            <div
+              key={row.key}
+              role="presentation"
+              data-index={row.index}
+              ref={virtualizer.measureElement}
+              className={cn("absolute left-0 top-0 w-full pb-3", view === "list" && "pb-1")}
+              style={{ transform: `translateY(${row.start}px)` }}
+            >
+              <div role="presentation" className={cn(view === "grid" ? "grid gap-3" : "flex flex-col gap-1")} style={view === "grid" ? { gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` } : undefined}>
+                {rowItems.map((item, offset) => {
+                  const index = start + offset;
+                  return (
+                    <LibraryCard
+                      key={item.id}
+                      item={item}
+                      view={view}
+                      index={index}
+                      selected={isSelected(selection, item.id)}
+                      focused={selection.focus === item.id}
+                      open={openId === item.id}
+                      previewOff={reduced}
+                      onPick={pick}
+                    />
+                  );
+                })}
+              </div>
+            </div>
+          );
+        })}
+      </div>
+      {loadingMore ? <p className="py-3 text-center text-sm text-muted-foreground">{t("loadingMore")}</p> : null}
+      {hasNext && !loadingMore ? (
+        <div className="flex justify-center py-3">
+          <button type="button" className="text-sm text-accent underline-offset-4 hover:underline" onClick={onLoadMore}>
+            {t("loadMore")}
+          </button>
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+function usePrefersReducedMotion(): boolean {
+  const [reduced, setReduced] = React.useState(false);
+  React.useEffect(() => {
+    if (typeof window === "undefined" || typeof window.matchMedia !== "function") return;
+    const query = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const update = () => setReduced(query.matches);
+    update();
+    query.addEventListener("change", update);
+    return () => query.removeEventListener("change", update);
+  }, []);
+  return reduced;
+}
+
+interface LibraryCardProps {
+  item: LibraryItem;
+  view: LibraryView;
+  index: number;
+  selected: boolean;
+  focused: boolean;
+  open: boolean;
+  previewOff: boolean;
+  onPick: (id: string, mods: Modifiers) => void;
+}
+
+/**
+ * One item. The whole card is one target: click opens it, Shift and Ctrl/Cmd select, and the checkbox works
+ * on touch screens. The hover preview mounts a muted video only for the card under the pointer, after a short delay.
+ */
+const LibraryCard = React.memo(function LibraryCard({ item, view, selected, focused, open, previewOff, onPick }: LibraryCardProps) {
+  const [previewing, setPreviewing] = React.useState(false);
+  const timer = React.useRef<ReturnType<typeof setTimeout> | null>(null);
+  const clear = () => {
+    if (timer.current !== null) clearTimeout(timer.current);
+    timer.current = null;
+  };
+  React.useEffect(() => clear, []);
+
+  const canPreview = item.kind === "video" || item.kind === "clip";
+  const previewable = canPreview && !!item.media && !previewOff;
+  const start = () => {
+    if (!previewable || !canHover()) return;
+    clear();
+    timer.current = setTimeout(() => setPreviewing(true), PREVIEW_DELAY_MS);
+  };
+  const stop = () => {
+    clear();
+    setPreviewing(false);
+  };
+
+  const onClick = (event: React.MouseEvent<HTMLDivElement>) => {
+    const box = (event.target as HTMLElement).closest("[data-check]");
+    if (box) {
+      onPick(item.id, { additive: true });
+      return;
+    }
+    onPick(item.id, { shift: event.shiftKey, additive: event.ctrlKey || event.metaKey });
+  };
+
+  const checkbox = (
+    // Not a control of its own: the option is the target, so there is no nested interactive element.
+    // Touch users tap the box; keyboard users use Space. The click is read in onClick below.
+    <span
+      data-check
+      aria-hidden
+      className={cn(
+        "absolute left-2 top-2 z-20 flex size-7 cursor-pointer items-center justify-center rounded-xs border bg-background/85 transition-opacity",
+        selected ? "border-accent bg-accent text-accent-foreground" : "border-border-strong text-transparent",
+        // Hidden until the pointer or keyboard is near it; always there on touch screens or when selected.
+        !selected && "opacity-0 group-hover:opacity-100 focus-within:opacity-100 pointer-coarse:opacity-100",
+      )}
+    >
+      <Check className="size-4" aria-hidden />
+    </span>
+  );
+
+  const media = (
+    <div className="relative" onPointerEnter={start} onPointerLeave={stop} onFocus={start} onBlur={stop}>
+      {previewing && item.media ? (
+        <video
+          src={item.media.url}
+          muted
+          autoPlay
+          loop
+          playsInline
+          preload="metadata"
+          aria-hidden
+          className="absolute inset-0 z-10 size-full rounded-sm bg-surface object-cover"
+        />
+      ) : null}
+      <Thumbnail
+        src={item.media?.poster ?? null}
+        kind={kindOf(item)}
+        alt={item.title}
+        aspect={aspectOf(item)}
+        className={view === "list" ? "w-24 shrink-0" : undefined}
+      />
+    </div>
+  );
+
+  const shell = cn(
+    "group relative flex min-w-0 cursor-pointer rounded-md border bg-surface outline-none transition-colors",
+    view === "grid" ? "flex-col gap-2 p-2" : "flex-row items-center gap-3 p-2",
+    selected ? "border-accent bg-accent-soft" : "border-border hover:border-border-strong",
+    open && !selected && "border-accent",
+    focused && "ring-2 ring-ring ring-offset-1 ring-offset-background",
+  );
+
+  return (
+    <div
+      id={`lib-item-${item.id}`}
+      role="option"
+      aria-selected={selected}
+      data-selected={selected || undefined}
+      className={shell}
+      onClick={onClick}
+    >
+      {view === "grid" ? (
+        <>
+          <div className="relative">
+            {checkbox}
+            {media}
+          </div>
+          <div className="flex min-w-0 flex-col gap-1 px-1 pb-1">
+            <p className="line-clamp-2 break-words text-sm font-medium leading-5 text-foreground">{item.title}</p>
+            <div className="flex min-w-0 items-center justify-between gap-2">
+              <ItemMeta item={item} />
+              <StateBadge item={item} />
+            </div>
+          </div>
+        </>
+      ) : (
+        <>
+          <div className="relative flex shrink-0 items-center">
+            {checkbox}
+            {media}
+          </div>
+          <div className="flex min-w-0 flex-1 flex-col gap-1">
+            <p className="truncate text-sm font-medium text-foreground">{item.title}</p>
+            <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
+              <span>{item.kind_label}</span>
+              <ItemMeta item={item} />
+              {item.created_at ? <span className="hidden sm:inline">{formatDateTime(new Date(item.created_at))}</span> : null}
+              {item.topic ? <span className="hidden md:inline">{item.topic}</span> : null}
+              <StateBadge item={item} />
+            </div>
+          </div>
+        </>
+      )}
+    </div>
+  );
+});
+
+function kindOf(item: LibraryItem): "video" | "audio" | "image" | "text" | "file" {
+  if (item.kind === "audio") return "audio";
+  if (item.kind === "image") return "image";
+  if (item.kind === "script") return "text";
+  if (item.kind === "video" || item.kind === "clip") return "video";
+  return "file";
+}

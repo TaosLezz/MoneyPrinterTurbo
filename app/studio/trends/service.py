@@ -402,3 +402,16 @@ def detail(key: str) -> VideoDetail:
         job=job_ref(active) if active else None,
         genres=GENRES,
     )
+
+
+class ReadyOut(BaseModel):
+    ok: bool
+    reason: str = ""
+    action: str = ""
+
+
+def readiness() -> ReadyOut:
+    """Whether this machine can run the GPU steps (separate, evaluate). Read-only; no network."""
+    check = gpu_check()
+    return ReadyOut(ok=check.ok, reason="" if check.ok else check.reason,
+                    action="" if check.ok else (check.action or "Chạy trên máy có GPU NVIDIA."))

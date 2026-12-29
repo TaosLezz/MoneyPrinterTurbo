@@ -1,0 +1,140 @@
+"use client";
+import * as React from "react";
+import { Download, GitCompare, X } from "lucide-react";
+import { Button, Dialog, DialogContent, ErrorState, Input, Skeleton } from "@/components/ui";
+import { AudioPlayer, CompareVideos, type CompareItem } from "@/components/ui/media";
+import { formatDuration, formatFileSize } from "@/lib/format";
+import { useT } from "@/i18n";
+import { useBulkTags, useLibraryCompare, downloadZip, type ItemDetail } from "./api";
+import { messages } from "./messages";
+import { canCompare, COMPARE_MAX, type Selection } from "./selection";
+
+function parseTags(text: string): string[] {
+  return text.split(",").map((t) => t.trim().slice(0, 60)).filter(Boolean).slice(0, 30);
+}
+
+export interface BulkBarProps {
+  selection: Selection;
+  loadedCount: number;
+  onSelectAll: () => void;
+  onClear: () => void;
+}
+
+/** Appears when something is selected. Actions apply to the selection only. */
+export function BulkBar({ selection, loadedCount, onSelectAll, onClear }: BulkBarProps) {
+  const t = useT(messages);
+  const [tagText, setTagText] = React.useState("");
+  const [comparing, setComparing] = React.useState(false);
+  const [downloading, setDownloading] = React.useState(false);
+  const [error, setError] = React.useState<string | null>(null);
+  const bulk = useBulkTags();
+  const count = selection.ids.length;
+  if (count === 0) return null;
+
+  const applyTags = () => {
+    const add = parseTags(tagText);
+    if (add.length === 0) return;
+    bulk.mutate({ ids: selection.ids, add_tags: add, remove_tags: [] }, { onSuccess: () => setTagText("") });
+  };
+
+  const download = async () => {
+    setDownloading(true);
+    setError(null);
+    try {
+      await downloadZip(selection.ids);
+    } catch {
+      setError(t("retry"));
+    } finally {
+      setDownloading(false);
+    }
+  };
+
+  return (
+    <div
+      role="region"
+      aria-label={t("selected", { count })}
+      className="sticky top-0 z-10 flex flex-wrap items-center gap-2 border-b border-border bg-background/95 py-2 backdrop-blur supports-[backdrop-filter]:bg-background/80"
+    >
+      <p className="mr-1 text-sm font-medium text-foreground">{t("selected", { count })}</p>
+      {loadedCount > count ? (
+        <Button size="sm" variant="ghost" onClick={onSelectAll}>{t("selectAll")}</Button>
+      ) : null}
+      <form
+        className="flex min-w-0 flex-1 items-center gap-2 sm:max-w-sm"
+        onSubmit={(event) => {
+          event.preventDefault();
+          applyTags();
+        }}
+      >
+        <Input
+          size="sm"
+          aria-label={t("bulkTags")}
+          placeholder={t("bulkTagsPlaceholder")}
+          value={tagText}
+          onChange={(e) => setTagText(e.target.value)}
+        />
+        <Button size="sm" type="submit" variant="secondary" disabled={!tagText.trim()} loading={bulk.isPending}>
+          {t("apply")}
+        </Button>
+      </form>
+      <Button size="sm" variant="secondary" icon={<Download className="size-4" aria-hidden />} loading={downloading} onClick={() => void download()}>
+        {t("download")}
+      </Button>
+      <Button size="sm" variant="secondary" icon={<GitCompare className="size-4" aria-hidden />} disabled={!canCompare(selection)} title={canCompare(selection) ? undefined : t("compareHint")} onClick={() => setComparing(true)}>
+        {t("compare")}
+      </Button>
+      <Button size="sm" variant="ghost" icon={<X className="size-4" aria-hidden />} onClick={onClear}>
+        {t("clearSelection")}
+      </Button>
+      {error ? <p role="alert" className="w-full text-sm text-danger">{error}</p> : null}
+      {bulk.isError ? <p role="alert" className="w-full text-sm text-danger">{t("retry")}</p> : null}
+      <Dialog open={comparing} onOpenChange={setComparing}>
+        <DialogContent title={t("comparing", { count })} className="max-w-5xl">
+          {comparing ? <CompareBody ids={selection.ids} /> : null}
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+}
+
+function factsOf(item: ItemDetail): React.ReactNode {
+  return (
+    <dl className="flex flex-wrap gap-x-3 gap-y-1 font-mono text-xs tabular-nums text-muted-foreground">
+      <dd>{item.duration != null ? formatDuration(item.duration) : "--:--"}</dd>
+      {item.ratio ? <dd>{item.ratio}</dd> : null}
+      {item.media?.size != null ? <dd>{formatFileSize(item.media.size)}</dd> : null}
+      <dd className="font-sans">{item.voice || item.kind_label}</dd>
+    </dl>
+  );
+}
+
+/** Two to four items side by side. Videos share one play button and seek together. */
+export function CompareBody({ ids }: { ids: string[] }) {
+  const t = useT(messages);
+  const query = useLibraryCompare(ids);
+  if (!canCompare({ ids, anchor: null, focus: null })) return <p className="text-sm text-muted-foreground">{t("compareHint")}</p>;
+  if (query.isPending) return <Skeleton className="h-64 w-full" />;
+  if (query.isError) return <ErrorState title={t("errorTitle")} hint={t("errorHint")} onRetry={() => void query.refetch()} retryLabel={t("retry")} />;
+
+  const items = query.data.items.slice(0, COMPARE_MAX);
+  const videos = items.filter((i) => i.kind === "video" || i.kind === "clip");
+  if (videos.length === items.length && items.every((i) => i.media)) {
+    const compareItems: CompareItem[] = items.map((i) => ({ id: i.id, label: i.title, media: i.media!, facts: factsOf(i) }));
+    return <CompareVideos items={compareItems} />;
+  }
+  return (
+    <div className="grid gap-4 md:grid-cols-2">
+      {items.map((item) => (
+        <figure key={item.id} className="flex min-w-0 flex-col gap-2 rounded-md border border-border p-3">
+          <figcaption className="truncate text-sm font-medium text-foreground">{item.title}</figcaption>
+          {item.media?.kind === "audio" ? <AudioPlayer media={item.media} variant="full" /> : null}
+          {item.media?.kind === "image" ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={item.media.url} alt={item.title} className="max-h-72 w-full rounded-sm object-contain" />
+          ) : null}
+          {factsOf(item)}
+        </figure>
+      ))}
+    </div>
+  );
+}

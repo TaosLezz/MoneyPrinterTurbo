@@ -93,6 +93,11 @@ def use(key: str) -> UseOut:
     return UseOut(voice=voice, message="Đã chọn giọng đã lưu để dùng trong video.")
 
 
+@router.get("/readiness", response_model=service.ReadyOut, summary="Whether this machine can run the GPU steps")
+def readiness() -> service.ReadyOut:
+    return service.readiness()
+
+
 @router.get("/genres", response_model=GenresOut, summary="Genres a saved voice can be filed under")
 def genres() -> GenresOut:
     return GenresOut(genres=list(GENRES))

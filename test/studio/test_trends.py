@@ -307,3 +307,12 @@ def test_second_process_cannot_scan_while_the_scan_lock_is_held(env, monkeypatch
         assert outcome["message"] == "Không cập nhật được. Giữ kết quả lần quét trước."
     finally:
         holder.release()
+
+
+def test_readiness_says_why_the_gpu_steps_are_off(client, monkeypatch):
+    monkeypatch.setattr(service, "gpu_check", lambda: Check(key="gpu", label="GPU", ok=False,
+                                                            reason="Không thấy GPU NVIDIA.", action="Chạy trên máy có GPU."))
+    out = client.get("/api/v1/studio/trends/readiness").json()
+    assert out == {"ok": False, "reason": "Không thấy GPU NVIDIA.", "action": "Chạy trên máy có GPU."}
+    monkeypatch.setattr(service, "gpu_check", lambda: Check(key="gpu", label="GPU", ok=True, reason="có GPU"))
+    assert client.get("/api/v1/studio/trends/readiness").json() == {"ok": True, "reason": "", "action": ""}

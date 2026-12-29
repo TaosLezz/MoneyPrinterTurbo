@@ -259,6 +259,8 @@ class Shot(Model):
     background: str = ""
     transition: Literal["cut", "match", "dissolve", "none"] = "cut"
     narration: Annotated[str, Field(max_length=600)] = ""
+    # Height of the captions, 0-1 from the top, where the usual place would cover the subject.
+    caption_y: Annotated[float, Field(ge=0.25, le=0.9)] | None = None
     music_cue: str = ""
     sounds: list[Cue] = []
     hud: list[Hud] = []

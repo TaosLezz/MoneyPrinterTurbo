@@ -75,6 +75,20 @@ class ParamsTest(unittest.TestCase):
         with self.assertRaisesRegex(ValidationError, "needs an environment with a floor"):
             Abyss(camera=CAMERA, creatures=[crab])
 
+    def test_dust_and_landmarks_need_the_right_shot(self):
+        dust = [{"t": 1, "at": [0, 0]}]
+        peak = {"kind": "mountain", "path": [{"t": 0, "at": [0, 9, -9]}, {"t": 2, "at": [0, 9, 9]}]}
+        Abyss(camera=CAMERA, environment="seabed", dust=dust, landmarks=[peak])
+        for wrong in (
+            {"dust": dust},
+            {"dust": dust, "environment": "seabed", "loop": True},
+            {"landmarks": [peak], "loop": True},
+            {"landmarks": [{**peak, "path": peak["path"][::-1]}]},
+            {"landmarks": [{**peak, "kind": "castle"}]},
+        ):
+            with self.subTest(wrong=wrong), self.assertRaises(ValidationError):
+                Abyss(camera=CAMERA, **wrong)
+
     def test_reef_fluoresces_only_when_asked(self):
         self.assertEqual(Abyss(camera=CAMERA, environment="reef").glow, 0)
         self.assertEqual(Abyss(camera=CAMERA, environment="glow_garden").glow, 1)
@@ -222,6 +236,31 @@ class MotionTest(unittest.TestCase):
         gaps = np.linalg.norm(spots[:, None] - spots[None], axis=2) + np.eye(80) * 9
         self.assertGreater(gaps.min(), 0.15)
         self.assertTrue(np.all(np.abs(spots) <= school.spread + 1e-9))
+
+
+class SiltTest(unittest.TestCase):
+    def test_mud_rises_after_the_landing_rolls_out_and_thins(self):
+        import silt
+
+        moved = []
+        obj = mock.MagicMock()
+        floor = mock.Mock(height=lambda x, y: 0 * x)
+        floor.root.location.z = -3.0
+        with mock.patch.object(silt, "make_mesh", return_value=obj), mock.patch.object(silt.Silt, "_skin"), \
+                mock.patch.object(silt, "move_mesh", side_effect=lambda _, v: moved.append(v)):
+            cloud = silt.Silt(floor, [{"t": 1.0, "at": [2, 5], "reach": 3}])
+            paint = obj.data.attributes["life"].data.foreach_set
+            solid = []
+            for t in (0.9, 1.6, 4.5):
+                cloud.update(t)
+                solid.append(paint.call_args.args[1][::4].max())
+        self.assertEqual(solid[0], 0)
+        self.assertGreater(solid[1], 4 * solid[2])
+        self.assertEqual(np.ptp(moved[0].reshape(silt.PER, -1, 3), axis=1).max(), 0)  # no puff yet
+        early, late = (np.abs(v[:, 0] - 2).max() for v in moved[1:])
+        self.assertLess(early, late)
+        self.assertLess(late, 2 * 3 + 1)
+        self.assertGreater(moved[2][:, 2].min(), -4.5)
 
 
 class ShapeTest(unittest.TestCase):

@@ -50,6 +50,16 @@ python -m app.creative.contracts
 
 Nhãn không bám theo vật đang chuyển động. Chọn điểm nằm trên vật trong suốt thời gian nhãn hiện, rồi xem thử cả khung đầu và khung cuối.
 
+`Shot.caption_y` (0,25–0,9, mặc định bỏ trống) dời phụ đề của một cảnh khi chỗ thường lệ che mất nhân vật. Phụ đề luôn tắt đúng lúc cắt cảnh.
+
+### Kit `abyss`: bùn, mốc khổng lồ và đốm sáng
+
+| `params` | Dùng để |
+|---|---|
+| `dust` | Bùn bung lên lúc một vật chạm đáy: `t`, `at` (x, y), `reach` (mét). Cần cảnh có đáy, không dùng với `loop` |
+| `landmarks` | Vật khổng lồ lướt qua: `wreck_bow` (mũi tàu Titanic) hoặc `mountain` (núi mờ để so độ cao). Có `size`, `path`, `heading`, `light` |
+| `sparks_keys` | Độ sáng của đốm phát quang theo thời gian, ví dụ chỉ rực lên sau khi tàu tắt đèn |
+
 `transition`: `cut` và `match` là cắt thẳng, `dissolve` hòa 0,4 giây với phần kéo dài thật của cảnh trước.
 
 ## Đầu ra: `CreativeResult`

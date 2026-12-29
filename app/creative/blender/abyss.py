@@ -4,8 +4,10 @@ import math
 
 import numpy as np
 from creatures import SPECIES, make
+from landmarks import Landmark
 from motionlib import handheld, keyed, look_at
 from oceanlib import TAU, Clock, Ocean, Seabed, smooth
+from silt import Silt
 
 # lid, smile, mouth, slant of the lids: positive lifts the inner corners, as in worry
 MOODS = {
@@ -405,8 +407,12 @@ def build(ctx):
                        centre=middle, clear=spots, keep=keep, glow=p["glow"], density=p["density"])
         for actor in actors.values():
             actor.ground = lambda x, y: floor.height(x, y) + floor.root.location.z
+    landmarks = [Landmark(spec, course, ctx["seed"]) for spec in p["landmarks"]]
+    silt = Silt(floor, p["dust"], ctx["seed"]) if p["dust"] else None
     landed = descent.scroll_at(p["floor_depth"]) if p["floor_depth"] else None
     glow_keys = closed([(k["t"], k["value"]) for k in p["glow_keys"]], clock.duration, clock.loop)
+
+    spark_keys = closed([(k["t"], k["value"]) for k in p["sparks_keys"]], clock.duration, clock.loop)
 
     sun_keys = closed([(k["t"], k["value"]) for k in p["daylight"]], clock.duration, clock.loop)
 
@@ -415,6 +421,12 @@ def build(ctx):
         if floor:  # before the animals, which may be walking on it
             z = p["floor"] - (landed - scroll if landed is not None else 0.0)
             floor.update(t, z, keyed(t, glow_keys) if glow_keys else 1.0)
+        if spark_keys and ocean.sparks:
+            ocean.sparks_light.default_value = keyed(t, spark_keys)
+        for landmark in landmarks:
+            landmark.update(t)
+        if silt:
+            silt.update(t)
         for actor in actors.values():
             actor.update(t, actors)
         eye, look = rig.at(t)

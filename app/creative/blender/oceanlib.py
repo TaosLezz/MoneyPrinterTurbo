@@ -433,7 +433,7 @@ class Ocean:
     def _soft(s, box):
         """Dense in the middle, clear at the rim and close to the lens."""
         n = s.n
-        near = n.range(n.add("ShaderNodeCameraData", out="View Distance"), box * 0.05, box * 0.20)
+        near = n.range(n.add("ShaderNodeCameraData", out="View Distance"), box * 0.08, box * 0.26)
         facing = n.vec("DOT_PRODUCT", s.geo.outputs["Incoming"], s.geo.outputs["Normal"])
         return n.math("MULTIPLY", near, n.range(facing, 0.42, 1.0))
 
@@ -460,10 +460,13 @@ class Ocean:
             split = n.add("ShaderNodeSeparateColor", {0: n.attr("tint")}).node.outputs
             color = n.mix(split[0], rgba(GLOWS[0]), rgba(GLOWS[1]))
             color = n.mix(n.range(split[1], 0.6, 0.7), color, rgba(GLOWS[2]))
-            return s.finish(n.add("ShaderNodeEmission", {0: color, 1: 5.0}), alpha=self._soft(s, self.box))
+            bright = n.math("MULTIPLY", n.value("bright", 1.0), 5.0)
+            return s.finish(n.add("ShaderNodeEmission", {0: color, 1: bright}), alpha=self._soft(s, self.box))
 
         size = self.box * 0.0007 * (0.5 + self.rng.pareto(3.0, count).clip(0, 2.0))
-        return self._specks("sparks", count, size, build)
+        sparks = self._specks("sparks", count, size, build)
+        self.sparks_light = sparks[0].data.materials[0].node_tree.nodes["bright"].outputs[0]
+        return sparks
 
     def _surface(self):
         """The underside of the sea surface with a rippling Snell window."""

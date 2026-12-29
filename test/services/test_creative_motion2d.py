@@ -90,6 +90,16 @@ def test_numbers_and_names_stay_on_one_line():
         assert any(whole in line for line in lines), lines
 
 
+def test_a_caption_leaves_at_the_cut_and_can_stand_elsewhere():
+    first = board(duration=1).shots[0]
+    second = first.model_copy(update={"id": "b", "duration": 3, "caption_y": 0.5})
+    both = board().model_copy(update={"shots": [first, second]})
+    said = [{"text": "Trước.", "start": 0.5, "end": 0.9}, {"text": "Sau.", "start": 1.6, "end": 2.0}]
+    before, after = Overlay(both, said).captions
+    assert before["end"] == 1.0 and after["end"] == 2.4
+    assert before["spots"][0][2] - after["spots"][0][2] > 0.1 * both.height
+
+
 def test_captions_handle_no_words_and_one_word():
     assert group([]) == []
     assert group(words("Đi!")) == [(0, 1)]

@@ -167,10 +167,10 @@ class Overlay:
         self.words = sorted(
             (w for w in words if w["text"].strip()), key=lambda w: w["start"]
         )
-        self.captions = self._captions()
-        self.starts = [c["start"] for c in self.captions]
         self.ranges = board.frames()
         self.first = [a for a, _ in self.ranges]
+        self.captions = self._captions()
+        self.starts = [c["start"] for c in self.captions]
         self.carried = self._carried()
 
     # Captions
@@ -183,17 +183,20 @@ class Overlay:
             following = (
                 self.words[groups[k + 1][0]]["start"] if k + 1 < len(groups) else 1e9
             )
+            # A caption leaves with the picture it was spoken over.
+            k = bisect_right(self.first, round(words[-1]["start"] * self.board.fps)) - 1
+            shot, cut = self.board.shots[max(k, 0)], self.ranges[max(k, 0)][1] / self.board.fps
             out.append(
                 {
                     "start": words[0]["start"],
-                    "end": min(following, words[-1]["end"] + 0.4),
+                    "end": max(words[-1]["end"], min(following, words[-1]["end"] + 0.4, cut)),
                     "words": words,
-                    **self._layout([w["text"].strip() for w in words]),
+                    **self._layout([w["text"].strip() for w in words], shot.caption_y),
                 }
             )
         return out
 
-    def _layout(self, parts: list[str]) -> dict:
+    def _layout(self, parts: list[str], y: float | None = None) -> dict:
         room = self.w - 2 * self.margin
         size = 86 * self.unit
         while True:
@@ -216,7 +219,7 @@ class Overlay:
                 break
             size *= 0.94
         leading = size * 1.24
-        top = self.caption_y * self.h - leading * (len(cuts) - 1) / 2 + size * 0.36
+        top = (y or self.caption_y) * self.h - leading * (len(cuts) - 1) / 2 + size * 0.36
         spots = []
         for row, (a, b) in enumerate(cuts):
             x = (self.w - span(a, b)) / 2

@@ -33,8 +33,8 @@ export function useSaveSettings() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async ({ draft, revision }: { draft: Draft; revision: string }) => {
-      const { changes, clear } = buildPatch(draft);
-      return unwrap(api.PATCH("/api/v1/studio/settings", { body: { revision, changes, clear } }));
+      const { changes, clear, remove } = buildPatch(draft);
+      return unwrap(api.PATCH("/api/v1/studio/settings", { body: { revision, changes, clear, remove } }));
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: settingsKeys.values }),
   });

@@ -30,11 +30,20 @@ def _section_obj(name: str):
 
 
 def _live_value(section: str, key: str):
+    if not section:
+        # Top-level key (log_level): the runtime keeps it in the raw configuration copy.
+        return config._cfg.get(key)
     obj = _section_obj(section)
     if obj is None:
         return config._cfg.get(section, {}).get(key)
     snapshot = config.snapshot_config_with_pending(obj)
     return snapshot.get(key)
+
+
+def _split(path: str) -> tuple[str, str]:
+    """``app.hide_config`` -> ("app", "hide_config"); ``log_level`` -> ("", "log_level")."""
+    section, dot, key = path.partition(".")
+    return (section, key) if dot else ("", section)
 
 
 def _pending_paths() -> set[str]:
@@ -59,7 +68,7 @@ def read_view() -> dict:
         _last_seen_revision = rev
     values = {}
     for f in all_fields():
-        section, _, key = f.path.partition(".")
+        section, key = _split(f.path)
         raw = _live_value(section, key)
         if f.type == "secret":
             values[f.path] = store.mask(raw if isinstance(raw, str) else "")
@@ -115,6 +124,17 @@ def _merge_external(changed: set[str]) -> list[str]:
     """Take values another program wrote into the file for paths this request does not change."""
     on_disk = _file_values()
     merged = []
+    top_level = {name: body for name, body in on_disk.items() if not isinstance(body, dict)}
+    if top_level:
+        for key, value in top_level.items():
+            path = key
+            if path in changed:
+                continue
+            current = config._cfg.get(key, config._MISSING)
+            if current is config._MISSING or current == value:
+                continue
+            config._cfg[key] = value
+            merged.append(path)
     for section, body in on_disk.items():
         if not isinstance(body, dict):
             continue
@@ -134,8 +154,12 @@ def _merge_external(changed: set[str]) -> list[str]:
     return merged
 
 
-def save(changes: dict, clear: list[str], revision: str) -> dict:
-    """Validate, then apply and save. Returns status saved | pending and what was merged."""
+def save(changes: dict, clear: list[str], revision: str, remove: dict[str, list[int]] | None = None) -> dict:
+    """Validate, then apply and save. Returns status saved | pending and what was merged.
+
+    ``remove`` drops single items of a key list (``{"app.pexels_api_keys": [1]}``). The list is read
+    under the same lock as the write, so the index always refers to the list that is saved.
+    """
     global _last_seen_revision
     items: dict[str, object] = {}
     fields: dict[str, Field] = {}
@@ -153,18 +177,39 @@ def save(changes: dict, clear: list[str], revision: str) -> dict:
             raise StudioError(422, "not_clearable", f"{f.label} không thể để trống.", "Chọn một giá trị khác.")
         items[p] = [] if f.type == "secret_list" else ""
         fields[p] = f
+    remove = remove or {}
+    for p in remove:
+        f = find(p)
+        if f is None or f.type != "secret_list":
+            raise StudioError(422, "not_removable", "Chỉ có thể xóa từng khóa trong danh sách khóa.", "Chọn khóa cần xóa.")
+        if p in items:
+            raise StudioError(422, "conflicting_edit", "Không thể sửa và xóa cùng một danh sách trong một lần lưu.", "Lưu từng phần một.")
 
     by_section: dict[str, dict] = {}
     for p, value in items.items():
-        section, _, key = p.partition(".")
+        section, key = _split(p)
         by_section.setdefault(section, {})[key] = value
 
     merged: list[str] = []
     with config.try_runtime_config_lock() as acquired:
         if acquired:
             # Holding the lock: merge what the file holds for untouched keys, then apply and save.
-            merged = _merge_external(set(items))
+            merged = _merge_external(set(items) | set(remove))
+        for p, indexes in remove.items():
+            section, key = _split(p)
+            current = _live_value(section, key)
+            current = list(current) if isinstance(current, list) else []
+            if any(not isinstance(i, int) or isinstance(i, bool) or i < 0 or i >= len(current) for i in indexes):
+                raise StudioError(422, "unknown_key", "Khóa này không còn trong danh sách.", "Tải lại trang cài đặt.")
+            kept = [v for n, v in enumerate(current) if n not in set(indexes)]
+            by_section.setdefault(section, {})[key] = kept
         for section, body in by_section.items():
+            if not section:
+                # Top-level keys are written only with the lock held; otherwise the save waits as pending.
+                if acquired:
+                    for key, value in body.items():
+                        config._cfg[key] = value
+                continue
             obj = _section_obj(section)
             if obj is None:
                 config._cfg.setdefault(section, {}).update(body)
@@ -172,7 +217,7 @@ def save(changes: dict, clear: list[str], revision: str) -> dict:
             config.update_config_values_nonblocking(obj, body)
         saved = config.try_save_config() if acquired else False
     if not acquired or not saved:
-        pending = sorted(p for p in items if not acquired or p in _pending_paths())
+        pending = sorted(p for p in set(items) | set(remove) if not acquired or p in _pending_paths())
         return {"status": "pending", "pending": pending, "merged": merged,
                 "revision": store.revision_of(config_path())}
     with _state_lock:
@@ -184,6 +229,6 @@ def read_raw() -> dict:
     """Live values for the catalogue, unmasked. Used only by backup export and preview, never returned as is."""
     out = {}
     for f in all_fields():
-        section, _, key = f.path.partition(".")
+        section, key = _split(f.path)
         out[f.path] = _live_value(section, key)
     return out

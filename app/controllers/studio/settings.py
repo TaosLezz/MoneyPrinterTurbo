@@ -68,6 +68,8 @@ class PatchIn(BaseModel):
     revision: str = Field("", description="Revision the edit was based on (informational)")
     changes: dict = Field(default_factory=dict, description="Only the fields the user edited")
     clear: list[str] = Field(default_factory=list, description="Explicitly emptied secrets or text")
+    remove: dict[str, list[int]] = Field(default_factory=dict,
+                                         description="Single items to delete from a key list, by position")
 
 
 class PatchOut(BaseModel):
@@ -117,7 +119,7 @@ def get_settings():
 @router.patch("", response_model=PatchOut)
 def patch_settings(body: PatchIn):
     try:
-        result = service.save(body.changes, body.clear, body.revision)
+        result = service.save(body.changes, body.clear, body.revision, body.remove)
     except OSError as exc:
         raise StudioError(500, "save_failed", "Không lưu được cài đặt vào máy.",
                           "Kiểm tra quyền ghi vào thư mục chạy ứng dụng, rồi thử lại.") from exc
@@ -155,11 +157,34 @@ class BackupApplyIn(BaseModel):
     paths: list[str] = Field(description="The fields the user chose to apply")
 
 
-@router.get("/backup", summary="Export settings as a file (secrets only when asked)")
-def export_backup(include_secrets: bool = Query(False)):
-    body = backup.export(service.read_raw(), include_secrets)
-    name = "moneyprinterturbo-keys.json" if include_secrets else "moneyprinterturbo-settings.json"
+@router.get("/backup", summary="Export settings: studio file (no secrets) or the old key file (secrets, after confirm)")
+def export_backup(format: str = Query("settings", pattern="^(settings|keys)$"), confirm: bool = Query(False)):
+    from app.config import config as app_config
+
+    raw = service.read_raw()
+    if format == "keys":
+        # The key file holds credentials: only after an explicit confirmation of this action.
+        if not confirm:
+            raise StudioError(422, "confirm_required", "Tệp khóa chứa mật khẩu và khóa API.",
+                              "Xác nhận xuất khóa, rồi thử lại.")
+        body = backup.export_keys(raw, str(app_config.project_version))
+        name = "moneyprinterturbo-keys.json"
+    else:
+        body = backup.export(raw, False)
+        name = "moneyprinterturbo-settings.json"
     return JSONResponse(body, headers={"Content-Disposition": f'attachment; filename="{name}"'})
+
+
+class PresetPreviewOut(BaseModel):
+    params: dict = Field(description="Generation settings of the old preset; not written to configuration")
+    count: int
+    note: str = "Thiết lập này dùng trên trang Tạo video, không thay đổi cài đặt."
+
+
+@router.post("/backup/creation-params/preview", response_model=PresetPreviewOut, operation_id="settings_creation_params_preview")
+async def preview_preset(request: Request):
+    params = backup.read_preset(await request.body())
+    return PresetPreviewOut(params=params, count=len(params))
 
 
 @router.post("/backup/preview", response_model=BackupPreviewOut)

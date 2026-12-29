@@ -222,5 +222,8 @@ def test_catalogue_matches_config_example_keys():
     for f in all_fields():
         if f.runtime_only:
             continue
+        if "." not in f.path:
+            assert f.path in example, f.path
+            continue
         section, _, key = f.path.partition(".")
         assert key in example.get(section, {}), f.path

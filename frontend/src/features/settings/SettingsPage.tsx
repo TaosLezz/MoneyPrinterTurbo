@@ -14,6 +14,7 @@ import { useSaveSettings, useSettingsCatalogue, useSettingsValues } from "./api"
 import { CachesPanel, StudioPanel } from "./MaintenancePanels";
 import { LlmConnectionTest, LoginPanel, ModelPicker } from "./ProviderExtras";
 import { BackupPanel } from "./BackupPanel";
+import { PublishGuide } from "./PublishGuide";
 import { GeneralPanel } from "./GeneralPanel";
 import { messages } from "./messages";
 import { actionMessages } from "./messages-actions";
@@ -23,7 +24,9 @@ import {
   clearDraftValue,
   currentValue,
   type Draft,
+  dirtyCount as countDirty,
   isDirty,
+  isFieldVisible,
   listOf,
   matchesQuery,
   providerStatus,
@@ -31,6 +34,7 @@ import {
   secretOf,
   setDraftValue,
   sortProviders,
+  toggleRemovedItem,
 } from "./model";
 import { LOGIN_FOR_PROVIDER } from "./model";
 import type { FieldOut, ProviderEntryOut, SectionOut, SettingsOut } from "./types";
@@ -43,6 +47,8 @@ const LOCAL_SECTIONS = [
   { id: "backup", titleKey: "backupTitle" },
 ] as const;
 
+const isLocalId = (id: string) => LOCAL_SECTIONS.some((s) => s.id === id);
+
 export function SettingsPage({ sectionId }: { sectionId: string }) {
   const t = useT(messages);
   const router = useRouter();
@@ -54,7 +60,7 @@ export function SettingsPage({ sectionId }: { sectionId: string }) {
   const [query, setQuery] = React.useState("");
   const [notice, setNotice] = React.useState<Notice | null>(null);
   const dirty = isDirty(draft);
-  const dirtyCount = Object.keys(draft.values).length + draft.cleared.length;
+  const dirtyCount = countDirty(draft);
   const detailOnPhone = Boolean(params.get("provider"));
 
   React.useEffect(() => {
@@ -104,19 +110,22 @@ export function SettingsPage({ sectionId }: { sectionId: string }) {
   };
   const discard = () => setDraft(EMPTY_DRAFT);
 
-  const fieldsOf = (s: SectionOut) => s.fields.filter((f) => matchesQuery(`${f.label} ${f.path} ${f.group_label} ${f.help}`, query));
+  const platforms = draft.values["app.upload_post_platforms"] ?? settings.values["app.upload_post_platforms"];
+  const fieldsOf = (s: SectionOut) => s.fields
+    .filter((f) => isFieldVisible(f.path, platforms))
+    .filter((f) => matchesQuery(`${f.label} ${f.path} ${f.group_label} ${f.help}`, query));
   const searching = query.trim().length > 0;
 
   return (
     <PageWorkspace>
-      <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
-        <aside className={`flex shrink-0 flex-col gap-3 border-border px-4 pb-3 pt-5 sm:px-6 lg:w-60 lg:overflow-y-auto lg:border-r lg:px-4 lg:pb-6 ${detailOnPhone ? "hidden lg:flex" : ""}`}>
-          <div className="relative">
+      <div className="flex min-h-0 flex-1 flex-col">
+        <aside className={`flex shrink-0 flex-col gap-3 border-b border-border px-4 pb-3 pt-4 sm:px-6 lg:px-8 ${detailOnPhone ? "hidden lg:flex" : ""}`}>
+          <div className="relative max-w-sm">
             <Search className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
             <Input aria-label={t("search")} placeholder={t("search")} value={query} onChange={(e) => setQuery(e.target.value)} className="pl-8" />
           </div>
-          <nav aria-label={t("sections")} className="flex gap-1 overflow-x-auto lg:flex-col">
-            {[...LOCAL_SECTIONS.map((s) => ({ id: s.id, title: t(s.titleKey) })), ...sections.map((s) => ({ id: s.id, title: s.title }))].map((s) => (
+          <nav aria-label={t("sections")} className="flex gap-1 overflow-x-auto">
+            {[...LOCAL_SECTIONS.map((s) => ({ id: s.id, title: t(s.titleKey) })), ...sections.filter((s) => !isLocalId(s.id)).map((s) => ({ id: s.id, title: s.title }))].map((s) => (
               <Link key={s.id} href={`/settings/${s.id}`} aria-current={s.id === current ? "page" : undefined}
                 className={`flex min-h-10 items-center whitespace-nowrap rounded-md px-3 text-sm transition-colors ${s.id === current ? "bg-accent-soft text-foreground" : "text-muted-foreground hover:bg-hover hover:text-foreground"}`}>
                 {s.title}
@@ -125,6 +134,7 @@ export function SettingsPage({ sectionId }: { sectionId: string }) {
           </nav>
         </aside>
 
+        <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
         {searching ? (
           <SearchResults sections={sections} query={query} draft={draft} settings={settings} setDraft={setDraft} fieldsOf={fieldsOf} />
         ) : section && (hasProviders(section) || (catalogue.data.providers ?? []).some((p) => p.section === section.id)) ? (
@@ -142,6 +152,7 @@ export function SettingsPage({ sectionId }: { sectionId: string }) {
           <main className="min-w-0 flex-1 overflow-y-auto px-4 pb-24 pt-5 sm:px-6 lg:px-8">
             <div className="flex max-w-[640px] flex-col gap-6">
               <h2 className="text-base font-semibold">{section.title}</h2>
+              {current === "publish" ? <PublishGuide /> : null}
               {notice ? <p role="status" className={`text-sm ${notice.tone === "danger" ? "text-danger" : notice.tone === "warning" ? "text-warning" : "text-success"}`}>{notice.text}</p> : null}
               {fieldsOf(section).length === 0 && current !== "studio" && current !== "performance" ? <EmptyState title={t("empty")} /> : null}
               {fieldsOf(section).map((f) => (
@@ -154,6 +165,7 @@ export function SettingsPage({ sectionId }: { sectionId: string }) {
         ) : (
           <EmptyState title={t("empty")} className="flex-1" />
         )}
+        </div>
       </div>
 
       {dirty ? (
@@ -176,6 +188,8 @@ function FieldRowFor({ field, settings, draft, setDraft }: { field: FieldOut; se
   return (
     <SettingsField
       field={field}
+      removed={draft.removed[field.path] ?? []}
+      onToggleRemove={field.type === "secret_list" ? (i) => setDraft((d) => toggleRemovedItem(d, field.path, i)) : undefined}
       value={currentValue(field, settings)}
       secret={secretOf(field, settings)}
       list={listOf(field, settings)}
@@ -186,7 +200,9 @@ function FieldRowFor({ field, settings, draft, setDraft }: { field: FieldOut; se
       onRevert={() => setDraft((d) => {
         const { [field.path]: _x, ...rest } = d.values;
         void _x;
-        return { values: rest, cleared: d.cleared.filter((p) => p !== field.path) };
+        const { [field.path]: _r, ...removed } = d.removed;
+        void _r;
+        return { ...d, values: rest, cleared: d.cleared.filter((p) => p !== field.path), removed };
       })}
     />
   );

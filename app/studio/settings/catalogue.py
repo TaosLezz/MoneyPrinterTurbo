@@ -13,7 +13,7 @@ from app.models.llm_provider import LLM_PROVIDER_CATEGORIES, LLM_PROVIDER_REGIST
 from app.providers.material.registry import MATERIAL_PROVIDER_REGISTRY
 from app.providers.tts.registry import TTS_PROVIDER_REGISTRY
 
-FieldType = Literal["text", "secret", "secret_list", "number", "switch", "choice", "url", "model"]
+FieldType = Literal["text", "secret", "secret_list", "number", "switch", "choice", "multi", "url", "model"]
 
 
 @dataclass(frozen=True)
@@ -100,7 +100,16 @@ def _tts_fields() -> tuple[Field, ...]:
     return tuple(seen.values())
 
 
+PUBLISH_PLATFORMS = ("tiktok", "instagram", "youtube")
+LOG_LEVELS = ("DEBUG", "INFO", "WARNING", "ERROR")
+
 CATALOGUE: tuple[Section, ...] = (
+    # The old Streamlit UI keeps its own language in ui.language (read at the start of each session).
+    # Only vi and en exist in both UIs; the other old locales are chosen in the old UI.
+    Section("general", "Chung", (
+        Field("ui.language", "Ngôn ngữ giao diện", "choice", "vi", options=("vi", "en"),
+              help="Ghi vào cấu hình để giao diện cũ cũng dùng ngôn ngữ này.", runtime_only=True),
+    )),
     Section("advanced", "Nâng cao", (
         Field("app.hide_config", "Ẩn bảng cấu hình cơ bản", "switch", False,
               help="Ẩn bảng cấu hình cơ bản trong giao diện Streamlit cũ."),
@@ -115,13 +124,22 @@ CATALOGUE: tuple[Section, ...] = (
         Field("app.upload_post_enabled", "Bật đăng tải qua Upload-Post", "switch", False,
               help="Cho phép gửi video lên các mạng xã hội qua Upload-Post."),
         Field("app.upload_post_api_key", "Khóa API Upload-Post", "secret", sends="Upload-Post"),
-        Field("app.upload_post_username", "Tên hồ sơ Upload-Post", "text", sends="Upload-Post"),
+        Field("app.upload_post_username", "Tên hồ sơ Upload-Post", "text", sends="Upload-Post",
+              help="Tên người dùng hiển thị trong Upload-Post, không phải email tài khoản."),
+        Field("app.upload_post_platforms", "Mạng xã hội", "multi", ["tiktok", "instagram"],
+              options=PUBLISH_PLATFORMS, sends="Upload-Post"),
+        Field("app.upload_post_youtube_privacy_status", "Quyền riêng tư trên YouTube", "choice", "public",
+              options=("public", "private", "unlisted"), help="Chỉ áp dụng khi chọn YouTube."),
+        Field("app.upload_post_youtube_made_for_kids", "Video dành cho trẻ em trên YouTube", "switch", False,
+              help="Khai báo đúng với nội dung. Chỉ áp dụng khi chọn YouTube."),
         Field("app.upload_post_auto_upload", "Tự đăng sau khi tạo video", "switch", False,
               help="Đăng ra ngoài ngay khi video xong. Chỉ có tác dụng khi đã bật đăng tải."),
     )),
     Section("privacy", "Riêng tư và nhật ký", (
         Field("diagnostics.log_requests", "Ghi nhật ký yêu cầu API", "switch", False,
               help="Ghi lại các yêu cầu API để tìm lỗi. Nhật ký không chứa khóa API."),
+        Field("log_level", "Mức nhật ký", "choice", "DEBUG", options=LOG_LEVELS,
+              help="Có hiệu lực sau khi khởi động lại ứng dụng."),
     )),
     Section("performance", "Hiệu năng", (
         Field("app.max_concurrent_tasks", "Số video chạy cùng lúc", "number", 1, min=1, max=8),
@@ -130,6 +148,11 @@ CATALOGUE: tuple[Section, ...] = (
 
 ALL_FIELDS: tuple[Field, ...] = tuple(f for s in CATALOGUE for f in s.fields)
 _BY_PATH = {f.path: f for f in ALL_FIELDS}
+
+
+def is_top_level(path: str) -> bool:
+    """Keys written directly at the top of config.toml (no section), such as ``log_level``."""
+    return "." not in path
 
 
 def find(path: str) -> Field | None:

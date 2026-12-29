@@ -25,7 +25,8 @@ def _client():
 def test_catalogue_and_values_without_secret(live):  # noqa: F811
     c = _client()
     cat = c.get("/api/v1/studio/settings/catalogue").json()
-    assert cat["sections"][0]["id"] == "advanced"
+    ids = [s["id"] for s in cat["sections"]]
+    assert ids[:2] == ["general", "advanced"]
     body = c.get("/api/v1/studio/settings").json()
     assert "ABCDEFGH1234" not in str(body)
     assert body["values"]["app.api_key"]["set"] is True

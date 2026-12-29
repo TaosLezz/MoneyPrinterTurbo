@@ -3,7 +3,11 @@
 Formats:
 - ``moneyprinterturbo.studio-settings`` v1 (new): ``{schema, version, values: {path: value}}``.
 - ``moneyprinterturbo.key-backup`` v1 (written by the Streamlit UI, webui/settings/transfer.py):
-  ``{schema, version, keys: {section: {key: value}}}``. Read only; entries are mapped to catalogue paths.
+  ``{schema, version, app_version, keys: {section: {key: value}}}``. Read AND written by the Studio
+  (``export_keys``), so the old page can import a key file from here. It holds credentials only.
+- ``moneyprinterturbo.settings-preset`` v1 (old "Settings Preset", webui/settings/transfer.py): the
+  generation parameters of the create screen (``VideoParams``), not configuration. Read by
+  ``read_preset`` for a preview only; it is never written to config.toml.
 
 Only catalogue paths are read from a file. Other keys are listed by name as ignored, never written.
 Secrets are only ever shown masked in a preview, and only written when the user picked them.
@@ -66,6 +70,71 @@ def parse(raw: bytes) -> tuple[dict, list[str]]:
         raise StudioError(422, "bad_file", "Tệp này không phải bản sao lưu cài đặt của Studio.",
                           "Chọn tệp có tên moneyprinterturbo-settings hoặc moneyprinterturbo-keys.")
     return incoming, sorted(ignored)
+
+
+# The old UI's rule for which keys a key backup holds (webui/settings/transfer.py: CREDENTIAL_KEY_SUFFIXES,
+# CREDENTIAL_COMPANION_KEYS, NON_LLM_COMPANION_KEYS). Copied, not imported: this module stays Streamlit-free,
+# and tests/test_settings_old_roundtrip.py checks the copy against the old functions.
+OLD_CREDENTIAL_SUFFIXES = ("api_key", "api_keys", "api_token", "access_key", "secret_key", "speech_key")
+OLD_COMPANION_KEYS = {"azure": ("speech_region",), "app": ("upload_post_username",)}
+
+
+def _old_key_rule(section: str, key: str) -> bool:
+    return key.endswith(OLD_CREDENTIAL_SUFFIXES) or key in OLD_COMPANION_KEYS.get(section, ())
+
+
+def export_keys(current: dict, app_version: str) -> dict:
+    """The old key-backup file: credentials only, as the old page writes it. Caller must have had consent."""
+    keys: dict[str, dict] = {}
+    for f in all_fields():
+        if "." not in f.path:
+            continue
+        section, key = f.path.split(".", 1)
+        if not _old_key_rule(section, key):
+            continue
+        value = current.get(f.path)
+        if isinstance(value, str):
+            value = value.strip()
+            if not value:
+                continue
+        elif isinstance(value, list):
+            value = [str(v).strip() for v in value if str(v).strip()]
+            if not value:
+                continue
+        else:
+            continue
+        keys.setdefault(section, {})[key] = value
+    return {"schema": KEY_SCHEMA, "version": KEY_VERSION, "app_version": str(app_version), "keys": keys}
+
+
+PRESET_SCHEMA = "moneyprinterturbo.settings-preset"
+PRESET_VERSION = 1
+PRESET_EXCLUDED = frozenset({"video_materials", "custom_audio_file", "bgm_file"})
+
+
+def read_preset(raw: bytes) -> dict:
+    """Validate an old settings preset with the same model the create screen uses. Returns the params only."""
+    from app.models.schema import VideoParams
+
+    if len(raw) > MAX_BYTES:
+        raise StudioError(413, "file_too_large", "Tệp cài đặt quá lớn.", "Chọn tệp xuất từ Studio.")
+    try:
+        payload = json.loads(raw.decode("utf-8-sig"))
+    except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+        raise StudioError(422, "bad_file", "Tệp không đọc được.", "Chọn đúng tệp đã xuất từ cài đặt.") from exc
+    if not isinstance(payload, dict) or payload.get("schema") != PRESET_SCHEMA or payload.get("version") != PRESET_VERSION:
+        raise StudioError(422, "bad_file", "Tệp này không phải thiết lập tạo video.",
+                          "Chọn tệp moneyprinterturbo-settings.json xuất từ bản cũ.")
+    params = payload.get("params")
+    if not isinstance(params, dict):
+        raise StudioError(422, "bad_file", "Tệp không có phần thiết lập.", "Chọn đúng tệp đã xuất.")
+    clean = {k: v for k, v in params.items() if k not in PRESET_EXCLUDED}
+    clean.setdefault("video_subject", "")
+    try:
+        return VideoParams.model_validate(clean).model_dump(mode="json")
+    except Exception as exc:  # pydantic ValidationError: name the field, never the stack
+        raise StudioError(422, "bad_preset", "Thiết lập này có giá trị không hợp lệ.",
+                          "Xuất lại thiết lập từ bản cũ rồi thử lại.") from exc
 
 
 def preview(current: dict, incoming: dict) -> list[dict]:

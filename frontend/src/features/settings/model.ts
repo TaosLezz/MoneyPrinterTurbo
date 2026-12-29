@@ -10,29 +10,53 @@ export type Draft = {
   values: Record<string, unknown>;
   /** Secrets or text the user emptied on purpose. */
   cleared: string[];
+  /** Single keys to delete from a key list, by position in the saved list. */
+  removed: Record<string, number[]>;
 };
 
-export const EMPTY_DRAFT: Draft = { values: {}, cleared: [] };
+export const EMPTY_DRAFT: Draft = { values: {}, cleared: [], removed: {} };
 
 export function isDirty(draft: Draft): boolean {
-  return Object.keys(draft.values).length > 0 || draft.cleared.length > 0;
+  return Object.keys(draft.values).length > 0 || draft.cleared.length > 0 || Object.keys(draft.removed).length > 0;
+}
+
+/** Number of edits waiting: fields, emptied keys and removed keys together. */
+export function dirtyCount(draft: Draft): number {
+  return Object.keys(draft.values).length + draft.cleared.length + Object.keys(draft.removed).length;
 }
 
 export function setDraftValue(draft: Draft, path: string, value: unknown): Draft {
   const { [path]: _drop, ...rest } = draft.values;
   void _drop;
-  return { values: { ...rest, [path]: value }, cleared: draft.cleared.filter((p) => p !== path) };
+  return { ...draft, values: { ...rest, [path]: value }, cleared: draft.cleared.filter((p) => p !== path) };
 }
 
 export function clearDraftValue(draft: Draft, path: string): Draft {
   const { [path]: _drop, ...rest } = draft.values;
   void _drop;
-  return { values: rest, cleared: draft.cleared.includes(path) ? draft.cleared : [...draft.cleared, path] };
+  return { ...draft, values: rest, cleared: draft.cleared.includes(path) ? draft.cleared : [...draft.cleared, path] };
+}
+
+/** Marks (or unmarks) one key of a saved list for removal. Nothing is sent until the save bar is used. */
+export function toggleRemovedItem(draft: Draft, path: string, index: number): Draft {
+  const current = draft.removed[path] ?? [];
+  const next = current.includes(index) ? current.filter((i) => i !== index) : [...current, index].sort((a, b) => a - b);
+  const { [path]: _drop, ...rest } = draft.removed;
+  void _drop;
+  return { ...draft, removed: next.length ? { ...rest, [path]: next } : rest };
 }
 
 /** The request body: only changed fields. An untouched secret is not in it, so it keeps its value. */
-export function buildPatch(draft: Draft): { changes: Record<string, unknown>; clear: string[] } {
-  return { changes: { ...draft.values }, clear: [...draft.cleared] };
+export function buildPatch(draft: Draft): { changes: Record<string, unknown>; clear: string[]; remove: Record<string, number[]> } {
+  return { changes: { ...draft.values }, clear: [...draft.cleared], remove: { ...draft.removed } };
+}
+
+/** A field only shows when it applies: YouTube options only when YouTube is one of the platforms. */
+export function isFieldVisible(path: string, platforms: unknown): boolean {
+  if (path.startsWith("app.upload_post_youtube_")) {
+    return Array.isArray(platforms) && platforms.includes("youtube");
+  }
+  return true;
 }
 
 /** The value a field shows when there is no draft: secrets are reduced by the server. */
@@ -98,7 +122,8 @@ export function formatBytes(bytes: number): string {
 }
 
 /** Provider ids of the LLM list that sign in with an account; the value is the login id the API uses. */
-export const LOGIN_FOR_PROVIDER: Record<string, "chatgpt" | "kimi"> = {
+export const LOGIN_FOR_PROVIDER: Record<string, "chatgpt" | "codex" | "kimi"> = {
   openai_chatgpt: "chatgpt",
+  openai_codex: "codex",
   kimi_code: "kimi",
 };

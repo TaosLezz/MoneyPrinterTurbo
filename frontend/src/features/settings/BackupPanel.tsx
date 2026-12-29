@@ -14,6 +14,7 @@ type Row = { path: string; label: string; secret: boolean; changed: boolean; inc
 type Preview = { rows: Row[]; ignored: string[] };
 
 const PREVIEW_PATH = "/api/v1/studio/settings/backup/preview";
+const PRESET_PATH = "/api/v1/studio/settings/backup/creation-params/preview";
 
 /** Export and import of settings, with the same warning as before: a file with keys is a secret. */
 export function BackupPanel() {
@@ -25,11 +26,15 @@ export function BackupPanel() {
   const [error, setError] = React.useState<string | null>(null);
   const [done, setDone] = React.useState<string | null>(null);
   const [busy, setBusy] = React.useState(false);
+  const [keysOpen, setKeysOpen] = React.useState(false);
+  const [keysConfirmed, setKeysConfirmed] = React.useState(false);
+  const [presetCount, setPresetCount] = React.useState<number | null>(null);
 
   const exportFile = async (withKeys: boolean) => {
     setError(null);
     try {
-      const res = await fetch(`/api/v1/studio/settings/backup?include_secrets=${withKeys}`, { credentials: "same-origin" });
+      const query = withKeys ? "format=keys&confirm=true" : "format=settings";
+      const res = await fetch(`/api/v1/studio/settings/backup?${query}`, { credentials: "same-origin" });
       if (!res.ok) throw new Error(String(res.status));
       const blob = await res.blob();
       const url = URL.createObjectURL(blob);
@@ -38,6 +43,10 @@ export function BackupPanel() {
       a.download = withKeys ? "moneyprinterturbo-keys.json" : "moneyprinterturbo-settings.json";
       a.click();
       URL.revokeObjectURL(url);
+      if (withKeys) {
+        setKeysOpen(false);
+        setKeysConfirmed(false);
+      }
     } catch {
       setError(t("saveFailed"));
     }
@@ -52,14 +61,27 @@ export function BackupPanel() {
       const text = await file.text();
       const res = await fetch(PREVIEW_PATH, { method: "POST", headers: { "Content-Type": "application/json" }, body: text });
       const body = (await res.json()) as Preview & { message?: string; hint?: string };
-      if (!res.ok) throw new ApiError(res.status, "bad_file", body.message ?? t("saveFailed"), body.hint ?? "");
+      if (!res.ok) {
+        // Not a Studio file: maybe an old creation preset (generation settings, not configuration).
+        const presetRes = await fetch(PRESET_PATH, { method: "POST", headers: { "Content-Type": "application/json" }, body: text });
+        if (presetRes.ok) {
+          const preset = (await presetRes.json()) as { count: number };
+          setPresetCount(preset.count);
+          setPreview(null);
+          setFileText(null);
+          return;
+        }
+        throw new ApiError(res.status, "bad_file", body.message ?? t("importFileError"), body.hint ?? "");
+      }
+      setPresetCount(null);
       setFileText(text);
       setPreview(body);
       setChosen(new Set(body.rows.filter((r) => r.changed).map((r) => r.path)));
     } catch (err) {
       setPreview(null);
       setFileText(null);
-      setError(err instanceof ApiError ? `${err.message} ${err.hint ?? ""}`.trim() : t("saveFailed"));
+      setPresetCount(null);
+      setError(err instanceof ApiError ? `${err.message} ${err.hint ?? ""}`.trim() : t("importFileError"));
     } finally {
       setBusy(false);
     }
@@ -93,9 +115,23 @@ export function BackupPanel() {
         <h2 className="text-base font-semibold">{t("backupTitle")}</h2>
         <div className="flex flex-wrap gap-2">
           <Button variant="secondary" onClick={() => exportFile(false)}>{t("exportNoKeys")}</Button>
-          <Button variant="ghost" onClick={() => exportFile(true)}>{t("exportWithKeys")}</Button>
+          <Button variant="ghost" aria-expanded={keysOpen} onClick={() => setKeysOpen((o) => !o)}>{t("exportWithKeys")}</Button>
         </div>
-        <p className="text-xs text-muted-foreground">{t("exportKeysWarn")}</p>
+        {keysOpen ? (
+          <div className="flex flex-col gap-3 rounded-md border border-border p-4">
+            <p className="text-sm font-medium">{t("exportKeysTitle")}</p>
+            <p className="text-xs text-muted-foreground">{t("exportKeysWarn")}</p>
+            <label className="flex items-start gap-2 text-sm">
+              <input type="checkbox" className="mt-1" checked={keysConfirmed} onChange={(e) => setKeysConfirmed(e.target.checked)} />
+              <span>{t("exportKeysConfirm")}</span>
+            </label>
+            <div>
+              <Button variant="primary" disabled={!keysConfirmed} onClick={() => exportFile(true)}>{t("exportKeysGo")}</Button>
+            </div>
+          </div>
+        ) : (
+          <p className="text-xs text-muted-foreground">{t("exportKeysWarn")}</p>
+        )}
       </section>
 
       <section className="flex flex-col gap-3 border-t border-border pt-6">
@@ -105,6 +141,7 @@ export function BackupPanel() {
             onChange={(e) => { const f = e.target.files?.[0]; if (f) void pick(f); e.target.value = ""; }} />
         </label>
         {error ? <InlineAlert tone="danger">{error}</InlineAlert> : null}
+        {presetCount !== null ? <InlineAlert tone="info">{t("presetFound", { count: presetCount })}</InlineAlert> : null}
         {done ? <InlineAlert tone="success">{done}</InlineAlert> : null}
         {preview ? (
           <div className="flex flex-col gap-3">

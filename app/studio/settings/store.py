@@ -54,4 +54,11 @@ def check(f: Field, value):
         if value not in f.options:
             raise invalid(f, "Lựa chọn này không có trong danh sách.")
         return value
+    if f.type == "multi":
+        if not isinstance(value, list) or not all(isinstance(v, str) for v in value):
+            raise invalid(f, "Phải chọn từ danh sách.")
+        if any(v not in f.options for v in value):
+            raise invalid(f, "Có lựa chọn không có trong danh sách.")
+        # Keep the order of the list, drop repeats.
+        return list(dict.fromkeys(value))
     raise invalid(f, "Kiểu giá trị không được hỗ trợ.")

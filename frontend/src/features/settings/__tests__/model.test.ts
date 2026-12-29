@@ -4,11 +4,14 @@ import {
   EMPTY_DRAFT,
   buildPatch,
   clearDraftValue,
+  dirtyCount,
   isDirty,
+  isFieldVisible,
   matchesQuery,
   providerStatus,
   setDraftValue,
   sortProviders,
+  toggleRemovedItem,
 } from "../model";
 import type { FieldOut, SettingsOut } from "../types";
 
@@ -26,19 +29,19 @@ describe("draft", () => {
   it("sends only changed fields, never the untouched ones", () => {
     let d = setDraftValue(EMPTY_DRAFT, "app.hide_config", true);
     d = setDraftValue(d, "app.max_concurrent_tasks", 4);
-    expect(buildPatch(d)).toEqual({ changes: { "app.hide_config": true, "app.max_concurrent_tasks": 4 }, clear: [] });
+    expect(buildPatch(d)).toEqual({ changes: { "app.hide_config": true, "app.max_concurrent_tasks": 4 }, clear: [], remove: {} });
   });
 
   it("an explicit clear is its own operation and removes a pending edit of that field", () => {
     let d = setDraftValue(EMPTY_DRAFT, "app.api_key", "sk-new");
     d = clearDraftValue(d, "app.api_key");
-    expect(buildPatch(d)).toEqual({ changes: {}, clear: ["app.api_key"] });
+    expect(buildPatch(d)).toEqual({ changes: {}, clear: ["app.api_key"], remove: {} });
   });
 
   it("editing a field after clearing it cancels the clear", () => {
     let d = clearDraftValue(EMPTY_DRAFT, "app.api_key");
     d = setDraftValue(d, "app.api_key", "sk-again");
-    expect(buildPatch(d)).toEqual({ changes: { "app.api_key": "sk-again" }, clear: [] });
+    expect(buildPatch(d)).toEqual({ changes: { "app.api_key": "sk-again" }, clear: [], remove: {} });
   });
 });
 
@@ -76,5 +79,33 @@ describe("search", () => {
     expect(matchesQuery("Khóa API", "khoa")).toBe(true);
     expect(matchesQuery("Địa chỉ", "dia")).toBe(true);
     expect(matchesQuery("Pexels", "pixabay")).toBe(false);
+  });
+});
+
+describe("removing one key and the publish options", () => {
+  it("marks a key for removal, unmarks it, and sends the positions only on save", () => {
+    let d = toggleRemovedItem(EMPTY_DRAFT, "app.pexels_api_keys", 1);
+    expect(isDirty(d)).toBe(true);
+    expect(dirtyCount(d)).toBe(1);
+    d = toggleRemovedItem(d, "app.pexels_api_keys", 0);
+    expect(buildPatch(d).remove).toEqual({ "app.pexels_api_keys": [0, 1] });
+    d = toggleRemovedItem(d, "app.pexels_api_keys", 1);
+    d = toggleRemovedItem(d, "app.pexels_api_keys", 0);
+    expect(isDirty(d)).toBe(false);
+    expect(buildPatch(d)).toEqual({ changes: {}, clear: [], remove: {} });
+  });
+
+  it("keeps the removal when another field is edited", () => {
+    let d = toggleRemovedItem(EMPTY_DRAFT, "app.pexels_api_keys", 0);
+    d = setDraftValue(d, "app.max_concurrent_tasks", 2);
+    expect(buildPatch(d).remove).toEqual({ "app.pexels_api_keys": [0] });
+    expect(buildPatch(d).changes).toEqual({ "app.max_concurrent_tasks": 2 });
+  });
+
+  it("shows the YouTube options only when YouTube is chosen", () => {
+    expect(isFieldVisible("app.upload_post_youtube_made_for_kids", ["tiktok"])).toBe(false);
+    expect(isFieldVisible("app.upload_post_youtube_made_for_kids", ["tiktok", "youtube"])).toBe(true);
+    expect(isFieldVisible("app.upload_post_youtube_privacy_status", undefined)).toBe(false);
+    expect(isFieldVisible("app.upload_post_username", [])).toBe(true);
   });
 });

@@ -1,6 +1,6 @@
 "use client";
 import * as React from "react";
-import { ExternalLink, Search } from "lucide-react";
+import { ChevronDown, ChevronUp, ExternalLink, Search } from "lucide-react";
 
 import { Button, Checkbox, Input, Skeleton } from "@/components/ui";
 import { useT } from "@/i18n";
@@ -68,7 +68,10 @@ export function ModelPicker({ provider, value, onChange, enabled }: { provider: 
   const visible = models.filter((m) => matchesQuery(m, q)).slice(0, 200);
   return (
     <div className="flex flex-col gap-2">
-      <Button variant="ghost" size="sm" className="-ml-3 self-start" onClick={() => setOpen((o) => !o)} aria-expanded={open}>{t("modelsTitle")}</Button>
+      <Button variant="secondary" size="sm" className="self-start" onClick={() => setOpen((o) => !o)} aria-expanded={open}>
+        {open ? <ChevronUp className="size-4" aria-hidden /> : <ChevronDown className="size-4" aria-hidden />}
+        {t("modelsTitle")}
+      </Button>
       {open ? (
         <div className="flex flex-col gap-2 rounded-md border border-border p-2">
           {list.isPending && enabled ? <Skeleton className="h-24 w-full" /> : null}

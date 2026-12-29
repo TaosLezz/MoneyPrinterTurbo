@@ -97,3 +97,17 @@ Not yet proven: Windows paths on a real Windows machine (Codex), file mode on Wi
 - Models, media, voice profiles, library folders, and absolute paths. The settings API never reads or writes them.
 - Keys outside the catalogue, which are preserved byte-for-byte in value (but not in comments; see above).
 - The Streamlit UI and `webui/settings/**` are unchanged in this phase.
+
+## Added in the last part (agent 08-C)
+- Publishing (`app.upload_post_*`): platforms are a multi-choice (`tiktok`, `instagram`, `youtube`, kept in order); YouTube privacy and "made for kids" show only when YouTube is chosen. The old UI's manual publish action on a finished video does not exist, so none is built here; publishing stays automatic after a video (old `app/services/task.py`).
+- Log level: top-level `log_level` (`DEBUG`, `INFO`, `WARNING`, `ERROR`), applied after a restart. Old UI writes `diagnostics.log_level`, which takes priority when present (`app/config/__init__.py`); the Studio does not change that key.
+- Interface language: `ui.language` (`vi`, `en`). Choosing a language in Settings also writes it; the old UI reads it at the start of each session. Other old locales are chosen in the old UI only.
+- Key lists: a saved key is shown masked with its position; one key can be removed (`PATCH` with `remove: {path: [positions]}`, read and written under the same lock, refused when the position is stale); the whole list can be replaced. Adding one key to a saved list is not offered: paste the full list.
+- Key file export (`GET /backup?format=keys&confirm=true`): the old `moneyprinterturbo.key-backup` v1 format, credentials only (same suffix rule as `webui/settings/transfer.py`). Refused without `confirm=true`.
+- Studio settings file (`GET /backup?format=settings`, default): no secrets; its own schema, not readable by the old page.
+- Old settings preset (`moneyprinterturbo.settings-preset` v1): `POST /backup/creation-params/preview` validates it with `VideoParams` and returns the generation settings. Nothing is written to configuration.
+
+Tests for these: `test/studio/test_settings_publish.py`, `test/studio/test_settings_old_roundtrip.py` (calls the old `webui/settings/transfer.py` functions directly), and `test_settings_store.py` / `test_settings_api.py` for the catalogue.
+
+## Still missing against the old settings pages (08-C audit)
+`webui/settings/material*.py`, `tts.py`, `system.py` use 46 config keys that the catalogue does not list, among them: Metaso MiniMax key, base URL and resolution; OFOX key, base URL, model and provider; Infistar, Jalapeno, Muapi, Useapi, Volcengine Seedance, Clipcloud, Aigei keys and base URLs; the Loomloom token; OpenAI image base URL, model, size and prompt template; Codex image model and timeout; ElevenLabs, Fish Audio and MiniMax TTS keys; MiniMax and VoxCPM base URLs; the Mimo TTS model; `ui.hide_log`; `ui.tts_server`; desktop storage folder. Provider guide links and connection tests for material and TTS providers are not built either.

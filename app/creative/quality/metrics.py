@@ -487,6 +487,9 @@ def detect(track: Track, board: Storyboard | None = None, ignore=()) -> tuple[di
     step = _strongest(track.change, np.ones_like(shots[0].mask))
     moving = step[1:][step[1:] >= FREEZE_LEVEL]
     typical = float(np.median(moving)) if len(moving) else 0.0
+    # Something may be crossing the picture fast just there, so its pace counts too.
+    near = step[np.r_[1:min(4, total), max(1, total - 3):total]]
+    typical = max(typical, float(np.median(near)) if len(near) else 0.0)
     seam = float(_strongest(track.seam[None], np.ones_like(shots[0].mask))[0])
     if board is not None and board.loop and total > 2 and (
         seam >= SEAM_LEVEL and seam >= SEAM_RATIO * max(typical, 0.5)

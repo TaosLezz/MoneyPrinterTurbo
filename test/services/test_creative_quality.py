@@ -353,6 +353,17 @@ def test_loop_seam(tmp_path):
     assert picture_findings(tmp_path, broken, board(3))[1] == []
 
 
+def test_a_subject_racing_through_the_seam_is_no_jump(tmp_path):
+    def dash(t, period=3.0):  # slow for most of the loop, fast around its seam
+        u = t / period
+        u = u + 0.75 * math.sin(2 * math.pi * u) / (2 * math.pi)
+        a = 2 * math.pi * u
+        return ball(view(photo(2)), W * (0.5 + 0.3 * math.cos(a)), H * (0.5 + 0.3 * math.sin(a)), 40)
+
+    _, findings = picture_findings(tmp_path, [dash(t) for t in times()], board(3, loop=True))
+    assert [f for f in findings if f.check == "loop_seam"] == []
+
+
 # --- sound -----------------------------------------------------------------
 
 RATE = 48_000

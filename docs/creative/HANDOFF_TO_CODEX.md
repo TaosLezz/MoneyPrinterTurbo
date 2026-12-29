@@ -22,7 +22,7 @@ Storyboard cuối chỉ dùng 2D, nên không cần Blender hay mạng. Bản `e
 |---|---|---|
 | Hợp đồng JSON 1.0 | `app/creative/contracts.py` | Test tương thích |
 | Dựng hình, cache, khóa một việc nặng | `render.py`, `pipeline.py` | Đã dựng video thật |
-| 6 kit hình | `kits/`, `blender/`, `motion2d/` | Đã xem khung hình của từng kit |
+| 7 kit hình | `kits/`, `blender/`, `motion2d/` | Đã xem khung hình của từng kit |
 | Âm thanh | `sound/` | Đã đo; **chưa có ai nghe** |
 | Kiểm tra chất lượng | `quality/` | Chạy trên video thật |
 | Trang Studio | `webui/features/creative.py` | Đã mở trong trình duyệt trên Mac |
@@ -45,7 +45,9 @@ Storyboard cuối chỉ dùng 2D, nên không cần Blender hay mạng. Bản `e
 
 ## Vùng dễ xung đột
 
-- File cũ bị sửa: `webui/features/studio.py` (thêm một trang), `test/services/test_unified_studio.py` (thêm tên trang), `pyproject.toml` và `uv.lock` (nhóm phụ thuộc `creative`). Còn lại đều là file mới.
+- File cũ bị sửa: `webui/features/studio.py` (thêm một trang), `test/services/test_unified_studio.py` (thêm tên trang), `pyproject.toml` và `uv.lock` (nhóm phụ thuộc `creative`), `docs/README.md` (thêm liên kết). Còn lại đều là file mới.
+- Sửa bất kỳ file nào trong `app/creative/blender/` mà một kit dùng sẽ làm mọi clip của kit đó phải render lại. Bốn video 2–5 dùng chung `abyss.py`, `creatures.py`, `oceanlib.py`: gom các sửa đổi rồi mới dựng bản đầy đủ.
+- Các file test phải chạy bằng `python -m pytest`. `python -m unittest` báo 0 test mà không báo lỗi.
 - Đừng để LLM viết code Python rồi chạy. LLM chỉ viết JSON, kit kiểm tra giới hạn.
 - `storage/creative/` không nằm trong git. Muốn có đúng video đã duyệt trên máy khác, chép thư mục `videos/` hoặc dựng lại từ storyboard.
 

@@ -4,7 +4,7 @@ Trạng thái chi tiết và số đo nằm ở [PROGRESS.md](PROGRESS.md).
 
 ## Đã có
 
-Chuỗi đầy đủ từ JSON tới MP4: hợp đồng dữ liệu, bộ viết kịch bản, đạo diễn storyboard, 6 kit hình, âm thanh, phụ đề, kiểm tra chất lượng và trang trong Studio.
+Chuỗi đầy đủ từ JSON tới MP4: hợp đồng dữ liệu, bộ viết kịch bản, đạo diễn storyboard, 7 kit hình, âm thanh, phụ đề, kiểm tra chất lượng và trang trong Studio.
 
 ## Bước tiếp theo, theo thứ tự
 
@@ -22,6 +22,7 @@ Mỗi kit phải có tham số JSON, `seed`, ví dụ, test và ít nhất một
 |---|---|---|---|
 | `globe` | Xong | Điều gì xảy ra nếu, bản đồ | Blender |
 | `trench_section` | Xong | So sánh độ sâu, độ cao | Blender |
+| `thin_layers` | Xong | So sánh độ mỏng, độ dày | Blender |
 | `abyss` | Xong | Hành trình, truyện, vòng lặp | Blender |
 | `creature_lineup` | Xong | So sánh kích thước | Blender |
 | `stick_figure` | Xong | Người que hành động | skia |

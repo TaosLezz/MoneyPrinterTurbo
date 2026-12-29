@@ -39,6 +39,17 @@ python -m app.creative.contracts
 
 `Storyboard.frames()` là nguồn duy nhất cho ranh giới cảnh. Hình, tiếng và phụ đề đều dùng nó.
 
+### Chữ trên hình: `Shot.hud`
+
+| `kind` | Dùng để | Trường quan trọng |
+|---|---|---|
+| `title` | Tên video. Ký tự xuống dòng trong `text` luôn ngắt dòng, để không cắt đôi một cụm từ | `text`, `start`, `end` |
+| `counter` | Số chạy (độ sâu, chiều dài, mực nước) | `values` là các cặp [giây, giá trị], `unit` |
+| `label` | Nhãn có đường chỉ tới một điểm trên hình | `x`, `y` là điểm được chỉ, từ 0 tới 1 |
+| `milestone` | Vạch mốc trôi ngược lên khi máy quay rơi qua một độ sâu | `text`, `start`, `end` |
+
+Nhãn không bám theo vật đang chuyển động. Chọn điểm nằm trên vật trong suốt thời gian nhãn hiện, rồi xem thử cả khung đầu và khung cuối.
+
 `transition`: `cut` và `match` là cắt thẳng, `dissolve` hòa 0,4 giây với phần kéo dài thật của cảnh trước.
 
 ## Đầu ra: `CreativeResult`

@@ -10,7 +10,7 @@ Cập nhật ngày 29/12/2026. Nhánh `claude/creative-engine`.
 | 2. Nghiên cứu video | 176 video từ 1 triệu lượt xem, 163 link đã xác nhận. **Chưa ai xem chúng** |
 | 3. So sánh công nghệ | 40 repo |
 | 4. Creative Engine | Đủ thành phần. Phần viết kịch bản mới chạy với LLM giả |
-| 5. Thư viện mẫu | 6 kit. Mục tiêu 20–30: [ROADMAP.md](ROADMAP.md) |
+| 5. Thư viện mẫu | 7 kit. Mục tiêu 20–30: [ROADMAP.md](ROADMAP.md) |
 | 6. Nhiều mô hình | Có lớp trừu tượng, thử lại, cache, sổ chi phí. Chưa cắt được theo ngân sách |
 | 7. Năm video | Xem bảng dưới |
 | 8. Bàn giao | [HANDOFF_TO_CODEX.md](HANDOFF_TO_CODEX.md) |

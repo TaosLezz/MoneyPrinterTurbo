@@ -1,0 +1,118 @@
+{
+  "reviewer": "Claude Opus (independent agent)",
+  "sha256": "14d295932b3ea19dda727864a74a6181ce7ab9653560e080df9ebd60a0b28816",
+  "frames_viewed": 171,
+  "listened": false,
+  "scores": {
+    "hook": {
+      "points": 8.5,
+      "evidence": "0,25-3,0 s: nước rút từ -56 m tới -11.000 m, cả đáy biển Đông Á lộ ra đúng lúc nói 'trông thế này' (2,0-2,75 s), tắt tiếng vẫn hiểu. Trừ điểm: ý 'rút cạn đại dương' quen; từ khoảng 1,5 s hình gần như không đổi, chỉ còn số chạy."
+    },
+    "script_logic": {
+      "points": 12,
+      "evidence": "Các mốc -80 m (4,5 s), -3.000 m (11,0 s), -6.000 m (20,5 s) và vực Mariana (21,5 s) nối nhau rõ; lời 'Đổ đầy nước trở lại' ở 24 s đã giải thích cảnh Everest. Trừ điểm: ở 3,1 s và 30,0 s mực nước vẫn nhảy mà không có lời hay hình nối; câu mưa tắt 31,5-33,0 s chỉ có đất đổi màu, không thấy mây hay mưa mất đi."
+    },
+    "image": {
+      "points": 12,
+      "evidence": "Địa hình ở 2,0 s, 8,0 s, 22,0 s và 31,0 s chi tiết, ánh sáng xiên đẹp; quả bóng 36-37,5 s nay tròn và sạch. Trừ điểm: 39-41,3 s tờ giấy giống khối gỗ hoặc đá xám, màng nước như thạch có vệt sáng vẽ; 24-30 s mặt cắt đất là một mảng vân lốm đốm phẳng; 23,0 s địa hình tiền cảnh nhòe."
+    },
+    "motion": {
+      "points": 14.5,
+      "evidence": "0,25-1,5 s và 18,5-20,5 s nước rút làm đổi hẳn hình đất; 25,8-28,5 s núi rơi, đẩy vành sóng, bọt và bụi đáy; 32-35,5 s đất ngả nâu trong lúc máy lùi. Trừ điểm: 26,1-27,0 s nước bắn là các hạt trắng bầu dục rời rạc; núi chạm đáy không có nhịp nảy; 28,75-30 s và 39,75-41,25 s hình gần như đứng yên. Đánh giá qua ảnh liên tiếp, không xem phát trực tiếp."
+    },
+    "camera_composition": {
+      "points": 7.25,
+      "evidence": "Có cú lùi từ dãy núi ra cả đại dương (12,5-15,2 s), cú lùi từ Việt Nam ra hành tinh khô (33,5-35,7 s) và cú lao vào mặt biển (37,5-38 s). Trừ điểm: một bố cục chân trời cong với phần trên đen lặp ở 3,1-8,5 s, 8,5-13 s, 15,3-23,7 s và 30-33,5 s; 38-41,3 s nửa dưới khung chỉ là đất nâu trống."
+    },
+    "audio": {
+      "points": 4.5,
+      "evidence": "Không nghe được âm thanh, chỉ dựa vào số đo cả bài 0-42,8 s: -14,0 LUFS, đỉnh -1,4 dB, giọng cao hơn nền 14,6 dB, không chạm trần, không có đoạn câm. Dải động hẹp 2,0 LU nên chưa có bằng chứng về điểm nhấn lúc núi rơi ở 26 s; mức đầu -13,7 dB và cuối -28,4 dB lệch nhau ở chỗ nối vòng."
+    },
+    "pacing": {
+      "points": 7.5,
+      "evidence": "Mốc mới đến đều: 3,1; 8,5; 15,3; 17,9; 21,4; 23,7; 30,0; 35,7; 38,0 s. Trừ điểm: bài dài hơn vòng 1 khoảng 3 s; 7,25-8,5 s, 16,5-17,9 s, 28,75-30,0 s số đã dừng và hình ít đổi; 40,5-41,3 s giữ khung sau khi hết lời."
+    },
+    "originality": {
+      "points": 4,
+      "evidence": "Đường đi bộ Cà Mau - Borneo (5,0-8,5 s) là góc nhìn riêng cho người Việt; so màng nước với tờ giấy bằng thước (39-41 s) nay có hình. Trừ điểm: khung 'rút cạn đại dương' và thả Everest xuống Mariana đã quen."
+    },
+    "ending_rewatch": {
+      "points": 4.25,
+      "evidence": "39,0-41,3 s câu chốt nay thấy tận mắt: 0,06 mm cạnh 0,1 mm. 41,3-42,8 s máy vọt ra Trái Đất ban đầu, khung cuối gần trùng khung đầu (thay đổi 7,96 so với mức thường 48,22). Trừ điểm: khó nhận ra vật bên phải là tờ giấy nếu không đọc nhãn."
+    }
+  },
+  "findings": [
+    {
+      "check": "to-giay-khong-giong-giay",
+      "severity": "major",
+      "start": 38.0,
+      "end": 41.3,
+      "evidence": "Vòng 1 thiếu tờ giấy: đã sửa phần lớn, nay có tờ giấy, hai thước và hai con số. Vấn đề mới: mặt cắt giấy trông như khối gỗ hoặc đá xám có vết nứt; màng nước như miếng thạch với vệt sáng chéo vẽ tay. Tắt tiếng thì phải đọc nhãn mới hiểu.",
+      "fix": "Cần dựng lại hình: mở bằng một tờ giấy trắng thấy rõ góc và mép, có dòng kẻ hoặc chữ in, rồi mới lao vào mép; làm sợi giấy mảnh, sáng hơn; bỏ vệt sáng vẽ trên nước."
+    },
+    {
+      "check": "everest-con-giong-mo-hinh",
+      "severity": "major",
+      "start": 24.0,
+      "end": 30.0,
+      "evidence": "Lệch phong cách: sửa một phần. Nền trời, đất và màu đã gần các cảnh khác, có sóng, bọt, bụi đáy. Còn lại: 25,8-26,3 s núi như chóp nhọn có đáy phẳng tối; 26,1-27,0 s nước bắn là hạt trắng bầu dục rời nhau; mặt cắt đất lốm đốm phẳng chiếm nửa dưới khung.",
+      "fix": "Cần dựng lại hình: dùng hình Everest thật với nhiều sườn, thay hạt rời bằng màn nước và sương, thêm lớp đá trong mặt cắt, cho núi khựng và lún nhẹ lúc chạm đáy ở khoảng 27,8 s."
+    },
+    {
+      "check": "bien-nhay-muc-nuoc",
+      "severity": "major",
+      "start": 29.9,
+      "end": 31.0,
+      "evidence": "Biển đầy lại khi thả Everest: đã sửa ở 23,7-25,0 s, có lời và nước dâng. Nhưng chiều ngược lại vẫn còn: 29,9 s biển đầy, 30,0 s cắt sang biển gần cạn, không có số hay lời nối.",
+      "fix": "Cần dựng lại hình: cho nước rút nhanh khỏi vực trong 0,5 s cuối cảnh Everest; hoặc tạm thời thêm bộ đếm mực nước ở 30,0-31,2 s và lời 'Rút cạn lần nữa'."
+    },
+    {
+      "check": "bo-dem-sai-sau-cat-canh",
+      "severity": "minor",
+      "start": 3.1,
+      "end": 3.45,
+      "evidence": "Vấn đề mới: sau khi cắt cảnh, bộ đếm hiện -10.860 m, -9.071 m rồi -4.956 m trên hình biển còn đầy. Số và hình trái nhau.",
+      "fix": "Chỉ sửa chữ/âm thanh/thời gian: đặt lại bộ đếm về 0 m đúng lúc cắt cảnh, hoặc ẩn đi rồi hiện từ 0 m."
+    },
+    {
+      "check": "bo-cuc-lap-lai",
+      "severity": "major",
+      "start": 3.1,
+      "end": 33.5,
+      "evidence": "Vòng 1 đã ghi, sửa một phần: cảnh cuối và cảnh hóa sa mạc đã khác. Còn lại: chân trời cong, phần trên đen, bộ đếm ở giữa lặp ở 3,1-13 s, 15,3-23,7 s và 30-33,5 s; 15,3-17,9 s hầu như chỉ là mặt biển xanh.",
+      "fix": "Cần dựng lại hình: hạ máy sát mặt đất cho đoạn đi bộ hoặc lòng vực Mariana; ở 15,3 s lùi ra cả bán cầu Thái Bình Dương để thấy 'hơn nửa' là nước."
+    },
+    {
+      "check": "doan-dung-yen",
+      "severity": "minor",
+      "start": 28.75,
+      "end": 41.3,
+      "evidence": "Sửa một phần so với vòng 1: 28,75-30,0 s số đứng ở 2.086 m, 40,5-41,3 s hai thước đã xong và hết lời mà hình không đổi.",
+      "fix": "Chỉ sửa chữ/âm thanh/thời gian: cắt khoảng 0,5 s ở mỗi chỗ."
+    },
+    {
+      "check": "dia-hinh-gan-bi-nhoe",
+      "severity": "minor",
+      "start": 22.7,
+      "end": 23.7,
+      "evidence": "Vấn đề mới: khi máy lao gần Mariana, đất ở phần dưới khung nhòe và kéo giãn; máy cũng chưa xuống tới lòng vực dù lời nói 'sâu nhất'.",
+      "fix": "Cần dựng lại hình: thêm chi tiết đá cho vùng gần máy và cho máy hạ hẳn vào trong rãnh."
+    },
+    {
+      "check": "ngat-phu-de",
+      "severity": "minor",
+      "start": 13.0,
+      "end": 38.1,
+      "evidence": "Sửa một phần: 'hơn một tờ giấy' đã liền cụm. Còn lại: 'sáu mươi lăm nghìn' tách khỏi 'ki lô mét' (13,5-15,2 s), 'Vậy mà hơn nửa' tách khỏi 'Trái Đất vẫn là nước' (15,5-17,7 s), 'còn mỏng' tách khỏi 'hơn một tờ giấy' (38,75-40,5 s). Mới: chữ cũ còn hiện sau khi cắt cảnh ở 15,3 s và 38,0 s.",
+      "fix": "Chỉ sửa chữ/âm thanh/thời gian: ngắt theo cụm nghĩa và tắt chữ đúng lúc cắt cảnh."
+    },
+    {
+      "check": "mua-tat-khong-thay",
+      "severity": "minor",
+      "start": 31.5,
+      "end": 33.2,
+      "evidence": "Vấn đề mới: lời nói 'phần lớn mưa cũng tắt theo' nhưng hình không có mây hay mưa nào để thấy nó mất đi.",
+      "fix": "Cần dựng lại hình: cho dải mây và mưa trên Việt Nam tan dần trước khi đất ngả nâu."
+    }
+  ]
+}

@@ -113,8 +113,11 @@ Không hardcode đường dẫn. Thư mục dữ liệu lấy từ `MPT_HOME` (n
 Lấy từ `docs/migration/parity/studio.md` và `classic.md`. Mỗi mục cần ghi PASS, FAIL hoặc UNVERIFIED kèm bằng chứng.
 
 1. Số liệu GPU trên màn Tổng quan (`nvidia-smi`, timeout 4 giây). Không có `nvidia-smi` phải hiện "Chưa đọc được số liệu GPU", không lỗi.
-2. Hàng đợi render: trạng thái "Đang tạo MP4" khi GPU bận. Chỉ một job GPU chạy một lúc.
-3. Khóa render: hai khóa `render.lock` (trong `WORK` và `HOME`) chưa thống nhất. Cần kiểm tra không có hai job GPU chạy đồng thời trên Windows.
+2. Hàng đợi: khi một video đang dựng, video tiếp theo phải hiện "Đang chờ video khác dựng xong" rồi tự chạy. Chỉ một việc nặng chạy một lúc
+   (Creative Engine, Studio Việt, phim nhiều tập, anime, video tự động). Quy tắc nằm ở đầu tệp `app/studio/heavy.py`.
+3. Video Studio Việt: "Dừng" phải tắt cả tiến trình `vn.jobs` lẫn tiến trình GPU con (`taskkill /T /F`), GPU phải nhả bộ nhớ; "Chạy lại" tạo
+   video mới từ cùng yêu cầu. Tắt ngang tiến trình `vn.jobs` trong Task Manager: hàng đợi phải báo "Bị ngắt" trong vài giây. Trên macOS đã kiểm chứng
+   bằng tiến trình giả, trên Windows chưa.
 4. Phiên CUDA ấm (`vn.cuda_session`), thời gian chờ `MPT_VN_IDLE_SECONDS` (mặc định 600).
 5. Tạo giọng nghe thử và so sánh A/B (`vn.cuda_session`, timeout 150 giây).
 6. Tách nhạc và giọng (`trends.separate`, 40 giây đầu).
@@ -137,7 +140,6 @@ Lấy từ `docs/migration/parity/studio.md` và `classic.md`. Mỗi mục cần
 ## 9. Lỗi đã biết
 
 - Mặc định vẫn là giao diện cũ. Muốn dùng giao diện mới, thêm `--next` hoặc đặt `MPT_STUDIO_UI=next`.
-- Health route chưa trả `instance_id` (đang chờ phần API). Khi thiếu, launcher nhận ra Studio của mình bằng pid đã ghi.
 - Docker vẫn khởi động Streamlit. Chưa có image Docker cho giao diện mới.
 - `<<OPEN ISSUES>>`
 
@@ -155,8 +157,6 @@ Không có thao tác nào của launcher xóa dữ liệu người dùng.
 ## 11. Có thể phát triển tiếp
 
 - Thêm phần kiểm tra `studio.bat` ở CI trên `windows-latest`, chạy `status` và `stop` (không cần Node).
-- Cho health route trả `instance_id` từ `MPT_STUDIO_INSTANCE`, để nhận dạng chắc chắn hơn.
-- Thống nhất hai khóa render thành một khóa.
 - Thêm Docker cho giao diện mới.
 - Kiểm tra Playwright E2E trên Windows với trình duyệt thật.
 

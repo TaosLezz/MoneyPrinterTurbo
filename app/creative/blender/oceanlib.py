@@ -768,8 +768,10 @@ class Seabed:
             if any(np.hypot(x - cx, y - cy) < cr + room for cx, cy, cr in self.keep):
                 continue
             near = [top for cx, cy, cr, top in self.clear if np.hypot(x - cx, y - cy) < cr + room]
-            if near and float(self.height(x, y)) + self.TALL[name] * size * self.scale > min(near):
-                continue
+            if near:  # only small ones grow under a line of sight
+                size = min(size, (min(near) - float(self.height(x, y))) / (self.TALL[name] * self.scale))
+                if size < 0.3:
+                    continue
             if any(np.hypot(x - fx, y - fy) < room * 0.8 for fx, fy, _ in found):
                 continue
             found.append((x, y, size))

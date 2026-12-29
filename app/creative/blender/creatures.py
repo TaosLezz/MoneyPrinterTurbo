@@ -564,8 +564,9 @@ class Animal:
         def ring(state):
             wide = max(0.0, state["mouth"])
             tall = gap + opens * wide
-            y = np.cos(a) * width * (1 - 0.3 * wide * (opens > 0.01))
-            up = np.sin(a) * tall + z + 0.4 * width * state["smile"] * (np.cos(a) ** 2 - 0.4)
+            glad = max(0.0, state["smile"])
+            y = np.cos(a) * width * (1 - 0.3 * wide * (opens > 0.01)) * (1 + 0.35 * glad)
+            up = np.sin(a) * tall + z + (0.4 + 0.25 * glad) * width * state["smile"] * (np.cos(a) ** 2 - 0.4)
             return np.stack([-back - curve * y**2 + 0.10 * np.sin(a) * tall, y, up], 1)
 
         def rim(state):
@@ -1225,8 +1226,8 @@ class Anglerfish(Animal):
             long = 0.035 + 0.11 * rng.random() ** 1.7
             # Short at the corners, or a closing jaw would push them across the eyes.
             low = min(v, 1 - v)
-            long *= 1.25 * (1 - 0.65 * smooth(0.10, 0.19, low)) if low < 0.25 else 0.85
-            long = min(long, 0.100)  # longer ones cross the lip when the mouth shuts
+            long *= 1.0 - 0.62 * smooth(0.05, 0.16, low) if low < 0.25 else 0.85
+            long = min(long, 0.062 if low < 0.25 else 0.100)  # longer ones cross the lip when the mouth shuts
             to = np.array([0.35, -root[1] * 1.6, -np.sign(root[2] + 0.01)]) + rng.normal(0, 0.05, 3)
             to /= np.linalg.norm(to)
             bow = np.array([-0.30, 0, 0])

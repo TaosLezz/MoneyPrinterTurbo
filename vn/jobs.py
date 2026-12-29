@@ -10,7 +10,7 @@ import time
 import traceback
 from filelock import FileLock
 
-from . import run, producer
+from . import run, producer, runs
 from .paths import WORK
 
 
@@ -40,6 +40,8 @@ def serve():
                 log = Path(report).with_suffix("").with_suffix(".log")
                 start = time.perf_counter()
                 ok = False
+                alive = runs.alive_lock(log)
+                alive.acquire()
                 with (
                     log.open("a", encoding="utf8", buffering=1) as stream,
                     contextlib.redirect_stdout(stream),
@@ -76,6 +78,7 @@ def serve():
                     log.with_suffix(".done.json"),
                     dict(ok=ok, seconds=time.perf_counter() - start),
                 )
+                alive.release()
                 timer = threading.Timer(idle, release, args=(generation,))
                 timer.daemon = True
                 timer.start()

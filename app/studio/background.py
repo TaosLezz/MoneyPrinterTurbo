@@ -276,7 +276,8 @@ def retry(folder: Path) -> Path:
     )
 
 
-def _kill_tree(pid: int, *, force: bool) -> None:
+def kill_tree(pid: int, *, force: bool) -> None:
+    """Stop a process that leads its own group (or, on Windows, its tree) and everything it started."""
     if os.name == "nt":
         subprocess.run(["taskkill", "/PID", str(pid), "/T", "/F"], capture_output=True,
                        creationflags=NO_WINDOW, check=False, timeout=KILL_TIMEOUT)
@@ -297,12 +298,12 @@ def cancel(folder: Path) -> str:
     record = update_record(folder, only_unfinished=True, cancel_requested=True)
     pid = int(record.get("pid") or 0)
     if pid:
-        _kill_tree(pid, force=False)
+        kill_tree(pid, force=False)
         deadline = time.time() + CANCEL_GRACE_SECONDS
         while is_alive(folder) and time.time() < deadline:
             time.sleep(0.2)
         if is_alive(folder):
-            _kill_tree(pid, force=True)
+            kill_tree(pid, force=True)
             time.sleep(0.5)
     if not is_alive(folder):
         update_record(folder, only_unfinished=True, state="cancelled", finished_at=time.time())

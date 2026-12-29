@@ -8,6 +8,7 @@ Flag files in the throw-away home root (MPT_E2E_HOME) change the outcome (create
   ``e2e-fail-render``  the render fails: done.json says ok false and no video is written
   ``e2e-no-ffmpeg``   the worker cannot find FFmpeg (done ok false, error "ffmpeg")
   ``e2e-slow``         every stage waits 6 s (a job that is still running during a reload test); default 2.5 s per stage
+  ``e2e-fail-topic``   the render fails only when the topic contains the text in this file (one video of a batch)
 """
 
 from __future__ import annotations
@@ -21,7 +22,7 @@ import sys
 import time
 from pathlib import Path
 
-STAGES = ["Viết kịch bản", "Tạo giọng đọc", "Dựng hình ảnh", "Ghép video"]
+STAGES = ["plan", "search", "voice", "render"]  # keys of vn.queue.STAGES
 
 
 def _home(out: Path) -> Path:
@@ -53,7 +54,10 @@ def main(argv: list[str] | None = None) -> int:
     out = Path(args_list[args_list.index("--out") + 1])
     work = _home(out) / "work"
     work.mkdir(parents=True, exist_ok=True)
-    with FileLock(str(work / "render.lock")):
+    ident = out.stem.removeprefix("Video-")
+    (work / "web_jobs").mkdir(parents=True, exist_ok=True)
+    # The alive lock is held until the result is written, as in vn.jobs (see vn/runs.py).
+    with FileLock(str(work / "web_jobs" / f"{ident}.alive.lock")), FileLock(str(work / "render.lock")):
         return _work(args_list)
 
 
@@ -81,10 +85,14 @@ def _work(argv: list[str]) -> int:
     flags = Path(os.environ.get("MPT_E2E_HOME") or home)  # the throw-away home root, set by studio_e2e.py
     slow = (flags / "e2e-slow").exists()
     fail = (flags / "e2e-fail-render").exists()
+    fail_topic = flags / "e2e-fail-topic"
+    if fail_topic.exists():
+        needle = fail_topic.read_text(encoding="utf-8").strip()
+        fail = fail or bool(needle) and needle in " ".join(args.topic.split())
     # The real worker writes the story title early (after the script step), so the queue shows it while running.
     library.write_text(json.dumps({"story": {"title": " ".join(args.topic.split())}}, ensure_ascii=False), "utf-8")
     for stage in STAGES:
-        _log(log, f"{stage}...")
+        _log(log, f"STEP {stage}")
         time.sleep(6.0 if slow else 2.5)
     if fail:
         _log(log, "Ghép video: lỗi, thử dựng lại.")

@@ -1,18 +1,22 @@
 "use client";
 
-import { AlertTriangle, CheckCircle2, Download } from "lucide-react";
+import { useEffect, type ReactNode } from "react";
+import { AlertTriangle, CheckCircle2, CircleSlash, Download, RotateCcw, Square } from "lucide-react";
+import { toast } from "sonner";
 
 import { Badge, Button, ErrorState, InlineAlert, Panel, PanelHeader, Progress, Skeleton } from "@/components/ui";
 import { useT } from "@/i18n";
+import { useCancelJob, useJob, useRetryJob } from "@/lib/api/jobs";
 import { useLocalReport, type RunReport } from "./api";
 import { messages } from "./messages";
 import { formatTimecode } from "@/components/ui/timecode";
 
 /**
  * Progress, result and the full quality report of one Studio Việt run. Exported for the
- * job view (agent 07): it only needs the run id. Polls while the run is running.
+ * project page: it only needs the run id. Polls while the run is running.
+ * With `onRestarted` it also offers stop and run again; the project page has its own buttons for that.
  */
-export function LocalReport({ runId, onRerun }: { runId: string; onRerun?: () => void }) {
+export function LocalReport({ runId, onRestarted }: { runId: string; onRestarted?: (runId: string) => void }) {
   const t = useT(messages);
   const query = useLocalReport(runId);
   const report = query.data;
@@ -30,7 +34,7 @@ export function LocalReport({ runId, onRerun }: { runId: string; onRerun?: () =>
 
   return (
     <div className="flex flex-col gap-4" aria-live="polite">
-      <StateCard report={report} onRerun={onRerun} />
+      <StateCard report={report} actions={onRestarted ? <RunActions runId={runId} state={report.state} onRestarted={onRestarted} /> : null} />
       {report.state === "done" && report.video ? (
         <Panel className="overflow-hidden p-0">
           <video
@@ -73,7 +77,41 @@ export function LocalReport({ runId, onRerun }: { runId: string; onRerun?: () =>
   );
 }
 
-function StateCard({ report, onRerun }: { report: RunReport; onRerun?: () => void }) {
+const JOB_PREFIX = "vietnamese:";
+
+/** Stop or run again, exactly when the queue says this run can do it. */
+function RunActions({ runId, state, onRestarted }: { runId: string; state: RunReport["state"]; onRestarted: (runId: string) => void }) {
+  const t = useT(messages);
+  const active = state === "running" || state === "queued";
+  const { data: job, refetch } = useJob(`${JOB_PREFIX}${runId}`);
+  const cancel = useCancelJob();
+  const retry = useRetryJob();
+  // The report ended before the job did in this view: ask once more, so that the right button shows.
+  useEffect(() => {
+    void refetch();
+  }, [state, refetch]);
+  if (!job) return null;
+  const failed = (error: unknown) => toast.error(t("actionFailed"), { description: error instanceof Error ? error.message : undefined });
+  if (active && job.can_cancel) {
+    return (
+      <Button variant="secondary" size="sm" loading={cancel.isPending} icon={<Square aria-hidden className="size-4" />}
+        onClick={() => cancel.mutate(job.id, { onError: failed })}>
+        {t("stop")}
+      </Button>
+    );
+  }
+  if (!active && job.can_retry) {
+    return (
+      <Button variant="secondary" size="sm" loading={retry.isPending} icon={<RotateCcw aria-hidden className="size-4" />}
+        onClick={() => retry.mutate(job.id, { onError: failed, onSuccess: (next) => onRestarted(next.id.slice(JOB_PREFIX.length)) })}>
+        {t("runAgain")}
+      </Button>
+    );
+  }
+  return !active && job.problem?.hint ? <p className="text-sm text-muted-foreground">{job.problem.hint}</p> : null;
+}
+
+function StateCard({ report, actions }: { report: RunReport; actions: ReactNode }) {
   const t = useT(messages);
   if (report.state === "running" || report.state === "queued") {
     const label = report.stage_label || t("stageRunning");
@@ -84,6 +122,7 @@ function StateCard({ report, onRerun }: { report: RunReport; onRerun?: () => voi
           {report.topic}
           {report.elapsed != null ? ` · ${t("elapsed", { time: formatTimecode(report.elapsed) })}` : ""}
         </p>
+        {actions ? <div className="mt-3">{actions}</div> : null}
       </Panel>
     );
   }
@@ -94,14 +133,28 @@ function StateCard({ report, onRerun }: { report: RunReport; onRerun?: () => voi
       </InlineAlert>
     );
   }
-  if (report.state === "failed") {
+  if (report.state === "cancelled") {
+    return (
+      <Panel>
+        <div className="flex items-start gap-3">
+          <CircleSlash aria-hidden className="mt-0.5 size-5 text-muted-foreground" />
+          <div className="min-w-0 flex-1">
+            <h3 className="font-medium text-foreground">{t("runCancelled")}</h3>
+            {report.topic ? <p className="text-sm text-secondary-foreground">{report.topic}</p> : null}
+            {actions ? <div className="mt-3">{actions}</div> : null}
+          </div>
+        </div>
+      </Panel>
+    );
+  }
+  if (report.state === "failed" || report.state === "interrupted") {
     return (
       <Panel>
         <div className="flex items-start gap-3">
           <AlertTriangle aria-hidden className="mt-0.5 size-5 text-danger" />
           <div className="min-w-0 flex-1">
-            <h3 className="font-medium text-foreground">{t("runFailed")}</h3>
-            <p className="text-sm text-secondary-foreground">{t("runFailedHint")}</p>
+            <h3 className="font-medium text-foreground">{t(report.state === "failed" ? "runFailed" : "runInterrupted")}</h3>
+            <p className="text-sm text-secondary-foreground">{t(report.state === "failed" ? "runFailedHint" : "runInterruptedHint")}</p>
             {report.error_tail ? (
               <details className="mt-3">
                 <summary className="cursor-pointer text-sm text-accent">{t("errorDetails")}</summary>
@@ -110,13 +163,7 @@ function StateCard({ report, onRerun }: { report: RunReport; onRerun?: () => voi
                 </pre>
               </details>
             ) : null}
-            {onRerun ? (
-              <div className="mt-3">
-                <Button variant="secondary" size="sm" onClick={onRerun}>
-                  {t("rerun")}
-                </Button>
-              </div>
-            ) : null}
+            {actions ? <div className="mt-3">{actions}</div> : null}
           </div>
         </div>
       </Panel>

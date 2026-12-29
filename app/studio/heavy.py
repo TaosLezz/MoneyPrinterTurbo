@@ -239,7 +239,7 @@ def start_vietnamese(queue: Any, run_id: str, kwargs: dict[str, Any], token: str
     request.write_text(json.dumps({"run_id": run_id, "kwargs": stored}, ensure_ascii=False), "utf-8")
     secret = {"MPT_HEAVY_VN_TOKEN": token} if token else None
     background.start(
-        VN_ENGINE, "Video tiếng Việt", [sys.executable, "-X", "utf8", "-m", "app.studio.heavy",
+        VN_ENGINE, str(kwargs.get("topic") or "Video tiếng Việt")[:120], [sys.executable, "-X", "utf8", "-m", "app.studio.heavy",
                                         "--vn-start", str(request)],
         workdir=background.ROOT, secret_env=secret, exclusive="gpu",
         facts={"run": run_id}, idempotency_key=f"vn:{run_id}",
@@ -260,17 +260,19 @@ def _wait_taken(run_id: str) -> None:
         time.sleep(0.5)
 
 
+def deferred_folder(run_id: str) -> Path | None:
+    """Folder of the deferred run for a Studio Việt run id, or None when it started at once."""
+    from app.studio import background
+
+    return background.find_by_key(VN_ENGINE, f"vn:{run_id}")
+
+
 def deferred_state(run_id: str) -> str | None:
     """State of the deferred run for a Studio Việt run id, or None when there is none."""
     from app.studio import background
 
-    base = background.engine_dir(VN_ENGINE)
-    if not base.is_dir():
-        return None
-    folder = background.find_by_key(VN_ENGINE, f"vn:{run_id}")
-    if folder is None:
-        return None
-    return background.derive_state(folder)
+    folder = deferred_folder(run_id)
+    return background.derive_state(folder) if folder else None
 
 
 def _vn_child(request_path: Path) -> int:

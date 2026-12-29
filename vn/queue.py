@@ -11,10 +11,11 @@ from pathlib import Path
 import subprocess
 import sys
 import threading
+import time
 from uuid import uuid4
 from datetime import datetime
 
-from vn import writer
+from vn import runs, writer
 from vn.e2e_switch import fake_jobs_script
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -147,6 +148,13 @@ class Queue:
                 self.process.wait(timeout=40)
                 self.process = None
             env.pop("PYTHONPATH", None)
+            request = dict(
+                topic=topic, voice=voice, seconds=seconds, review=review, fresh=fresh, options=options, script=script,
+                writer="openai" if api else "codex" if codex else "ollama", hermes=hermes,
+                model=api[1] if api else "",  # the key and the address are never written
+                created_at=time.time(), pid=None,
+            )
+            runs.write_request(JOBS, ident, request)
             env["MPT_VN_REPORT"] = str(log.with_suffix(".qc.json"))
             log.touch()
             if self.process and self.process.poll() is None:
@@ -172,7 +180,9 @@ class Queue:
                         stdout=stream,
                         stderr=subprocess.STDOUT,
                         creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+                        start_new_session=os.name != "nt",  # one group, so a stop reaches the children too
                     )
+            runs.write_request(JOBS, ident, {**request, "pid": self.process.pid})
             self.job = dict(
                 topic=topic,
                 review=review,
@@ -188,6 +198,11 @@ class Queue:
             )
             return True
 
+    def reap(self):
+        """Collect a worker that ended, so that it does not look alive as a zombie."""
+        process = self.process
+        return process.poll() if process else None
+
 
 _SHARED = None
 _SHARED_LOCK = threading.Lock()
@@ -200,3 +215,9 @@ def shared_queue() -> "Queue":
         if _SHARED is None:
             _SHARED = Queue()
         return _SHARED
+
+
+def reap_shared():
+    """``reap`` for the shared queue, without creating it."""
+    if _SHARED is not None:
+        _SHARED.reap()

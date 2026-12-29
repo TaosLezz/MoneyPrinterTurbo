@@ -18,6 +18,8 @@ import time
 from pathlib import Path
 from typing import Any
 
+from vn import runs
+
 from app.studio.create import report as report_mod
 from app.studio.create.models import (
     CheckIn,
@@ -40,7 +42,7 @@ from app.studio.redact import redact
 LINE_LIMIT = 320  # vn.local_options.manual_story enforces the same limit
 PER_LINE_SECONDS = 5
 MUSIC_DEFAULT = 21
-RUN_ID_RE = re.compile(r"\d{8}-\d{6}-[0-9a-f]{6}")
+RUN_ID_RE = re.compile(r"\d{8}-\d{6}-(?:[0-9a-f]{6}|[0-9a-f]{8})")  # 8: a run that waited for its turn
 CLIP_KEY_RE = re.compile(r"[a-f0-9]{64}")
 OLLAMA_PORT = 11434
 
@@ -99,6 +101,15 @@ def _stage_table() -> dict[str, tuple[int, str]]:
     except Exception:  # noqa: BLE001 - the table is a nicety; the raw stage key still shows
         return {}
     return dict(STAGES)
+
+
+def _stage_label(state: str, step: str) -> str:
+    from app.studio.heavy import HEAVY_WAIT_REASON
+
+    if state == "queued":
+        return HEAVY_WAIT_REASON
+    stages = _stage_table()
+    return stages[step][1] if step in stages else ""
 
 
 def _voices_ready() -> Readiness:
@@ -354,25 +365,14 @@ def _report_url(run_id: str) -> str:
 
 
 def _state_of(run_id: str) -> str:
-    jobs = _jobs_dir()
-    done = jobs / f"{run_id}.done.json"
-    try:
-        queue = _shared_queue()
-    except StudioError:
-        queue = None  # a finished run still answers from its files
-    job = getattr(queue, "job", None)
-    if queue is not None and job and job["log"].stem == run_id and queue.busy():
-        return "running"
     from app.studio import heavy
+    from app.studio.engines.vietnamese import run_state
 
-    if heavy.deferred_state(run_id) in ("queued", "failed", "cancelled") and not done.is_file():
-        return heavy.deferred_state(run_id) or "unknown"
-    if done.is_file():
-        try:
-            return "done" if json.loads(done.read_text("utf-8")).get("ok") else "failed"
-        except (OSError, ValueError):
-            return "unknown"
-    return "unknown"
+    state = run_state(_jobs_dir(), run_id)
+    if state == "unknown":  # not started: it waits for its turn, or was stopped while it waited
+        waiting = heavy.deferred_state(run_id)
+        return "running" if waiting == "done" else waiting or "unknown"
+    return state
 
 
 # --- report ----------------------------------------------------------------------------
@@ -382,16 +382,16 @@ def report(run_id: str) -> RunReport:
         raise not_found("lượt dựng này")
     jobs = _jobs_dir()
     log = jobs / f"{run_id}.log"
-    if not log.is_file():
-        raise not_found("lượt dựng này")
-    text = log.read_text("utf-8", errors="replace")
     state = _state_of(run_id)
+    if not log.is_file() and state == "unknown":
+        raise not_found("lượt dựng này")
+    text = log.read_text("utf-8", errors="replace") if log.is_file() else ""
     steps = [line[5:].strip() for line in text.splitlines() if line.startswith("STEP ")]
     step = steps[-1] if steps else ""
-    stages = _stage_table()
-    progress = stages[step][0] / 100 if step in stages else None
     record = next((r for r in _idem_load().values() if r.get("run_id") == run_id), {})
-    elapsed = max(0.0, time.time() - log.stat().st_ctime) if state == "running" else None
+    record = {**record, **runs.read_request(jobs, run_id)}
+    started = record.get("created_at")
+    elapsed = max(0.0, time.time() - float(started)) if state == "running" and started else None
 
     hermes_brief = None
     hermes_metrics = None
@@ -419,8 +419,8 @@ def report(run_id: str) -> RunReport:
         run_id=run_id,
         state=state,  # type: ignore[arg-type]
         step=step,
-        stage_label=stages[step][1] if step in stages else "",
-        progress=progress,
+        stage_label=_stage_label(state, step),
+        progress=None,  # the engine measures no percentage
         elapsed=elapsed,
         topic=str(record.get("topic", "")),
         voice=str(record.get("voice", "")),
@@ -432,5 +432,5 @@ def report(run_id: str) -> RunReport:
         hermes_metrics=hermes_metrics,
         video=video,
         warnings=warnings,
-        error_tail=redact(text[-1600:]) if state == "failed" else None,
+        error_tail=redact(text[-1600:]) if state in ("failed", "interrupted") and text else None,
     )

@@ -102,7 +102,7 @@ export function SecretField({ id, maskedValue, labels, disabled, onSave, onClear
   return (
     <form onSubmit={submit} className="flex flex-col gap-2">
       <div className="flex flex-wrap items-center gap-2">
-        {!saved ? <Badge>{L.notSet}</Badge> : <Badge tone="warning">{t("secretReplacing")}</Badge>}
+        {saved ? <Badge tone="warning">{t("secretReplacing")}</Badge> : L.notSet ? <Badge>{L.notSet}</Badge> : null}
         <div className="relative min-w-0 flex-1">
           <Input
             id={id}

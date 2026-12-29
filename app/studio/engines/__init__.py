@@ -15,6 +15,7 @@ _OWN_SOURCES = {
     "app.studio.cartoons.product": "product-ad",
     "app.studio.anime.service": "anime",
     "app.studio.analysis.service": "sample-analysis",
+    "app.studio.engines.loomloom": "loomloom-video",
 }
 for _module_name in _OWN_SOURCES:
     try:
@@ -34,6 +35,5 @@ for _name, _label, _video in (
     ("voice-preview", "Nghe thử giọng", False),
     ("voice-clone", "Tạo giọng", False),
     ("trends", "Xu hướng", False),
-    ("vn-start", "Video tiếng Việt chờ đến lượt", False),
 ):
     register_background(_name, _label, makes_video=_video)

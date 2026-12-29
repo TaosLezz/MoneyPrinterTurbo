@@ -13,7 +13,7 @@ from app.studio.contracts import MediaRef
 WriterId = Literal["ollama", "openai", "codex"]
 StyleId = Literal["standard", "review"]
 ClipMode = Literal["auto", "ordered"]
-RunState = Literal["queued", "running", "done", "failed", "cancelled", "unknown"]
+RunState = Literal["queued", "running", "done", "failed", "cancelled", "interrupted", "unknown"]
 
 
 class Readiness(BaseModel):
@@ -233,7 +233,7 @@ class RunReport(BaseModel):
     state: RunState
     step: str = Field("", description="Last stage key the engine printed; empty before the first")
     stage_label: str = ""
-    progress: float | None = Field(None, ge=0, le=1, description="Stage value of the engine, null when unknown")
+    progress: float | None = Field(None, ge=0, le=1, description="Always null: the engine measures no percentage")
     elapsed: float | None = None
     topic: str = ""
     voice: str = ""

@@ -31,6 +31,8 @@ def _lookup(job_id: str) -> tuple[svc.Source, str]:
 
 
 def _failed_action(exc: Exception) -> StudioError:
+    if isinstance(exc, StudioError):
+        return exc  # the engine already said it in plain words
     if isinstance(exc, PermissionError):
         return StudioError(409, "not_allowed", "Không thể làm việc này với công việc này.",
                            "Công việc này cần nhập lại thông tin hoặc không hỗ trợ thao tác này.")

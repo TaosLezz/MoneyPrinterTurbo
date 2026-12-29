@@ -3,13 +3,56 @@
 import * as React from "react";
 import { Copy, Sparkles, Upload } from "lucide-react";
 
-import { Page, PageWorkspace } from "@/components/layout/page";
-import { Button, Checkbox, Disclosure, ErrorState, Field, Input, InlineAlert, Panel, RadioCards, Skeleton, type RadioCardOption } from "@/components/ui";
-import { FileDrop, JobProgress, Thumbnail, VideoPlayer, type MediaRef } from "@/components/ui/media";
+import { PageWorkspace } from "@/components/layout/page";
+import { CreateFrame, type MissingItem } from "@/components/layout/create-frame";
+import {
+  Button,
+  Checkbox,
+  Disclosure,
+  ErrorState,
+  Field,
+  Input,
+  InlineAlert,
+  Panel,
+  RadioCards,
+  Skeleton,
+  type RadioCardOption,
+} from "@/components/ui";
+import {
+  FileDrop,
+  JobProgress,
+  Thumbnail,
+  VideoPlayer,
+  type MediaRef,
+} from "@/components/ui/media";
 import { useLocalDraft } from "@/hooks/use-local-draft";
 import { useCancelJob } from "@/lib/api/jobs";
-import { copyValue, COPY_LIMITS, CHOICE_NOTES, CHOICE_TITLES, firstAvailable, MOTIF_NAMES, MOVE_NAMES, PALETTE_NAMES, PHOTO_HINT, PHOTO_RULES, photoStillKept, framesDone, type CopyField } from "./logic";
-import { resultIdOf, uploadPhoto, useAdJob, useProductHistory, useProductOptions, useProductResult, useStartAd, type ProductResult } from "./api";
+import {
+  copyValue,
+  COPY_LIMITS,
+  CHOICE_KEYS,
+  firstAvailable,
+  MOTIF_KEYS,
+  MOVE_KEYS,
+  PALETTE_KEYS,
+  PHOTO_RULES,
+  photoStillKept,
+  framesDone,
+  type CopyField,
+} from "./logic";
+import { messages } from "./messages";
+import { useT } from "@/i18n";
+import { useWhen } from "@/features/anime/parts";
+import {
+  resultIdOf,
+  uploadPhoto,
+  useAdJob,
+  useProductHistory,
+  useProductOptions,
+  useProductResult,
+  useStartAd,
+  type ProductResult,
+} from "./api";
 
 type PhotoState = { id: string; media: MediaRef; at: number; name: string };
 type Draft = {
@@ -31,20 +74,39 @@ const EMPTY: Draft = {
 const FRAME_TOTAL = 720;
 
 function isCopy(v: unknown): v is CopyField {
-  return !!v && typeof v === "object" && typeof (v as CopyField).text === "string" && typeof (v as CopyField).hidden === "boolean";
+  return (
+    !!v &&
+    typeof v === "object" &&
+    typeof (v as CopyField).text === "string" &&
+    typeof (v as CopyField).hidden === "boolean"
+  );
 }
 
 function isDraft(value: unknown): value is Draft {
   if (!value || typeof value !== "object") return false;
   const v = value as Draft;
-  const photoOk = v.photo === null || (typeof v.photo?.id === "string" && typeof v.photo?.at === "number");
-  return typeof v.choice === "string" && isCopy(v.name) && isCopy(v.detail) && isCopy(v.slogan) && photoOk;
+  const photoOk =
+    v.photo === null || (typeof v.photo?.id === "string" && typeof v.photo?.at === "number");
+  return (
+    typeof v.choice === "string" &&
+    isCopy(v.name) &&
+    isCopy(v.detail) &&
+    isCopy(v.slogan) &&
+    photoOk
+  );
 }
 
 export function ProductPage() {
+  const t = useT(messages);
+  const when = useWhen();
   const options = useProductOptions();
   const history = useProductHistory();
-  const draft = useLocalDraft<Draft>({ key: DRAFT_KEY, version: DRAFT_VERSION, initial: EMPTY, validate: isDraft });
+  const draft = useLocalDraft<Draft>({
+    key: DRAFT_KEY,
+    version: DRAFT_VERSION,
+    initial: EMPTY,
+    validate: isDraft,
+  });
   const [runId, setRunId] = React.useState<string | null>(null);
   const [resultId, setResultId] = React.useState<string | null>(null);
   const [reuseOf, setReuseOf] = React.useState<string | null>(null);
@@ -53,7 +115,9 @@ export function ProductPage() {
   const start = useStartAd();
   const job = useAdJob(runId);
   const cancel = useCancelJob();
-  const result = useProductResult(resultId ?? (job.data?.state === "done" ? resultIdOf(job.data) : null));
+  const result = useProductResult(
+    resultId ?? (job.data?.state === "done" ? resultIdOf(job.data) : null),
+  );
   const { photo } = draft.value;
   const [clock, setClock] = React.useState(() => Date.now());
   React.useEffect(() => {
@@ -67,26 +131,36 @@ export function ProductPage() {
     if (!data) return [];
     return data.choices.map((c) => ({
       value: c.key,
-      title: CHOICE_TITLES[c.key] ?? c.label,
-      description: CHOICE_NOTES[c.key] ?? c.description,
+      title: CHOICE_KEYS[c.key] ? t(CHOICE_KEYS[c.key].title) : c.label,
+      description: CHOICE_KEYS[c.key] ? t(CHOICE_KEYS[c.key].note) : c.description,
       disabled: !c.available,
       disabledReason: c.available ? undefined : c.reason,
     }));
-  }, [options.data]);
+  }, [options.data, t]);
 
   const styleChoices: RadioCardOption[] = React.useMemo(
-    () => (options.data?.styles ?? []).map((s) => ({ value: s.key, title: s.label, description: s.detail, disabled: false })),
+    () =>
+      (options.data?.styles ?? []).map((s) => ({
+        value: s.key,
+        title: s.label,
+        description: s.detail,
+        disabled: false,
+      })),
     [options.data],
   );
 
   const current = job.data;
   const running = current?.state === "queued" || current?.state === "running";
   // Never start on a disabled style: the first one that works is used until the person picks another.
-  const choice = options.data ? firstAvailable(options.data.choices, draft.value.choice) : draft.value.choice;
+  const choice = options.data
+    ? firstAvailable(options.data.choices, draft.value.choice)
+    : draft.value.choice;
   const director = choice === "director";
-  const directorBlocked = director && options.data?.choices.find((c) => c.key === "director")?.available === false;
+  const directorBlocked =
+    director && options.data?.choices.find((c) => c.key === "director")?.available === false;
   const blocked = !options.data?.can_start ? options.data?.blocked_reason : null;
-  const canStart = Boolean(photo && stillKept) && !running && !blocked && !directorBlocked && !start.isPending;
+  const canStart =
+    Boolean(photo && stillKept) && !running && !blocked && !directorBlocked && !start.isPending;
 
   function run(extra: { reuse_of?: string | null } = {}) {
     if (!photo) return;
@@ -108,7 +182,7 @@ export function ProductPage() {
           setResultId(null);
           setReuseOf(null);
         },
-        onError: (e) => setError(e instanceof Error ? e.message : "Không bắt đầu được. Thử lại sau."),
+        onError: (e) => setError(e instanceof Error ? e.message : t("startFailedText")),
       },
     );
   }
@@ -120,157 +194,318 @@ export function ProductPage() {
   const shown: ProductResult | undefined = result.data;
   const frames = framesDone(current?.progress ?? null, FRAME_TOTAL);
 
+  const styleTitle = choices.find((c) => c.value === choice)?.title ?? "";
+  const madeLines = [t("madeFrames"), t("madeStyle", { style: styleTitle }), t("madePhoto")];
+  const missingItems: MissingItem[] = [];
+  if (!photo)
+    missingItems.push({
+      id: "photo",
+      text: t("needPhoto"),
+      onSelect: () => document.getElementById("product-photo")?.scrollIntoView({ block: "center" }),
+    });
+  if (directorBlocked)
+    missingItems.push({ id: "ollama", text: t("directorNeedsOllama"), href: "/settings/llm" });
+  if (blocked) missingItems.push({ id: "setup", text: blocked, href: "/settings/studio" });
+  const showResult = Boolean(current) || Boolean(shown);
   return (
     <PageWorkspace>
-      <Page width="wide" intro="Một ảnh sản phẩm, bốn cảnh trong 12 giây. Video được dựng trên máy này.">
-        {blocked ? <InlineAlert tone="warning" title="Chưa dựng được video">{blocked}</InlineAlert> : null}
-        {photo && !stillKept ? (
-          <InlineAlert tone="warning" title="Ảnh đã quá hạn giữ">Ảnh được giữ 48 giờ. Tải lại ảnh để tiếp tục.</InlineAlert>
-        ) : null}
-        {error ? <InlineAlert tone="danger" title="Không bắt đầu được">{error}</InlineAlert> : null}
-
-        <div className="grid gap-8 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
-          <section aria-labelledby="product-input" className="flex min-w-0 flex-col gap-6">
-            <h2 id="product-input" className="text-base font-medium">Ảnh và nội dung</h2>
-            <div className="flex flex-col gap-3">
-              {photo && stillKept ? (
-                <div className="flex items-center gap-3">
-                  <Thumbnail src={photo.media.poster ?? photo.media.url} kind="image" alt={photo.name} aspect={1} className="size-20 rounded-md" />
-                  <div className="flex min-w-0 flex-col gap-1">
-                    <span className="truncate text-sm">{photo.name}</span>
-                    <Button size="sm" variant="ghost" onClick={() => draft.set((d) => ({ ...d, photo: null }))}>Đổi ảnh</Button>
-                  </div>
-                </div>
-              ) : (
-                <FileDrop
-                  label="Ảnh sản phẩm"
-                  rules={PHOTO_RULES}
-                  hint={PHOTO_HINT}
-                  upload={async (file, opts) => {
-                    setPhotoProgress(0);
-                    const record = await uploadPhoto(file, { ...opts, onProgress: (p) => { setPhotoProgress(p.fraction); opts.onProgress(p); } });
-                    setPhotoProgress(null);
-                    draft.set((d) => ({ ...d, photo: { id: record.id, media: record.media, at: Date.now(), name: record.original_name } }));
-                    return record.media;
-                  }}
-                />
-              )}
-              {photoProgress !== null ? <span className="text-xs text-muted-foreground">Đang tải ảnh…</span> : null}
-            </div>
-
-            <div className="flex flex-col gap-3">
-              <h3 className="text-sm font-medium">Phong cách</h3>
-              {options.isPending ? <Skeleton className="h-24" /> : null}
-              {options.isError ? <ErrorState title="Không tải được phong cách" onRetry={() => options.refetch()} /> : null}
-              {options.data ? (
-                <>
-                  <RadioCards label="Phong cách quảng cáo" value={choice} onValueChange={(v) => draft.set((d) => ({ ...d, choice: v }))} options={choices} columns={2} />
-                  <Disclosure title="Chọn một mẫu cố định">
-                    <RadioCards label="Mẫu có sẵn" value={styleChoices.some((s) => s.value === choice) ? choice : ""} onValueChange={(v) => draft.set((d) => ({ ...d, choice: v }))} options={styleChoices} columns={2} />
-                  </Disclosure>
-                </>
-              ) : null}
-            </div>
-
-            <div className="flex flex-col gap-4">
-              <h3 className="text-sm font-medium">Chữ trên video</h3>
-              <p className="text-sm text-muted-foreground">Để trống để AI viết. Chọn &quot;Ẩn&quot; để bỏ dòng đó khỏi video. Kiểm tra nội dung trước khi đăng.</p>
-              <CopyInput id="product-name" label="Tên sản phẩm hoặc thương hiệu" max={COPY_LIMITS.name} value={draft.value.name} onChange={(v) => draft.set((d) => ({ ...d, name: v }))} />
-              <CopyInput id="product-detail" label="Chữ ở cảnh cận" max={COPY_LIMITS.detail} value={draft.value.detail} onChange={(v) => draft.set((d) => ({ ...d, detail: v }))} />
-              <CopyInput id="product-slogan" label="Câu kết" max={COPY_LIMITS.slogan} value={draft.value.slogan} onChange={(v) => draft.set((d) => ({ ...d, slogan: v }))} />
-            </div>
-
-            <div className="flex flex-wrap items-center gap-3 border-t border-border pt-5">
-              <Button variant="primary" icon={<Sparkles className="size-4" />} disabled={!canStart} onClick={() => run()}>
-                Tạo quảng cáo
-              </Button>
-              {!photo ? <span className="text-sm text-muted-foreground">Tải ảnh sản phẩm trước.</span> : null}
-              {directorBlocked ? <span className="text-sm text-muted-foreground">AI Art Director cần Ollama. Chọn Tự động để tiếp tục.</span> : null}
-            </div>
-          </section>
-
-          <section aria-labelledby="product-result" className="flex min-w-0 flex-col gap-4">
-            <h2 id="product-result" className="text-base font-medium">Video</h2>
-            {!current && !shown ? (
-              photo && stillKept ? (
-                <div className="flex flex-col gap-2">
-                  <div className="relative w-full max-w-xs overflow-hidden rounded-md border border-border bg-elevated" style={{ aspectRatio: "9 / 16" }}>
-                    <Thumbnail src={photo.media.poster ?? photo.media.url} kind="image" alt={`Ảnh ${photo.name}`} aspect={9 / 16} className="size-full object-contain" />
-                  </div>
-                  <span className="text-xs text-muted-foreground">Khung video 9:16. Bấm Tạo quảng cáo để dựng 12 giây.</span>
-                </div>
-              ) : (
-                <p className="text-sm text-muted-foreground">Video sẽ hiện ở đây sau khi tải ảnh và bấm Tạo quảng cáo.</p>
-              )
+      <CreateFrame
+        intro={t("intro")}
+        alerts={
+          <>
+            {blocked ? (
+              <InlineAlert tone="warning" title={t("blockedTitle")}>
+                {blocked}
+              </InlineAlert>
             ) : null}
+            {photo && !stillKept ? (
+              <InlineAlert tone="warning" title={t("expiredTitle")}>
+                {t("expiredText")}
+              </InlineAlert>
+            ) : null}
+            {error ? (
+              <InlineAlert tone="danger" title={t("startFailed")}>
+                {error}
+              </InlineAlert>
+            ) : null}
+          </>
+        }
+        made={madeLines}
+        missing={missingItems}
+        action={
+          <Button
+            variant="primary"
+            size="lg"
+            icon={<Sparkles className="size-4" />}
+            disabled={!canStart}
+            onClick={() => run()}
+          >
+            {t("create")}
+          </Button>
+        }
+        note={t("madeNote")}
+      >
+        {showResult ? (
+          <section aria-labelledby="product-result" className="flex min-w-0 flex-col gap-4">
+            <h2 id="product-result" className="text-base font-medium">
+              {t("resultHeading")}
+            </h2>
             {running && current ? (
               <Panel className="flex flex-col gap-3 p-4">
                 <JobProgress job={current} />
-                <p className="text-sm tabular-nums text-muted-foreground" aria-live="polite">
-                  {frames !== null ? `Khung hình ${frames} / ${FRAME_TOTAL}` : "Đang chuẩn bị khung hình"}
+                <p className="text-muted-foreground text-sm tabular-nums" aria-live="polite">
+                  {frames !== null
+                    ? t("frameProgress", { done: frames, total: FRAME_TOTAL })
+                    : t("framePreparing")}
                 </p>
                 <div>
-                  <Button size="sm" variant="danger" disabled={cancel.isPending} onClick={() => cancel.mutate(current.id)}>Dừng</Button>
+                  <Button
+                    size="sm"
+                    variant="danger"
+                    disabled={cancel.isPending}
+                    onClick={() => cancel.mutate(current.id)}
+                  >
+                    {t("stop")}
+                  </Button>
                 </div>
               </Panel>
             ) : null}
             {current?.state === "failed" && current.problem ? (
-              <InlineAlert tone="danger" title={current.problem.message}>{current.problem.hint}</InlineAlert>
+              <InlineAlert tone="danger" title={current.problem.message}>
+                {current.problem.hint}
+              </InlineAlert>
             ) : null}
             {result.isPending && shownId ? <Skeleton className="aspect-[9/16] max-w-xs" /> : null}
             {shown ? (
               <Panel className="flex flex-col gap-4 p-4">
-                {shown.video ? <VideoPlayer media={shown.video} label={shown.style_label} className="max-w-xs" /> : null}
+                {shown.video ? (
+                  <VideoPlayer media={shown.video} label={shown.style_label} className="max-w-xs" />
+                ) : null}
                 <div className="flex flex-col gap-1 text-sm">
                   <span className="font-medium">{shown.style_label}</span>
                   <span className="text-muted-foreground">{shown.selection}</span>
                 </div>
                 {shown.direction ? (
                   <dl className="grid grid-cols-2 gap-x-4 gap-y-1 text-sm">
-                    <dt className="text-muted-foreground">Bảng màu</dt>
-                    <dd>{PALETTE_NAMES[shown.direction.palette] ?? shown.direction.palette}</dd>
-                    <dt className="text-muted-foreground">Hình tiết tấu</dt>
-                    <dd>{MOTIF_NAMES[shown.direction.motif] ?? shown.direction.motif}</dd>
+                    <dt className="text-muted-foreground">{t("paletteLabel")}</dt>
+                    <dd>
+                      {PALETTE_KEYS[shown.direction.palette]
+                        ? t(PALETTE_KEYS[shown.direction.palette])
+                        : shown.direction.palette}
+                    </dd>
+                    <dt className="text-muted-foreground">{t("motifLabel")}</dt>
+                    <dd>
+                      {MOTIF_KEYS[shown.direction.motif]
+                        ? t(MOTIF_KEYS[shown.direction.motif])
+                        : shown.direction.motif}
+                    </dd>
                     {shown.direction.shots.map((s) => (
                       <React.Fragment key={s.shot}>
-                        <dt className="text-muted-foreground">Cảnh {s.shot}</dt>
-                        <dd className="tabular-nums">{MOVE_NAMES[s.move] ?? s.move} · {s.focus_x}% ngang, {s.focus_y}% dọc</dd>
+                        <dt className="text-muted-foreground">{t("shotLabel", { n: s.shot })}</dt>
+                        <dd className="tabular-nums">
+                          {MOVE_KEYS[s.move] ? t(MOVE_KEYS[s.move]) : s.move} ·{" "}
+                          {t("shotFocus", { x: s.focus_x, y: s.focus_y })}
+                        </dd>
                       </React.Fragment>
                     ))}
                   </dl>
                 ) : null}
                 <div className="flex flex-wrap gap-2">
-                  {shown.video ? <a className="text-sm underline" href={shown.video.download}>Tải MP4</a> : null}
-                  <Button size="sm" variant="secondary" icon={<Copy className="size-4" />} disabled={!stillKept || running || start.isPending} onClick={() => { setReuseOf(shown.id); run({ reuse_of: shown.id }); }}>
-                    Tạo bản khác
+                  {shown.video ? (
+                    <a className="text-sm underline" href={shown.video.download}>
+                      {t("download")}
+                    </a>
+                  ) : null}
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    icon={<Copy className="size-4" />}
+                    disabled={!stillKept || running || start.isPending}
+                    onClick={() => {
+                      setReuseOf(shown.id);
+                      run({ reuse_of: shown.id });
+                    }}
+                  >
+                    {t("again")}
                   </Button>
                 </div>
               </Panel>
             ) : null}
-            {reuseOf ? <span className="sr-only">Đang tạo bản khác từ cùng ảnh</span> : null}
+            {reuseOf ? <span className="sr-only">{t("againSr")}</span> : null}
           </section>
-        </div>
+        ) : null}
+        <section
+          id="product-photo"
+          aria-labelledby="product-input"
+          className="flex min-w-0 flex-col gap-6"
+        >
+          <h2 id="product-input" className="text-base font-medium">
+            {t("photoHeading")}
+          </h2>
+          <div className="flex flex-col gap-3">
+            {photo && stillKept ? (
+              <div className="flex items-center gap-3">
+                <Thumbnail
+                  src={photo.media.poster ?? photo.media.url}
+                  kind="image"
+                  alt={photo.name}
+                  aspect={1}
+                  className="size-20 rounded-md"
+                />
+                <div className="flex min-w-0 flex-col gap-1">
+                  <span className="truncate text-sm">{photo.name}</span>
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    onClick={() => draft.set((d) => ({ ...d, photo: null }))}
+                  >
+                    {t("changePhoto")}
+                  </Button>
+                </div>
+              </div>
+            ) : (
+              <FileDrop
+                label={t("photoLabel")}
+                rules={PHOTO_RULES}
+                hint={t("photoRules")}
+                upload={async (file, opts) => {
+                  setPhotoProgress(0);
+                  const record = await uploadPhoto(file, {
+                    ...opts,
+                    onProgress: (p) => {
+                      setPhotoProgress(p.fraction);
+                      opts.onProgress(p);
+                    },
+                  });
+                  setPhotoProgress(null);
+                  draft.set((d) => ({
+                    ...d,
+                    photo: {
+                      id: record.id,
+                      media: record.media,
+                      at: Date.now(),
+                      name: record.original_name,
+                    },
+                  }));
+                  return record.media;
+                }}
+              />
+            )}
+            {photoProgress !== null ? (
+              <span className="text-muted-foreground text-xs">{t("uploading")}</span>
+            ) : null}
+          </div>
 
-        <section aria-labelledby="product-history" className="flex flex-col gap-3 border-t border-border pt-6">
-          <h2 id="product-history" className="text-base font-medium">Các video đã tạo</h2>
+          <div className="flex flex-col gap-3">
+            <h3 className="text-sm font-medium">{t("styleHeading")}</h3>
+            {options.isPending ? <Skeleton className="h-24" /> : null}
+            {options.isError ? (
+              <ErrorState title={t("styleLoadError")} onRetry={() => options.refetch()} />
+            ) : null}
+            {options.data ? (
+              <>
+                <RadioCards
+                  label={t("styleLabel")}
+                  value={choice}
+                  onValueChange={(v) => draft.set((d) => ({ ...d, choice: v }))}
+                  options={choices}
+                  columns={2}
+                />
+                <Disclosure title={t("styleFixed")}>
+                  <RadioCards
+                    label={t("styleFixedLabel")}
+                    value={styleChoices.some((s) => s.value === choice) ? choice : ""}
+                    onValueChange={(v) => draft.set((d) => ({ ...d, choice: v }))}
+                    options={styleChoices}
+                    columns={2}
+                  />
+                </Disclosure>
+              </>
+            ) : null}
+          </div>
+
+          <div className="flex flex-col gap-4">
+            <h3 className="text-sm font-medium">{t("copyHeading")}</h3>
+            <p className="text-muted-foreground text-sm">{t("copyHelp")}</p>
+            <CopyInput
+              id="product-name"
+              label={t("copyName")}
+              max={COPY_LIMITS.name}
+              value={draft.value.name}
+              onChange={(v) => draft.set((d) => ({ ...d, name: v }))}
+            />
+            <CopyInput
+              id="product-detail"
+              label={t("copyDetail")}
+              max={COPY_LIMITS.detail}
+              value={draft.value.detail}
+              onChange={(v) => draft.set((d) => ({ ...d, detail: v }))}
+            />
+            <CopyInput
+              id="product-slogan"
+              label={t("copySlogan")}
+              max={COPY_LIMITS.slogan}
+              value={draft.value.slogan}
+              onChange={(v) => draft.set((d) => ({ ...d, slogan: v }))}
+            />
+          </div>
+        </section>
+
+        <section
+          aria-labelledby="product-history"
+          className="border-border flex flex-col gap-3 border-t pt-6"
+        >
+          <h2 id="product-history" className="text-base font-medium">
+            {t("historyHeading")}
+          </h2>
           {history.isPending ? <Skeleton className="h-16" /> : null}
-          {history.isError ? <ErrorState title="Không tải được lịch sử" onRetry={() => history.refetch()} /> : null}
-          {history.data?.length === 0 ? <p className="text-sm text-muted-foreground">Chưa có video nào.</p> : null}
-          <ul className="flex flex-col divide-y divide-border">
+          {history.isError ? (
+            <ErrorState title={t("historyLoadError")} onRetry={() => history.refetch()} />
+          ) : null}
+          {history.data?.length === 0 ? (
+            <p className="text-muted-foreground text-sm">{t("historyEmpty")}</p>
+          ) : null}
+          <ul className="divide-border flex flex-col divide-y">
             {(history.data ?? []).map((item) => (
               <li key={item.id} className="flex items-center justify-between gap-3 py-2">
-                <span className="min-w-0 truncate">{item.name || item.style_label}</span>
-                <Button size="sm" variant="ghost" icon={<Upload className="size-4 rotate-180" />} onClick={() => setResultId(item.id)}>Mở</Button>
+                <span className="min-w-0">
+                  <span className="block truncate">{item.name || item.style_label}</span>
+                  <span className="text-muted-foreground block text-xs tabular-nums">
+                    {when(item.created_at)}
+                  </span>
+                </span>
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  icon={<Upload className="size-4 rotate-180" />}
+                  onClick={() => setResultId(item.id)}
+                >
+                  {t("historyOpen")}
+                </Button>
               </li>
             ))}
           </ul>
         </section>
-      </Page>
+      </CreateFrame>
     </PageWorkspace>
   );
 }
 
-function CopyInput({ id, label, max, value, onChange }: { id: string; label: string; max: number; value: CopyField; onChange: (v: CopyField) => void }) {
+function CopyInput({
+  id,
+  label,
+  max,
+  value,
+  onChange,
+}: {
+  id: string;
+  label: string;
+  max: number;
+  value: CopyField;
+  onChange: (v: CopyField) => void;
+}) {
+  const t = useT(messages);
+  const placeholder = t("copyPlaceholder");
   return (
     <div className="flex flex-col gap-2">
       <Field id={id} label={label}>
@@ -283,13 +518,16 @@ function CopyInput({ id, label, max, value, onChange }: { id: string; label: str
             value={value.text}
             disabled={value.hidden}
             onChange={(e) => onChange({ ...value, text: e.target.value })}
-            placeholder="Để AI đề xuất"
+            placeholder={placeholder}
           />
         )}
       </Field>
-      <label className="flex items-center gap-2 text-sm text-muted-foreground">
-        <Checkbox checked={value.hidden} onCheckedChange={(c) => onChange({ ...value, hidden: c === true })} />
-        Ẩn dòng này
+      <label className="text-muted-foreground flex items-center gap-2 text-sm">
+        <Checkbox
+          checked={value.hidden}
+          onCheckedChange={(c) => onChange({ ...value, hidden: c === true })}
+        />
+        {t("copyHide")}
       </label>
     </div>
   );

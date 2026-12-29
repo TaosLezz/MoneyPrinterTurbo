@@ -11,7 +11,7 @@ import time
 
 import pytest
 
-from app.studio import background, media
+from app.studio import background, jobs, media, projects
 from app.studio.anime import service, spec
 from app.studio.cartoons.readiness import Check
 from app.studio.errors import StudioError
@@ -191,7 +191,7 @@ def test_plan_run_writes_three_shots(home, ready):
     job = service.start_plan(service.PlanStart(brief="Ba người thức tỉnh sức mạnh.", planner="local",
                                                idempotency_key=KEY_A))
     local = _local(job)
-    assert job.engine == "anime" and job.stages[0].key == "plan"
+    assert job.engine == "anime-plan" and job.stages[0].key == "plan"
     assert _wait(lambda: service.job(local).state == "done")
     result = service.plan_result(local)
     assert result.job.state == "done"
@@ -310,3 +310,37 @@ def test_routes_answer_with_typed_json_and_stable_codes(client, home, ready):
     assert run["size"] == "448 × 256 · nhẹ" and len(run["stills"]) == 3
     assert run["stills"][0]["url"].startswith("/api/v1/studio/media/studio-anime-stills/")
     assert client.get("/api/v1/studio/anime/runs/not-a-run").status_code == 404
+
+
+def test_planning_is_not_a_project_but_a_film_is(client, home, ready):
+    service.start_plan(service.PlanStart(brief="Một cảnh biển mây.", planner="local", idempotency_key="anime-plan-prj1"))
+    done = _render(key="anime-test-prj-2")
+    assert _wait(lambda: service.job(_local(done)).state == "done")
+    ids = [item["id"] for item in client.get("/api/v1/studio/projects").json()["projects"]]
+    assert done.id in ids
+    assert not any(i.startswith("anime-plan:") for i in ids)
+
+
+# --- titles and Projects -----------------------------------------------------------------
+
+def test_planner_run_is_not_a_project(ready, home):
+    service.start_plan(service.PlanStart(brief="Hai kiếm khách trên cầu", planner="local", idempotency_key="anime-plan-t1"))
+    time.sleep(0.5)
+    ids = [j.id for j in jobs.all_jobs() if j.engine == "anime-plan"]
+    assert ids, "the planner run must exist in the queue"
+    project_ids = [j.id for j in projects._video_jobs()]
+    assert not any(i.startswith("anime-plan:") for i in project_ids)
+
+
+def test_film_title_uses_the_brief_first_line(ready, home):
+    body = service.RenderStart(shots=["cô gái tóc lam cầm gậy phép", "chàng trai tóc đỏ giáp đen", "nữ kiếm sĩ tóc xanh lục"],
+                               seed=74136, size="standard", idempotency_key="anime-title-1", brief="Kiếm khách trên biển mây\nchi tiết")
+    job = service.start_render(body)
+    assert job.title == "Kiếm khách trên biển mây"
+
+
+def test_film_without_brief_uses_time(ready, home):
+    body = service.RenderStart(shots=["cô gái tóc lam cầm gậy phép", "chàng trai tóc đỏ giáp đen", "nữ kiếm sĩ tóc xanh lục"],
+                               seed=74136, size="standard", idempotency_key="anime-title-2")
+    job = service.start_render(body)
+    assert job.title.startswith("Anime 3 cảnh, ")

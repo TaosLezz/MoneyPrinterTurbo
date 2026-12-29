@@ -33,3 +33,28 @@ test.describe("anime", () => {
     await expect(page.getByText("Seed từ 0 đến 99999999.")).toBeVisible();
   });
 });
+
+test.describe("anime modes", () => {
+  test("the kind of film is kept in the URL and a reload opens the same mode", async ({ page }) => {
+    await page.goto("/create/anime");
+    await page.getByRole("radio", { name: "Cảnh 3D trên cầu" }).click();
+    await expect(page).toHaveURL(/mode=scene3d/);
+    await page.reload();
+    await expect(page.getByRole("radio", { name: "Cảnh 3D trên cầu" })).toBeChecked();
+    await expect(page.getByRole("button", { name: "Dựng phim 3D" })).toBeVisible();
+  });
+
+  test("the duel mode shows its light choice and the render button", async ({ page }) => {
+    await page.goto("/create/anime?mode=duel");
+    await expect(page.getByRole("radio", { name: "Hoàng hôn" })).toBeChecked();
+    await expect(page.getByRole("radio", { name: "Đêm trăng" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Dựng hoạt hình" })).toBeVisible();
+  });
+
+  test("the film scenes stay hidden until the planner needs them", async ({ page }) => {
+    await page.goto("/create/anime");
+    await page.evaluate(() => localStorage.removeItem("anime.draft"));
+    await page.reload();
+    await expect(page.getByRole("textbox", { name: "Cảnh 1" })).toHaveCount(0);
+  });
+});

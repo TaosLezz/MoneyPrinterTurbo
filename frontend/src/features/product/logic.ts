@@ -16,21 +16,26 @@ export const PHOTO_RULES = {
   accept: [".jpg", ".jpeg", ".png", ".webp", ".avif", ".bmp"],
   maxBytes: 32 * 1024 * 1024,
 };
-export const PHOTO_HINT = "JPG, PNG, WebP, AVIF hoặc BMP, tối đa 32 MB. Nên chọn ảnh rõ nét, có một sản phẩm chính.";
 
-/** Plain names for the style choices. The technical name goes in the description, never the title. */
-export const CHOICE_TITLES: Record<string, string> = { director: "Dựng riêng theo ảnh", auto: "Tự động" };
-export const CHOICE_NOTES: Record<string, string> = {
-  director: "AI Art Director · phân tích ảnh trên máy",
-  auto: "Chọn một mẫu theo loại sản phẩm",
+/** Keys of the plain names for choices, palettes, motifs and moves (texts live in messages.ts). */
+export const CHOICE_KEYS: Record<string, { title: "choice_director_title" | "choice_auto_title"; note: "choice_director_note" | "choice_auto_note" }> = {
+  director: { title: "choice_director_title", note: "choice_director_note" },
+  auto: { title: "choice_auto_title", note: "choice_auto_note" },
 };
-
-/** The first choice that can run, so the screen never starts on a disabled option. */
-export function firstAvailable(keys: { key: string; available: boolean }[], wanted: string): string {
-  const current = keys.find((k) => k.key === wanted);
-  if (current?.available) return wanted;
-  return keys.find((k) => k.available)?.key ?? wanted;
-}
+export const PALETTE_KEYS: Record<string, "palette_eclipse" | "palette_ember" | "palette_sand" | "palette_forest" | "palette_orchid"> = {
+  eclipse: "palette_eclipse",
+  ember: "palette_ember",
+  sand: "palette_sand",
+  forest: "palette_forest",
+  orchid: "palette_orchid",
+};
+export const MOTIF_KEYS: Record<string, "motif_wave" | "motif_orbit" | "motif_silk" | "motif_sun"> = {
+  wave: "motif_wave",
+  orbit: "motif_orbit",
+  silk: "motif_silk",
+  sun: "motif_sun",
+};
+export const MOVE_KEYS: Record<string, "move_push" | "move_pull" | "move_drift"> = { push: "move_push", pull: "move_pull", drift: "move_drift" };
 
 /** Uploads are kept 48 hours on the server; a draft older than this asks for the photo again. */
 export const UPLOAD_TTL_MS = 47 * 60 * 60 * 1000;
@@ -39,16 +44,12 @@ export function photoStillKept(uploadedAt: number, now: number): boolean {
   return now - uploadedAt < UPLOAD_TTL_MS;
 }
 
-/** The direction's palette and motif names, as people read them (from the old page). */
-export const PALETTE_NAMES: Record<string, string> = {
-  eclipse: "Xanh đêm",
-  ember: "Đỏ ánh vàng",
-  sand: "Hổ phách",
-  forest: "Ngọc bích",
-  orchid: "Tím lan",
-};
-export const MOTIF_NAMES: Record<string, string> = { wave: "Sóng âm", orbit: "Quỹ đạo", silk: "Dải lụa", sun: "Nắng xiên" };
-export const MOVE_NAMES: Record<string, string> = { push: "Tiến gần", pull: "Lùi xa", drift: "Lướt ngang" };
+/** The first choice that can run, so the screen never starts on a disabled option. */
+export function firstAvailable(keys: { key: string; available: boolean }[], wanted: string): string {
+  const current = keys.find((k) => k.key === wanted);
+  if (current?.available) return wanted;
+  return keys.find((k) => k.available)?.key ?? wanted;
+}
 
 /** Frames the film has, and where the progress bar stands; null when nothing is known yet. */
 export function framesDone(progress: number | null | undefined, total: number): number | null {

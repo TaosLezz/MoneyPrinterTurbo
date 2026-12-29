@@ -11,6 +11,7 @@ from __future__ import annotations
 import json
 import os
 import shutil
+import time
 import uuid
 from pathlib import Path
 from typing import Any, Literal
@@ -109,6 +110,7 @@ class RenderStart(BaseModel):
     shots: list[str] = Field(min_length=spec.SHOTS, max_length=spec.SHOTS)
     seed: int = Field(ge=spec.SEED_MIN, le=spec.SEED_MAX)
     size: Literal["standard", "light"] = "standard"
+    brief: str = Field("", max_length=spec.BRIEF_MAX, description="The story; its first line names the film")
     idempotency_key: str = Field(min_length=8, max_length=80)
 
 
@@ -350,6 +352,14 @@ def plan_result(local: str) -> PlanResult:
     return PlanResult(job=job, shots=shots if shots and len(shots) == spec.SHOTS else None)
 
 
+def _film_title(brief: str, shots: int) -> str:
+    """The person's own words name the film; without them, the count and the time."""
+    first = next((line.strip() for line in brief.splitlines() if line.strip()), "")
+    if first:
+        return first if len(first) <= 60 else first[:59].rstrip() + "…"
+    return time.strftime(f"Anime {shots} cảnh, %H:%M")
+
+
 def start_render(body: RenderStart) -> Job:
     shots = _check_shots(body.shots)
     small = spec.small_of(body.size)
@@ -363,7 +373,7 @@ def start_render(body: RenderStart) -> Job:
         "stills": str(_stills_root() / stills_id), "stills_id": stills_id,
     })
     folder = runs.start_run(
-        ENGINE, f"Anime · {len(shots)} cảnh", _python_argv(request_file), declared=RENDER_STAGES,
+        ENGINE, _film_title(body.brief, len(shots)), _python_argv(request_file), declared=RENDER_STAGES,
         facts={"Seed": str(body.seed), "Độ phân giải": _size_label(small)},
         idempotency_key=body.idempotency_key, workdir=_workdir(), env={"PYTHONPATH": ""},
     )
@@ -409,10 +419,32 @@ def cancel(local: str) -> Job:
 
 
 class _AnimeSource(runs.RunSource):
-    """Queue adapter: same stage mapping as the Anime page, for plan and render runs."""
+    """Queue adapter for film runs: same stage mapping as the Anime page. Films are projects."""
 
     def _job(self, folder: Path) -> Job:
         return _job(folder, _declared_for(folder))
 
 
+class _PlanSource(runs.RunSource):
+    """Planner runs are tool runs: queue and history only, never a project."""
+
+    makes_video = False
+
+    def _job(self, folder: Path) -> Job:
+        return _job(folder, PLAN_STAGES)
+
+
 SOURCE = _AnimeSource(ENGINE, "Hoạt hình", _declared_for, outputs=_outputs)
+PLAN_SOURCE = _PlanSource(PLAN_ENGINE, "Viết cảnh anime", PLAN_STAGES)
+
+
+# The 3D bridge film and the duel animation are queue sources too (see app.studio.engines).
+from app.studio.anime import duel as _duel  # noqa: E402
+from app.studio.anime import scene3d as _scene3d  # noqa: E402
+from app.studio.jobs import register as _register  # noqa: E402
+
+_register(SOURCE)
+_register(PLAN_SOURCE)
+_register(_scene3d.SOURCE)
+_register(_scene3d.PLAN_SOURCE)
+_register(_duel.SOURCE)

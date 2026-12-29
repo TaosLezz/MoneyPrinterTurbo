@@ -632,3 +632,11 @@ def test_too_many_filter_tags_are_refused(cat, api):
     assert (
         api.get("/api/v1/studio/library/items", params=params[:20]).status_code == 200
     )
+
+
+def test_sort_by_topic_puts_items_without_topic_last(cat, api):
+    cat.add("c.mp4", title="Không chủ đề", topic="")
+    cat.add("b.mp4", title="Biển", topic="Đại dương")
+    cat.add("a.mp4", title="An", topic="Anime")
+    body = api.get("/api/v1/studio/library/items", params={"sort": "topic_asc"}).json()
+    assert _titles(body) == ["An", "Biển", "Không chủ đề"]

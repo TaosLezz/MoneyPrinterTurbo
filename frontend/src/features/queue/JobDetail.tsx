@@ -52,6 +52,73 @@ export function JobProgressBlock({ job, className }: { job: Job; className?: str
   );
 }
 
+function PublishingBlock({ job }: { job: Job }) {
+  const t = useT(messages);
+  const publishing = job.publishing;
+  const ids = job.remote_ids ?? [];
+  if (!publishing && ids.length === 0) return null;
+  const stateKey = publishing ? (`publish${publishing.state[0].toUpperCase()}${publishing.state.slice(1)}` as const) : null;
+  return (
+    <section aria-labelledby="job-publish-title" className="flex flex-col gap-3">
+      {publishing ? (
+        <div className="flex flex-col gap-2">
+          <h3 id="job-publish-title" className="text-sm font-medium">{t("publishTitle")}</h3>
+          <p className="text-sm">{stateKey ? t(stateKey as "publishComplete") : null}</p>
+          {publishing.error ? <p className="text-sm text-danger">{publishing.error}</p> : null}
+          {publishing.state === "failed" ? <p className="text-sm text-muted-foreground">{t("publishHint")}</p> : null}
+          {publishing.results.length > 0 ? (
+            <ul className="flex flex-col divide-y divide-border text-sm">
+              {publishing.results.map((result, i) => (
+                <li key={`${result.video_index ?? i}`} className="flex items-center justify-between gap-3 py-1.5">
+                  <span>{t("publishVideo", { n: result.video_index ?? i + 1 })}</span>
+                  <span className="text-muted-foreground">
+                    {result.status === "success" ? t("publishVideoSuccess") : result.status === "processing" ? t("publishVideoProcessing") : t("publishVideoFailed")}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          ) : null}
+        </div>
+      ) : null}
+      {ids.length > 0 ? (
+        <div className="flex flex-col gap-2">
+          <h3 className="text-sm font-medium">{t("remoteIdsTitle")}</h3>
+          <ul className="flex flex-col gap-1 text-sm">
+            {ids.map((id) => (
+              <RemoteIdRow key={`${id.label}-${id.value}`} label={id.label} value={id.value} />
+            ))}
+          </ul>
+        </div>
+      ) : null}
+    </section>
+  );
+}
+
+function RemoteIdRow({ label, value }: { label: string; value: string }) {
+  const t = useT(messages);
+  const [copied, setCopied] = useState(false);
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(value);
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 1500);
+    } catch {
+      toast.error(t("actionFailed"));
+    }
+  }
+  return (
+    <li className="flex min-w-0 items-center justify-between gap-2">
+      <span className="shrink-0 text-muted-foreground">{label}</span>
+      <span className="flex min-w-0 items-center gap-1">
+        <code className="min-w-0 truncate font-mono text-xs" title={value}>{value}</code>
+        <Button size="sm" variant="ghost" onClick={copy} aria-label={`${copied ? t("copiedId") : t("copyId")}: ${label}`}>
+          <Copy className="size-4" aria-hidden />
+        </Button>
+      </span>
+    </li>
+  );
+}
+
 export function JobLogPanel({ job }: { job: Job }) {
   const t = useT(messages);
   const active = isActiveJob(job);
@@ -236,7 +303,8 @@ export function JobDetail({ job, missing, onClose }: { job: Job | undefined; mis
               )}
             </section>
 
-            {job.has_log || isActiveJob(job) ? <JobLogPanel job={job} /> : null}
+            <PublishingBlock job={job} />
+            {job.has_log || isActiveJob(job) || job.state === "failed" ? <JobLogPanel job={job} /> : null}
           </div>
         )}
       </SheetContent>

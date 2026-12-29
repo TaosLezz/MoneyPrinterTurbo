@@ -50,6 +50,14 @@ export type Job = {
   can_retry: boolean;
   can_delete: boolean;
   has_log: boolean;
+  /** Automatic publishing after the render. Absent in older responses. */
+  publishing?: {
+    state: "pending" | "processing" | "complete" | "failed";
+    error?: string | null;
+    results: { video_index?: number | null; status: "processing" | "success" | "failed"; error?: string | null; request_id?: string | null }[];
+  } | null;
+  /** Ids the outside service gave for this work. */
+  remote_ids?: { label: string; value: string }[] | null;
 };
 
 export const ACTIVE_JOB_STATES: readonly JobState[] = ["queued", "running"];

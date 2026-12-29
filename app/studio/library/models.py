@@ -18,6 +18,7 @@ SortKey = Literal[
     "duration_asc",
     "duration_desc",
     "runs_desc",
+    "topic_asc",
 ]
 WorkerAction = Literal["pause", "resume", "rescan"]
 

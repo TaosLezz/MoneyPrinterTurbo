@@ -38,6 +38,7 @@ SORTS = {
     "duration_asc": ("duration", False),
     "duration_desc": ("duration", True),
     "runs_desc": ("runs", True),
+    "topic_asc": ("topic", False),
 }
 FACET_LIMIT = 200
 
@@ -173,6 +174,9 @@ def _primary(row: Row, field: str):
         return row.duration
     if field == "runs":
         return row.runs
+    if field == "topic":
+        # Items without a topic go last, under the same heading order as the saved topics.
+        return fold(row.topic) or "\uffff"
     return row.date
 
 

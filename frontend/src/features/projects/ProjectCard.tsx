@@ -2,6 +2,8 @@
 
 import { MoreHorizontal } from "lucide-react";
 
+import { Progress } from "@/components/ui/progress";
+import { measuredPercent } from "@/features/queue/logic";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { MediaCard } from "@/components/ui/media/MediaCard";
 import { formatDateTime } from "@/lib/format";
@@ -56,6 +58,13 @@ export function ProjectCard({
         aspectLabel={projectRatio(job)}
         note={when ? formatDateTime(when * 1000) : null}
         state={shown ? { label: t(STATE_LABEL[shown] as "stateRunning"), tone: STATE_TONE[shown] } : undefined}
+        actions={
+          job.state === "running" ? (
+            <div className="w-full">
+              <Progress value={measuredPercent(job.progress)} stage={undefined} label={job.stage || t("stateRunning")} />
+            </div>
+          ) : undefined
+        }
         onOpen={onOpen}
         openLabel={t("open")}
         priority={priority}

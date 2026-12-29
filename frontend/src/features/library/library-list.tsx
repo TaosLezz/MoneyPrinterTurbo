@@ -2,7 +2,9 @@
 import * as React from "react";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { Check } from "lucide-react";
-import { Thumbnail, canHover, PREVIEW_DELAY_MS } from "@/components/ui/media";
+import { AudioLines } from "lucide-react";
+import { Thumbnail, Waveform, canHover, PREVIEW_DELAY_MS } from "@/components/ui/media";
+import { fetchPeaks } from "@/components/ui/media/peaks";
 import { Badge } from "@/components/ui/badge";
 import { formatDateTime, formatDuration } from "@/lib/format";
 import { cn } from "@/lib/utils/cn";
@@ -18,7 +20,57 @@ const GRID_ROW = 252;
 const LIST_ROW = 84;
 
 export function aspectOf(item: LibraryItem): number {
+  // Sound files have no picture: a wide, low box keeps them denser than videos.
+  if (item.kind === "audio") return 3;
   return item.width && item.height ? item.width / item.height : 16 / 9;
+}
+
+/**
+ * A sound file's tile: its waveform when the peaks route answers, otherwise a plain icon in the same box.
+ * Peaks are fetched only once the tile scrolls into view, so a long list does not request them all.
+ */
+function AudioThumb({ item, className }: { item: LibraryItem; className?: string }) {
+  const ref = React.useRef<HTMLDivElement | null>(null);
+  const [visible, setVisible] = React.useState(false);
+  const [peaks, setPeaks] = React.useState<number[] | null>(null);
+  const media = item.media;
+
+  React.useEffect(() => {
+    const node = ref.current;
+    if (!node || visible) return;
+    if (typeof IntersectionObserver === "undefined") {
+      setVisible(true);
+      return;
+    }
+    const observer = new IntersectionObserver((entries) => {
+      if (entries.some((e) => e.isIntersecting)) {
+        setVisible(true);
+        observer.disconnect();
+      }
+    }, { rootMargin: "200px" });
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [visible]);
+
+  React.useEffect(() => {
+    // Only finished items: the peaks route does not answer for library files that are still pending.
+    if (!visible || !media || item.state !== "done") return;
+    const controller = new AbortController();
+    void fetchPeaks(media, 120, controller.signal).then((value) => {
+      if (!controller.signal.aborted) setPeaks(value);
+    });
+    return () => controller.abort();
+  }, [visible, media, item.state]);
+
+  return (
+    <div ref={ref} className={cn("relative flex aspect-[3/1] w-full items-center justify-center overflow-hidden rounded-sm bg-surface text-muted-foreground", className)}>
+      {peaks ? (
+        <Waveform peaks={peaks} className="size-full px-3 py-2 text-accent" label={item.title} />
+      ) : (
+        <AudioLines className="size-6" aria-hidden />
+      )}
+    </div>
+  );
 }
 
 /** Duration and ratio in Geist Mono, tabular figures: the time is always set the same way. */
@@ -311,13 +363,17 @@ const LibraryCard = React.memo(function LibraryCard({ item, view, selected, focu
           className="absolute inset-0 z-10 size-full rounded-sm bg-surface object-cover"
         />
       ) : null}
-      <Thumbnail
-        src={item.media?.poster ?? null}
-        kind={kindOf(item)}
-        alt={item.title}
-        aspect={aspectOf(item)}
-        className={view === "list" ? "w-24 shrink-0" : undefined}
-      />
+      {kindOf(item) === "audio" ? (
+        <AudioThumb item={item} className={view === "list" ? "w-24 shrink-0" : undefined} />
+      ) : (
+        <Thumbnail
+          src={item.media?.poster ?? null}
+          kind={kindOf(item)}
+          alt={item.title}
+          aspect={aspectOf(item)}
+          className={view === "list" ? "w-24 shrink-0" : undefined}
+        />
+      )}
     </div>
   );
 

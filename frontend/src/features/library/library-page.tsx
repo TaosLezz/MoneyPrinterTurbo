@@ -39,6 +39,7 @@ const SORT_KEYS: Record<LibrarySort, keyof typeof messages.vi> = {
   duration_asc: "sortDurationAsc",
   duration_desc: "sortDurationDesc",
   runs_desc: "sortRunsDesc",
+  topic_asc: "sortTopicAsc",
 };
 
 const ORIENTATION_KEYS = {
@@ -162,7 +163,7 @@ function LibraryScreen() {
           <header className="flex flex-col gap-3">
             {/* Phone: two rows. Row 1 search and sources; row 2 type, filters, sort. From sm: one row. */}
             <div className="flex flex-wrap items-center gap-2">
-              <div className="relative min-w-0 flex-1 basis-full sm:basis-64">
+              <div className="relative min-w-0 flex-1 lg:basis-64 lg:flex-none">
                 <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
                 <Input
                   ref={searchRef}
@@ -176,12 +177,15 @@ function LibraryScreen() {
                 />
               </div>
               <Button variant="secondary" size="md" icon={<FolderPlus className="size-4" aria-hidden />} onClick={() => setSourcesOpen(true)} aria-label={t("sources")} className="shrink-0 sm:hidden" />
-              <div className="flex min-w-0 flex-1 items-center gap-2 max-sm:flex-none sm:flex-initial">
+              <Button variant="secondary" size="md" className="hidden shrink-0 sm:inline-flex" icon={<FolderPlus className="size-4" aria-hidden />} onClick={() => setSourcesOpen(true)}>
+                {t("sources")}
+              </Button>
+              <div className="flex min-w-0 flex-1 flex-wrap items-center gap-1.5 max-lg:basis-full sm:gap-2 lg:flex-initial lg:flex-nowrap">
                 <label htmlFor="lib-kind-bar" className="sr-only">{t("kind")}</label>
                 <Select
                   id="lib-kind-bar"
                   size="md"
-                  className="w-28 sm:w-40"
+                  className="w-24 md:w-32 lg:w-40"
                   value={url.filters.kind ?? "all"}
                   onValueChange={(value) => setFilters({ ...url.filters, kind: value === "all" ? null : value })}
                   options={[{ value: "all", label: t("any") }, ...(facets.data?.kinds ?? []).map((o) => ({ value: o.value, label: `${o.label} · ${o.count}` }))]}
@@ -193,12 +197,12 @@ function LibraryScreen() {
                 <Select
                   id="lib-sort"
                   size="md"
-                  className="w-32 min-w-0 sm:w-48"
+                  className="w-[9.5rem] min-w-0 md:w-40 lg:w-48"
                   value={url.sort}
                   onValueChange={(value) => setSort(value as LibrarySort)}
                   options={SORTS.map((s) => ({ value: s, label: t(SORT_KEYS[s]) }))}
                 />
-                <div className="hidden sm:block">
+                <div className="hidden lg:block">
                   <SegmentedControl
                     label={t("view")}
                     size="md"
@@ -210,9 +214,6 @@ function LibraryScreen() {
                     ]}
                   />
                 </div>
-                <Button variant="secondary" size="md" className="hidden shrink-0 sm:inline-flex" icon={<FolderPlus className="size-4" aria-hidden />} onClick={() => setSourcesOpen(true)}>
-                  {t("sources")}
-                </Button>
               </div>
             </div>
 

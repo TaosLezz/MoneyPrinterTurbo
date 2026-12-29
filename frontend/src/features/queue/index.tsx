@@ -21,7 +21,7 @@ import { useShortcut } from "@/hooks/use-shortcut";
 import type { Job } from "@/types/job";
 import { useQueueJob, useQueueJobs } from "./api";
 import { JobDetail, JobStateBadge } from "./JobDetail";
-import { elapsedWords, engineLabel, jobActions, measuredPercent, parseLastVisit, splitQueue, waitingPlace } from "./logic";
+import { elapsedWords, engineLabel, groupChildrenUnderParents, jobActions, measuredPercent, parseLastVisit, splitQueue, waitingPlace } from "./logic";
 import { messages } from "./messages";
 import { usePreferences } from "@/stores/preferences";
 
@@ -55,11 +55,9 @@ function RunningRow({ job, now, onOpen, onCancel, selected }: { job: Job; now: n
             {stage}
             {elapsed ? ` · ${elapsed}` : ""}
           </p>
-          {percent !== null ? (
-            <div className="mt-3 max-w-xl">
-              <Progress value={percent} stage={undefined} label={`${percent}%`} />
-            </div>
-          ) : null}
+          <div className="mt-3 max-w-xl">
+            <Progress value={percent} stage={undefined} label={percent === null ? t("percentUnknown") : `${percent}%`} />
+          </div>
         </div>
         {jobActions(job).cancel ? (
           <Button size="sm" variant="outline" onClick={onCancel} className="shrink-0">
@@ -95,19 +93,20 @@ function WaitingRow({ job, place, onOpen, onCancel, selected }: { job: Job; plac
   );
 }
 
-function EndedRow({ job, onOpen, onRetry, selected }: { job: Job; onOpen: () => void; onRetry: () => void; selected: boolean }) {
+function EndedRow({ job, batch, onOpen, onRetry, selected }: { job: Job; batch: string | null; onOpen: () => void; onRetry: () => void; selected: boolean }) {
   const t = useT(messages);
   const locale = usePreferences((state) => state.locale);
   const actions = jobActions(job);
   return (
-    <li data-job-id={job.id} aria-current={selected ? "true" : undefined} className={cnRow(selected)}>
+    <li data-job-id={job.id} aria-current={selected ? "true" : undefined} className={`${cnRow(selected)} ${batch ? "pl-6" : ""}`}>
       <div className="flex items-center gap-4 py-3">
         <div className="min-w-0 flex-1">
           <div className="flex min-w-0 items-center gap-2">
             <button type="button" onClick={onOpen} className="min-w-0 truncate text-left text-sm font-medium hover:underline focus-visible:underline">{job.title}</button>
-            <JobStateBadge job={job} />
+            {job.problem && job.state === "failed" ? null : <JobStateBadge job={job} />}
           </div>
           <p className="text-xs text-muted-foreground">
+            {batch ? `${batch} · ` : ""}
             {engineLabel(job.engine, locale)}
             {job.finished_at ? ` · ${formatDateTime(job.finished_at * 1000)}` : ""}
           </p>
@@ -169,7 +168,9 @@ function QueueScreen() {
   }, []);
 
   const sections = useMemo(() => splitQueue(jobs.data ?? [], lastVisit, now), [jobs.data, lastVisit, now]);
-  const visible = useMemo(() => [...sections.running, ...sections.waiting, ...sections.ended], [sections]);
+  const endedGrouped = useMemo(() => groupChildrenUnderParents(sections.ended), [sections.ended]);
+  const batchTitle = (job: Job) => (job.parent_id ? (jobs.data ?? []).find((item) => item.id === job.parent_id)?.title ?? null : null);
+  const visible = useMemo(() => [...sections.running, ...sections.waiting, ...endedGrouped], [sections, endedGrouped]);
   const selectedJob = useQueueJob(selectedId, jobs.data);
 
   const cancel = useCancelJob();
@@ -244,10 +245,11 @@ function QueueScreen() {
       {sections.ended.length > 0 ? (
         <Section title={lastVisit ? t("endedSince") : t("endedRecent")} count={sections.ended.length}>
           <ul className="divide-y divide-border">
-            {sections.ended.map((job) => (
+            {endedGrouped.map((job) => (
               <EndedRow
                 key={job.id}
                 job={job}
+                batch={batchTitle(job)}
                 selected={job.id === selectedId}
                 onOpen={() => open(job.id)}
                 onRetry={() =>

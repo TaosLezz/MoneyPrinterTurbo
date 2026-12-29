@@ -130,3 +130,18 @@ export function elapsedWords(seconds: number | null | undefined, locale: Locale 
   const rest = minutes % 60;
   return rest ? t("hoursMinutes", { hours, minutes: rest }) : t("hours", { count: hours });
 }
+
+/** Batch children sit right under their batch (parent_id) in the same list; other jobs keep their order. */
+export function groupChildrenUnderParents<T extends Pick<Job, "id" | "parent_id">>(jobs: T[]): T[] {
+  const ids = new Set(jobs.map((job) => job.id));
+  const children = new Map<string, T[]>();
+  const roots: T[] = [];
+  for (const job of jobs) {
+    if (job.parent_id && ids.has(job.parent_id)) {
+      children.set(job.parent_id, [...(children.get(job.parent_id) ?? []), job]);
+    } else {
+      roots.push(job);
+    }
+  }
+  return roots.flatMap((root) => [root, ...(children.get(root.id) ?? [])]);
+}

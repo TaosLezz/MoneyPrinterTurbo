@@ -50,9 +50,11 @@ function HistoryRow({ job, selected, onOpen, onRerun }: { job: Job; selected: bo
   const time = new Date((job.finished_at ?? job.created_at ?? 0) * 1000);
   return (
     <li data-job-id={job.id} aria-current={selected ? "true" : undefined} className={`flex items-center gap-4 py-3 ${selected ? "rounded-md bg-surface px-2" : ""}`}>
-      <div className="w-28 shrink-0 sm:w-36">
-        <Thumbnail src={poster?.poster ?? null} kind={poster?.kind ?? "video"} alt={job.title} aspect={16 / 9} />
-      </div>
+      {poster?.poster ? (
+        <div className="w-28 shrink-0 sm:w-36">
+          <Thumbnail src={poster.poster} kind={poster.kind ?? "video"} alt={job.title} aspect={16 / 9} />
+        </div>
+      ) : null}
       <div className="min-w-0 flex-1">
         <button type="button" onClick={onOpen} className="block max-w-full truncate text-left text-sm font-medium hover:underline focus-visible:underline">
           {job.title}
@@ -67,7 +69,7 @@ function HistoryRow({ job, selected, onOpen, onRerun }: { job: Job; selected: bo
         ) : null}
       </div>
       <div className="flex shrink-0 flex-col items-end gap-2 sm:flex-row sm:items-center">
-        <JobStateBadge job={job} />
+        {job.problem && job.state === "failed" ? null : <JobStateBadge job={job} />}
         <div className="flex gap-1">
           {poster ? (
             <a href={poster.download} download aria-label={`${t("download")}: ${job.title}`} className={`${buttonVariants({ variant: "ghost", size: "icon" })} max-sm:size-10`}>
@@ -275,8 +277,9 @@ function HistoryScreen() {
 }
 
 export function HistoryPage() {
+  const t = useT(messages);
   return (
-    <Page width="wide">
+    <Page width="wide" intro={t("intro")}>
       <Suspense fallback={<Skeleton className="h-10 w-full" />}>
         <HistoryScreen />
       </Suspense>

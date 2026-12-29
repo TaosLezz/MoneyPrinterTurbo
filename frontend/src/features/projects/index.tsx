@@ -133,25 +133,25 @@ function ProjectsScreen() {
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex flex-col gap-3">
-        <div className="flex items-center gap-2">
-          <label className="flex min-w-0 flex-1 sm:w-72 sm:flex-none">
+      <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+        <div className="flex items-center gap-2 lg:order-first">
+          <label className="flex min-w-0 flex-1 sm:w-72 sm:flex-none lg:w-44">
             <span className="sr-only">{t("search")}</span>
             <Input type="search" value={search} onChange={(event) => setSearch(event.target.value)} placeholder={t("searchPlaceholder")} />
           </label>
-          <Button variant="outline" size="sm" className="sm:hidden" aria-expanded={filtersOpen} aria-controls="project-filters" onClick={() => setFiltersOpen((v) => !v)}>
+          <Button variant="outline" size="sm" className="lg:hidden" aria-expanded={filtersOpen} aria-controls="project-filters" onClick={() => setFiltersOpen((v) => !v)}>
             {t("filter")}
             {filtersActive ? <span aria-hidden className="size-1.5 rounded-full bg-accent" /> : null}
           </Button>
         </div>
-        <div id="project-filters" className={`${filtersOpen ? "flex" : "hidden"} flex-col gap-3 sm:flex sm:flex-row sm:flex-wrap sm:items-center sm:justify-between`}>
-          <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
+        <div id="project-filters" className={`${filtersOpen ? "flex" : "hidden"} flex-col gap-3 sm:flex sm:flex-row sm:flex-wrap sm:items-center sm:justify-between lg:flex-1 lg:flex-nowrap lg:items-center lg:justify-end`}>
+          <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center lg:shrink-0 lg:flex-nowrap">
             <Select
               aria-label={t("engine")}
               value={engine || "all"}
               onValueChange={(value) => setEngine(value === "all" ? "" : value)}
               options={[{ value: "all", label: t("allEngines") }, ...videoEngines.map((value) => ({ value, label: engineLabel(value, locale) }))]}
-              className="w-full sm:w-48"
+              className="w-full sm:w-48 lg:w-36"
             />
             <Select
               aria-label={t("sort")}
@@ -161,10 +161,10 @@ function ProjectsScreen() {
                 { value: "newest", label: t("sortNewest") },
                 { value: "oldest", label: t("sortOldest") },
               ]}
-              className="w-full sm:w-40"
+              className="w-full sm:w-40 lg:w-28"
             />
           </div>
-          <div className="whitespace-nowrap">
+          <div className="whitespace-nowrap lg:shrink-0">
           <SegmentedControl
             label={t("state")}
             value={state}

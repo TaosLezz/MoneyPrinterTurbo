@@ -14,6 +14,7 @@ export const SORTS = [
   "duration_asc",
   "duration_desc",
   "runs_desc",
+  "topic_asc",
 ] as const;
 export type LibrarySort = (typeof SORTS)[number];
 

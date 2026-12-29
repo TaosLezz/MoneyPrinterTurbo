@@ -9,7 +9,6 @@ import { ArrowLeft, Download, FolderOpen, GitCompare, RotateCcw, Trash2, XCircle
 import { PageWorkspace } from "@/components/layout/page";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
-import { SegmentedControl } from "@/components/ui/segmented-control";
 import { CompareVideos, type CompareItem } from "@/components/ui/media/CompareVideos";
 import { VideoPlayer, type VideoPlayerHandle, type VideoTrack } from "@/components/ui/media/VideoPlayer";
 import { SceneStrip, type Scene as StripScene } from "@/components/ui/media/SceneStrip";
@@ -23,14 +22,13 @@ import { engineLabel, jobActions, restoreHref } from "@/features/queue/logic";
 import { JobLogPanel, JobStateBadge, JobProgressBlock } from "@/features/queue/JobDetail";
 import { useDeleteProject, useProject, useRenameProject, useRevealProject, type ProjectDetail as ProjectDetailData } from "./api";
 import { enginePanelFor } from "./engine-panels";
+import { sceneLabel } from "./scene-label";
 import { clampVersion, deleteSummary, projectRatio } from "./logic";
 import { messages } from "./messages";
 import type { Job, MediaRef } from "@/types/job";
 import { isActiveJob } from "@/types/job";
 import { aspectLabel } from "@/components/ui/media/time";
 import { usePreferences } from "@/stores/preferences";
-
-type Part = "preview" | "properties" | "files";
 
 function Versions({ videos, current, onSelect }: { videos: MediaRef[]; current: number; onSelect: (index: number) => void }) {
   const t = useT(messages);
@@ -143,7 +141,7 @@ function Scenes({ scenes, current, onSeek }: { scenes: NonNullable<ProjectDetail
             <button type="button" onClick={() => onSeek(scene.start ?? 0)} aria-current={i === current ? "true" : undefined}
               className={`relative flex w-full items-baseline justify-between gap-2 rounded-sm px-2 py-1.5 text-left hover:bg-surface ${i === current ? "bg-surface" : ""}`}>
               {i === current ? <span aria-hidden className="absolute inset-y-1 left-0 w-0.5 rounded-full bg-accent" /> : null}
-              <span className="min-w-0 truncate">{scene.name || `${scene.index}`}</span>
+              <span className="min-w-0 truncate" title={sceneLabel(scene)}>{sceneLabel(scene)}</span>
               <span className="shrink-0 font-mono text-xs text-muted-foreground tabular-nums">{formatDuration(scene.start)}</span>
             </button>
           </li>
@@ -163,7 +161,6 @@ function ProjectScreen({ id }: { id: string }) {
   const remove = useDeleteProject();
   const [version, setVersion] = useState(0);
   const [comparing, setComparing] = useState(false);
-  const [part, setPart] = useState<Part>("preview");
   const [confirmDelete, setConfirmDelete] = useState(false);
   const playerRef = useRef<VideoPlayerHandle>(null);
   const [playhead, setPlayhead] = useState(0);
@@ -187,7 +184,7 @@ function ProjectScreen({ id }: { id: string }) {
   }
 
   const { project: job, files, can_reveal: canReveal, scenes, script, sources, findings, voices } = detail.data;
-  const stripScenes: StripScene[] = (scenes ?? []).map((scene) => ({ id: String(scene.index), label: scene.name || String(scene.index), duration: Math.max(0, (scene.end ?? 0) - (scene.start ?? 0)) }));
+  const stripScenes: StripScene[] = (scenes ?? []).map((scene) => ({ id: String(scene.index), label: sceneLabel(scene), duration: Math.max(0, (scene.end ?? 0) - (scene.start ?? 0)) }));
   const currentScene = (scenes ?? []).reduce((found, scene, i) => ((scene.start ?? 0) <= playhead ? i : found), -1);
   const videos = job.outputs.filter((file) => file.kind === "video");
   const index = clampVersion(version, videos.length);
@@ -208,21 +205,19 @@ function ProjectScreen({ id }: { id: string }) {
     );
   }
 
-  const tabClass = (name: Part) => (part === name ? "" : "hidden") + " lg:block";
-
   return (
     <PageWorkspace>
       <div className="flex min-h-0 flex-1 flex-col gap-4 px-4 pb-6 pt-4 sm:px-6 lg:px-6">
-        <header className="flex flex-wrap items-center gap-3">
-          <Link href="/projects" className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
+        <header className="flex flex-wrap items-center gap-3 max-lg:contents">
+          <Link href="/projects" className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground max-lg:order-1">
             <ArrowLeft className="size-4" aria-hidden />
             {t("back")}
           </Link>
-          <div className="order-first flex w-full min-w-0 sm:order-none sm:w-auto sm:flex-1">
+          <div className="flex w-full min-w-0 max-lg:order-2 lg:w-auto lg:flex-1">
             <RenameTitle key={job.title} id={job.id} title={job.title} />
           </div>
-          <JobStateBadge job={job} />
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="max-lg:order-3"><JobStateBadge job={job} /></div>
+          <div className="flex flex-wrap items-center gap-2 max-lg:order-4">
             {canReveal ? (
               <Button variant="outline" size="sm" onClick={() => reveal.mutate(job.id, { onError: () => toast.error(t("revealFailed"), { description: `${t("revealCause")} ${t("revealHint")}` }) })}>
                 <FolderOpen className="size-4" aria-hidden />
@@ -230,7 +225,7 @@ function ProjectScreen({ id }: { id: string }) {
               </Button>
             ) : null}
             {restoreHref(job) ? (
-              <Link href={restoreHref(job) ?? "/create"} className={buttonVariants({ variant: "outline", size: "sm" })}>
+              <Link href={restoreHref(job) ?? "/"} className={buttonVariants({ variant: "outline", size: "sm" })}>
                 <RotateCcw className="size-4" aria-hidden />
                 {t("restoreAction")}
               </Link>
@@ -255,22 +250,8 @@ function ProjectScreen({ id }: { id: string }) {
           </div>
         </header>
 
-        <div className="lg:hidden">
-          <SegmentedControl
-            label={t("tabsLabel")}
-            value={part}
-            onValueChange={(value) => setPart(value as Part)}
-            options={[
-              { value: "preview", label: t("tabPreview") },
-              { value: "properties", label: t("tabProperties") },
-              { value: "files", label: t("tabFiles") },
-            ]}
-            fullWidth
-          />
-        </div>
-
-        <div className="grid min-h-0 flex-1 grid-cols-1 gap-6 lg:grid-cols-[11rem_minmax(0,1fr)_14rem]">
-          <aside className={`${tabClass("preview")} order-2 flex min-h-0 flex-col gap-6 lg:order-none lg:overflow-y-auto`} aria-label={t("versions")}>
+        <div className={`max-lg:contents lg:grid lg:grid-cols-[11rem_minmax(0,1fr)_14rem] lg:gap-6 ${panel?.place === "wide" ? "" : "lg:min-h-0 lg:flex-1"}`}>
+          <aside className="order-5 flex min-h-0 flex-col gap-6 lg:order-none lg:overflow-y-auto" aria-label={t("versions")}>
             <Versions videos={videos} current={index} onSelect={setVersion} />
             {scenes && scenes.length > 0 ? <Scenes scenes={scenes} current={currentScene} onSeek={(sec) => playerRef.current?.seek(sec)} /> : null}
             {panel && panel.place === "scenes" ? <panel.Component job={job} seek={seekPlayer} /> : null}
@@ -282,7 +263,7 @@ function ProjectScreen({ id }: { id: string }) {
             ) : null}
           </aside>
 
-          <section className={`${tabClass("preview")} order-1 flex min-h-0 min-w-0 flex-col gap-4 lg:order-none`} aria-label={t("player")}>
+          <section className="order-3 flex min-h-0 min-w-0 flex-col gap-4 lg:order-none" aria-label={t("player")}>
             {isActiveJob(job) ? (
               <div className="flex flex-col gap-4">
                 <JobProgressBlock job={job} />
@@ -323,7 +304,7 @@ function ProjectScreen({ id }: { id: string }) {
             )}
           </section>
 
-          <aside className={`${tabClass("properties")} flex min-h-0 flex-col gap-6 lg:overflow-y-auto`} aria-label={t("properties")}>
+          <aside className="order-6 flex min-h-0 flex-col gap-6 lg:order-none lg:overflow-y-auto" aria-label={t("properties")}>
             <section aria-labelledby="props-title" className="flex flex-col gap-3">
               <h2 id="props-title" className="text-sm font-medium">{t("properties")}</h2>
               <PropertyList job={job} file={current} />
@@ -349,7 +330,7 @@ function ProjectScreen({ id }: { id: string }) {
                 <ul className="flex flex-col gap-1 text-sm">
                   {sources.map((source, i) => (
                     <li key={`${source.name}-${i}`} className="min-w-0">
-                      <p className="truncate">{source.name}</p>
+                      <p className="truncate" title={source.name}>{source.name}</p>
                       {source.licence ? <p className="truncate text-xs text-muted-foreground">{source.licence}</p> : null}
                     </li>
                   ))}
@@ -368,9 +349,14 @@ function ProjectScreen({ id }: { id: string }) {
             ) : null}
             {panel && panel.place === "properties" ? <panel.Component job={job} seek={seekPlayer} /> : null}
           </aside>
+          {panel && panel.place === "wide" ? (
+            <div className="order-7 min-w-0 lg:order-none lg:col-span-3">
+              <panel.Component job={job} seek={seekPlayer} />
+            </div>
+          ) : null}
         </div>
 
-        <section aria-labelledby="files-title" className={`${tabClass("files")} flex flex-col gap-2`}>
+        <section aria-labelledby="files-title" className="order-8 flex flex-col gap-2 lg:order-none">
           <h2 id="files-title" className="text-sm font-medium">{t("files")}</h2>
           {files.length === 0 && others.length === 0 ? (
             <p className="text-sm text-muted-foreground">{t("noFiles")}</p>

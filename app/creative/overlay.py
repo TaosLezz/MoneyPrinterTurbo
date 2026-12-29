@@ -151,6 +151,7 @@ class Overlay:
         self.starts = [c["start"] for c in self.captions]
         self.ranges = board.frames()
         self.first = [a for a, _ in self.ranges]
+        self.carried = self._carried()
 
     # Captions
 
@@ -248,6 +249,25 @@ class Overlay:
 
     # Readouts
 
+    def _carried(self) -> dict:
+        """{(shot, readout): value it takes over} for a counter that runs on through a cut."""
+        out = {}
+        for i in range(1, len(self.board.shots)):
+            before, shot = self.board.shots[i - 1 : i + 1]
+            a, b = self.ranges[i - 1]
+            length = (b - a) / self.board.fps
+            for k, hud in enumerate(shot.hud):
+                if hud.kind != "counter" or hud.start > 0.05:
+                    continue
+                for old in before.hud:
+                    same = (old.kind, old.text, old.unit, old.x, old.y) == (
+                        hud.kind, hud.text, hud.unit, hud.x, hud.y,
+                    )
+                    lasts = old.end is None or old.end >= length - 0.05
+                    if same and lasts and old.values and hud.values:
+                        out[i, k] = self.value(old, length)
+        return out
+
     def _hud(self, canvas, frame):
         i = bisect_right(self.first, frame) - 1
         a, b = self.ranges[i]
@@ -256,14 +276,15 @@ class Overlay:
         t = (frame - a) / self.board.fps
         length = (b - a) / self.board.fps
         drawn = False
-        for hud in self.board.shots[i].hud:
+        for k, hud in enumerate(self.board.shots[i].hud):
             end = min(length, hud.end if hud.end is not None else length)
             if not hud.start - 1e-6 <= t < end:
                 continue
             age = t - hud.start
             # Fade out only when it leaves before the cut.
             leave = smooth(end - t, 0, 0.18) if end < length - 0.05 else 1.0
-            if getattr(self, f"_{hud.kind}")(canvas, hud, t, age, leave) is not False:
+            more = (self.carried.get((i, k)),) if hud.kind == "counter" else ()
+            if getattr(self, f"_{hud.kind}")(canvas, hud, t, age, leave, *more) is not False:
                 drawn = True
         return drawn
 
@@ -291,7 +312,8 @@ class Overlay:
                 return mix(v0, v1, (t - t0) / (t1 - t0))
         return keys[-1][1]
 
-    def _counter(self, canvas, hud, t, age, leave):
+    def _counter(self, canvas, hud, t, age, leave, carried=None):
+        """`carried`: the value the same counter had before the cut. It rolls on from there."""
         if not hud.values:
             return False
         u = self.unit
@@ -306,7 +328,10 @@ class Overlay:
             return [cell if ch.isdigit() else punctuation for ch in s]
 
         def spell(at):
-            return number(self.value(hud, at), decimals, self.board.language)
+            value = self.value(hud, at)
+            if carried is not None:
+                value = mix(carried, value, smooth(at, 0, 0.5))
+            return number(value, decimals, self.board.language)
 
         shown = spell(t)
         unit_size = size * 0.46
@@ -315,6 +340,8 @@ class Overlay:
         total = sum(sum(cells(spell(t + k * 0.04))) for k in range(-5, 6)) / 11 + tail
         total_now = sum(cells(shown)) + tail
         left = clamp(hud.x * self.w - total / 2, 0.055 * self.w, 0.88 * self.w - total)
+        if carried is not None:
+            age = 1.0
         alpha = smooth(age, 0, 0.2) * leave
         y = clamp(hud.y * self.h, 0.075 * self.h, 0.78 * self.h) + size * 0.36
         y += (1 - out_cubic(age / 0.3)) * 18 * u

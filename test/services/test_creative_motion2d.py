@@ -134,6 +134,22 @@ def test_counter_interpolates_and_uses_vietnamese_format():
     assert Overlay(b, []).draw(30) is not None
 
 
+def test_a_counter_runs_on_through_a_cut():
+    def two(second):
+        b = board(hud=[{"kind": "counter", "text": "Sâu", "unit": "m", "values": [[0, 3], [2, 60]]}])
+        shot = b.shots[0].model_dump()
+        shot |= {"id": "next", "hud": [{"kind": "counter", "unit": "m", "values": [[0, 190]], **second}]}
+        return Overlay(Storyboard.model_validate(b.model_dump() | {"shots": [b.shots[0].model_dump(), shot]}), [])
+
+    joined = two({"text": "Sâu"})
+    assert joined.carried == {(1, 0): 60}
+    cut = joined.first[1]
+    layer = np.asarray(joined.draw(cut))[..., 3]
+    assert layer.max() > 250, "the number must not fade at the cut"
+    assert not two({"text": "Cao"}).carried
+    assert not two({"text": "Sâu", "start": 1}).carried
+
+
 def test_labels_and_titles_stay_on_screen():
     for x in (0.0, 0.5, 1.0):
         for y in (0.0, 1.0):

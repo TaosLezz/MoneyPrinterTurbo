@@ -115,3 +115,15 @@ export function filterLogText(text: string, onlyProblems: boolean): string {
   if (!onlyProblems) return text;
   return text.split("\n").filter((line) => PROBLEM_LINE.test(line)).join("\n");
 }
+
+/** Elapsed time in plain words for people: "45 giây", "3 phút", "1 giờ 2 phút". */
+export function elapsedWords(seconds: number | null | undefined): string | null {
+  if (seconds === null || seconds === undefined || !Number.isFinite(seconds) || seconds < 0) return null;
+  const total = Math.floor(seconds);
+  if (total < 60) return `${total} giây`;
+  const minutes = Math.floor(total / 60);
+  if (minutes < 60) return `${minutes} phút`;
+  const hours = Math.floor(minutes / 60);
+  const rest = minutes % 60;
+  return rest ? `${hours} giờ ${rest} phút` : `${hours} giờ`;
+}

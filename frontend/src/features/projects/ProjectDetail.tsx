@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { Suspense, useState, type ReactNode } from "react";
+import { Suspense, useRef, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { ArrowLeft, Download, FolderOpen, GitCompare, RotateCcw, Trash2, XCircle } from "lucide-react";
@@ -11,7 +11,8 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { CompareVideos, type CompareItem } from "@/components/ui/media/CompareVideos";
-import { VideoPlayer, type VideoTrack } from "@/components/ui/media/VideoPlayer";
+import { VideoPlayer, type VideoPlayerHandle, type VideoTrack } from "@/components/ui/media/VideoPlayer";
+import { SceneStrip, type Scene as StripScene } from "@/components/ui/media/SceneStrip";
 import { EmptyState, ErrorState } from "@/components/ui/states";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ApiError } from "@/lib/api/errors";
@@ -68,15 +69,17 @@ function PropertyList({ job, file }: { job: Job; file: MediaRef | null }) {
   if (job.state !== "done") rows.push([t("stateLabel"), <JobStateBadge key="state" job={job} showDone />]);
   if (job.created_at) rows.push([t("createdAt"), formatDateTime(job.created_at * 1000)]);
   if (job.finished_at) rows.push([t("finishedAt"), formatDateTime(job.finished_at * 1000)]);
-  if (file?.duration) rows.push([t("duration"), formatDuration(file.duration)]);
+  if (file?.duration) rows.push([t("duration"), <span key="d" className="font-mono tabular-nums">{formatDuration(file.duration)}</span>]);
   const ratio = projectRatio(job);
-  if (ratio) rows.push([t("ratio"), ratio]);
+  if (ratio) rows.push([t("ratio"), <span key="r" className="font-mono tabular-nums">{ratio}</span>]);
+  if (file?.width && file.height) rows.push([t("resolution"), <span key="x" className="font-mono tabular-nums">{file.width} × {file.height}</span>]);
+  if (file?.size) rows.push([t("fileSize"), <span key="z" className="font-mono tabular-nums">{formatFileSize(file.size)}</span>]);
   return (
     <dl className="grid grid-cols-[auto_1fr] items-baseline gap-x-4 gap-y-2 text-sm">
       {rows.map(([label, value]) => (
         <div key={label} className="contents">
           <dt className="text-muted-foreground">{label}</dt>
-          <dd className="min-w-0 truncate font-mono tabular-nums">{value}</dd>
+          <dd className="min-w-0 truncate">{value}</dd>
         </div>
       ))}
       {Object.entries(job.facts).map(([key, value]) => (
@@ -127,18 +130,20 @@ function RenameTitle({ id, title }: { id: string; title: string }) {
   );
 }
 
-function Scenes({ scenes }: { scenes: NonNullable<ProjectDetailData["scenes"]> }) {
+function Scenes({ scenes, current, onSeek }: { scenes: NonNullable<ProjectDetailData["scenes"]>; current: number; onSeek: (seconds: number) => void }) {
   const t = useT(messages);
   return (
     <section aria-labelledby="scenes-title" className="flex flex-col gap-2">
       <h2 id="scenes-title" className="text-sm font-medium">{t("scenesTitle")}</h2>
-      <ol className="flex flex-col gap-1 text-sm">
-        {scenes.map((scene) => (
-          <li key={scene.index} className="flex items-baseline justify-between gap-2 px-2 py-1">
-            <span className="min-w-0 truncate">{scene.name || `${scene.index}`}</span>
-            <span className="shrink-0 font-mono text-xs text-muted-foreground tabular-nums">
-              {formatDuration(scene.start)}–{formatDuration(scene.end)}
-            </span>
+      <ol className="flex flex-col gap-0.5 text-sm">
+        {scenes.map((scene, i) => (
+          <li key={scene.index}>
+            <button type="button" onClick={() => onSeek(scene.start ?? 0)} aria-current={i === current ? "true" : undefined}
+              className={`relative flex w-full items-baseline justify-between gap-2 rounded-sm px-2 py-1.5 text-left hover:bg-surface ${i === current ? "bg-surface" : ""}`}>
+              {i === current ? <span aria-hidden className="absolute inset-y-1 left-0 w-0.5 rounded-full bg-accent" /> : null}
+              <span className="min-w-0 truncate">{scene.name || `${scene.index}`}</span>
+              <span className="shrink-0 font-mono text-xs text-muted-foreground tabular-nums">{formatDuration(scene.start)}</span>
+            </button>
           </li>
         ))}
       </ol>
@@ -158,6 +163,8 @@ function ProjectScreen({ id }: { id: string }) {
   const [comparing, setComparing] = useState(false);
   const [part, setPart] = useState<Part>("preview");
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const playerRef = useRef<VideoPlayerHandle>(null);
+  const [playhead, setPlayhead] = useState(0);
 
   if (detail.isPending) {
     return (
@@ -178,6 +185,8 @@ function ProjectScreen({ id }: { id: string }) {
   }
 
   const { project: job, files, can_reveal: canReveal, scenes, script, sources, findings, voices } = detail.data;
+  const stripScenes: StripScene[] = (scenes ?? []).map((scene) => ({ id: String(scene.index), label: scene.name || String(scene.index), duration: Math.max(0, (scene.end ?? 0) - (scene.start ?? 0)) }));
+  const currentScene = (scenes ?? []).reduce((found, scene, i) => ((scene.start ?? 0) <= playhead ? i : found), -1);
   const videos = job.outputs.filter((file) => file.kind === "video");
   const index = clampVersion(version, videos.length);
   const current = videos[index] ?? null;
@@ -257,10 +266,10 @@ function ProjectScreen({ id }: { id: string }) {
           />
         </div>
 
-        <div className="grid min-h-0 flex-1 grid-cols-1 gap-6 lg:grid-cols-[15rem_minmax(0,1fr)_19rem]">
+        <div className="grid min-h-0 flex-1 grid-cols-1 gap-6 lg:grid-cols-[11rem_minmax(0,1fr)_14rem]">
           <aside className={`${tabClass("preview")} order-2 flex min-h-0 flex-col gap-6 lg:order-none lg:overflow-y-auto`} aria-label={t("versions")}>
             <Versions videos={videos} current={index} onSelect={setVersion} />
-            {scenes && scenes.length > 0 ? <Scenes scenes={scenes} /> : null}
+            {scenes && scenes.length > 0 ? <Scenes scenes={scenes} current={currentScene} onSeek={(sec) => playerRef.current?.seek(sec)} /> : null}
             {panel && panel.place === "scenes" ? <panel.Component job={job} /> : null}
             {videos.length >= 2 ? (
               <Button variant="outline" size="sm" aria-pressed={comparing} onClick={() => setComparing((v) => !v)}>
@@ -293,12 +302,16 @@ function ProjectScreen({ id }: { id: string }) {
                 <div className="flex flex-col gap-3">
                   <VideoPlayer
                     key={current.url}
+                    ref={playerRef}
+                    onTime={setPlayhead}
+                    showDownload={false}
                     media={current}
                     poster={current.poster}
                     tracks={subtitles.length ? subtitles : undefined}
                     label={job.title}
                     className="w-full"
                   />
+                  {stripScenes.length > 0 ? <SceneStrip scenes={stripScenes} currentTime={playhead} onSeek={(sec) => playerRef.current?.seek(sec)} /> : null}
                   {subtitles.length === 0 ? <p className="text-xs text-muted-foreground">{t("subtitlesNone")}</p> : null}
                 </div>
               )
@@ -359,7 +372,7 @@ function ProjectScreen({ id }: { id: string }) {
           {files.length === 0 && others.length === 0 ? (
             <p className="text-sm text-muted-foreground">{t("noFiles")}</p>
           ) : (
-            <ul className="divide-y divide-border">
+            <ul className="max-w-xl divide-y divide-border">
               {[...files, ...others.filter((file) => !files.some((f) => f.url === file.url))].map((file) => (
                 <li key={file.url} className="flex items-center justify-between gap-3 py-2">
                   <div className="min-w-0">
@@ -376,11 +389,16 @@ function ProjectScreen({ id }: { id: string }) {
               ))}
             </ul>
           )}
-          {job.has_log ? <JobLogPanel job={job} /> : null}
           <p className="flex flex-wrap gap-x-4 text-xs">
             <Link href={`/queue?job=${encodeURIComponent(job.id)}`} className="text-muted-foreground underline-offset-4 hover:underline">{t("queueLink")}</Link>
             <Link href={`/history?job=${encodeURIComponent(job.id)}`} className="text-muted-foreground underline-offset-4 hover:underline">{t("historyLink")}</Link>
           </p>
+          {job.has_log ? (
+            <details open={job.state === "failed"} className="flex flex-col gap-2">
+              <summary className="cursor-pointer text-sm text-muted-foreground hover:text-foreground">{t("techLog")}</summary>
+              <JobLogPanel job={job} />
+            </details>
+          ) : null}
         </section>
       </div>
 

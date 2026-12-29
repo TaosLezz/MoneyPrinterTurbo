@@ -115,6 +115,7 @@ function ProjectsScreen() {
   const items = projects.data?.pages.flatMap((page) => page.projects) ?? [];
   const total = projects.data?.pages[0]?.total ?? 0;
   const filtersActive = engine !== "" || state !== "all" || debounced.trim() !== "";
+  const [filtersOpen, setFiltersOpen] = useState(false);
 
   function clearFilters() {
     setSearch("");
@@ -130,42 +131,53 @@ function ProjectsScreen() {
 
   return (
     <div className="flex flex-col gap-6">
-      <p className="max-w-prose text-sm leading-6 text-muted-foreground">{t("intro")}</p>
-      <div className="flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
-        <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
-          <label className="flex min-w-0 sm:w-72">
+      <div className="flex flex-col gap-3">
+        <div className="flex items-center gap-2">
+          <label className="flex min-w-0 flex-1 sm:w-72 sm:flex-none">
             <span className="sr-only">{t("search")}</span>
             <Input type="search" value={search} onChange={(event) => setSearch(event.target.value)} placeholder={t("searchPlaceholder")} />
           </label>
-          <Select
-            aria-label={t("engine")}
-            value={engine || "all"}
-            onValueChange={(value) => setEngine(value === "all" ? "" : value)}
-            options={[{ value: "all", label: t("allEngines") }, ...videoEngines.map((value) => ({ value, label: engineLabel(value) }))]}
-            className="w-48"
-          />
-          <Select
-            aria-label={t("sort")}
-            value={sort}
-            onValueChange={(value) => setSort(value as ProjectSort)}
-            options={[
-              { value: "newest", label: t("sortNewest") },
-              { value: "oldest", label: t("sortOldest") },
-            ]}
-            className="w-40"
-          />
+          <Button variant="outline" size="sm" className="sm:hidden" aria-expanded={filtersOpen} aria-controls="project-filters" onClick={() => setFiltersOpen((v) => !v)}>
+            {t("filter")}
+            {filtersActive ? <span aria-hidden className="size-1.5 rounded-full bg-accent" /> : null}
+          </Button>
         </div>
-        <SegmentedControl
-          label={t("state")}
-          value={state}
-          onValueChange={(value) => setState(value as ProjectStateFilter)}
-          options={[
-            { value: "all", label: t("stateAll") },
-            { value: "running", label: t("stateRunning") },
-            { value: "done", label: t("stateDone") },
-            { value: "failed", label: t("stateFailed") },
-          ]}
-        />
+        <div id="project-filters" className={`${filtersOpen ? "flex" : "hidden"} flex-col gap-3 sm:flex sm:flex-row sm:flex-wrap sm:items-center sm:justify-between`}>
+          <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
+            <Select
+              aria-label={t("engine")}
+              value={engine || "all"}
+              onValueChange={(value) => setEngine(value === "all" ? "" : value)}
+              options={[{ value: "all", label: t("allEngines") }, ...videoEngines.map((value) => ({ value, label: engineLabel(value) }))]}
+              className="w-full sm:w-48"
+            />
+            <Select
+              aria-label={t("sort")}
+              value={sort}
+              onValueChange={(value) => setSort(value as ProjectSort)}
+              options={[
+                { value: "newest", label: t("sortNewest") },
+                { value: "oldest", label: t("sortOldest") },
+              ]}
+              className="w-full sm:w-40"
+            />
+          </div>
+          <div className="whitespace-nowrap">
+          <SegmentedControl
+            label={t("state")}
+            value={state}
+            onValueChange={(value) => setState(value as ProjectStateFilter)}
+            options={[
+              { value: "all", label: t("stateAll") },
+              { value: "running", label: t("stateRunning") },
+              { value: "done", label: t("stateDone") },
+              { value: "failed", label: t("stateFailed") },
+            ]}
+            fullWidth
+            className="sm:w-auto"
+          />
+          </div>
+        </div>
       </div>
 
       {projects.isError && items.length > 0 ? <InlineAlert tone="warning">{t("offline")}</InlineAlert> : null}

@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import type { Job } from "@/types/job";
 import {
   endedAt,
+  elapsedWords,
   filterLogText,
   restoreHref,
   engineLabel,
@@ -141,5 +142,15 @@ describe("filterLogText", () => {
   });
   it("keeps only lines that name a problem", () => {
     expect(filterLogText(log, true)).toBe("ERROR: model failed\nCảnh báo: thiếu font");
+  });
+});
+
+describe("elapsedWords", () => {
+  it("says the time in words", () => {
+    expect(elapsedWords(45)).toBe("45 giây");
+    expect(elapsedWords(180)).toBe("3 phút");
+    expect(elapsedWords(3720)).toBe("1 giờ 2 phút");
+    expect(elapsedWords(7200)).toBe("2 giờ");
+    expect(elapsedWords(null)).toBeNull();
   });
 });

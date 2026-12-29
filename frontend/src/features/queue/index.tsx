@@ -12,18 +12,16 @@ import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { EmptyState, ErrorState, InlineAlert } from "@/components/ui/states";
 import { Skeleton } from "@/components/ui/skeleton";
 import { elapsedSeconds } from "@/components/ui/media/JobProgress";
-import { Kbd } from "@/components/ui/kbd";
 import { Progress } from "@/components/ui/progress";
 import { useCancelJob, useRetryJob } from "@/lib/api/jobs";
-import { formatDateTime, formatDuration } from "@/lib/format";
+import { formatDateTime } from "@/lib/format";
 import { useT } from "@/i18n";
-import { useConnection } from "@/stores/connection";
 import { cn } from "@/lib/utils/cn";
 import { useShortcut } from "@/hooks/use-shortcut";
 import type { Job } from "@/types/job";
 import { useQueueJob, useQueueJobs } from "./api";
 import { JobDetail, JobStateBadge } from "./JobDetail";
-import { engineLabel, jobActions, measuredPercent, parseLastVisit, splitQueue, waitingPlace } from "./logic";
+import { elapsedWords, engineLabel, jobActions, measuredPercent, parseLastVisit, splitQueue, waitingPlace } from "./logic";
 import { messages } from "./messages";
 
 const LAST_VISIT_KEY = "queue:lastVisit";
@@ -31,38 +29,42 @@ const LAST_VISIT_KEY = "queue:lastVisit";
 function RunningRow({ job, now, onOpen, onCancel, selected }: { job: Job; now: number; onOpen: () => void; onCancel: () => void; selected: boolean }) {
   const t = useT(messages);
   const percent = measuredPercent(job.progress);
-  const elapsed = elapsedSeconds(job, now);
+  const elapsed = elapsedWords(elapsedSeconds(job, now));
   const stage = job.stage || t("noStage");
+  const file = job.outputs.find((item) => item.poster) ?? null;
   return (
-    <li data-job-id={job.id} aria-current={selected ? "true" : undefined} className={selected ? "rounded-md bg-surface" : undefined}>
-      <div className="flex flex-col gap-4 py-4 sm:flex-row sm:items-start sm:gap-6">
+    <li data-job-id={job.id} aria-current={selected ? "true" : undefined} className={cnRow(selected)}>
+      <div className="flex items-start gap-4 py-4">
+        <div className="w-28 shrink-0 overflow-hidden rounded-sm bg-surface sm:w-36">
+          {file?.poster ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={file.poster} alt="" loading="lazy" className="aspect-video w-full object-cover" />
+          ) : (
+            <div className="flex aspect-video w-full items-center justify-center text-muted-foreground" aria-hidden>
+              <Clock className="size-5" />
+            </div>
+          )}
+        </div>
         <div className="min-w-0 flex-1">
-          <button type="button" onClick={onOpen} className="text-left text-base font-medium text-foreground hover:underline focus-visible:underline">
+          <button type="button" onClick={onOpen} className="block max-w-full truncate text-left text-base font-medium text-foreground hover:underline focus-visible:underline">
             {job.title}
           </button>
-          <p className="mt-0.5 text-sm text-muted-foreground">{engineLabel(job.engine)}</p>
-          <p className="mt-2 text-sm">
-            <span className="text-muted-foreground">{t("stageLabel")}: </span>
+          <p className="mt-0.5 text-sm text-muted-foreground">
             {stage}
+            {elapsed ? ` · ${elapsed}` : ""}
           </p>
-          <div className="mt-3 max-w-2xl">
-            <Progress value={percent} stage={undefined} label={percent === null ? t("percentUnknown") : `${percent}%`} />
-          </div>
+          {percent !== null ? (
+            <div className="mt-3 max-w-xl">
+              <Progress value={percent} stage={undefined} label={`${percent}%`} />
+            </div>
+          ) : null}
         </div>
-        <div className="flex shrink-0 flex-row items-center gap-3 sm:flex-col sm:items-end">
-          <p className="font-mono text-sm tabular-nums text-muted-foreground" aria-live="off">
-            {elapsed === null ? "--:--" : t("elapsed", { time: formatDuration(elapsed) })}
-          </p>
-          <div className="flex gap-2">
-            <Button size="sm" variant="ghost" onClick={onOpen}>{t("open")}</Button>
-            {jobActions(job).cancel ? (
-              <Button size="sm" variant="outline" onClick={onCancel}>
-                <XCircle className="size-4" aria-hidden />
-                {t("cancel")}
-              </Button>
-            ) : null}
-          </div>
-        </div>
+        {jobActions(job).cancel ? (
+          <Button size="sm" variant="outline" onClick={onCancel} className="shrink-0">
+            <XCircle className="size-4" aria-hidden />
+            {t("cancel")}
+          </Button>
+        ) : null}
       </div>
     </li>
   );
@@ -143,7 +145,6 @@ function QueueScreen() {
   const params = useSearchParams();
   const selectedId = params.get("job");
   const jobs = useQueueJobs();
-  const streamConnected = useConnection((state) => state.streamConnected);
   const [lastVisit] = useState<number | null>(() => (typeof window === "undefined" ? null : parseLastVisit(window.localStorage.getItem(LAST_VISIT_KEY))));
   const [now, setNow] = useState(() => Date.now() / 1000);
   // One clock for every elapsed time on the page; ticks once a second.
@@ -206,14 +207,6 @@ function QueueScreen() {
   return (
     <div className="flex flex-col gap-8">
       {jobs.isError ? <InlineAlert tone="warning">{t("offline")}</InlineAlert> : null}
-      <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
-        <span>{streamConnected ? t("live") : t("polling")}</span>
-        <span className="hidden items-center gap-1 sm:inline-flex" title={t("shortcuts")}>
-          <Kbd>J</Kbd>
-          <Kbd>K</Kbd>
-        </span>
-      </p>
-
       {empty ? (
         <EmptyState
           icon={<Clock className="size-5" aria-hidden />}

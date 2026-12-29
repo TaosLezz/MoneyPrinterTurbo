@@ -1,25 +1,23 @@
 "use client";
 
-import { Download, FolderOpen, Trash2 } from "lucide-react";
+import { MoreHorizontal } from "lucide-react";
 
-import { IconButton } from "@/components/ui/icon-button";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { MediaCard } from "@/components/ui/media/MediaCard";
 import { formatDateTime } from "@/lib/format";
 import { useT } from "@/i18n";
 import type { Job } from "@/types/job";
-import { engineLabel } from "@/features/queue/logic";
 import { messages } from "./messages";
 import { primaryOutput, projectDuration, projectRatio, projectStateTone } from "./logic";
 
 const STATE_LABEL = {
   running: "stateRunning",
-  queued: "stateQueued",
   failed: "stateFailed",
-  cancelled: "stateCancelled",
 } as const;
 
-const STATE_TONE = { running: "accent", queued: "neutral", failed: "danger", cancelled: "neutral" } as const;
+const STATE_TONE = { running: "accent", failed: "danger" } as const;
 
+/** One project. The whole card opens it; the actions sit in one menu over the thumbnail. */
 export function ProjectCard({
   job,
   onOpen,
@@ -36,9 +34,19 @@ export function ProjectCard({
   const t = useT(messages);
   const file = primaryOutput(job);
   const tone = projectStateTone(job);
+  const shown = tone === "running" || tone === "failed" ? tone : null;
   const when = job.finished_at ?? job.created_at;
+
+  function download() {
+    if (!file) return;
+    const link = document.createElement("a");
+    link.href = file.download;
+    link.download = "";
+    link.click();
+  }
+
   return (
-    <article className="flex min-w-0 flex-col gap-2">
+    <article className="group relative flex min-w-0 flex-col">
       <MediaCard
         title={job.title}
         kind={file?.kind ?? "video"}
@@ -46,35 +54,30 @@ export function ProjectCard({
         previewSrc={file?.kind === "video" ? file.url : null}
         duration={projectDuration(job)}
         aspectLabel={projectRatio(job)}
-        state={tone ? { label: t(STATE_LABEL[tone] as "stateRunning"), tone: STATE_TONE[tone] } : undefined}
+        note={when ? formatDateTime(when * 1000) : null}
+        state={shown ? { label: t(STATE_LABEL[shown] as "stateRunning"), tone: STATE_TONE[shown] } : undefined}
         onOpen={onOpen}
         openLabel={t("open")}
         priority={priority}
-        actions={
-          <>
-            <IconButton label={t("reveal")} tooltip={false} size="icon" variant="ghost" onClick={onReveal} className="size-8 max-sm:size-10">
-              <FolderOpen className="size-4" aria-hidden />
-            </IconButton>
-            {file ? (
-              <a
-                href={file.download}
-                download
-                aria-label={`${t("download")}: ${job.title}`}
-                className="inline-flex size-8 items-center justify-center max-sm:size-10 rounded-md text-muted-foreground hover:bg-hover hover:text-foreground"
-              >
-                <Download className="size-4" aria-hidden />
-              </a>
-            ) : null}
-            <IconButton label={`${t("delete")}: ${job.title}`} tooltip={false} variant="ghost" onClick={onDelete} className="size-8 max-sm:size-10 hover:text-danger">
-              <Trash2 className="size-4" aria-hidden />
-            </IconButton>
-          </>
-        }
       />
-      <p className="truncate text-xs text-muted-foreground">
-        {engineLabel(job.engine)}
-        {when ? ` · ${formatDateTime(when * 1000)}` : ""}
-      </p>
+      <div className="absolute right-2 top-2 z-30 max-sm:opacity-100 opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100 has-[[data-state=open]]:opacity-100">
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <button
+              type="button"
+              aria-label={`${t("moreActions")}: ${job.title}`}
+              className="inline-flex size-10 items-center justify-center rounded-md bg-background/85 text-foreground shadow-sm hover:bg-elevated sm:size-8"
+            >
+              <MoreHorizontal className="size-4" aria-hidden />
+            </button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent>
+            <DropdownMenuItem onSelect={onReveal}>{t("reveal")}</DropdownMenuItem>
+            {file ? <DropdownMenuItem onSelect={download}>{t("download")}</DropdownMenuItem> : null}
+            <DropdownMenuItem destructive onSelect={onDelete}>{t("delete")}</DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </div>
     </article>
   );
 }

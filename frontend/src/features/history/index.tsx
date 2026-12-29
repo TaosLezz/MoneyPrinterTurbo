@@ -107,7 +107,8 @@ function HistoryScreen() {
   );
   const current = pageOf(filtered, page, PAGE_SIZE);
   const kinds = useMemo(() => splitByKind(current.items), [current.items]);
-  const groups = useMemo(() => groupByDay(kinds.videos), [kinds.videos]);
+  // Runs without a date go last, after the days.
+  const groups = useMemo(() => groupByDay(kinds.videos).sort((x, y) => Number(x.key === "unknown") - Number(y.key === "unknown")), [kinds.videos]);
   const otherGroups = useMemo(() => groupByDay(kinds.other), [kinds.other]);
 
   function open(id: string) {
@@ -153,7 +154,6 @@ function HistoryScreen() {
     <div className="flex flex-col gap-6">
       {jobs.isError ? <InlineAlert tone="warning">{t("offline")}</InlineAlert> : null}
 
-      <p className="max-w-prose text-sm leading-6 text-muted-foreground">{t("intro")}</p>
 
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
         <div className="flex flex-1 flex-col gap-3 sm:flex-row sm:items-center">

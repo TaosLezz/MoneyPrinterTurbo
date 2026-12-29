@@ -2,6 +2,7 @@ import type { ComponentType } from "react";
 
 import type { Job } from "@/types/job";
 import { LocalEnginePanel } from "./local-panel";
+import { CreativeFilmPanel } from "./creative/CreativeFilmPanel";
 
 /**
  * Engine-specific panels for a project's page. The page shows the common parts
@@ -23,6 +24,7 @@ export type EnginePanel = {
 
 export const ENGINE_PANELS: Record<string, EnginePanel> = {
   vietnamese: { title: "Chất lượng video", place: "properties", Component: LocalEnginePanel },
+  creative: { title: "Phim", place: "scenes", Component: CreativeFilmPanel },
 };
 
 export function enginePanelFor(engine: string): EnginePanel | null {

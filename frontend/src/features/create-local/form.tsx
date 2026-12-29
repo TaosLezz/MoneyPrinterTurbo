@@ -1,6 +1,6 @@
 "use client";
 
-import { Disclosure, Field, Input, Label, RadioCards, SegmentedControl, Select, Slider, Switch, Textarea } from "@/components/ui";
+import { Disclosure, Field, Input, Label, RadioCards, SegmentedControl, Select, Slider, Switch, Textarea, Skeleton } from "@/components/ui";
 import { useState } from "react";
 import { useT } from "@/i18n";
 import type { LocalOptions, LocalForm, ScriptCheck, WriterOption } from "./state";
@@ -23,9 +23,9 @@ export type FormProps = {
 
 export function LocalFormFields(props: FormProps) {
   const [showApi, setShowApi] = useState(false);
-  const { value, patch, options, voices, suggestions, apiKey, onApiKey, disabled } = props;
+  const { value, patch, options, voices, suggestions, onConsent, apiKey, onApiKey, disabled } = props;
   const t = useT(messages);
-  const check = checkScript(value.script, value.seconds);
+  const check = checkScript(value.script, value.seconds, t);
   const scenes = Math.floor(value.seconds / SECONDS_PER_LINE);
 
   return (
@@ -59,7 +59,7 @@ export function LocalFormFields(props: FormProps) {
             />
           )}
         </Field>
-        {value.mode === "ai" && suggestions && suggestions.items.length > 0 ? (
+        {value.mode === "ai" ? (suggestions && suggestions.items.length > 0 ? (
           <Field id="suggest" label={t("suggestions")} hint={suggestions?.message ?? undefined}>
             {({ id }) => (
               <Select
@@ -75,7 +75,7 @@ export function LocalFormFields(props: FormProps) {
               />
             )}
           </Field>
-        ) : (
+        ) : null) : (
           <Field
             id="script"
             label={t("scriptLabel")}
@@ -91,7 +91,7 @@ export function LocalFormFields(props: FormProps) {
                 onChange={(event) => patch({ script: event.target.value })}
                 rows={9}
                 disabled={disabled}
-                placeholder={`Câu lời đọc cho cảnh 1\nCâu lời đọc cho cảnh 2`}
+                placeholder={t("scriptExample")}
               />
             )}
           </Field>
@@ -119,7 +119,7 @@ export function LocalFormFields(props: FormProps) {
                 value={String(value.seconds)}
                 onValueChange={(seconds) => patch({ seconds: Number(seconds) })}
                 disabled={disabled}
-                options={secondOptions(options)}
+                options={secondOptions(options, t)}
               />
             )}
           </Field>
@@ -146,7 +146,7 @@ export function LocalFormFields(props: FormProps) {
       {value.mode === "ai" ? (
         <section aria-labelledby="sec-writer" className="flex flex-col gap-3">
           <h2 id="sec-writer" className="text-sm font-medium text-foreground">{t("writerLabel")}</h2>
-          <RadioCards
+          {options ? <RadioCards
             label={t("writerLabel")}
             value={value.writer}
             onValueChange={(writer) => {
@@ -154,8 +154,12 @@ export function LocalFormFields(props: FormProps) {
               patch({ writer: writer as LocalForm["writer"] });
             }}
             columns={3}
-            options={writerCards(options?.writers ?? [], t)}
-          />
+            options={writerCards(options.writers, t)}
+          /> : (
+            <div aria-hidden className="grid gap-3 sm:grid-cols-3">
+              {[0, 1, 2].map((n) => <Skeleton key={n} className="h-14 w-full" />)}
+            </div>
+          )}
           {value.writer === "openai" ? (
             <div className="flex flex-col gap-3">
               <p className="text-sm text-secondary-foreground">
@@ -222,9 +226,10 @@ export function LocalFormFields(props: FormProps) {
 }
 
 function LineList({ check }: { check: ScriptCheck }) {
+  const t = useT(messages);
   if (check.lines.length === 0) return null;
   return (
-    <ol className="flex max-h-56 flex-col gap-1 overflow-auto rounded-lg border border-border bg-surface p-2 text-sm" aria-label="Các dòng">
+    <ol className="flex max-h-56 flex-col gap-1 overflow-auto rounded-lg border border-border bg-surface p-2 text-sm" aria-label={t("linesLabel")}>
       {check.lines.map((line) => (
         <li key={line.number} className="flex items-start gap-2 rounded px-2 py-1">
           <span className="w-6 shrink-0 font-mono text-xs tabular-nums text-muted-foreground">{line.number}</span>
@@ -279,9 +284,9 @@ function voiceOptions(voices: VoiceOut[] | undefined, t: (key: "voiceAuto" | "vo
   ];
 }
 
-function secondOptions(options: LocalOptions | undefined) {
+function secondOptions(options: LocalOptions | undefined, t: (key: "secondsOption", values: { count: number }) => string) {
   const range = options?.seconds ?? { min: 10, max: 60, step: 5 };
   const out: { value: string; label: string }[] = [];
-  for (let s = range.min; s <= range.max; s += range.step) out.push({ value: String(s), label: `${s} giây` });
+  for (let s = range.min; s <= range.max; s += range.step) out.push({ value: String(s), label: t("secondsOption", { count: s }) });
   return out;
 }

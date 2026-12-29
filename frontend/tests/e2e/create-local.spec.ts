@@ -14,7 +14,7 @@ test("Studio Việt asks for a topic, names what is missing and keeps the one ac
 
   const create = page.getByRole("button", { name: "Tạo video" });
   await expect(create).toBeDisabled();
-  await expect(page.getByText("Còn thiếu")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Còn thiếu" })).toBeVisible();
   await expect(page.getByText("Nhập chủ đề hoặc chọn một gợi ý.")).toBeVisible();
 
   await topic.fill("Vì sao vàng tăng giá?");

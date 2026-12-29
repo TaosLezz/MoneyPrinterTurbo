@@ -174,7 +174,7 @@ function ComparisonPanel({ report }: { report: RunReport }) {
                 <li key={`${edit.id ?? index}`}>
                   <span className="text-muted-foreground">{edit.reason}</span>
                   <div>
-                    {edit.before} → {edit.after ?? "Đã lược bỏ câu trùng"}
+                    {edit.before} → {edit.after ?? t("removedDuplicate")}
                   </div>
                 </li>
               ))}
@@ -239,7 +239,7 @@ function ComparisonPanel({ report }: { report: RunReport }) {
             ) : null}
             {row.rhythm ? (
               <p className="text-xs text-muted-foreground">
-                {`Nhịp kể ${row.rhythm.score.toFixed(0)}/100 · ${row.rhythm.rate.toFixed(2)} tiếng/giây khi nói`}
+                {t("rhythm", { score: row.rhythm.score.toFixed(0), rate: row.rhythm.rate.toFixed(2) })}
               </p>
             ) : null}
             {row.rhythm?.misplaced.map((pause, index) => (

@@ -1,4 +1,6 @@
 import type { components } from "@/lib/api/schema";
+import { translate } from "@/i18n";
+import { messages } from "./messages";
 
 export type LocalOptions = components["schemas"]["LocalOptions"];
 export type WriterOption = components["schemas"]["WriterOption"];
@@ -82,11 +84,13 @@ export type ScriptCheck = {
   ok: boolean;
 };
 
+type Translate = ReturnType<typeof translate<keyof typeof messages.vi>>;
+
 /**
  * The same rule as the engine (vn.local_options.manual_story): one non-empty line per
  * five seconds, each at most 320 characters, whitespace collapsed. The server checks again.
  */
-export function checkScript(script: string, seconds: number): ScriptCheck {
+export function checkScript(script: string, seconds: number, t: Translate = translate(messages, "vi")): ScriptCheck {
   const expected = Math.floor(seconds / SECONDS_PER_LINE);
   const lines: LineCheck[] = script
     .split(/\r?\n/)
@@ -96,8 +100,8 @@ export function checkScript(script: string, seconds: number): ScriptCheck {
       return { number: index + 1, text, chars: [...text].length, ok: [...text].length <= LINE_LIMIT };
     });
   const problems: string[] = [];
-  if (lines.length === 0) problems.push(`Cần ${expected} dòng lời đọc, mỗi dòng cho một cảnh. Hiện chưa có dòng nào.`);
-  else if (lines.length !== expected) problems.push(`Cần ${expected} dòng lời đọc, mỗi dòng cho một cảnh. Hiện có ${lines.length} dòng.`);
+  if (lines.length === 0) problems.push(t("needLinesNone", { expected }));
+  else if (lines.length !== expected) problems.push(t("needLinesSome", { expected, count: lines.length }));
   return {
     expected,
     count: lines.length,
@@ -126,17 +130,17 @@ export function readiness(input: {
   options: LocalOptions | undefined;
   consentGiven: boolean;
   voiceLabel: string;
-}): Readiness {
+}, t: Translate = translate(messages, "vi")): Readiness {
   const { form, options, consentGiven, voiceLabel } = input;
   const missing: Missing[] = [];
   const made: string[] = [];
   const topic = form.topic.trim().replace(/\s+/g, " ");
-  const check = checkScript(form.script, form.seconds);
+  const check = checkScript(form.script, form.seconds, t);
   const scriptMode = form.mode === "script";
 
-  if (topic === "") missing.push({ id: "topic", text: "Nhập chủ đề hoặc chọn một gợi ý." });
-  if (scriptMode && !check.ok) missing.push({ id: "script", text: check.problems[0] ?? "Sửa các dòng lời đọc bị đánh dấu." });
-  if (scriptMode && check.lines.some((line) => !line.ok)) missing.push({ id: "script-length", text: `Có dòng vượt ${LINE_LIMIT} ký tự.` });
+  if (topic === "") missing.push({ id: "topic", text: t("needTopic") });
+  if (scriptMode && !check.ok) missing.push({ id: "script", text: check.problems[0] ?? t("fixLines") });
+  if (scriptMode && check.lines.some((line) => !line.ok)) missing.push({ id: "script-length", text: t("lineTooLong", { limit: LINE_LIMIT }) });
 
   if (options?.engine && !options.engine.ready) {
     missing.push({ id: "engine", text: options.engine.reason, href: "/settings" });
@@ -144,20 +148,20 @@ export function readiness(input: {
 
   const writer = options?.writers.find((w) => w.id === form.writer);
   if (!scriptMode && writer) {
-    if (!writer.ready) missing.push({ id: "writer", text: writer.reason || "Nguồn viết chưa sẵn sàng.", href: "/settings" });
+    if (!writer.ready) missing.push({ id: "writer", text: writer.reason || t("writerNotReady"), href: "/settings" });
     if (form.writer === "openai") {
-      if (form.baseUrl.trim() === "" || form.model.trim() === "") missing.push({ id: "api-fields", text: "Điền Base URL và model cho API." });
-      if (!consentGiven) missing.push({ id: "api-consent", text: "Đồng ý gửi nội dung tới API để tiếp tục." });
+      if (form.baseUrl.trim() === "" || form.model.trim() === "") missing.push({ id: "api-fields", text: t("needApiFields") });
+      if (!consentGiven) missing.push({ id: "api-consent", text: t("needApiConsent") });
     }
-    if (form.writer === "codex" && !consentGiven) missing.push({ id: "codex-consent", text: "Xác nhận dùng Codex CLI để tiếp tục." });
+    if (form.writer === "codex" && !consentGiven) missing.push({ id: "codex-consent", text: t("needCodexConsent") });
   }
 
   const scenes = Math.floor(form.seconds / SECONDS_PER_LINE);
-  made.push(scriptMode ? `Video ${form.seconds} giây từ kịch bản bạn nhập (${check.count}/${scenes} cảnh)` : `Video ${form.seconds} giây, ${scenes} cảnh`);
-  made.push(`Giọng: ${voiceLabel}`);
-  made.push(`Phong cách: ${form.style === "review" ? "Review phim" : "Tiêu chuẩn"}`);
-  made.push(scriptMode ? "Lời đọc giữ nguyên, không gửi tới nguồn viết" : `Viết lời bằng ${writer?.label ?? form.writer}`);
-  made.push(`Nhạc nền ${form.music}% · ${form.captions ? "có phụ đề" : "không phụ đề"} · 9:16, 720 × 1280`);
+  made.push(scriptMode ? t("madeScript", { seconds: form.seconds, count: check.count, scenes }) : t("madeAi", { seconds: form.seconds, scenes }));
+  made.push(t("madeVoice", { voice: voiceLabel }));
+  made.push(t("madeStyle", { style: form.style === "review" ? t("styleReview") : t("styleStandard") }));
+  made.push(scriptMode ? t("madeKeep") : t("madeWriter", { writer: writer?.label ?? form.writer }));
+  made.push(t("madeAudio", { music: form.music, captions: form.captions ? t("withCaptions") : t("noCaptions") }));
 
   return { canStart: missing.length === 0, missing, made };
 }

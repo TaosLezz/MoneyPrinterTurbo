@@ -3,10 +3,11 @@
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useCallback, useEffect, useRef, useState } from "react";
-import { Clapperboard, Loader2, RotateCcw } from "lucide-react";
+import { Clapperboard } from "lucide-react";
 
+import { CreateFrame } from "@/components/layout/create-frame";
 import { Page } from "@/components/layout/page";
-import { Button, InlineAlert, Panel, PanelHeader, Skeleton } from "@/components/ui";
+import { Button, Checkbox, InlineAlert, Skeleton } from "@/components/ui";
 import { api, unwrap } from "@/lib/api/client";
 import { asApiError, type ApiError } from "@/lib/api/errors";
 import { useLocalDraft } from "@/hooks/use-local-draft";
@@ -98,7 +99,7 @@ function LocalPage() {
     form.voice === AUTO_VOICE
       ? t("voiceAuto")
       : (voices.data ?? []).find((voice) => voice.id === form.voice)?.name ?? form.voice;
-  const ready = readiness({ form, options: options.data as LocalOptions | undefined, consentGiven: consent, voiceLabel });
+  const ready = readiness({ form, options: options.data as LocalOptions | undefined, consentGiven: consent, voiceLabel }, t);
   const consentText = form.mode === "ai" ? consentFor(form.writer, (options.data as LocalOptions | undefined)?.writers) : null;
 
   const submit = async () => {
@@ -144,8 +145,8 @@ function LocalPage() {
     );
   }
 
-  return (
-    <Page width="wide" intro={t("description")}>
+  const alerts = (
+    <>
       {started ? (
         <InlineAlert tone="success" title={t("started")}>
           <Link className="text-accent underline underline-offset-4" href={`/create/local?run=${encodeURIComponent(started.run_id)}`}>
@@ -164,78 +165,47 @@ function LocalPage() {
           <Button variant="ghost" size="sm" onClick={draft.discard}>{t("draftDiscard")}</Button>
         </InlineAlert>
       ) : null}
-      <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_340px]">
-        <LocalFormFields
-          value={form}
-          patch={patch}
-          options={options.data as LocalOptions | undefined}
-          voices={voices.data}
-          suggestions={suggestions.data}
-          consent={consent}
-          onConsent={setConsent}
-          apiKey={apiKey}
-          onApiKey={setApiKey}
-          disabled={start.isPending}
-        />
-        <aside className="lg:sticky lg:top-6 lg:self-start" aria-label={t("summaryTitle")}>
-          <Panel className="flex flex-col gap-4">
-            <PanelHeader title={t("summaryTitle")} />
-            <div className="flex flex-col gap-4 px-4 pb-4">
-            <ul className="flex flex-col gap-2 text-sm text-secondary-foreground">
-              {ready.made.map((line) => (
-                <li key={line}>{line}</li>
-              ))}
-            </ul>
-            {ready.missing.length > 0 ? (
-              <div className="flex flex-col gap-2 border-t border-border pt-3 text-sm">
-                <span className="text-muted-foreground">{t("missingTitle")}</span>
-                <ul className="flex flex-col gap-1.5">
-                  {ready.missing.map((item) => (
-                    <li key={item.id}>
-                      {item.text}
-                      {item.href ? (
-                        <>
-                          {" "}
-                          <Link className="text-accent underline underline-offset-4" href={item.href}>{t("openSettings")}</Link>
-                        </>
-                      ) : null}
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            ) : null}
-            {consentText ? (
-              <label className="flex items-start gap-2 text-sm text-secondary-foreground">
-                <input type="checkbox" className="mt-0.5 size-4 accent-[var(--accent)]" checked={consent} disabled={start.isPending}
-                  onChange={(event) => setConsent(event.target.checked)} />
-                <span>{consentText}</span>
-              </label>
-            ) : null}
-            <div className="max-lg:fixed max-lg:inset-x-0 max-lg:bottom-0 max-lg:z-20 max-lg:border-t max-lg:border-border max-lg:bg-surface max-lg:p-3 max-lg:px-4">
-              <Button
-                variant="primary"
-                size="lg"
-                className="w-full"
-                disabled={!ready.canStart || start.isPending}
-                loading={start.isPending}
-                onClick={() => void submit()}
-                icon={<Clapperboard aria-hidden className="size-4" />}
-              >
-                {start.isPending ? t("creating") : t("create")}
-              </Button>
-            </div>
-            {start.isPending ? (
-              <p className="flex items-center gap-2 text-xs text-muted-foreground" aria-live="polite">
-                <Loader2 aria-hidden className="size-3.5 animate-spin" /> {t("creating")}
-              </p>
-            ) : null}
-            <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
-              <RotateCcw aria-hidden className="size-3.5" /> {t("draftKept")}
-            </p>
-            </div>
-          </Panel>
-        </aside>
-      </div>
-    </Page>
+    </>
+  );
+
+  return (
+    <CreateFrame
+      intro={t("description")}
+      alerts={alerts}
+      made={ready.made}
+      missing={ready.missing}
+      consent={consentText ? (
+        <label className="flex items-start gap-2.5">
+          <Checkbox className="mt-0.5" checked={consent} disabled={start.isPending} onCheckedChange={(on) => setConsent(on === true)} />
+          <span>{consentText}</span>
+        </label>
+      ) : null}
+      action={
+        <Button
+          variant="primary"
+          size="lg"
+          disabled={!ready.canStart || start.isPending}
+          loading={start.isPending}
+          onClick={() => void submit()}
+          icon={<Clapperboard aria-hidden className="size-4" />}
+        >
+          {start.isPending ? t("creating") : t("create")}
+        </Button>
+      }
+      note={t("draftKept")}
+    >
+      <LocalFormFields
+        value={form}
+        patch={patch}
+        options={options.data as LocalOptions | undefined}
+        voices={voices.data}
+        suggestions={suggestions.data}
+        consent={consent}
+        onConsent={setConsent}
+        apiKey={apiKey}
+        onApiKey={setApiKey}
+        disabled={start.isPending}
+      />
+    </CreateFrame>
   );
 }

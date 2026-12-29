@@ -52,6 +52,10 @@ export const shellMessages = defineMessages({
     shortcutClose: "Đóng hộp thoại",
     offline: "Chưa kết nối được máy chủ xử lý video.",
     offlineDetail: "Các màn hình đã mở vẫn xem được. Ứng dụng sẽ tự kết nối lại khi máy chủ sẵn sàng.",
+    willMake: "Sẽ tạo",
+    stillMissing: "Còn thiếu",
+    missingCount: "Còn thiếu {count} mục",
+    openSettings: "Mở Cài đặt",
   },
   en: {
     sectionFailed: "{title}: this section could not be shown.",
@@ -103,5 +107,9 @@ export const shellMessages = defineMessages({
     shortcutClose: "Close a dialog",
     offline: "Cannot reach the video engine.",
     offlineDetail: "Screens already open still work. The app reconnects by itself when the engine is ready.",
+    willMake: "Will make",
+    stillMissing: "Still missing",
+    missingCount: "{count} things still missing",
+    openSettings: "Open settings",
   },
 });

@@ -140,6 +140,8 @@ export async function proxy(request: Request): Promise<Response> {
 
   const reply = new Headers(upstream.headers);
   for (const name of [...HOP_BY_HOP, "content-encoding", "server"]) reply.delete(name);
+  // Next.js would gzip a live event stream and hold the events back until a block is full.
+  if (reply.get("content-type")?.startsWith("text/event-stream")) reply.set("cache-control", "no-cache, no-transform");
   return new Response(request.method === "HEAD" ? null : upstream.body, {
     status: upstream.status,
     headers: reply,

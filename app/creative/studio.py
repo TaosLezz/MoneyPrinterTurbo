@@ -23,7 +23,7 @@ from app.creative.contracts import (
 )
 from app.creative.director import storyboard as director
 from app.creative.planner import llm
-from app.creative.planner.pipeline import plan
+from app.creative.planner.pipeline import plan, remember
 
 SIZES = {"9:16": (1080, 1920), "16:9": (1920, 1080), "1:1": (1080, 1080)}
 MOODS = {
@@ -42,15 +42,12 @@ def _save(path: Path, text: str):
 
 def _director(request: CreativeRequest, ledger: list[Cost]):
     """The director's model behind the same cost guard as the planner's."""
-    settings, provider, model = llm.guard("director", request)
-    free = llm.is_free(*llm.identify(settings))
+    settings, _, _ = llm.guard("director", request)
 
     def call(prompt: str, schema: dict) -> str:
-        ledger.append(Cost(stage="director", provider=f"{provider}/{model}", usd=0,
-                           estimated=not free))
-        answer = llm.transport(
-            f"{prompt}\n\nReturn only one JSON object for this JSON Schema:\n"
-            + json.dumps(schema, ensure_ascii=False), settings, llm.TIMEOUT)
+        answer = llm.submit(
+            "director", f"{prompt}\n\nReturn only one JSON object for this JSON Schema:\n"
+            + json.dumps(schema, ensure_ascii=False), settings, request=request, ledger=ledger)
         if not answer or answer.startswith("Error: "):
             raise llm.ProviderError(f"director: {answer or 'no text'}")
         return llm.service._strip_code_fence(answer)
@@ -115,8 +112,11 @@ def make(request: CreativeRequest, out: str | Path, *, known: Sequence[Fact] = (
                 board = load(Storyboard, saved)
             else:
                 tell("storyboard", 0)
-                board = direct(request, idea, script, planned.research.facts,
-                               result.costs, index)
+                try:
+                    board = direct(request, idea, script, planned.research.facts,
+                                   result.costs, index)
+                finally:
+                    remember(request, result.costs)
                 _save(saved, board.model_dump_json(indent=1))
             if not build:
                 result.videos.append(VideoResult(idea=idea, script=script, storyboard=board))

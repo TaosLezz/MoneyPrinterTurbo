@@ -133,6 +133,22 @@ def test_a_paid_model_is_refused_before_planning(world, tmp_path, monkeypatch):
     assert world.plan == 0
 
 
+def test_what_the_director_spends_is_remembered(world, tmp_path, monkeypatch):
+    """Otherwise a second run would start its budget again."""
+    from app.creative.planner.pipeline import folder
+
+    monkeypatch.setattr(llm, "settings_for", lambda role: {"llm_provider": "openai", "openai_model_name": "m"})
+    monkeypatch.setattr(llm, "transport", lambda *a: "Error: busy")
+    monkeypatch.setattr(studio.director, "from_llm", lambda text, call, **k: call("p", {}))
+    request = CreativeRequest(topic="x", duration=10, allow_paid_api=True, budget_usd=0.1,
+                              prices={"openai/m": (1, 10)})
+    result = studio.make(request, tmp_path / "out")
+    errors = json.loads((tmp_path / "out" / "errors.json").read_text("utf-8"))
+    assert "busy" in errors["one"] and "budget_usd" in errors["two"]
+    assert not result.videos and [c.stage for c in result.costs] == ["director"]
+    assert json.loads((folder(request) / "costs.json").read_text("utf-8"))[0]["usd"] > 0
+
+
 def test_every_music_choice_exists():
     from app.creative.contracts import Format
     from app.creative.sound.music import MOODS

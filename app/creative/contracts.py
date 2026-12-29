@@ -7,6 +7,7 @@ compatible change; bump the major version for anything else.
 
 from __future__ import annotations
 
+import hashlib
 import json
 from enum import Enum
 from pathlib import Path
@@ -21,6 +22,7 @@ Text = Annotated[str, Field(min_length=1, max_length=4000)]
 Seconds = Annotated[float, Field(ge=0, le=3600)]
 Share = Annotated[float, Field(ge=0, le=1)]
 Hex = Annotated[str, Field(pattern=r"^#[0-9a-fA-F]{6}$")]
+Dollars = Annotated[float, Field(ge=0, le=10000)]
 
 
 class Model(BaseModel):
@@ -77,7 +79,11 @@ class CreativeRequest(Model):
     quality: Literal["preview", "high"] = "high"
     allow_live_action: bool = False
     allow_paid_api: bool = False
-    budget_usd: Annotated[float, Field(ge=0, le=10000)] = 0
+    # Writing stops before the estimated cost passes this. 0 sets no limit.
+    budget_usd: Dollars = 0
+    # Dollars per million tokens (read, written) by "provider/model", from the
+    # provider's own page. The app has no price list, so a budget needs them.
+    prices: dict[Annotated[str, Field(min_length=1, max_length=200)], tuple[Dollars, Dollars]] = {}
     seed: Annotated[int, Field(ge=0, le=2**31 - 1)] = 1
 
     @model_validator(mode="after")
@@ -85,6 +91,11 @@ class CreativeRequest(Model):
         if self.budget_usd and not self.allow_paid_api:
             raise ValueError("budget_usd requires allow_paid_api")
         return self
+
+    def key(self, length: int) -> str:
+        """Names the work itself: the same request with a higher budget goes on with it."""
+        wanted = self.model_dump_json(exclude={"allow_paid_api", "budget_usd", "prices"})
+        return hashlib.sha256(wanted.encode()).hexdigest()[:length]
 
 
 class Source(Model):

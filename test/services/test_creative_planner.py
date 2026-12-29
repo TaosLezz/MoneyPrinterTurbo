@@ -12,9 +12,10 @@ from pydantic import ValidationError
 from app.config import config
 from app.creative import render
 from app.creative.contracts import (
-    CreativeRequest, CreativeResult, Fact, Model, Script, ScriptReview,
+    Cost, CreativeRequest, CreativeResult, Fact, Model, Script, ScriptReview,
 )
-from app.creative.planner import checks, critic, ideas, llm, plan, prompts, text, writer
+from app.creative.planner import checks, critic, ideas, llm, pipeline, plan, prompts, text, writer
+from app.creative.planner.pipeline import folder, remember
 from app.creative.planner.research import is_unverified, research
 
 LOCAL = {"llm_provider": "ollama", "ollama_model_name": "qwen3:14b"}
@@ -281,6 +282,56 @@ class CostGuardTest(Offline):
         with self.assertRaisesRegex(llm.CostGuardError, "critic"):
             plan(REQUEST)
         self.assertEqual(fake.calls, [])
+
+
+class BudgetTest(Offline):
+    app = PAID
+
+    def request(self, budget, **extra):
+        return REQUEST.model_copy(update={"allow_paid_api": True, "budget_usd": budget,
+                                          "prices": {"openai/m": (1.0, 10.0)}, **extra})
+
+    def ask(self, budget, prompt="p"):
+        return llm.ask("writer", prompt, Small, request=self.request(budget), ledger=self.ledger)
+
+    def test_a_budget_needs_the_price_of_every_paid_model(self):
+        with self.assertRaisesRegex(llm.CostGuardError, "price of openai/m"):
+            llm.guard("writer", self.request(1, prices={}))
+        llm.guard("writer", self.request(0, prices={}))  # no limit, no price needed
+        config.app.clear()
+        config.app.update(LOCAL)
+        llm.guard("writer", self.request(1, prices={}))  # a free model has no bill
+
+    def test_calls_stop_before_the_budget_is_passed(self):
+        fake = self.fake(Small=[{"name": "a", "size": 1}] * 9)
+        # Until the answer is there a call counts as 8000 tokens written: $0.08.
+        with self.assertRaisesRegex(llm.BudgetError, "budget_usd"):
+            self.ask(0.05)
+        self.assertEqual((fake.calls, self.ledger), ([], []))
+        self.ask(0.09)
+        spent = self.ledger[0].usd
+        self.assertTrue(0 < spent < 0.01 and self.ledger[0].estimated)
+        self.ledger[0].usd = 0.02
+        with self.assertRaises(llm.BudgetError):
+            self.ask(0.09, "another")
+        self.ask(0.09)  # an answer from the cache costs nothing
+        self.ask(0.12, "another")
+        self.assertEqual((len(fake.calls), len(self.ledger)), (2, 2))
+
+    def test_a_failed_call_keeps_its_worst_case(self):
+        self.fake(Small=["Error: timeout"])
+        with self.assertRaises(llm.ProviderError):
+            self.ask(1)
+        self.assertGreaterEqual(self.ledger[0].usd, 0.08)
+
+    def test_a_higher_budget_goes_on_with_the_same_work(self):
+        self.assertEqual(folder(self.request(1)), folder(self.request(5)))
+        self.assertNotEqual(folder(self.request(1)), folder(self.request(1, topic="Khác")))
+        remember(self.request(1), [Cost(stage="writer", provider="openai/m", usd=0.4, estimated=True)])
+        with patch.object(pipeline, "research", side_effect=llm.BudgetError("stop")) as research:
+            with self.assertRaises(llm.BudgetError):
+                plan(self.request(5))
+        self.assertEqual(research.call_args.args[1][0].usd, 0.4)
 
 
 class SpokenVietnameseTest(unittest.TestCase):

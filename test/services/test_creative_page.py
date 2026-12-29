@@ -140,6 +140,28 @@ def test_a_paid_model_needs_consent_each_time(desk):
     assert not screen.checkbox[0].value
 
 
+def test_a_spending_limit_needs_both_prices(desk):
+    desk.model(llm_provider="openai", openai_api_key="k", openai_model_name="m")
+    screen = AppTest.from_function(topic_page).run()
+    screen.text_area(key="creative_topic").input("x").run()
+    screen.checkbox[0].check().run()
+    screen.number_input(key="creative_topic_limit").set_value(2.0).run()
+    assert screen.button(key="creative_topic_start").disabled
+    screen.number_input(key="creative_topic_in_openai/m").set_value(1.5).run()
+    screen.number_input(key="creative_topic_out_openai/m").set_value(6.0).run()
+    screen.button(key="creative_topic_start").click().run()
+    assert not screen.exception
+    (folder, _), = desk.started
+    request = load(CreativeRequest, folder / "request.json")
+    assert (request.budget_usd, request.prices) == (2, {"openai/m": (1.5, 6)})
+    # Stopped by the limit: say how to go on instead of offering the same limit again.
+    (folder / "job.json").write_text("{}", "utf-8")
+    (folder / "job.log").write_text("Stopped at about $1.99: the next call could pass budget_usd = $2.00.", "utf-8")
+    screen = AppTest.from_function(topic_page).run()
+    assert any("giới hạn cao hơn" in x.value for x in screen.info)
+    assert not [b for b in screen.button if b.key == "creative_topic_retry"]
+
+
 def test_a_model_without_key_leads_to_the_settings(desk):
     desk.model(llm_provider="openai", openai_api_key="", openai_model_name="m")
     screen = AppTest.from_function(topic_page).run()

@@ -33,7 +33,7 @@ Storyboard cuối chỉ dùng 2D, nên không cần Blender hay mạng. Bản `e
 
 1. **Chưa có LLM thật nào chạy qua `planner/`.** Cấu hình hiện tại là nhà cung cấp trả phí nên bị chặn đúng thiết kế. Cần người dùng cho phép, hoặc một model chạy trên máy.
 2. **Chưa chạy trên Windows.** Đường dẫn viết bằng `pathlib`, tiến trình con dùng `CREATE_NO_WINDOW`, nút Dừng dùng `taskkill /T`. Tất cả đều chưa thử.
-3. **`budget_usd` chưa cắt được chi phí**, vì chưa có bảng giá.
+3. **`budget_usd` cắt theo ước tính**, từ giá người dùng nhập trong `prices`. Chưa so với hóa đơn thật lần nào, và không thấy token suy nghĩ ẩn. Giọng đọc trả phí chưa tính vào.
 4. **Điểm âm thanh** bị giới hạn ở 5/10 cho tới khi có người nghe (`"listened": true`).
 5. Ba lỗi `ruff` và các test hỏng ở `test_vietnamese_*`, `test_video_project.py` có từ trước, xem [CURRENT_STATE.md](CURRENT_STATE.md).
 

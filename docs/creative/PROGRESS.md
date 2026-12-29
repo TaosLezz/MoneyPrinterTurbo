@@ -37,8 +37,8 @@ Máy Mac, 29/12/2026:
 
 | Nhóm | Kết quả |
 |---|---|
-| planner, director, motion2d | 44, 247, 57 qua |
-| core, studio, page, sea | 69, 6, 13, 31 qua (sea bỏ qua 1) |
+| planner, director, motion2d | 48, 247, 59 qua |
+| core, studio, page, sea | 71, 7, 14, 32 qua |
 | sound, quality, models | 63, 51, 34 qua |
 | `ruff check app cli.py main.py webui test docs/skill` | 3 lỗi có từ trước, không thuộc Creative Engine |
 
@@ -65,4 +65,5 @@ Toàn bộ test chạy không cần mạng và không gọi LLM thật.
 - **Everest rộng gấp 2,2 lần thật (video 1).** Chiều cao được phóng 4 lần cho cả vực lẫn núi, nên giữ đúng bề ngang thì núi thành cây kim. Chiều cao và 2.086 m nước trên đỉnh vẫn đúng tỉ lệ.
 - **Bay trong lòng vực Mariana (kit `globe`).** Thêm `height` để máy quay xuống thấp hơn mặt biển và `close` để làm mịn địa hình quanh đó. Lưới đo có một điểm mỗi 1,8 km; đá vụn giữa các điểm là vẽ thêm, không phải số đo.
 - **Khí quyển nhìn được từ bên trong (kit `globe`).** Trước đây máy quay xuống thấp thì bầu trời đen kịt. Giờ mặt đất và bầu trời dùng chung một phép tính nên không có vạch nối.
+- **Giới hạn chi phí theo giá người dùng nhập.** App không có bảng giá và không tự đoán. Mỗi lượt gọi bị tính ở mức xấu nhất trước khi gửi, nên app dừng trước khi vượt mức chứ không phải sau.
 - **24 mẫu thay vì 48.** Lệch trung bình 0,13/255, nhanh gần gấp đôi.

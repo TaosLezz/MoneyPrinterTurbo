@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import hashlib
 import os
 import uuid
 from collections.abc import Callable, Sequence
@@ -37,8 +36,14 @@ class PlannedResult(CreativeResult):
 
 
 def folder(request: CreativeRequest) -> Path:
-    key = hashlib.sha256(request.model_dump_json().encode()).hexdigest()[:16]
-    return render.HOME / "plans" / key
+    return render.HOME / "plans" / request.key(16)
+
+
+def remember(request: CreativeRequest, ledger: Sequence[Cost]) -> None:
+    """Keep what was spent, so that a later run of the request counts it too."""
+    home = folder(request)
+    home.mkdir(parents=True, exist_ok=True)
+    _save(home / "costs.json", _COSTS.dump_json(list(ledger)).decode())
 
 
 def _save(path: Path, text: str) -> None:
@@ -81,6 +86,10 @@ def plan(
                     script, review = develop(
                         request, concept, found.facts, ledger, earlier_hooks=hooks
                     )
+                except llm.BudgetError as error:
+                    # The scripts so far are worth keeping.
+                    errors |= {c.id: str(error) for c in concepts[number:]}
+                    break
                 except llm.AnswerError as error:
                     # One stubborn script should not discard the others.
                     logger.warning(f"{concept.id}: {error}")
@@ -90,7 +99,7 @@ def plan(
                 reviews[concept.id] = review
                 hooks.append(script.hooks[script.selected_hook])
         finally:
-            _save(spent, _COSTS.dump_json(ledger).decode())
+            remember(request, ledger)
         result = PlannedResult(
             request=request, ideas=[c.idea() for c in concepts], costs=ledger,
             research=found, scripts=scripts, reviews=reviews, errors=errors,

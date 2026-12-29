@@ -5,6 +5,7 @@ from __future__ import annotations
 import hashlib
 import ipaddress
 import json
+import math
 import os
 import uuid
 from collections.abc import Callable
@@ -32,6 +33,9 @@ REPAIRS = 2
 TIMEOUT = 300.0  # Local reasoning models are slow. Override: creative_llm_timeout.
 # Registered as local because they run here, but they forward to paid services.
 FORWARDERS = {"oneapi", "litellm"}
+# Assumed for the answer until it has arrived, so that a call which could pass the
+# budget is not sent. A whole storyboard is shorter than this.
+ANSWER_TOKENS = 8000
 
 T = TypeVar("T", bound=BaseModel)
 
@@ -42,6 +46,10 @@ class PlannerError(RuntimeError):
 
 class CostGuardError(PlannerError):
     """The configured model may cost money and the request does not allow it."""
+
+
+class BudgetError(PlannerError):
+    """The next call could pass the request's budget. Answers so far are kept."""
 
 
 class ProviderError(PlannerError):
@@ -123,7 +131,47 @@ def guard(role: str, request: CreativeRequest) -> tuple[dict, str, str]:
             "allow_paid_api is off. Configure a local model such as Ollama for this "
             f"role in creative_models.{role}, or allow paid APIs for this request."
         )
+    if (request.budget_usd and not is_free(provider, model, base_url)
+            and _name(provider, model) not in request.prices):
+        raise CostGuardError(
+            f"{role}: budget_usd needs the price of {_name(provider, model)}. Add it to "
+            "prices, in dollars per million tokens read and written."
+        )
     return settings, provider, model
+
+
+def _name(provider: str, model: str) -> str:
+    return f"{provider}/{model}" if model else provider
+
+
+def tokens(text: str) -> int:
+    """A deliberately high guess: 1.1 to 1.7 times what OpenAI's o200k tokenizer gives
+    for JSON, Vietnamese and English."""
+    return math.ceil(len(text.encode()) / 2.5)
+
+
+def submit(role: str, message: str, settings: dict, *, request: CreativeRequest,
+           ledger: list[Cost], timeout: float = TIMEOUT) -> str:
+    """Send one message. It is in the ledger before it leaves: a timed-out call may
+    still be billed. Without a price the cost is an unknown, not a guess."""
+    provider, model, base_url = identify(settings)
+    free = is_free(provider, model, base_url)
+    entry = Cost(stage=role, provider=_name(provider, model), usd=0, estimated=not free)
+    price = None if free else request.prices.get(entry.provider)
+    if price:
+        entry.usd = (tokens(message) * price[0] + ANSWER_TOKENS * price[1]) / 1e6
+        spent = sum(cost.usd for cost in ledger)
+        if request.budget_usd and spent + entry.usd > request.budget_usd:
+            raise BudgetError(
+                f"Stopped at about ${spent:.2f}: the next call ({role}) could pass budget_usd "
+                f"= ${request.budget_usd:.2f}. Raise it and send the same request to go on."
+            )
+    ledger.append(entry)
+    answer = transport(message, settings, timeout)
+    # A call that failed keeps its worst case: nobody knows what it was billed.
+    if price and isinstance(answer, str) and answer.strip() and not answer.startswith("Error: "):
+        entry.usd = (tokens(message) * price[0] + tokens(answer) * price[1]) / 1e6
+    return answer
 
 
 def _parse(answer: str, model_cls: type[T], check: Callable[[T], None] | None) -> T:
@@ -196,17 +244,7 @@ def ask(
             return hit
         message, problem = base, ""
         for _ in range(REPAIRS + 1):
-            # Recorded before the call: a timed-out request may still be billed.
-            # The app has no price list, so a paid call is an unknown, not a guess.
-            ledger.append(
-                Cost(
-                    stage=role,
-                    provider=f"{provider}/{model}" if model else provider,
-                    usd=0,
-                    estimated=not is_free(*identify(settings)),
-                )
-            )
-            answer = transport(message, settings, timeout)
+            answer = submit(role, message, settings, request=request, ledger=ledger, timeout=timeout)
             if not isinstance(answer, str) or not answer.strip():
                 raise ProviderError(f"{role}: {provider} returned no text")
             if answer.startswith("Error: "):

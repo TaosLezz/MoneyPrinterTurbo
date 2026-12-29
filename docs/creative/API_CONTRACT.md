@@ -21,12 +21,16 @@ python -m app.creative.contracts
   "allow_live_action": false,
   "allow_paid_api": false,
   "budget_usd": 0,
+  "prices": {},
   "seed": 1
 }
 ```
 
 - `quality: "preview"` render nửa cỡ.
-- `budget_usd` chỉ hợp lệ khi `allow_paid_api` bật. **Hiện chưa cắt được theo ngân sách**, vì dự án chưa có bảng giá LLM.
+- `budget_usd` chỉ hợp lệ khi `allow_paid_api` bật; `0` là không giới hạn. App dừng trước lượt gọi có thể làm tổng ước tính vượt mức này, giữ lại phần đã viết. Gửi lại đúng yêu cầu với mức cao hơn thì viết tiếp.
+- `prices` là giá theo `"nhà_cung_cấp/model": [đọc vào, viết ra]`, tính bằng USD trên một triệu token. Có `budget_usd` thì bắt buộc phải có giá của mọi model trả phí. App không có sẵn bảng giá.
+- Số tiền là **ước tính**, cố ý dư 1,1–1,7 lần so với bộ đếm token o200k của OpenAI. App không thấy phần token suy nghĩ ẩn, nên hóa đơn thật vẫn có thể cao hơn.
+- Giới hạn chỉ tính lượt gọi LLM. Giọng đọc trả phí chưa được tính vào.
 
 ## Tài liệu trung gian
 
@@ -69,7 +73,7 @@ Engine không tự biết vật nằm ở đâu trên hình. Nếu máy quay đ�
 
 ## Đầu ra: `CreativeResult`
 
-`videos[]` gồm `storyboard`, đường dẫn `video`, `quality`, `error`. `costs[]` ghi mỗi lần gọi mô hình; `estimated: true` nghĩa là có thể mất tiền nhưng chưa biết giá.
+`videos[]` gồm `storyboard`, đường dẫn `video`, `quality`, `error`. `costs[]` ghi mỗi lần gọi mô hình; `estimated: true` nghĩa là có thể mất tiền; `usd` là số ước tính khi có `prices`, là 0 khi chưa biết giá.
 
 `QualityReport.passed` chỉ đúng khi: đủ 9 mục điểm, tổng từ 85, có người chấm, đã xem ít nhất 12 khung và không có lỗi `blocker`.
 

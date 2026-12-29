@@ -286,11 +286,13 @@ def iris_skin(name, inner, outer, rim):
         "Emission Color": color, "Emission Strength": 0.35}))
 
 
-def glint():
+def glint(soft=False):
+    """The light mirrored in an eye: a crisp window, or a ``soft`` glow for a wet dark eye."""
     m = Surface("glint")
     n = m.n
     away = n.add("ShaderNodeSeparateXYZ", {0: n.add("ShaderNodeUVMap", uv_map="uv")}, 0)
-    return m.finish(n.add("ShaderNodeEmission", {0: (0.92, 0.98, 1, 1), 1: 1.6}), alpha=n.range(away, 1.0, 0.55, 0.0, 0.95))
+    clear = n.range(away, 1.0, 0.05, 0.0, 0.62) if soft else n.range(away, 1.0, 0.55, 0.0, 0.95)
+    return m.finish(n.add("ShaderNodeEmission", {0: (0.92, 0.98, 1, 1), 1: 1.1 if soft else 1.6}), alpha=clear)
 
 
 # ---------------------------------------------------------------- the animal
@@ -437,17 +439,16 @@ class Animal:
         self.lights.append((lamp, power, where, start, aim))
 
     def eye(self, s, z, radius, mats, *, bulge=0.45, tilt=0.12, forward=0.15, iris=0.74, pupil=0.44,
-            lids=None, lash=None, drowse=0.0):
+            lids=None, lash=None, drowse=0.0, glints=((0.16, 0.22, 0.34), (0.075, -0.20, -0.26))):
         """Both eyes: ball, iris and pupil that turn with ``look``, glints and lids.
-        ``drowse`` is how far the upper lid hangs at rest."""
+        ``drowse`` is how far the upper lid hangs at rest; a glint is (size, forward, up)."""
         ball, iris_mat, pupil_mat, shine = mats
         y = self.loft.surface_y(s, z)[1]
         pieces = [
             (dome(radius, 2.4), ball, None),
             (dome(radius * 1.012, iris, start=pupil * 0.8), iris_mat, "look"),
             (dome(radius * 1.022, pupil), pupil_mat, "look"),
-            (dome(radius * 1.05, 0.16), shine, (0.22, 0.34)),
-            (dome(radius * 1.05, 0.075), shine, (-0.20, -0.26)),
+            *((dome(radius * 1.05, size), shine, at) for size, *at in glints),
         ]
         if lids is not None:
             pieces.append((dome(radius * 1.075, math.pi / 2), lids, "upper"))
@@ -528,7 +529,7 @@ class Animal:
             along = d @ normal
             inside = along**2 - (d**2).sum(-1) + (1.10 * radius) ** 2
             lift = np.where(inside > 0, -along + np.sqrt(np.clip(inside, 0, None)), -radius) / radius
-            lift = 0.5 * (lift + np.sqrt(lift**2 + 0.16)) + 0.16 * np.exp(-((x / 1.9) ** 2) - (y / 1.5) ** 2)
+            lift = 0.5 * (lift + np.sqrt(lift**2 + 0.04)) + 0.10 * np.exp(-((x / 1.9) ** 2) - (y / 1.5) ** 2)
             for (rx, ry), deep, thin in (((1.30, 1.05), 0.10, 0.10), ((1.85, 1.62), 0.05, 0.13)):
                 ring = np.hypot(x / rx, (y - 0.05) / ry)
                 lift -= deep * np.exp(-(((ring - 1) / thin) ** 2)) * smooth(-0.5, 0.5, y + 0.25 * x)
@@ -758,11 +759,13 @@ class BlueWhale(Animal):
         self.parts.append(loft_part(self.loft, body))
         self.limbs(limb)
         eyes = tuple(self.mat(m) for m in (
-            plain("whale_eye", linear("#1b1512"), rough=0.08, coat=1.0),
+            plain("whale_eye", linear("#1b1512"), rough=0.22, coat=0.35),
             iris_skin("whale_iris", linear("#4a3322"), linear("#2a1b12"), linear("#0b0806")),
-            plain("whale_pupil", (0.002, 0.002, 0.003), rough=0.05, coat=1.0), glint()))
-        self.eye(0.218, -0.0175, 0.0044, eyes, bulge=0.32, forward=0.1, iris=0.9, pupil=0.45)
-        self.eyelids(0.218, -0.0175, 0.0044, body, bulge=0.32, wide=0.78)
+            plain("whale_pupil", (0.002, 0.002, 0.003), rough=0.16, coat=0.4), glint(soft=True)))
+        # Two thirds of the ball lie inside the head, so the lids are folds and not a bulb.
+        self.eye(0.218, -0.0175, 0.0044, eyes, bulge=0.13, forward=0.1, iris=0.9, pupil=0.45,
+                 glints=((0.30, 0.10, 0.34),))
+        self.eyelids(0.218, -0.0175, 0.0044, body, bulge=0.13, wide=0.86, upper=0.46, lower=0.36)
 
     def gape(self, s):
         return pchip(*self.GAPE, s)
@@ -814,7 +817,7 @@ class BlueWhale(Animal):
         # They dip under the eye, which sits on smooth skin.
         edge = np.minimum(self.gape(np.clip(s, 0, 0.2)) - 0.075,
                           pchip([0, 0.12, 0.19, 0.24, 0.30, 0.45, 0.56],
-                                [0.30, 0.29, 0.165, 0.145, 0.15, 0.12, 0.05], s))
+                                [0.225, 0.215, 0.160, 0.145, 0.15, 0.12, 0.05], s))
         here = smooth(0.0, 0.015, edge - half) * smooth(0.012, 0.04, s) * smooth(0.575, 0.50, s)
         return here, 0.5 + 0.5 * np.cos(TAU * half * 132)
 
@@ -1597,6 +1600,8 @@ class Diver(Animal):
         suit = self.mat(skin("diver_suit", None, linear("#20262e"), rough=0.55, coat=0.1, bump=0.002,
                              detail=0.3, detail_scale=30))
         trim = self.mat(plain("diver_trim", linear("#ff7a1a"), rough=0.4, coat=0.3))
+        web = self.mat(skin("diver_web", None, linear("#3b4650"), rough=0.75, bump=0.002, detail=0.6, detail_scale=90))
+        glove = self.mat(skin("diver_glove", None, linear("#11161b"), rough=0.7, bump=0.002, detail=0.5, detail_scale=70))
         steel = self.mat(plain("diver_tank", linear("#d9c23a"), rough=0.3, coat=0.6))
         glass = self.mat(plain("diver_mask", linear("#0b1a22"), rough=0.05, coat=1.0))
         face = self.mat(plain("diver_skin", linear("#a9745a"), rough=0.5))
@@ -1622,6 +1627,18 @@ class Diver(Animal):
         solid(torso, wide, suit, 24, 0.66)
         solid(*capsule([0.235, 0, 0.0], [0.30, 0, 0.012], 0.038, 0.036), suit)
         neck = np.array([0.285, 0, 0.012])
+        # Buoyancy vest over the chest, waist belt with a buckle, straps over the shoulders.
+        q = np.linspace(0.06, 0.66, 20)
+        vest = np.stack([0.255 - 0.36 * q, 0 * q, 0.012 * np.sin(q * 3) - 0.004], 1)
+        solid(vest, (pchip([0, 0.08, 0.25, 0.55, 0.8, 0.95, 1], [0.0, 0.075, 0.112, 0.090, 0.095, 0.075, 0.0], q) + 0.008)
+              * np.sqrt(np.clip(1 - np.linspace(-1, 1, 20) ** 10, 0, 1)), web, 24, 0.68)
+        ring = np.linspace(0, TAU, 41)
+        solid(np.stack([-0.02 + 0 * ring, 0.101 * np.cos(ring), 0.010 + 0.071 * np.sin(ring)], 1), np.full(41, 0.011), glove, 8)
+        solid(*capsule([-0.020, -0.018, -0.064], [-0.020, 0.018, -0.064], 0.014, 0.014), steel, 8)
+        for side in (1, -1):
+            arc = np.linspace(0.12 * math.pi, 1.02 * math.pi, 24)
+            solid(np.stack([0.125 + 0.085 * np.cos(arc - 0.5), side * (0.066 + 0.006 * np.sin(arc)), 0.084 * np.sin(arc - 0.42)], 1),
+                  np.full(24, 0.0095), trim, 8)
 
         def nod(line, state):
             side, up = np.clip(state["head"][0], -0.9, 0.9), np.clip(state["head"][1], -0.4, 0.85)
@@ -1653,17 +1670,37 @@ class Diver(Animal):
                 hand = np.array([0.022 * math.cos(p), side * 0.024 * math.sin(p), 0.030 * math.sin(p + 0.7)])
                 fear = state["startle"]  # both hands thrown up in front
                 return (0.45 * hand * (1 - fear) + fear * np.array([0.100, side * 0.085, 0.045]),
-                        hand * (1 - fear) + fear * np.array([0.150, side * 0.110, 0.185]))
+                        hand * (1 - fear) + fear * np.array([0.110, side * 0.120, 0.245]))
 
-            def reach(line, state, side=side):
+            def reach(line, state, side=side, scull=scull):  # bound now: the name moves on to the other side
                 elbow, hand = scull(state)
                 return self.bent([0.200, side * 0.080, 0.0], [0.070, side * 0.155, -0.080] + elbow,
                                  [0.215, side * 0.105, -0.122] + hand, k)
 
             solid(np.zeros((28, 3)), pchip([0, 0.06, 0.2, 0.5, 0.9, 1],
                                            [0, 0.034, 0.037, 0.028, 0.020, 0], k), suit, moves=reach)
-            solid(*capsule([0.200, side * 0.108, -0.120], [0.258, side * 0.092, -0.124], 0.021, 0.014),
-                  trim, moves=lambda line, state: line + scull(state)[1])
+            def held(line, state, side=side, scull=scull):
+                """The hand carries on in the direction of the forearm."""
+                elbow, hand = scull(state)
+                wrist = np.array([0.205, side * 0.106, -0.1205])
+                to = Vector(wrist + hand - np.array([0.070, side * 0.155, -0.080]) - elbow)
+                turn = np.array(Vector((0.95, -side * 0.24, -0.20)).rotation_difference(to).to_matrix())
+                return 1.22 * (line - wrist) @ turn.T + wrist + hand
+
+            # Gloved hand: cuff, palm, four fingers a little curled, thumb.
+            solid(*capsule([0.186, side * 0.110, -0.119], [0.200, side * 0.108, -0.120], 0.0225, 0.0215), web, moves=held)
+            solid(*capsule([0.200, side * 0.108, -0.120], [0.240, side * 0.098, -0.123], 0.0205, 0.0185), glove, 14, 0.62, moves=held)
+            for f_ in range(4):
+                off, long = (f_ - 1.5) * 0.0088, (0.034, 0.040, 0.039, 0.030)[f_]
+                root = np.array([0.234, side * 0.0995 + off, -0.122])
+                curl = np.stack([long * h, -side * 0.10 * long * h, -0.22 * long * h**2], 1)
+                solid(root + curl, 0.0056 * np.sqrt(np.clip(1.0 - h**8, 0, 1)), glove, 8, moves=held)
+            solid(*capsule([0.212, side * 0.088, -0.124], [0.236, side * 0.072, -0.134], 0.0072, 0.0058), glove, 8, moves=held)
+
+            def elbow(line, state, side=side, scull=scull):
+                return line + np.array([0.070, side * 0.155, -0.080]) + scull(state)[0]
+
+            solid(*capsule([-0.022, 0, 0.004], [0.022, 0, -0.004], 0.0315, 0.0315), web, 14, moves=elbow)
             self.leg(side, suit, trim, glass)
 
     @staticmethod

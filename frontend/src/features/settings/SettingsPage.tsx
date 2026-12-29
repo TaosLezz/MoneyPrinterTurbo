@@ -1,0 +1,293 @@
+"use client";
+import * as React from "react";
+import Link from "next/link";
+import { useRouter, useSearchParams } from "next/navigation";
+import { ArrowLeft, Search } from "lucide-react";
+
+import { Button, EmptyState, ErrorState, Input, Skeleton } from "@/components/ui";
+import { PageWorkspace } from "@/components/layout/page";
+import { useT } from "@/i18n";
+import { ApiError } from "@/lib/api/errors";
+import { usePreferences } from "@/stores/preferences";
+
+import { useSaveSettings, useSettingsCatalogue, useSettingsValues } from "./api";
+import { BackupPanel } from "./BackupPanel";
+import { GeneralPanel } from "./GeneralPanel";
+import { messages } from "./messages";
+import { SettingsField } from "./SettingsField";
+import {
+  EMPTY_DRAFT,
+  clearDraftValue,
+  currentValue,
+  type Draft,
+  isDirty,
+  listOf,
+  matchesQuery,
+  providerStatus,
+  type ProviderStatus,
+  secretOf,
+  setDraftValue,
+  sortProviders,
+} from "./model";
+import type { FieldOut, SectionOut, SettingsOut } from "./types";
+
+type Notice = { tone: "success" | "warning" | "danger"; text: string };
+
+/** Sections that exist only in the browser (theme, language, backup). Server sections come from the catalogue. */
+const LOCAL_SECTIONS = [
+  { id: "general", titleKey: "general" },
+  { id: "backup", titleKey: "backupTitle" },
+] as const;
+
+export function SettingsPage({ sectionId }: { sectionId: string }) {
+  const t = useT(messages);
+  const router = useRouter();
+  const params = useSearchParams();
+  const catalogue = useSettingsCatalogue(usePreferences.getState().locale === "en" ? "en" : "vi");
+  const values = useSettingsValues();
+  const save = useSaveSettings();
+  const [draft, setDraft] = React.useState<Draft>(EMPTY_DRAFT);
+  const [query, setQuery] = React.useState("");
+  const [notice, setNotice] = React.useState<Notice | null>(null);
+  const dirty = isDirty(draft);
+  const dirtyCount = Object.keys(draft.values).length + draft.cleared.length;
+  const detailOnPhone = Boolean(params.get("provider"));
+
+  React.useEffect(() => {
+    if (!dirty) return;
+    const handler = (e: BeforeUnloadEvent) => e.preventDefault();
+    window.addEventListener("beforeunload", handler);
+    return () => window.removeEventListener("beforeunload", handler);
+  }, [dirty]);
+
+  if (catalogue.isPending || values.isPending) return <SettingsSkeleton label={t("loading")} />;
+  if (catalogue.isError || values.isError) {
+    const err = (catalogue.error ?? values.error) as ApiError | Error;
+    return (
+      <ErrorState title={t("loadFailed")} cause={err instanceof ApiError ? err.message : undefined} hint={t("loadHint")}
+        onRetry={() => { void catalogue.refetch(); void values.refetch(); }} retryLabel={t("retry")} />
+    );
+  }
+
+  const sections: SectionOut[] = catalogue.data.sections;
+  const allFields: FieldOut[] = sections.flatMap((s) => s.fields);
+  const settings: SettingsOut = values.data;
+  const activeProvider = String(settings.values["app.llm_provider"] ?? "");
+  const section = sections.find((s) => s.id === sectionId);
+  const current = section?.id ?? sectionId;
+  const isLocal = LOCAL_SECTIONS.some((s) => s.id === current);
+
+  const onSave = async () => {
+    setNotice(null);
+    try {
+      const result = await save.mutateAsync({ draft, revision: settings.revision });
+      setDraft(EMPTY_DRAFT);
+      if (result.status === "pending") {
+        setNotice({ tone: "warning", text: t("pendingNotice") });
+      } else {
+        const kept = result.merged?.length ?? 0;
+        setNotice({ tone: "success", text: kept > 0 ? t("savedMerged", { count: kept }) : t("saved") });
+      }
+    } catch (err) {
+      setNotice({ tone: "danger", text: err instanceof ApiError ? `${err.message} ${err.hint ?? ""}`.trim() : t("saveFailed") });
+    }
+  };
+  const discard = () => setDraft(EMPTY_DRAFT);
+
+  const fieldsOf = (s: SectionOut) => s.fields.filter((f) => matchesQuery(`${f.label} ${f.path} ${f.group_label} ${f.help}`, query));
+  const searching = query.trim().length > 0;
+
+  return (
+    <PageWorkspace>
+      <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
+        <aside className={`flex shrink-0 flex-col gap-3 border-border px-4 pb-3 pt-5 sm:px-6 lg:w-60 lg:overflow-y-auto lg:border-r lg:px-4 lg:pb-6 ${detailOnPhone ? "hidden lg:flex" : ""}`}>
+          <div className="relative">
+            <Search className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
+            <Input aria-label={t("search")} placeholder={t("search")} value={query} onChange={(e) => setQuery(e.target.value)} className="pl-8" />
+          </div>
+          <nav aria-label={t("sections")} className="flex gap-1 overflow-x-auto lg:flex-col">
+            {[...LOCAL_SECTIONS.map((s) => ({ id: s.id, title: t(s.titleKey) })), ...sections.map((s) => ({ id: s.id, title: s.title }))].map((s) => (
+              <Link key={s.id} href={`/settings/${s.id}`} aria-current={s.id === current ? "page" : undefined}
+                className={`whitespace-nowrap rounded-md px-3 py-2 text-sm transition-colors ${s.id === current ? "bg-accent-soft text-foreground" : "text-muted-foreground hover:bg-elevated hover:text-foreground"}`}>
+                {s.title}
+              </Link>
+            ))}
+          </nav>
+        </aside>
+
+        {searching ? (
+          <SearchResults sections={sections} query={query} draft={draft} settings={settings} setDraft={setDraft} fieldsOf={fieldsOf} />
+        ) : current === "llm" && section ? (
+          <ProviderArea section={section} allFields={allFields} settings={settings} activeId={activeProvider} draft={draft}
+            setDraft={setDraft} notice={notice} hasDetail={detailOnPhone} onBack={() => router.push("/settings/llm")} />
+        ) : isLocal && current === "general" ? (
+          <main className="min-w-0 flex-1 overflow-y-auto px-4 pb-24 pt-5 sm:px-6 lg:px-8">
+            <div className="max-w-[640px]"><GeneralPanel /></div>
+          </main>
+        ) : isLocal && current === "backup" ? (
+          <main className="min-w-0 flex-1 overflow-y-auto px-4 pb-24 pt-5 sm:px-6 lg:px-8">
+            <div className="max-w-[640px]"><BackupPanel /></div>
+          </main>
+        ) : section ? (
+          <main className="min-w-0 flex-1 overflow-y-auto px-4 pb-24 pt-5 sm:px-6 lg:px-8">
+            <div className="flex max-w-[640px] flex-col gap-6">
+              <h2 className="text-base font-semibold">{section.title}</h2>
+              {notice ? <p role="status" className={`text-sm ${notice.tone === "danger" ? "text-danger" : notice.tone === "warning" ? "text-warning" : "text-success"}`}>{notice.text}</p> : null}
+              {fieldsOf(section).length === 0 ? <EmptyState title={t("empty")} /> : null}
+              {fieldsOf(section).map((f) => (
+                <FieldRowFor key={f.path} field={f} settings={settings} draft={draft} setDraft={setDraft} />
+              ))}
+            </div>
+          </main>
+        ) : (
+          <EmptyState title={t("empty")} className="flex-1" />
+        )}
+      </div>
+
+      {dirty ? (
+        <div role="region" aria-label={t("saveBar", { count: dirtyCount })}
+          className="fixed inset-x-0 bottom-0 z-30 flex items-center justify-between gap-3 border-t border-border bg-elevated px-4 py-3 sm:px-6">
+          <span className="text-sm text-secondary-foreground">{t("saveBar", { count: dirtyCount })}</span>
+          <div className="flex gap-2">
+            <Button variant="ghost" onClick={discard}>{t("cancel")}</Button>
+            <Button variant="primary" loading={save.isPending} onClick={onSave}>{t("save")}</Button>
+          </div>
+        </div>
+      ) : null}
+    </PageWorkspace>
+  );
+}
+
+function FieldRowFor({ field, settings, draft, setDraft }: { field: FieldOut; settings: SettingsOut; draft: Draft; setDraft: React.Dispatch<React.SetStateAction<Draft>> }) {
+  const has = Object.prototype.hasOwnProperty.call(draft.values, field.path);
+  const cleared = draft.cleared.includes(field.path);
+  return (
+    <SettingsField
+      field={field}
+      value={currentValue(field, settings)}
+      secret={secretOf(field, settings)}
+      list={listOf(field, settings)}
+      draft={has ? draft.values[field.path] : undefined}
+      dirty={has || cleared}
+      onChange={(v) => setDraft((d) => setDraftValue(d, field.path, v))}
+      onClear={() => setDraft((d) => clearDraftValue(d, field.path))}
+      onRevert={() => setDraft((d) => {
+        const { [field.path]: _x, ...rest } = d.values;
+        void _x;
+        return { values: rest, cleared: d.cleared.filter((p) => p !== field.path) };
+      })}
+    />
+  );
+}
+
+function SearchResults({ sections, query, draft, settings, setDraft, fieldsOf }: { sections: SectionOut[]; query: string; draft: Draft; settings: SettingsOut; setDraft: React.Dispatch<React.SetStateAction<Draft>>; fieldsOf: (s: SectionOut) => FieldOut[] }) {
+  const t = useT(messages);
+  const hits = sections.flatMap((s) => fieldsOf(s).map((f) => ({ f, s })));
+  return (
+    <main className="min-w-0 flex-1 overflow-y-auto px-4 pb-24 pt-5 sm:px-6 lg:px-8">
+      <div className="flex max-w-[640px] flex-col gap-6">
+        {hits.length === 0 ? <EmptyState title={t("searchEmpty", { query })} /> : null}
+        {hits.map(({ f, s }) => (
+          <div key={f.path} className="flex flex-col gap-2">
+            <Link href={`/settings/${s.id}`} className="text-xs text-muted-foreground underline-offset-2 hover:underline">{s.title}</Link>
+            <FieldRowFor field={f} settings={settings} draft={draft} setDraft={setDraft} />
+          </div>
+        ))}
+      </div>
+    </main>
+  );
+}
+
+function ProviderArea({ section, allFields, settings, activeId, draft, setDraft, notice, hasDetail, onBack }: {
+  section: SectionOut; allFields: FieldOut[]; settings: SettingsOut; activeId: string; draft: Draft;
+  setDraft: React.Dispatch<React.SetStateAction<Draft>>; notice: Notice | null; hasDetail: boolean; onBack: () => void;
+}) {
+  const t = useT(messages);
+  const params = useSearchParams();
+  const [q, setQ] = React.useState("");
+  const readiness = React.useMemo(() => new Map((settings.providers ?? []).map((p) => [p.id, p])), [settings.providers]);
+  const providerIds = React.useMemo(() => Array.from(new Set(section.fields.map((f) => f.group).filter((g) => g && !g.startsWith("__")))), [section.fields]);
+  const rows = React.useMemo(() => {
+    const labelOf = (id: string) => section.fields.find((f) => f.group === id)?.group_label || id;
+    const list = providerIds.map((id) => ({
+      id,
+      label: labelOf(id),
+      status: providerStatus(id, allFields, settings, activeId) as ProviderStatus,
+    }));
+    return sortProviders(list);
+  }, [providerIds, section.fields, allFields, settings, activeId]);
+  const visible = rows.filter((p) => matchesQuery(`${p.label} ${p.id}`, q));
+  const selected = params.get("provider") ?? activeId;
+  const current = rows.find((p) => p.id === selected);
+  const ownFields = section.fields.filter((f) => f.group === selected);
+  const groups = [
+    { key: "active", title: "", items: visible.filter((p) => p.status === "active") },
+    { key: "ready", title: t("readyGroup"), items: visible.filter((p) => p.status === "configured") },
+    { key: "rest", title: t("notSetupGroup"), items: visible.filter((p) => p.status === "none" || p.status === "missing") },
+  ];
+  const incompleteActive = current?.status === "active" && readiness.get(current.id)?.ready === false;
+
+  return (
+    <>
+      <div className={`flex min-h-0 w-full flex-col border-border lg:w-72 lg:shrink-0 lg:border-r ${hasDetail ? "hidden lg:flex" : "flex"}`}>
+        <div className="px-4 pt-3 sm:px-6 lg:px-4">
+          <Input aria-label={t("providerSearch")} placeholder={t("providerSearch")} value={q} onChange={(e) => setQ(e.target.value)} />
+        </div>
+        <ul className="flex min-h-0 flex-1 flex-col overflow-y-auto px-2 pb-4 pt-2 lg:max-h-none">
+          {groups.map((g) => g.items.length > 0 && (
+            <li key={g.key} className="flex flex-col">
+              {g.title ? <span className="px-2 pb-1 pt-3 text-xs text-muted-foreground">{g.title}</span> : null}
+              <ul>
+                {g.items.map((p) => (
+                  <li key={p.id}>
+                    <Link href={`/settings/llm?provider=${encodeURIComponent(p.id)}`} aria-current={p.id === selected ? "true" : undefined}
+                      className={`flex items-center justify-between gap-2 rounded-md px-2 py-2 text-sm ${p.id === selected ? "bg-accent-soft" : "hover:bg-elevated"}`}>
+                      <span className="truncate">{p.label}</span>
+                      {p.status === "active" ? <span className="shrink-0 text-xs text-accent">{t("inUse")}</span> : null}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </li>
+          ))}
+        </ul>
+      </div>
+
+      <main className={`min-w-0 flex-1 overflow-y-auto px-4 pb-24 pt-5 sm:px-6 lg:px-8 ${hasDetail ? "" : "hidden lg:block"}`}>
+        <div className="flex max-w-[640px] flex-col gap-6">
+          <button type="button" onClick={onBack} className="flex items-center gap-1 text-sm text-muted-foreground lg:hidden">
+            <ArrowLeft className="size-4" aria-hidden />{t("back")}
+          </button>
+          {!current ? <EmptyState title={t("selectProvider")} /> : (
+            <>
+              <div className="flex flex-col gap-2">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <h2 className="text-base font-semibold">{current.label}</h2>
+                  {current.status !== "active" ? (
+                    <Button size="sm" variant="secondary" onClick={() => setDraft((d) => setDraftValue(d, "app.llm_provider", current.id))}>
+                      {t("useThisProvider")}
+                    </Button>
+                  ) : <span className="text-xs text-accent">{t("inUse")}</span>}
+                </div>
+                {incompleteActive ? <p className="text-sm text-warning">{t("setupNeeded")}</p> : null}
+              </div>
+              {ownFields.map((f) => (
+                <FieldRowFor key={f.path} field={f} settings={settings} draft={draft} setDraft={setDraft} />
+              ))}
+            </>
+          )}
+          {notice ? <p role="status" className="text-sm text-secondary-foreground">{notice.text}</p> : null}
+        </div>
+      </main>
+    </>
+  );
+}
+
+function SettingsSkeleton({ label }: { label: string }) {
+  return (
+    <div role="status" aria-label={label} className="flex flex-col gap-3 px-6 pt-6">
+      <Skeleton className="h-8 w-48" />
+      <Skeleton className="h-64 w-full" />
+    </div>
+  );
+}

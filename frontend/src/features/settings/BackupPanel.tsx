@@ -1,0 +1,136 @@
+"use client";
+import * as React from "react";
+import { useQueryClient } from "@tanstack/react-query";
+
+import { Button, InlineAlert } from "@/components/ui";
+import { useT } from "@/i18n";
+import { api, unwrap } from "@/lib/api/client";
+import { ApiError } from "@/lib/api/errors";
+
+import { settingsKeys } from "./api";
+import { messages } from "./messages";
+
+type Row = { path: string; label: string; secret: boolean; changed: boolean; incoming?: unknown; now?: unknown };
+type Preview = { rows: Row[]; ignored: string[] };
+
+const PREVIEW_PATH = "/api/v1/studio/settings/backup/preview";
+
+/** Export and import of settings, with the same warning as before: a file with keys is a secret. */
+export function BackupPanel() {
+  const t = useT(messages);
+  const qc = useQueryClient();
+  const [fileText, setFileText] = React.useState<string | null>(null);
+  const [preview, setPreview] = React.useState<Preview | null>(null);
+  const [chosen, setChosen] = React.useState<Set<string>>(new Set());
+  const [error, setError] = React.useState<string | null>(null);
+  const [done, setDone] = React.useState<string | null>(null);
+  const [busy, setBusy] = React.useState(false);
+
+  const exportFile = async (withKeys: boolean) => {
+    setError(null);
+    try {
+      const res = await fetch(`/api/v1/studio/settings/backup?include_secrets=${withKeys}`, { credentials: "same-origin" });
+      if (!res.ok) throw new Error(String(res.status));
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = withKeys ? "moneyprinterturbo-keys.json" : "moneyprinterturbo-settings.json";
+      a.click();
+      URL.revokeObjectURL(url);
+    } catch {
+      setError(t("saveFailed"));
+    }
+  };
+
+  const pick = async (file: File) => {
+    setError(null);
+    setDone(null);
+    setBusy(true);
+    try {
+      if (file.size > 2 * 1024 * 1024) throw new Error("big");
+      const text = await file.text();
+      const res = await fetch(PREVIEW_PATH, { method: "POST", headers: { "Content-Type": "application/json" }, body: text });
+      const body = (await res.json()) as Preview & { message?: string; hint?: string };
+      if (!res.ok) throw new ApiError(res.status, "bad_file", body.message ?? t("saveFailed"), body.hint ?? "");
+      setFileText(text);
+      setPreview(body);
+      setChosen(new Set(body.rows.filter((r) => r.changed).map((r) => r.path)));
+    } catch (err) {
+      setPreview(null);
+      setFileText(null);
+      setError(err instanceof ApiError ? `${err.message} ${err.hint ?? ""}`.trim() : t("saveFailed"));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const apply = async () => {
+    if (!fileText) return;
+    setBusy(true);
+    try {
+      await unwrap(api.POST("/api/v1/studio/settings/backup/apply", { body: { file_text: fileText, paths: [...chosen] } }));
+      await qc.invalidateQueries({ queryKey: settingsKeys.values });
+      setDone(t("saved"));
+      setPreview(null);
+      setFileText(null);
+    } catch (err) {
+      setError(err instanceof ApiError ? `${err.message} ${err.hint ?? ""}`.trim() : t("saveFailed"));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const toggle = (path: string) => setChosen((prev) => {
+    const next = new Set(prev);
+    if (next.has(path)) next.delete(path); else next.add(path);
+    return next;
+  });
+
+  return (
+    <div className="flex flex-col gap-8">
+      <section className="flex flex-col gap-3">
+        <h2 className="text-base font-semibold">{t("backupTitle")}</h2>
+        <div className="flex flex-wrap gap-2">
+          <Button variant="secondary" onClick={() => exportFile(false)}>{t("exportNoKeys")}</Button>
+          <Button variant="ghost" onClick={() => exportFile(true)}>{t("exportWithKeys")}</Button>
+        </div>
+        <p className="text-xs text-muted-foreground">{t("exportKeysWarn")}</p>
+      </section>
+
+      <section className="flex flex-col gap-3 border-t border-border pt-6">
+        <label className="flex flex-col gap-2 text-sm">
+          <span>{t("importPick")}</span>
+          <input type="file" accept="application/json,.json" disabled={busy}
+            onChange={(e) => { const f = e.target.files?.[0]; if (f) void pick(f); e.target.value = ""; }} />
+        </label>
+        {error ? <InlineAlert tone="danger">{error}</InlineAlert> : null}
+        {done ? <InlineAlert tone="success">{done}</InlineAlert> : null}
+        {preview ? (
+          <div className="flex flex-col gap-3">
+            <h3 className="text-sm font-medium">{t("previewTitle")}</h3>
+            {preview.rows.filter((r) => r.changed).length === 0 ? <p className="text-sm text-muted-foreground">{t("nothingChanged")}</p> : null}
+            <ul className="flex flex-col divide-y divide-border">
+              {preview.rows.map((r) => (
+                <li key={r.path} className="flex items-start gap-3 py-2">
+                  <input id={`import-${r.path}`} type="checkbox" className="mt-1" checked={chosen.has(r.path)} disabled={!r.changed}
+                    onChange={() => toggle(r.path)} />
+                  <label htmlFor={`import-${r.path}`} className="flex min-w-0 flex-col text-sm">
+                    <span>{r.label}</span>
+                    <span className="text-xs text-muted-foreground">
+                      {r.changed ? (r.secret ? `${String(r.incoming)}` : String(r.incoming ?? "")) : t("sameValue")}
+                    </span>
+                  </label>
+                </li>
+              ))}
+            </ul>
+            {preview.ignored.length > 0 ? <p className="text-xs text-muted-foreground">{t("ignoredNote", { count: preview.ignored.length })}</p> : null}
+            <div>
+              <Button variant="primary" loading={busy} disabled={chosen.size === 0} onClick={apply}>{t("applySelected")}</Button>
+            </div>
+          </div>
+        ) : null}
+      </section>
+    </div>
+  );
+}

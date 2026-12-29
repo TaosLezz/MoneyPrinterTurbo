@@ -38,9 +38,9 @@ def speech(monkeypatch, tmp_path):
         calls.append(text)
         words = [w.strip(".,?!\"") for w in text.split()]
         tone = 0.3 * np.sin(2 * np.pi * 220 * synth.clock(round(0.25 * len(words) * SR)))
-        voice.write_wav(tmp_path / "raw.wav", np.r_[np.zeros(round(0.3 * SR)), tone, np.zeros(SR // 2)])
+        voice.write_wav(tmp_path / f"raw-{threading.get_ident()}.wav", np.r_[np.zeros(round(0.3 * SR)), tone, np.zeros(SR // 2)])
         with open(target, "wb") as f:
-            f.write((tmp_path / "raw.wav").read_bytes())
+            f.write((tmp_path / f"raw-{threading.get_ident()}.wav").read_bytes())
         return types.SimpleNamespace(cues=[
             types.SimpleNamespace(content=w, start=timedelta(seconds=0.3 + 0.25 * i),
                                   end=timedelta(seconds=0.55 + 0.25 * i))

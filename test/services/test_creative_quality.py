@@ -258,14 +258,20 @@ def test_light_shafts_in_open_water_are_not_a_shaking_camera(tmp_path, monkeypat
     shafts = [(rng.uniform(0, W * 1.6), rng.choice((-1, 1)) * rng.uniform(60, 160),
                rng.uniform(8, 26), rng.uniform(5, 11), rng.uniform(0, 6)) for _ in range(9)]
 
-    def water(t):
+    def water(t, drift=1.0):
         light = 120 - 70 * y / H
         for left, speed, width, pace, phase in shafts:
-            away = x + 0.35 * y - left - speed * t
+            away = x + 0.35 * y - left - speed * drift * t
             light = light + 30 * (1 + np.sin(pace * t + phase)) * np.exp(-((away / width) ** 2))
         return np.clip(light[..., None] * (0.35, 0.8, 1.0), 0, 255).astype(np.uint8)
 
     pictures = [water(t) for t in times(2)]
+    _, findings = picture_findings(tmp_path, pictures)
+    assert "jitter" not in {f.check for f in findings}
+    # With some Windows FFmpeg builds the encoded original does not cross
+    # the reversal threshold even with the safeguard disabled. Keep the
+    # original and also exercise faster rays as the positive control.
+    pictures = [water(t, 1.25) for t in times(2)]
     _, findings = picture_findings(tmp_path, pictures)
     assert "jitter" not in {f.check for f in findings}
     monkeypatch.setattr(metrics, "JITTER_EXPLAINED", 99)

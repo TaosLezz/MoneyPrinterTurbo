@@ -95,6 +95,8 @@ def show_review(folder: Path):
 def render_creative():
     st.caption("Nhập một chủ đề để AI viết kịch bản, hoặc chọn kịch bản có sẵn. "
                "Hình, giọng và nhạc được dựng trên máy này, không gọi API trả phí.")
+    from webui.features.local_series import section as series_section
+    series_section(videos())
     creative_topic.section(videos())
     creative_models.section(videos())
     found = boards()

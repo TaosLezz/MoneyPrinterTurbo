@@ -205,7 +205,9 @@ def speech(folder, rows):
 
     best = {}
     report = []
-    for k, (voices, rate) in enumerate(plans):
+    roles = sorted({int(who) for who, _ in rows})
+    for k in roles:
+        voices, rate = plans[k]
         indexes = [i for i, (who, _) in enumerate(rows) if int(who) == k]
         trials = []
         pitches = {}
@@ -239,7 +241,7 @@ def speech(folder, rows):
             )
         )
     (folder / "cast.json").write_text(json.dumps(report))
-    for k, selection in enumerate(report):
+    for k, selection in zip(roles, report, strict=True):
         voice = selection["voice"]
         retry = [
             i

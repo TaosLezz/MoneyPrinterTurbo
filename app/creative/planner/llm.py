@@ -64,6 +64,20 @@ def transport(prompt: str, settings: dict, timeout: float) -> str:
     """The only network call in this package. Tests replace it."""
     # A cut-off answer is caught by JSON parsing. SDK retries stay off so one
     # paid submission is never silently sent twice.
+    if settings.get("_local_series_schema"):
+        from http.client import HTTPConnection
+        conn = HTTPConnection("127.0.0.1", 11434, timeout=timeout)
+        try:
+            payload = dict(model="qwen3.5:4b", prompt=prompt, stream=False, think=False,
+                           format=settings["_local_series_schema"], keep_alive=0,
+                           options=dict(num_ctx=4096, num_predict=1000, temperature=0.5))
+            conn.request("POST", "/api/generate", json.dumps(payload), {"Content-Type":"application/json"})
+            response = conn.getresponse()
+            if response.status != 200:
+                raise ProviderError("Kiểm tra Ollama và qwen3.5:4b.")
+            return json.load(response)["response"]
+        finally:
+            conn.close()
     with _json_answer():
         return service._generate_response(
             prompt, app_config=settings, request_timeout=timeout, max_retries=0
@@ -215,6 +229,7 @@ def ask(
     request: CreativeRequest,
     ledger: list[Cost],
     check: Callable[[T], None] | None = None,
+    local_series: bool = False,
 ) -> T:
     """A validated ``model_cls`` from the model configured for ``role``.
 
@@ -222,7 +237,13 @@ def ask(
     then gets the message, as it does for a schema error. Every submission adds
     one entry to ``ledger``. A cached answer adds none.
     """
-    settings, provider, model = guard(role, request)
+    if local_series:
+        settings = dict(llm_provider="ollama", ollama_model_name="qwen3.5:4b",
+                        ollama_base_url="http://127.0.0.1:11434",
+                        _local_series_schema=model_cls.model_json_schema())
+        provider, model, _ = identify(settings)
+    else:
+        settings, provider, model = guard(role, request)
     schema = json.dumps(model_cls.model_json_schema(), ensure_ascii=False, sort_keys=True)
     key = hashlib.sha256(
         json.dumps([role, provider, model, prompt, schema], ensure_ascii=False).encode()

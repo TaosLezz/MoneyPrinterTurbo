@@ -1,5 +1,16 @@
 # Nối Creative Engine vào phần còn lại
 
+## Tạo loạt năm phim tiếng Việt trên máy
+
+Mở Studio bằng lệnh `python -m vn.launch --no-browser` từ môi trường giọng Việt. Chọn **Phim hoạt hình AI → Loạt 5 phim ngắn · Local**. Nhập **Bí ẩn đại dương** rồi chọn **Tạo 5 phim local**. Giữ trang mở trong lúc tạo. Mỗi tập có nút tải riêng.
+
+- Bộ viết lời gọi Qwen 3.5 4B qua Ollama ở 127.0.0.1 cổng 11434, dùng hợp đồng CreativeRequest cùng kiểm tra JSON, bộ nhớ đệm và sổ chi phí của planner. Không thay đổi cấu hình model của các tính năng khác.
+- Mỗi tập có một người kể chuyện. Bộ thử giọng trong vn.sitcom so sánh hai preset V3 trên toàn bộ lời của tập đó. Nếu thiếu model V3, app dùng bộ giọng chuẩn. Môi trường MPT_VN_PYTHON cần chạy được giọng Việt, CUDA, vi-ctc, NumPy, SciPy, Pillow và FFmpeg.
+- Đây là chế độ phim dọc 2D riêng, 720 × 1280, 24 fps. Năm bố cục biển có sẵn gồm ánh sáng, cá cần câu, rùa, đàn cá và sứa. Các chủ đề khác sử dụng chữ và đồ họa chuyển động. Mục viết storyboard đa định dạng bên dưới vẫn dùng cấu hình LLM riêng.
+- Mỗi lần chạy có một thư mục series-* trong storage/creative/videos. plan.json ghi chủ đề và các lần gọi model chưa có trong cache. Các thư mục 0 đến 4 chứa story.json, cast.json và film.mp4. Giọng và khung hình trung gian được dọn sau khi tác vụ kết thúc.
+- Kiểm tra nội dung trước khi đăng. Quy tắc lọc một số câu lệch cảnh không xác minh mọi dữ kiện. Giọng được chấm theo độ khớp lời, tốc độ và cao độ, không đánh giá đầy đủ cảm xúc.
+
+
 ## Dòng lệnh
 
 ```

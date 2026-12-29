@@ -68,7 +68,7 @@ class Value(Model):
 
 
 class DraftHud(Model):
-    kind: Literal["counter", "label", "title"]
+    kind: Literal["counter", "label", "title", "milestone"]
     text: str
     start: Seconds
     end: Seconds | None
@@ -149,7 +149,8 @@ Rules:
 - Keep left/right travel consistent between shots that continue an action; if
   the subject turns, show it turning.
 - Sound and hud times are seconds from the start of their own shot and end
-  before it does. Give key events a sound.
+  before it does. Give key events a sound. A milestone is a labelled line that sweeps
+  up past the viewer during a fast fall or climb; it lasts about 1.5 s.
 - The picture is vertical. Keep subjects and hud above y={SAFE_BOTTOM:g} and left of
   x={SAFE_RIGHT:g}; platform buttons cover the rest.
 - Use only the kits listed. params_json is a JSON object, encoded as a string,

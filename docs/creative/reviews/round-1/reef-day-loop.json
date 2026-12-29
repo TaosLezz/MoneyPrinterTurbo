@@ -1,0 +1,118 @@
+{
+ "reviewer": "Claude Opus (independent agent)",
+ "sha256": "3c9c10ed051a2084cc15719f46201aa0dc33b6a9aeef022e94e533e1f4b73627",
+ "frames_viewed": 28,
+ "listened": false,
+ "scores": {
+  "hook": {
+   "points": 5,
+   "evidence": "Ở 0.0-1.0 s là rạn san hô toàn cảnh với hai đàn cá nhỏ, tên '24 giờ dưới rạn san hô' hiện đủ ở 0.7 s nên chủ đề rõ. Không có gì bất ngờ trong 2 s đầu; cá nhám voi mới ló đầu ở 2.2 s."
+  },
+  "script_logic": {
+   "points": 9,
+   "evidence": "Không lời, trình tự ngày (0-7 s), tối dần (7.5-10 s), đêm phát sáng (10.5-17.5 s), sáng lại (18.5-22 s) tự hiểu được. Yếu ở chỗ các con vật chỉ đi qua, và trưa chuyển thẳng sang đêm, không có hoàng hôn hay bình minh có màu riêng."
+  },
+  "image": {
+   "points": 10.5,
+   "evidence": "Đêm ở 11.5-16 s đẹp: san hô hồng, xanh ngọc, sứa phát sáng trên nền chàm. Ban ngày ở 0 s và 22 s phẳng và bạc màu; tảng đá nâu ở 7-10 s trơn như đất nặn; hải sâm ở 3.5 s trong suốt như nhựa."
+  },
+  "motion": {
+   "points": 12.5,
+   "evidence": "Cá nhám voi uốn thân, đàn cá bạc tách vòng quanh nó ở 3.5-5 s; sứa co bóp và nghiêng tua ở 12-16 s. Trừ điểm vì sứa lùi vút ra xa ở 17.5-19.5 s, và hải sâm gần như không bò."
+  },
+  "camera_composition": {
+   "points": 6,
+   "evidence": "Máy trôi vào rồi trôi ra êm, không giật, về đúng chỗ ở 24 s. Nhưng cả 24 s là một khung ngang giống nhau: cát trống chiếm gần 1/3 dưới, đá nâu lấn góc phải ở 7-13 s, con vật chính luôn nhỏ hoặc ở xa."
+  },
+  "audio": {
+   "points": 4.5,
+   "evidence": "Không nghe được, chỉ xét số đo trong 0-24 s: -14 LUFS, không vỡ tiếng. Nửa giây đầu và nửa giây cuối có mức gần bằng nhau (-15,3 và -15,2 dB) nên chỗ nối có lẽ không hụt tiếng; chưa xác nhận được bằng tai."
+  },
+  "pacing": {
+   "points": 6,
+   "evidence": "Có điểm mới ở 2.2 s (cá nhám voi), 8.5 s (san hô bắt đầu sáng), 10.5 s (sứa). Chùng ở 14.5-17.5 s khi sứa chỉ lơ lửng, và 20.5-24 s cộng 0-2 s của vòng sau, khoảng 5 s gần như không có sự kiện."
+  },
+  "originality": {
+   "points": 2.75,
+   "evidence": "Rạn san hô ngày đêm là ý quen của video thư giãn. Điểm riêng là san hô chuyển từ màu thường sang phát sáng ngay trong một cú máy ở 8.5-10.5 s."
+  },
+  "ending_rewatch": {
+   "points": 4,
+   "evidence": "Chỗ nối liền: khung cuối (23.97 s) và khung đầu (0.0 s) khác nhau gần bằng hai khung liền kề bình thường, tia nắng, đàn cá và vân sáng trên cát chạy tiếp. Không đạt tối đa vì tên video hiện lại ở 0.4 s làm lộ vòng mới, và không có chi tiết nào để tìm ở lần xem sau."
+  }
+ },
+ "findings": [
+  {
+   "check": "sua-lui-vut",
+   "severity": "major",
+   "start": 17.4,
+   "end": 19.8,
+   "evidence": "Bốn con sứa đang to và gần, trong khoảng 2 s co nhỏ và lùi thẳng về nền rồi mờ mất. Sứa không bơi nhanh như vậy; trông như bị kéo đi.",
+   "fix": "Cho sứa bơi lên khỏi mép trên khung trong 3-4 s, hoặc tắt dần ánh sáng khi trời sáng."
+  },
+  {
+   "check": "mo-dau-khong-co-diem-hut",
+   "severity": "major",
+   "start": 0.0,
+   "end": 2.2,
+   "evidence": "2 s đầu là toàn cảnh rạn, đàn cá nhỏ và dòng tên. Người lướt điện thoại không thấy lý do dừng lại.",
+   "fix": "Bắt đầu vòng ở lúc trời sập tối (khoảng 8.5 s hiện nay) để san hô bật sáng ngay giây đầu; vòng lặp vẫn giữ nguyên."
+  },
+  {
+   "check": "doan-trong-quanh-cho-noi",
+   "severity": "major",
+   "start": 20.5,
+   "end": 24.0,
+   "evidence": "Từ 20.5 s tới hết, và tiếp 0-2 s vòng sau, chỉ có hai đàn cá nhỏ và tia nắng. Đây là chỗ người xem dễ bỏ đi trước khi lặp.",
+   "fix": "Thêm một con vật đi qua đúng chỗ nối, như rùa vào khung ở 21.5 s và ra ở 2 s."
+  },
+  {
+   "check": "khung-hinh-don-dieu",
+   "severity": "major",
+   "start": 0.0,
+   "end": 24.0,
+   "evidence": "Cát trống chiếm gần 1/3 dưới ở 0-7 s, tảng đá nâu lấn góc phải ở 7-13 s, không có gì lướt sát ống kính.",
+   "fix": "Hạ máy và ngẩng góc để bớt cát, dời tảng đá nâu, cho máy trôi vào gần san hô ban đêm và có cá lướt sát ống kính."
+  },
+  {
+   "check": "thieu-hoang-hon-binh-minh",
+   "severity": "minor",
+   "start": 7.0,
+   "end": 21.0,
+   "evidence": "Ánh sáng chỉ giảm rồi tăng: xanh nhạt, chàm, xanh nhạt. Không có màu cam hay hồng nào báo hoàng hôn ở 8 s hoặc bình minh ở 19.5 s.",
+   "fix": "Thêm ánh vàng cam nghiêng ở 7.5-9.5 s và hồng nhạt ở 18.5-20.5 s."
+  },
+  {
+   "check": "ban-ngay-bac-mau",
+   "severity": "minor",
+   "start": 20.5,
+   "end": 24.0,
+   "evidence": "Ở 22 s phần trên khung gần trắng, san hô xa nhạt vào nước, kém hẳn cảnh đêm.",
+   "fix": "Giảm sương nước ban ngày, tăng độ đậm san hô và bóng đổ."
+  },
+  {
+   "check": "sua-chong-nhau",
+   "severity": "minor",
+   "start": 14.5,
+   "end": 17.8,
+   "evidence": "Sứa xanh lá và sứa hồng nằm chồng lên nhau ở 15.2-17.4 s, trông như một con hai màu.",
+   "fix": "Tách đường bơi của hai con ít nhất một thân."
+  },
+  {
+   "check": "hai-sam-trong-suot",
+   "severity": "minor",
+   "start": 0.0,
+   "end": 9.0,
+   "evidence": "Hải sâm trên cát ở 3.5 s và 7 s trong như nhựa, nhạt và gần như đứng yên.",
+   "fix": "Cho da đục, màu rõ và bò thấy được, hoặc bỏ đi."
+  },
+  {
+   "check": "ten-video-ngat-dong",
+   "severity": "minor",
+   "start": 0.4,
+   "end": 3.4,
+   "evidence": "Tên tách thành '24 giờ dưới rạn' / 'san hô', cắt đôi cụm 'rạn san hô'; lặp lại ở mỗi vòng. Không sai chính tả.",
+   "fix": "Ngắt '24 giờ' / 'dưới rạn san hô'; nếu được, bỏ tên khỏi hình và đặt trong phần mô tả."
+  }
+ ]
+}

@@ -33,6 +33,9 @@ WATER = np.array(
         [11000, 0.0006, 0.0034, 0.0125, 0.0004, 0.0022, 0.0080, 0.0002, 0.0008, 0.0032],
     ]
 )
+# Water above, ahead and below when the sun is low.
+DUSK = np.array([[0.95, 0.30, 0.045], [0.33, 0.052, 0.085], [0.035, 0.012, 0.055]])
+DAWN = np.array([[0.95, 0.40, 0.30], [0.30, 0.10, 0.20], [0.025, 0.022, 0.075]])
 
 
 # ---------------------------------------------------------------- numbers
@@ -510,20 +513,27 @@ class Ocean:
         tree.links.new(layers.outputs[0], glare.inputs[0])
         tree.links.new(glare.outputs[0], out.inputs[0])
 
-    def update(self, t, depth, camera, scroll=0.0, surface_z=None, target=None, daylight=1.0):
+    def update(self, t, depth, camera, scroll=0.0, surface_z=None, target=None, daylight=1.0,
+               speed=0.0, dawn=False):
         """``camera`` and ``target`` are points; ``scroll`` is metres descended;
-        ``daylight`` runs from 0 (night) to 1 (noon)."""
+        ``daylight`` runs from 0 (night) to 1 (noon); ``speed`` is the rate of descent.
+        A half-set sun colours shallow water orange, or pink at ``dawn``."""
         nodes, clock = self.group.nodes, self.clock
         row = [np.interp(math.log1p(max(depth, 0)), np.log1p(WATER[:, 0]), WATER[:, i])
                for i in range(1, 10)]
         # Night keeps a trace of blue so silhouettes still separate from the water.
         dim = daylight**1.4 * np.ones(3) + (1 - daylight) * np.array([0.02, 0.035, 0.065]) * math.exp(-depth / 330)
         dim = np.ones(3) if daylight >= 1 else dim
-        for key, k in (("up", 0), ("level", 3), ("down", 6)):
-            nodes[key].outputs[0].default_value = rgba(np.array(row[k : k + 3]) * dim)
+        # A low sun replaces the blue: glowing above, violet ahead, indigo below.
+        low = float(smooth(0.04, 0.40, daylight) * smooth(1.0, 0.62, daylight)) * math.exp(-depth / 90)
+        sky = DAWN if dawn else DUSK
+        for (key, k), tint in zip((("up", 0), ("level", 3), ("down", 6)), sky):
+            blue = np.array(row[k : k + 3]) * dim
+            nodes[key].outputs[0].default_value = rgba(blue * (1 - 0.9 * low) + tint * low)
         day = math.exp(-depth / 75)
         dusk = math.exp(-depth / 330)
         ray = np.array([0.55, 1.0, 1.0]) * day + np.array([0.05, 0.42, 1.0]) * (1 - day)
+        ray = ray * (1 - 0.9 * low) + 1.6 * sky[0] * low
         day, dusk = day * daylight, dusk * daylight
         nodes["ray_color"].outputs[0].default_value = rgba(ray)
         nodes["rays"].outputs[0].default_value = self.gain["rays"] * (0.42 * day + 0.10 * dusk)
@@ -556,9 +566,9 @@ class Ocean:
         self.lamp.data.color = (0.86, 0.96, 1.0)
         if self.snow:
             self.snow_light.default_value = rgba(np.array([0.05, 0.12, 0.17]) * (0.25 + dusk))
-            self._drift(self.snow, t, camera, scroll)
+            self._drift(self.snow, t, camera, scroll, speed=speed)
         if self.sparks:
-            self._drift(self.sparks, t, camera, scroll, 0.6)
+            self._drift(self.sparks, t, camera, scroll, 0.6, speed)
         if self.surface:
             seen = surface_z is not None and surface_z - camera[2] < self.visibility * 4
             self.surface.hide_render = not seen
@@ -571,7 +581,7 @@ class Ocean:
                 wave["sky_high"].outputs[0].default_value = rgba(np.array([0.55, 1.05, 1.15]) * dim)
                 wave["sky_sun"].outputs[0].default_value = rgba(np.array([5.0, 5.2, 4.6]) * daylight**2)
 
-    def _drift(self, specks, t, camera, scroll, twinkle=0.0):
+    def _drift(self, specks, t, camera, scroll, twinkle=0.0, speed=0.0):
         clock, box = self.clock, self.box
         obj, base, flake = specks
         seeds = np.arange(len(base)) + 0.37
@@ -587,7 +597,10 @@ class Ocean:
         pos[:, 2] += fall + scroll
         pos = (pos - camera + box / 2) % box - box / 2
         grow = grow * smooth(1.0, 0.8, np.abs(pos / box).max(1) * 2)
-        verts = pos[:, None] + camera + flake * np.reshape(grow, (-1, 1, 1))
+        flake = flake * np.reshape(grow, (-1, 1, 1))
+        # What a shutter open for 1/50 s would see: specks drawn out along the fall.
+        flake[..., 2] += np.sign(flake[..., 2]) * abs(speed) / 100 * np.reshape(grow, (-1, 1))
+        verts = pos[:, None] + camera + flake
         move_mesh(obj, verts.reshape(-1, 3))
 
 

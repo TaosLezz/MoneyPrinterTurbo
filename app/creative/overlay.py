@@ -368,6 +368,27 @@ class Overlay:
             )
         return True
 
+    def _milestone(self, canvas, hud, t, age, leave):
+        """A line across the picture that rises from ``y`` to the top as it is passed."""
+        if not hud.text:
+            return False
+        u = self.unit
+        stay = (hud.end if hud.end is not None else hud.start + 1.4) - hud.start
+        share = clamp(age / stay)
+        # Slow through the middle, where it is read.
+        path = 0.5 * share + 0.5 * (0.5 + 4 * (share - 0.5) ** 3)
+        y = mix(hud.y, 0.17, path) * self.h
+        alpha = smooth(age, 0, 0.12) * smooth(stay - age, 0, 0.22) * leave
+        low, high = 0.055 * self.w, 0.945 * self.w
+        reach = low + (high - low) * out_cubic(age / 0.30)
+        canvas.drawLine(low, y, reach, y, line(SHADE, 9 * u, 0.45 * alpha, 3 * u))
+        canvas.drawLine(low, y, reach, y, line(self.accent, 4 * u, alpha))
+        size = 56 * u
+        while width(hud.text, size) > high - low:
+            size *= 0.94
+        self._shadowed(canvas, hud.text, low, y - 22 * u, size, WHITE, alpha)
+        return True
+
     def _title(self, canvas, hud, t, age, leave):
         if not hud.text:
             return False

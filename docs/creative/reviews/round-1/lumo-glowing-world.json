@@ -1,0 +1,118 @@
+{
+ "reviewer": "Claude Opus (independent agent)",
+ "sha256": "27bc5b62bdc5baa994eb9256871c6d3343757e296f9f8ec906017b38de3ef236",
+ "frames_viewed": 85,
+ "listened": false,
+ "scores": {
+  "hook": {
+   "points": 4.5,
+   "evidence": "Ở 0.0-1.0 s một con cá hoạt hình bơi ngang rạn san hô, đẹp và rõ chủ thể nhưng không có điều bất ngờ hay câu hỏi. Móc câu thật (đốm sáng) tới 4.3 s mới xuất hiện."
+  },
+  "script_logic": {
+   "points": 8.5,
+   "evidence": "Tuyến truyện có: rạn, đốm sáng, xuống sâu, cá cần câu, khu vườn. Nhưng ở 19.5-20.85 s lời nói Lumo nhắm mắt mà mắt vẫn mở, và con cá cần câu biến mất sau 17.3 s mà không rõ vì sao Lumo thoát."
+  },
+  "image": {
+   "points": 10,
+   "evidence": "Rạn ở 3.0 s và vườn phát sáng ở 28.6 s giàu lớp, màu có chủ ý. Trừ điểm vì mí mắt là nửa quả cầu làm Lumo trông cáu ở 20.0 s, vây ngực che mắt ở 8.0 s, và nền gần như trống ở 8.6-20.9 s."
+  },
+  "motion": {
+   "points": 11,
+   "evidence": "Đuôi và thân Lumo uốn thật ở 0-1 s, cú quay đầu ở 15.4-15.9 s mềm. Cá cần câu ở 13.1-17.2 s chỉ to dần, miệng há cố định, không đớp. Lumo không co vây hay run rõ ở 18.6-20.8 s."
+  },
+  "camera_composition": {
+   "points": 5.5,
+   "evidence": "Cá cần câu áp sát ở 17.2 s có lực. Nhưng Lumo bị cắt ở mép trái lúc 13.1 s và 27.6 s, quay lưng về máy đúng lúc ngắm vườn ở 23.5-24.7 s, và rất nhỏ ở 8.7 s."
+  },
+  "audio": {
+   "points": 4.5,
+   "evidence": "Không nghe được, chỉ xét số đo trong 0-32.9 s: -14 LUFS, không vỡ tiếng, giọng cao hơn nền 16,9 dB, dải động 3,3 LU. Chưa xác nhận được tiếng động cho cú lao tới ở 16.5-17.2 s."
+  },
+  "pacing": {
+   "points": 5.5,
+   "evidence": "Cảnh cá cần câu 13.0-17.3 s căng. Chùng ở 11.3-13.0 s (Lumo quay qua lại trong nước tối) và 24.1-27.5 s (không lời, máy lùi chậm, Lumo nhỏ dần)."
+  },
+  "originality": {
+   "points": 3,
+   "evidence": "Cá nhỏ gặp cá cần câu là mô-típ rất quen. Chi tiết riêng: mồi sáng ở 14.3 s có dáng con sứa đã dụ Lumo ở 4.3-8.5 s."
+  },
+  "ending_rewatch": {
+   "points": 2.75,
+   "evidence": "Câu 'nơi tối nhất lại giữ nhiều ánh sáng nhất' ở 27.6-30.4 s khép được chủ đề. Nhưng ở 32.8 s Lumo nhỏ, quay lưng, một con sứa con dính sau đuôi, không có biểu cảm hay hành động chốt."
+  }
+ },
+ "findings": [
+  {
+   "check": "mat-khong-nham",
+   "severity": "blocker",
+   "start": 18.0,
+   "end": 20.9,
+   "evidence": "Lời nói 'Lumo nhắm mắt lại'. Ở 18.6-19.0 s mắt mở to; ở 19.5, 20.0, 20.4 và 20.85 s mí chỉ che nửa mắt theo đường chéo, con ngươi vẫn nhìn và mặt trông cáu giận. Đây là cao trào cảm xúc nên lỗi rất lộ.",
+   "fix": "Khép kín mí trước 18.5 s, đường mí cong xuống, giữ nhắm tới 20.9 s; rồi mở mắt cận mặt khi nói 'mở mắt ra' (21.3-22.2 s)."
+  },
+  {
+   "check": "lumo-quay-lung-luc-vuon-no",
+   "severity": "major",
+   "start": 22.6,
+   "end": 27.5,
+   "evidence": "Khi khu vườn sáng lên Lumo quay lưng, nhỏ dần và lẫn vào san hô cam ở 24.2 s; không thấy nét kinh ngạc.",
+   "fix": "Cho Lumo quay mặt về máy, thêm 1 s cận mặt với ánh sáng hắt lên mắt, rồi mới mở toàn cảnh; rút cảnh khoảng 1,5 s."
+  },
+  {
+   "check": "ca-can-cau-cung-va-lo-som",
+   "severity": "major",
+   "start": 13.0,
+   "end": 17.3,
+   "evidence": "Răng đã thấy ngay ở 13.07 s, trước chữ 'có răng' ở 13.9 s, nên mất bất ngờ. Miệng há một tư thế suốt cảnh; vài răng dưới xiên và cắt nhau.",
+   "fix": "Ở 13.0-13.8 s chỉ để đốm sáng trong bóng tối, miệng hiện ra đúng chữ 'răng', rồi đớp hụt ở 16.5-17.2 s."
+  },
+  {
+   "check": "thoat-nan-khong-ro",
+   "severity": "major",
+   "start": 17.2,
+   "end": 21.0,
+   "evidence": "Ở 17.2 s cá cần câu chiếm khung, ở 17.4 s Lumo một mình trong nền đen, ở 21.0 s đã ở trong vườn. Không thấy nó thoát thế nào.",
+   "fix": "Thêm nhịp ngắn: Lumo lách vào khe đá, ánh sáng xanh của cá cần câu lướt qua rồi tắt."
+  },
+  {
+   "check": "mo-dau-cham",
+   "severity": "major",
+   "start": 0.0,
+   "end": 4.2,
+   "evidence": "4,2 s đầu chỉ có Lumo bơi ngang rạn, lời giới thiệu không đặt câu hỏi.",
+   "fix": "Mở bằng 1 s đốm sáng trong bóng tối với hàm răng thấp thoáng, hoặc cho đốm sáng vào khung ngay giây đầu; rút cảnh rạn còn khoảng 2,5 s."
+  },
+  {
+   "check": "dom-sang-khong-sang",
+   "severity": "minor",
+   "start": 4.2,
+   "end": 8.6,
+   "evidence": "Lời nói 'đốm sáng lạ', hình là một con sứa trắng trong suốt giữa nước sáng, gần như không phát quang.",
+   "fix": "Tăng ánh sáng xanh ngọc giống mồi ở 14.3 s và làm tối nước xung quanh."
+  },
+  {
+   "check": "vay-che-mat",
+   "severity": "minor",
+   "start": 6.3,
+   "end": 8.5,
+   "evidence": "Ở 6.5-8.0 s vây ngực đỏ sẫm nằm chồng lên vùng mắt, mắt bên kia lồi khỏi đầu; trông như lỗi hình.",
+   "fix": "Hạ góc quay của vây hoặc đổi góc máy để thấy trọn một mắt."
+  },
+  {
+   "check": "ket-yeu",
+   "severity": "major",
+   "start": 30.7,
+   "end": 32.9,
+   "evidence": "Hai giây cuối Lumo quay lưng, nhỏ dần; sứa con chồng lên đuôi từ 31 s như dính vào.",
+   "fix": "Kết bằng Lumo nhìn về máy, mỉm cười, chính nó bắt đầu phát sáng; dời con sứa con ra xa."
+  },
+  {
+   "check": "phu-de-tren-nen-roi",
+   "severity": "minor",
+   "start": 28.3,
+   "end": 30.9,
+   "evidence": "'ánh sáng nhất.' ở 30.2 s nằm trên san hô trắng, tua sứa và nụ hồng sáng, khó đọc trên điện thoại. Ở 14.3 s chữ cũng sát vây Lumo. Không thấy lỗi chính tả.",
+   "fix": "Làm tối vùng sau chữ hoặc hạ chữ xuống vùng đá tối."
+  }
+ ]
+}

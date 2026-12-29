@@ -1,0 +1,118 @@
+{
+ "reviewer": "Claude Opus (independent agent)",
+ "sha256": "9e22c90918b74bff7dc48c7dc8950affc94f7ea9f37ac5138c568db6c85a3eba",
+ "frames_viewed": 52,
+ "listened": false,
+ "scores": {
+  "hook": {
+   "points": 6.5,
+   "evidence": "Ở 0.0 s chỉ có thợ lặn; mũi con vật vào khung từ 0.3 s và to dần ở 1.0-2.0 s, câu hỏi rõ. Nhưng ở 2.0 s đã thấy rõ dáng cá voi với vây, nên câu đố gần như lộ đáp án. Thợ lặn không phản ứng."
+  },
+  "script_logic": {
+   "points": 9.5,
+   "evidence": "Loại trừ từ nhỏ tới lớn 12 m, 18,8 m, 24 m (5.5-15.6 s) rồi trả lời ở 16.5 s, dễ theo dõi. Hình ở 2.0-4.1 s đã loại sẵn mực và cá nhám nên bước loại trừ mất tác dụng. 'Xe buýt' ở 7.6 s không có trên hình."
+  },
+  "image": {
+   "points": 8.5,
+   "evidence": "Da cá voi ở 19-20 s và cá nhám voi có hoa văn tốt. Nhưng nền xanh trống lặp suốt 4.2-27.4 s, thợ lặn như búp bê nhựa ở 17.2 s, mắt cá voi là viên bi đen gắn lên da, hàm dưới cá nhà táng ở 15.8 s như thanh răng rời."
+  },
+  "motion": {
+   "points": 10.5,
+   "evidence": "Chân thợ lặn đạp đều ở 0-1 s, đuôi cá voi quẫy ở 20.5-21.9 s. Thân mực ở 5-8 s gần như cứng, tay thợ lặn khóa một tư thế cả video, cá voi ở 25-27.3 s chủ yếu nhỏ đi do máy lùi."
+  },
+  "camera_composition": {
+   "points": 5,
+   "evidence": "Cảnh thân cá voi trôi qua kín khung ở 17-21 s hiệu quả. Ở 4.2-16.4 s con vật nhỏ, thợ lặn chỉ là một chấm và nửa dưới khung trống; ở 27.3 s đuôi cá voi bị cắt ở mép trái."
+  },
+  "audio": {
+   "points": 4.5,
+   "evidence": "Không nghe được, chỉ xét số đo trong 0-27.4 s: -14 LUFS, không vỡ tiếng, giọng cao hơn nền 14,2 dB. Dải động 2,4 LU nên khó tin có khoảng lặng rõ trước lời giải ở 16.4 s."
+  },
+  "pacing": {
+   "points": 5,
+   "evidence": "Cảnh so sánh kéo 12,2 s (4.2-16.4 s) với cùng một bố cục ba lần. Sau lời cuối ở 25.0 s còn 2,4 s chỉ lùi máy, không có thông tin mới."
+  },
+  "originality": {
+   "points": 3,
+   "evidence": "So kích thước là dạng quen. Điểm riêng là bộ đếm mét chạy theo phần thân đã trôi qua ở 16.5-21.5 s."
+  },
+  "ending_rewatch": {
+   "points": 2,
+   "evidence": "Ở 27.3 s cá voi và thợ lặn nhỏ dần giữa nền trống rồi hết. Không quay lại câu hỏi đầu, không có hình chốt, không có lý do xem lại."
+  }
+ },
+ "findings": [
+  {
+   "check": "canh-so-sanh-nho-va-trong",
+   "severity": "major",
+   "start": 4.2,
+   "end": 16.4,
+   "evidence": "Ở 6.5 s mực chỉ chiếm khoảng 1/3 bề ngang, thợ lặn khoảng 1/11; nửa dưới khung là nước tối. Bố cục này lặp lại cho cả ba con trong 12,2 s.",
+   "fix": "Cho mỗi con vào gần máy ở góc khác nhau rồi mới lùi về thước so sánh; con vật chiếm ít nhất 70% bề ngang; rút cảnh còn 8-9 s."
+  },
+  {
+   "check": "ket-yeu",
+   "severity": "major",
+   "start": 25.0,
+   "end": 27.4,
+   "evidence": "Lời hết ở 25.0 s, sau đó cá voi co nhỏ trong 2,4 s, đuôi vẫn bị cắt ở mép trái lúc 27.3 s.",
+   "fix": "Cắt bớt khoảng 1,5 s, hoặc kết bằng mắt cá voi sát thợ lặn, hay cho bóng lướt qua lần nữa để nối vòng với cảnh đầu."
+  },
+  {
+   "check": "lo-dap-an-som",
+   "severity": "major",
+   "start": 1.6,
+   "end": 4.1,
+   "evidence": "Bóng ở 2.0 s có mũi, vây và rãnh họng của cá voi; người xem đoán được trước phần loại trừ. Bóng lại nhạt, không che tối thợ lặn.",
+   "fix": "Chỉ cho thấy một mảng tối che nắng phủ lên thợ lặn, không để lộ mũi và vây; cho thợ lặn ngước lên."
+  },
+  {
+   "check": "ca-voi-xuat-hien-lai",
+   "severity": "major",
+   "start": 21.8,
+   "end": 22.4,
+   "evidence": "Ở 21.9 s đuôi cá voi vừa rời khung bên phải, ở 22.07 s đầu cá voi lại vào từ bên trái, cạnh cùng người thợ lặn. Trông như con thứ hai hoặc dựng lỗi.",
+   "fix": "Bắt đầu cảnh cuối bằng khung rộng có sẵn cả con, hoặc đổi hẳn góc máy."
+  },
+  {
+   "check": "so-met-lech-loi",
+   "severity": "minor",
+   "start": 18.9,
+   "end": 20.9,
+   "evidence": "Lời nói 'ba mươi ba mét' xong ở 19.85 s nhưng bộ đếm mới khoảng 24-25 m, tới gần 21 s mới đủ 33.",
+   "fix": "Dời câu 'ba mươi ba mét' tới khi đuôi qua khung, khoảng 21 s."
+  },
+  {
+   "check": "ky-luc-noi-nhu-binh-thuong",
+   "severity": "major",
+   "start": 5.5,
+   "end": 19.9,
+   "evidence": "12 m, 18,8 m, 24 m và 33 m là cỡ lớn nhất được ghi nhận, không phải cỡ thường gặp; phần lớn cá nhà táng ngắn hơn nhiều. Lời và nhãn không nói điều đó.",
+   "fix": "Thêm 'dài nhất từng ghi nhận' vào nhãn hoặc nói một lần ở đầu cảnh so sánh."
+  },
+  {
+   "check": "xe-buyt-khong-co-hinh",
+   "severity": "minor",
+   "start": 6.5,
+   "end": 8.0,
+   "evidence": "Lời so với xe buýt, trên hình chỉ có mực và thợ lặn rất nhỏ.",
+   "fix": "Hiện hình xe buýt mờ cùng tỷ lệ bên dưới con mực."
+  },
+  {
+   "check": "giai-phau",
+   "severity": "minor",
+   "start": 15.0,
+   "end": 17.6,
+   "evidence": "Hàm dưới cá nhà táng ở 15.8 s như một thanh răng trắng tách khỏi đầu; mắt cá voi xanh ở 17.2 s là viên bi bóng có viền đen.",
+   "fix": "Khép hàm và giảm độ trắng của răng; đặt mắt trong hốc có mí."
+  },
+  {
+   "check": "ngat-phu-de",
+   "severity": "minor",
+   "start": 24.0,
+   "end": 25.4,
+   "evidence": "'nhỏ như một con' / 'cá con.' cắt đôi cụm từ; ở 4.6-5.4 s 'mực' / 'khổng lồ' cũng bị tách. Không thấy lỗi chính tả.",
+   "fix": "Ngắt thành 'chỉ nhỏ như' / 'một con cá con.' và 'Không phải' / 'mực khổng lồ:'."
+  }
+ ]
+}

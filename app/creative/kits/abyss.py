@@ -13,11 +13,11 @@ SUMMARY = (
     "above 1.5), blue_whale, whale_shark, "
     "sperm_whale, giant_squid, anglerfish with a light, jellyfish, a school of up to "
     "400 fish that parts around others, amphipods and sea cucumbers that crawl on deep "
-    "mud, a diver and a bus for scale. Animals can turn to face the camera and jaws "
-    "can open and snap shut on cue; silhouette hides what an animal is. Daylight can "
-    "fade to night. The floor can be sand, a coral reef, a glowing garden or "
-    "black-smoker vents. The camera has its own keys and may follow an animal. loop "
-    "closes every motion exactly."
+    "mud, sea_turtle, a submersible with a pilot and a light beam, a diver and a bus for scale. "
+    "Animals can turn to face the camera and jaws can open and snap shut on cue; "
+    "silhouette hides what an animal is. Daylight can fade to night. The floor can be "
+    "sand, a coral reef, a glowing garden or black-smoker vents. The camera has its own "
+    "keys and may follow an animal. loop closes every motion exactly."
 )
 METHOD = "blender"
 ASSETS = ()
@@ -31,6 +31,7 @@ Name = Annotated[str, Field(pattern=r"^[a-z0-9][a-z0-9_-]{0,31}$")]
 Species = Literal[
     "hero_fish", "blue_whale", "whale_shark", "anglerfish", "jellyfish", "school",
     "giant_squid", "sperm_whale", "amphipod", "sea_cucumber", "diver", "bus",
+    "submersible", "sea_turtle",
 ]
 Environment = Literal["open_water", "seabed", "reef", "glow_garden", "vents"]
 
@@ -48,6 +49,8 @@ LENGTHS = {
     "sea_cucumber": (0.03, 0.12, 0.4),
     "diver": (1.4, 1.8, 2.1),
     "bus": (9, 12, 14),
+    "submersible": (2, 4, 12),
+    "sea_turtle": (0.3, 1.1, 1.5),
 }
 
 
@@ -121,7 +124,8 @@ class Creature(Strict):
     # Acting, for hero_fish; gaze is the id of another creature. A diver turns the head.
     moods: Annotated[list[Mood], Field(max_length=12)] = []
     gaze: Name | None = None
-    # How far the mouth is open. mouth_keys move it: anglerfish, sperm_whale, hero_fish.
+    # How far the mouth is open. mouth_keys move it: anglerfish, sperm_whale, hero_fish;
+    # on a submersible, how hard it vents bubbles.
     mouth: Unit = 0
     mouth_keys: Annotated[list[Jaw], Field(max_length=16)] = []
     # amphipod and sea_cucumber: keep the feet on the floor; the path's z is ignored.
@@ -181,6 +185,8 @@ class Params(Strict):
     depth: Annotated[list[DepthKey], Field(min_length=1, max_length=12)] = [
         DepthKey(t=0, metres=15)
     ]
+    # Fastest visible fall in metres a second for scale 1. Specks blur into streaks.
+    rush: Annotated[float, Field(ge=0.5, le=40)] = 3
     creatures: Annotated[list[Creature], Field(max_length=12)] = []
     camera: Annotated[list[CameraKey], Field(min_length=1, max_length=16)]
     follow: Name | None = None

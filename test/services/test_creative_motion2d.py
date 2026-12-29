@@ -129,6 +129,18 @@ def test_labels_and_titles_stay_on_screen():
             assert layer is not None
 
 
+def test_a_milestone_rises_and_leaves():
+    hud = {"kind": "milestone", "text": "Xác tàu Titanic: 3.800 m", "start": 0.2, "end": 1.6, "y": 0.8}
+    overlay = Overlay(board(hud=[hud]), [])
+    rows = []
+    for frame in (12, 24, 36):
+        layer = overlay.draw(frame)[..., 3]
+        rows.append(np.flatnonzero(layer.max(1) > 200).mean())
+        assert np.flatnonzero(layer.max(0) > 40).max() < overlay.w * 0.97
+    assert rows[0] > rows[1] > rows[2]
+    assert overlay.draw(3) is None and overlay.draw(55) is None
+
+
 def test_hud_respects_its_own_times():
     overlay = Overlay(board(hud=[{"kind": "title", "text": "Hi", "start": 1, "end": 2}]), [])
     assert overlay.draw(20) is None
@@ -139,6 +151,7 @@ def test_hud_respects_its_own_times():
 def test_wrap_leaves_no_lonely_word():
     rows = wrap("Nơi sâu nhất đại dương xanh", 40, width("Nơi sâu nhất đại dương", 40) + 1)
     assert len(rows) == 2 and " " in rows[-1]
+    assert wrap("Rạn san hô\nkhi mặt trời lặn", 40, 900) == ["Rạn san hô", "khi mặt trời lặn"]
 
 
 # Stick figure

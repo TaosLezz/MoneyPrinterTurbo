@@ -311,6 +311,9 @@ class Descent:
     def scroll(self, t):
         return float(np.interp(t, self.t, self.table))
 
+    def speed(self, t):
+        return (self.scroll(t + 0.02) - self.scroll(t - 0.02)) / 0.04
+
     def scroll_at(self, metres):
         """Scroll when the depth is first reached, or beyond the end if it never is."""
         depth = np.array([self.depth(t) for t in self.t])
@@ -380,7 +383,7 @@ def build(ctx):
                   caustics=p["caustics"], bloom=p["bloom"])
     actors = {c["id"]: Actor(c, i, clock) for i, c in enumerate(p["creatures"])}
     rig = Rig(p, clock, actors, ctx["width"], ctx["height"])
-    descent = Descent(p["depth"], clock, 3.0 * p["scale"])
+    descent = Descent(p["depth"], clock, p["rush"] * p["scale"])
 
     data = bpy.data.cameras.new("camera")
     camera = bpy.data.objects.new("camera", data)
@@ -422,7 +425,8 @@ def build(ctx):
             focus = actors[p["follow"]].where(t) if p["follow"] else look
             data.dof.focus_distance = float(np.linalg.norm(focus - eye))
         sun = keyed(t, sun_keys) if sun_keys else 1.0
-        ocean.update(t, max(0.5, depth - eye[2]), eye, scroll, depth, look, sun)
+        dawn = bool(sun_keys) and keyed(t + 0.05, sun_keys) > keyed(t - 0.05, sun_keys)
+        ocean.update(t, max(0.5, depth - eye[2]), eye, scroll, depth, look, sun, descent.speed(t), dawn)
 
     return update
 

@@ -225,7 +225,8 @@ class Cue(Model):
 class Hud(Model):
     """An on-screen readout or label drawn over the picture, never baked in."""
 
-    kind: Literal["counter", "label", "title"]
+    # milestone: a line that sweeps up past the viewer, for a depth or height left behind.
+    kind: Literal["counter", "label", "title", "milestone"]
     text: Annotated[str, Field(max_length=120)] = ""
     start: Seconds = 0
     end: Seconds | None = None

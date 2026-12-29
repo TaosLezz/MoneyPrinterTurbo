@@ -1,0 +1,126 @@
+{
+ "reviewer": "Claude Opus (independent agent)",
+ "sha256": "2e364fbc705fc15493810b2991549e6acf8b846e0a335c338e75f452e30b3e3a",
+ "frames_viewed": 85,
+ "listened": false,
+ "scores": {
+  "hook": {
+   "points": 6,
+   "evidence": "Ở 0.3 s số độ sâu đã chạy và thợ lặn đang lao xuống; tới 2.5 s nghe được đích đến 11 km. Nhưng ở 0.0-0.9 s thợ lặn nhỏ, xám nhạt, chìm vào mảng trời trắng cháy, không có gì bất ngờ."
+  },
+  "script_logic": {
+   "points": 10,
+   "evidence": "Các mốc 200 m (6.0 s), 1.000 m (9.7 s), 2.000 m, 3.300 m, 11 km nối nhau dễ hiểu. Mắt xích yếu: thợ lặn dẫn chuyện biến mất sau 5.7 s, và ở 25.2 s nhảy từ 3.293 m xuống 10.704 m, bỏ qua hai phần ba quãng đường không một lời."
+  },
+  "image": {
+   "points": 9,
+   "evidence": "Sứa phát sáng ở 9.5-12 s và cát đáy trong luồng đèn ở 29.5 s có ánh sáng đẹp. Trừ điểm vì trời cháy trắng ở 0.5 s, cảnh gần đen ở 26.0 s, ống khói đốm cam như dung nham ở 24.9 s, và giun ống như que diêm."
+  },
+  "motion": {
+   "points": 11.5,
+   "evidence": "Sứa co bóp ở 11.7-12.7 s, thân và đuôi cá nhà táng uốn ở 18.2-19.9 s là chuyển động thật. Nhưng cá cần câu ở 12.3-14.9 s giữ nguyên miệng há, mực ở 17-18 s gần như cứng, và đầu cá nhà táng đè xuyên qua tua mực ở 18.9-19.9 s."
+  },
+  "camera_composition": {
+   "points": 6,
+   "evidence": "Cảnh đầu lao theo thợ lặn từ sáng vào xanh thẫm (0-5.5 s) có lý do. Từ 5.7 s máy gần như chỉ đứng nhìn; nửa dưới khung trống ở 7-9 s và 15-20 s, không còn cảm giác đang rơi."
+  },
+  "audio": {
+   "points": 4.5,
+   "evidence": "Không nghe được, chỉ xét số đo trong 0-34.8 s: -14 LUFS, không vỡ tiếng, giọng cao hơn nền 14,2 dB. Dải động chỉ 2,0 LU nên khó tin âm thanh đổi rõ theo độ sâu."
+  },
+  "pacing": {
+   "points": 6,
+   "evidence": "Mỗi 4-5,6 s có một độ sâu mới. Chùng ở 8.0-9.4 s (số đứng ở 420 m, không lời), 10.4-11.0 s, 25.2-27.2 s (màn gần đen) và 33.0-34.8 s."
+  },
+  "originality": {
+   "points": 2.5,
+   "evidence": "Hành trình xuống đáy biển kèm bộ đếm độ sâu là dạng rất phổ biến. Chi tiết mới nhất là các con giáp xác và hải sâm ở đáy lúc 30.3-34.7 s."
+  },
+  "ending_rewatch": {
+   "points": 2.75,
+   "evidence": "Câu 'vẫn có thứ đang sống' ở 30.3-32.8 s khép được ý. Nhưng sinh vật đã hiện ngay ở 30.27 s trước lời chốt, nhỏ và ở xa; ở 34.76 s khung dừng ngang, không nối về cảnh đầu."
+  }
+ },
+ "findings": [
+  {
+   "check": "nhay-coc-do-sau",
+   "severity": "major",
+   "start": 25.0,
+   "end": 27.2,
+   "evidence": "Ở 25.1 s bộ đếm là 3.293 m, ở 25.27 s là 10.704 m. Đoạn dài nhất của cú rơi mất trong một lần chuyển cảnh, rồi 2 giây màn gần đen.",
+   "fix": "Thêm 1-1,5 s rơi nhanh trong bóng tối, bộ đếm chạy vút từ 3.300 lên 10.900 m, hạt tuyết biển kéo vệt; bỏ đoạn đen chờ."
+  },
+  {
+   "check": "mat-nguoi-dan-chuyen",
+   "severity": "major",
+   "start": 5.6,
+   "end": 34.8,
+   "evidence": "Thợ lặn biến mất từ 5.7 s, nên lời mời 'Hít một hơi thật sâu' không có kết quả và cú rơi thành chuỗi cảnh rời.",
+   "fix": "Giữ một vật xuyên suốt, như luồng đèn hoặc tàu lặn nhỏ, ở mọi độ sâu và cho nó chạm đáy ở cuối."
+  },
+  {
+   "check": "ca-nha-tang-xuyen-qua-muc",
+   "severity": "major",
+   "start": 18.7,
+   "end": 19.95,
+   "evidence": "Đầu cá nhà táng phủ lên tua mực; ở 19.0 s tua ló ra ở cả hai phía đầu cá. Miệng không há để bắt, mực không tăng tốc hay phun mực.",
+   "fix": "Tách hai con theo chiều sâu, cho cá há hàm đớp và mực giật lùi thoát sát mép, kèm đám mực đen."
+  },
+  {
+   "check": "mo-dau-chay-sang",
+   "severity": "major",
+   "start": 0.0,
+   "end": 1.0,
+   "evidence": "Khoảng 11% khung là trắng tinh; thợ lặn nhỏ và nhạt, số độ sâu trắng nằm trên nền trắng ở 0.5 s. Lỗi cháy sáng đo được là có thật.",
+   "fix": "Hạ sáng mặt nước, cho thợ lặn to gấp đôi và tối rõ, lao qua sát ống kính ngay khung đầu."
+  },
+  {
+   "check": "ong-khoi-nhu-dung-nham",
+   "severity": "major",
+   "start": 20.0,
+   "end": 25.2,
+   "evidence": "Ống khói có đốm cam sáng và miệng rực như dung nham, khói xám nhạt như khói lửa trại. Nước 339 độ C không làm đá phát sáng; cột khói thật có màu đen.",
+   "fix": "Bỏ ánh cam tự phát, dùng đá sẫm có vệt khoáng, khói đen đặc phun mạnh, thêm nước rung vì nhiệt."
+  },
+  {
+   "check": "ket-yeu",
+   "severity": "major",
+   "start": 30.2,
+   "end": 34.8,
+   "evidence": "Sinh vật hiện đủ ngay từ 30.27 s, trước chữ 'sống' ở 32.5 s; chúng nhỏ, trôi ngang, 1,8 s cuối không có gì mới.",
+   "fix": "Để đáy trống khi nói 'Vậy mà ngay cả ở đây', rồi một con bò vào luồng đèn sát ống kính đúng chữ 'sống'; cắt còn 0,5 s sau lời."
+  },
+  {
+   "check": "anh-sang-trai-loi",
+   "severity": "minor",
+   "start": 15.0,
+   "end": 20.0,
+   "evidence": "Vừa nói chỉ còn ánh sáng do sinh vật tạo ra, ở 17-19.9 s cá nhà táng lại sáng rõ cả thân mà không có nguồn sáng nào.",
+   "fix": "Chỉ chiếu viền thân, hoặc cho thấy luồng đèn của người quan sát."
+  },
+  {
+   "check": "so-lech-loi",
+   "severity": "minor",
+   "start": 15.1,
+   "end": 18.4,
+   "evidence": "Lời nói 'Hai nghìn mét' ở 15.1-15.8 s khi bộ đếm là khoảng 1.710-1.770 m; tới khoảng 18.4 s mới đủ 2.000.",
+   "fix": "Cho bộ đếm tới 2.000 m đúng lúc nói, rồi chạy chậm tiếp."
+  },
+  {
+   "check": "do-sau-ca-nha-tang",
+   "severity": "minor",
+   "start": 16.6,
+   "end": 19.8,
+   "evidence": "Câu nói khiến người xem hiểu 2.000 m là bình thường. Nguồn trong storyboard ghi đây là mức từng ghi nhận, thường chỉ 400-1.200 m.",
+   "fix": "Nói 'có con từng lặn tới tận đây'."
+  },
+  {
+   "check": "phu-de",
+   "severity": "minor",
+   "start": 9.5,
+   "end": 25.4,
+   "evidence": "Phụ đề ở 9.7 s và 12.7 s nằm trên tua sứa nên rối; 'nóng hơn ba trăm độ' còn mờ lại trên cảnh đáy ở 25.27 s. 'Ba nghìn ba' / 'trăm mét' ngắt giữa con số. Không thấy lỗi chính tả.",
+   "fix": "Làm tối vùng sau chữ, tắt phụ đề trước khi chuyển cảnh, giữ trọn con số trên một dòng."
+  }
+ ]
+}

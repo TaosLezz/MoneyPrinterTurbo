@@ -193,7 +193,12 @@ def text(canvas, content, x, y, size, paint, weight="Bold", align=0.0):
 
 
 def wrap(content: str, size: float, room: float, weight: str = "Bold") -> list[str]:
-    """Greedy lines that never leave one short word alone at the end."""
+    """Greedy lines that never leave one short word alone at the end.
+
+    A newline always breaks, so a title can keep its phrases together.
+    """
+    if "\n" in content:
+        return [r for part in content.split("\n") for r in wrap(part, size, room, weight) if r]
     rows = [""]
     for word in content.split():
         candidate = f"{rows[-1]} {word}".strip()

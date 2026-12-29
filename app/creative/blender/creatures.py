@@ -356,10 +356,11 @@ class Animal:
         """cycles: tail beats so far; amp: effort; bend: left turn over one body length;
         climb: the same in pitch; t: seconds; look: gaze (left eye forward, right eye
         forward, up) from rest; head: turn to the left and up; the rest is acting: blink,
-        lid, smile, slant of the lids, and mouth from -1, shut, to 1."""
+        lid, smile, slant of the lids, and mouth from -1, shut, to 1; up: the world's up in
+        body axes."""
         base = {"cycles": 0.0, "amp": 1.0, "bend": 0.0, "climb": 0.0, "t": 0.0, "look": (0.0, 0.0, 0.0),
                 "blink": 0.0, "lid": 0.0, "smile": 0.0, "mouth": 0.0, "slant": 0.0,
-                "head": (0.0, 0.0), "wave": self.WAVE}
+                "head": (0.0, 0.0), "wave": self.WAVE, "up": (0.0, 0.0, 1.0)}
         base.update(given)
         return base
 
@@ -401,24 +402,30 @@ class Animal:
         self.object.hide_render = shown <= 0.001
         if self.object.hide_render:
             return
-        move_mesh(self.object, self.shape(self.state(**state)))
         turn = Matrix.Rotation(heading, 4, "Z") @ Matrix.Rotation(-pitch, 4, "Y")
         turn = turn @ Matrix.Rotation(roll, 4, "X")
+        state["up"] = tuple(turn.transposed().to_3x3() @ Vector((0, 0, 1)))
+        move_mesh(self.object, self.shape(self.state(**state)))
         self.object.matrix_world = Matrix.Translation([float(c) for c in position]) @ turn
         self.object.color = (glow, 0, 0, shown)
-        for lamp, power, where, start in self.lights:
+        for lamp, power, where, start, aim in self.lights:
             lamp.data.energy = power * max(0.0, glow - start) * shown * self.length**2
+            if aim is not None:
+                ahead = turn.to_3x3() @ Vector([float(c) for c in aim])
+                lamp.rotation_euler = ahead.to_track_quat("-Z", "Y").to_euler()
             point = where(self.state(**state)) * self.length
             lamp.location = self.object.matrix_world @ Vector([float(c) for c in point])
 
-    def light(self, color, power, where, size=0.05, start=0.0):
+    def light(self, color, power, where, size=0.05, start=0.0, aim=None, wide=0.7):
         """A lamp the animal carries, lit from the glow ``start`` up. ``where(state)`` is in
-        body lengths, body axes."""
-        data = bpy.data.lights.new("glow", "POINT")
+        body lengths, body axes; ``aim`` makes it a spot ``wide`` radians across."""
+        data = bpy.data.lights.new("glow", "SPOT" if aim is not None else "POINT")
+        if aim is not None:
+            data.spot_size, data.spot_blend = wide, 0.8
         data.color, data.shadow_soft_size = [float(c) for c in color], size * self.length
         lamp = bpy.data.objects.new("glow", data)
         bpy.context.scene.collection.objects.link(lamp)
-        self.lights.append((lamp, power, where, start))
+        self.lights.append((lamp, power, where, start, aim))
 
     def eye(self, s, z, radius, mats, *, bulge=0.45, tilt=0.12, forward=0.15, iris=0.74, pupil=0.44,
             lids=None, lash=None, drowse=0.0):
@@ -1720,6 +1727,334 @@ class Bus(Animal):
         return blend(color, srgb("#e0432f"), end), 0.6 - 0.3 * side
 
 
+class Submersible(Animal):
+    """An original deep submersible: round yellow hull, lit cockpit with a pilot, ducted
+    thrusters and lamps with a visible beam. ``glow`` drives lamps and beam, ``mouth`` is
+    how hard it vents bubbles."""
+
+    LENGTH = 4.0
+    HEAD = TAIL = 0.0
+    TEMPO, CRUISE = 1.8, 0.3
+    CENTRE = 0.5
+    BOX = (0.55, 0.5)
+    AIM = np.array([0.76, 0.0, -0.65])
+    PROFILE = [
+        (0.200, 0.000, 0.000, 0.000, 0.010, 2.0, 2.0),
+        (0.201, 0.150, 0.150, 0.150, 0.010, 2.0, 2.0),
+        (0.215, 0.168, 0.168, 0.168, 0.010, 2.0, 2.0),
+        (0.300, 0.187, 0.192, 0.190, 0.005, 2.2, 2.3),
+        (0.450, 0.197, 0.205, 0.200, 0.000, 2.4, 2.6),
+        (0.620, 0.187, 0.195, 0.185, 0.000, 2.4, 2.6),
+        (0.780, 0.147, 0.155, 0.135, 0.010, 2.2, 2.3),
+        (0.900, 0.085, 0.095, 0.080, 0.025, 2.0, 2.0),
+        (0.970, 0.035, 0.040, 0.035, 0.035, 2.0, 2.0),
+        (1.000, 0.000, 0.000, 0.000, 0.035, 2.0, 2.0),
+    ]
+
+    def spine(self, state):
+        return super().spine({**state, "bend": 0.0, "climb": 0.0})
+
+    def model(self):
+        self.loft = Loft(self.PROFILE, 90, 96)
+        self.loft.s = np.concatenate([[0.2, 0.2003, 0.2008], np.linspace(0.203, 1, 87)])
+        hull = self.mat(skin("sub_paint", paint("sub", self.loft, self.brush), rough=0.28, coat=0.7, bump=0.012))
+        dark = self.mat(plain("sub_dark", linear("#1c2126"), rough=0.5, metal=0.3))
+        steel = self.mat(plain("sub_steel", linear("#c9d0d3"), rough=0.28, metal=0.7))
+        fin = self.mat(plain("sub_fin", linear("#e4572e"), rough=0.35, coat=0.5))
+        lamp = self.mat(plain("sub_lamp", linear("#f4fbff"), rough=0.2, emit=7.0))
+        beacon = self.mat(plain("sub_beacon", linear("#ff4a2b"), rough=0.3, emit=4.0))
+        self.parts.append(loft_part(self.loft, hull))
+        self.cockpit(dark, steel)
+        a = np.linspace(0, TAU, 45)
+        for side in (1, -1):
+            # Ducted thruster with four blades on a strut.
+            y, z = side * 0.262, 0.015
+            duct = np.stack([0 * a, y + 0.064 * np.cos(a), z + 0.064 * np.sin(a)], 1)
+            self.rigid(0.80, tube(duct, 0.010, 10, 2.6), fin)
+            self.rigid(0.78, tube([[0.02, side * 0.12, z], [0, y - side * 0.06, z]], 0.017, 10, 0.5), steel)
+            self.rigid(0.80, tube([[0.06, y, z], [0.045, y, z], [-0.03, y, z], [-0.055, y, z]],
+                                  np.array([0.002, 0.017, 0.016, 0.002]), 14), dark)
+            for k in range(4):
+                self.blade(0.80, y, z, k * TAU / 4, side, steel)
+            # Skid on two legs.
+            rail = [[0.33, side * 0.135, -0.235], [0.27, side * 0.135, -0.268], [0.0, side * 0.135, -0.272],
+                    [-0.26, side * 0.135, -0.272], [-0.30, side * 0.135, -0.262]]
+            self.rigid(0.5, tube(rail, 0.012, 10), dark)
+            for x in (0.17, -0.17):
+                self.rigid(0.5, tube([[x, side * 0.10, -0.15], [x, side * 0.135, -0.27]], 0.010, 8), dark)
+            # Lamp in its housing, and its beam.
+            mount = np.array([0.0, side * 0.105, -0.175])
+            self.rigid(0.17, tube([mount - 0.045 * self.AIM, mount - 0.04 * self.AIM, mount + 0.012 * self.AIM,
+                                   mount + 0.012 * self.AIM], np.array([0.002, 0.024, 0.030, 0.026]), 18), dark)
+            self.rigid(0.17, tube([mount + 0.009 * self.AIM, mount + 0.0095 * self.AIM],
+                                  np.array([0.0255, 0.0005]), 18), lamp)
+            self.beam(0.17, mount + 0.012 * self.AIM)
+            self.light((0.80, 0.94, 1.0), 110, lambda state, m=mount: m + [0.33, 0, 0] + 0.04 * self.AIM,
+                       0.012, aim=self.AIM, wide=0.62)
+        self.rigid(0.17, tube([[0, -0.13, -0.165], [0, 0.13, -0.165]], 0.009, 8), dark)
+        for up in (1, -1):  # tail fins above and below, then to both sides
+            self.parts.append(fin_part(0.86, [0, 0, 0.035 + up * 0.075], [-0.45, 0, up], [0, 1, 0], 0.13,
+                                       lambda r: 0.075 - 0.02 * r, lambda r: -0.045 - 0.0 * r, 0.018, fin))
+            self.parts.append(fin_part(0.88, [0, up * 0.07, 0.03], [-0.45, up, 0], [0, 0, 1], 0.11,
+                                       lambda r: 0.06 - 0.02 * r, lambda r: -0.04 - 0.0 * r, 0.016, fin))
+        self.rigid(0.47, tube([[0, 0, 0.19], [0, 0, 0.228], [0, 0, 0.232], [0, 0, 0.240]],
+                              np.array([0.070, 0.066, 0.052, 0.002]), 28), steel)
+        self.rigid(0.62, tube([[0, 0, 0.18], [-0.01, 0, 0.285]], 0.005, 8), dark)
+        p, f = dome(0.013, math.pi, 8, 12)
+        self.parts.append(Part(np.full(len(p), 0.63), p + [0, 0, 0.292], [f], beacon))
+        self.bubbles()
+
+    def rigid(self, s, rings, mat):
+        rings = np.asarray(rings, float)
+        rows, sides = rings.shape[:2]
+        faces = grid_faces(rows, sides, wrap=True)
+        self.parts.append(Part(np.full(rows * sides, s), rings.reshape(-1, 3), [faces], mat))
+
+    def cockpit(self, dark, steel):
+        """A glass sphere with a warm cabin and the pilot's outline inside."""
+        a = np.linspace(0, TAU, 65)
+        self.rigid(0.207, tube(np.stack([0 * a, 0.164 * np.cos(a), 0.01 + 0.164 * np.sin(a)], 1), 0.013, 10), steel)
+        cabin = Surface("sub_cabin")
+        n = cabin.n
+        away = n.add("ShaderNodeSeparateXYZ", {0: n.add("ShaderNodeUVMap", uv_map="uv")}, 0)
+        color = n.mix(n.range(away, 0.15, 0.95), rgba(linear("#ffcf8a")), rgba(linear("#7a2f0c")))
+        warm = self.mat(cabin.finish(n.add("ShaderNodeEmission", {0: color, 1: n.range(away, 0.1, 1.0, 1.15, 0.30)})))
+        ring = np.stack([0 * a[:-1], 0.150 * np.cos(a[:-1]), 0.01 + 0.150 * np.sin(a[:-1])], 1)
+        k = np.arange(64)
+        fan = np.stack([k, (k + 1) % 64, np.full(64, 64)], 1)
+        self.parts.append(Part(np.full(65, 0.199), np.concatenate([ring, [[0, 0, 0.01]]]), [fan], warm,
+                               np.stack([np.append(np.ones(64), 0), np.zeros(65)], 1)))
+        suit = self.mat(plain("sub_pilot", linear("#26303c"), rough=0.7))
+        # Head, neck, shoulders, headset and the console in front.
+        for size, at, stretch in ((0.031, (0, 0, 0.024), (1.05, 0.92, 1.18)), (0.015, (0, 0, -0.010), (1, 1, 1.6)),
+                                  (0.050, (0, 0, -0.064), (0.72, 1.62, 1.00)), (0.012, (0, 0.029, 0.020), (1, 0.7, 1.2)),
+                                  (0.012, (0, -0.029, 0.020), (1, 0.7, 1.2)), (0.062, (0.050, 0, -0.125), (0.8, 1.6, 0.42))):
+            p, f = dome(size, math.pi, 14, 24)
+            self.parts.append(Part(np.full(len(p), 0.165), p * stretch + at, [f], suit))
+        for k, tint in enumerate(("#63ffd0", "#ffe27a", "#63ffd0", "#ff5a3c", "#7fd6ff", "#63ffd0", "#ffe27a")):
+            p, f = dome(0.0042, math.pi, 6, 10)
+            turn = 0.62 + 0.72 * k
+            at = [0.004, 0.122 * math.cos(turn), 0.01 + 0.122 * math.sin(turn)]
+            self.parts.append(Part(np.full(len(p), 0.196), p + at, [f], self.mat(
+                plain(f"sub_dial{k}", linear(tint), rough=0.4, emit=2.2))))
+        glass = Surface("sub_glass")
+        n = glass.n
+        rim = n.math("POWER", n.add("ShaderNodeLayerWeight", {0: 0.5}, "Facing"), 2.6)
+        body = n.add("ShaderNodeBsdfPrincipled", {
+            "Base Color": (0.10, 0.22, 0.28, 1), "Roughness": 0.04, "Coat Weight": 1.0, "Coat Roughness": 0.02})
+        glass = self.mat(glass.finish(body, alpha=n.range(rim, 0.0, 1.0, 0.10, 0.92)))
+        p, f = dome(0.158, 1.75, 26, 48)
+        self.parts.append(Part(np.full(len(p), 0.200), p[:, [1, 0, 2]] + [0, 0, 0.01], [f[:, ::-1]], glass))
+
+    def blade(self, s, y, z, turn, side, mat):
+        r = np.linspace(0.012, 0.054, 6)
+        chord = 0.016 * np.sin(np.linspace(0.5, 2.6, 6))
+        flat = np.stack([np.stack([0.35 * k * chord, k * chord, r], 1) for k in (-1, 1)], 1).reshape(-1, 3)
+
+        def spin(state):
+            c, d = math.cos(a := turn + side * TAU * state["cycles"]), math.sin(a)
+            return np.stack([flat[:, 0], y + c * flat[:, 1] - d * flat[:, 2], z + d * flat[:, 1] + c * flat[:, 2]], 1)
+
+        faces = grid_faces(6, 2)
+        self.parts.append(Part(np.full(12, s), spin, [faces, faces[:, ::-1]], mat))
+
+    def beam(self, s, root, long=2.8, spread=0.24):
+        """Light caught by the water: a cone that adds to what is behind it."""
+        m = Surface("sub_beam")
+        n = m.n
+        split = n.add("ShaderNodeSeparateXYZ", {0: n.add("ShaderNodeUVMap", uv_map="uv")}).node.outputs
+        facing = n.math("ABSOLUTE", n.vec("DOT_PRODUCT", m.geo.outputs["Incoming"], m.geo.outputs["Normal"]))
+        fade = n.math("MULTIPLY", n.math("POWER", split[0], 3.2), n.math("POWER", facing, 2.6))
+        light = n.add("ShaderNodeEmission", {0: (0.62, 0.86, 1.0, 1), 1: n.math(
+            "MULTIPLY", n.math("MULTIPLY", m.glow, fade), 0.20)})
+        mat = self.mat(m.finish(light, additive=True))
+        u = np.linspace(0, 1, 26) ** 1.4
+        rings = tube(root + u[:, None] * long * self.AIM, 0.022 + spread * long * u, 40)
+        faces = grid_faces(26, 40, wrap=True)
+        self.parts.append(Part(np.full(26 * 40, s), rings.reshape(-1, 3), [faces], mat,
+                               np.stack([np.repeat(1 - u, 40), np.zeros(26 * 40)], 1)))
+
+    def bubbles(self, count=90):
+        m = Surface("sub_bubble")
+        n = m.n
+        rim = n.math("POWER", n.add("ShaderNodeLayerWeight", {0: 0.5}, "Facing"), 1.6)
+        body = n.add("ShaderNodeBsdfPrincipled", {
+            "Base Color": (0.75, 0.92, 1, 1), "Roughness": 0.05, "Coat Weight": 1.0,
+            "Emission Color": (0.6, 0.9, 1, 1), "Emission Strength": 0.25})
+        mat = self.mat(m.finish(body, alpha=n.range(rim, 0.0, 1.0, 0.12, 0.95)))
+        rng = np.random.default_rng(self.seed + 5)
+        ball, faces = dome(1.0, math.pi, 7, 10)
+        start = np.stack([rng.uniform(-0.25, 0.25, count), rng.choice([-1, 1], count) * rng.uniform(0.05, 0.2, count),
+                          rng.uniform(0.02, 0.16, count)], 1)
+        size = 0.006 + 0.020 * rng.random(count) ** 2.5
+        phase, rate = rng.random(count), rng.uniform(0.7, 1.15, count)
+        sway = rng.uniform(-1, 1, (count, 3)) * 0.10
+
+        def rise(state):
+            age = (phase + rate * state["t"]) % 1
+            strength = max(0.0, state["mouth"])
+            up = np.array(state["up"])
+            big = size * strength**0.5 * np.sqrt(np.clip(np.sin(np.pi * np.clip(age * 1.1, 0, 1)), 0, 1))
+            big = big * (phase * 7.3 % 1 < strength)
+            wave = np.sin(TAU * (age * 1.6 + phase))[:, None]
+            at = start + age[:, None] * 1.7 * up + sway * (0.4 + wave) * age[:, None] * 2
+            return (at[:, None] + ball[None] * big[:, None, None] * [1, 1, 0.8]).reshape(-1, 3)
+
+        quads = (faces[None] + np.arange(count)[:, None, None] * len(ball)).reshape(-1, 4)
+        self.parts.append(Part(np.full(count * len(ball), 0.5), rise, [quads], mat))
+
+    def brush(self, s, v, p):
+        y, z, half = p[..., 1], p[..., 2], half_turn(v)
+        color = np.broadcast_to(srgb("#f4b41a"), (*s.shape, 3)).copy()
+        color = blend(color, srgb("#f3efe6"), smooth(0.150, 0.146, half))  # pale belly
+        color = blend(color, srgb("#1f2a33"), smooth(0.003, 0.001, np.abs(half - 0.150)))
+        band = smooth(0.012, 0.010, np.abs(s - 0.69))
+        color = blend(color, srgb("#e4572e"), band * smooth(0.150, 0.156, half))
+        height = np.full(s.shape, 0.6)
+        for at in (0.36, 0.47, 0.58):  # portholes
+            port = np.hypot(s - at, z - 0.045)
+            port = np.where(np.abs(y) > 0.1, port, 9)
+            color = blend(color, srgb("#c9d0d3"), smooth(0.031, 0.029, port))
+            color = blend(color, srgb("#0f1a22"), smooth(0.023, 0.021, port))
+            height = height + 0.25 * smooth(0.033, 0.029, port) - 0.45 * smooth(0.024, 0.021, port)
+        for at in (0.27, 0.42, 0.64, 0.80):  # plate seams with rivets
+            seam = np.abs(s - at)
+            color = color * (1 - 0.35 * smooth(0.0020, 0.0008, seam))[..., None]
+            height = height - 0.30 * smooth(0.0030, 0.0008, seam)
+            rivet = np.hypot(s - at - 0.010, (np.mod(half * 60, 1) - 0.5) / 60 * 1.1)
+            height = height + 0.25 * smooth(0.0032, 0.0018, rivet)
+        grime = fbm(p, 9, 5, 4)
+        color = color * (1 - 0.22 * smooth(0.5, 0.8, grime) * smooth(0.35, 0.15, half))[..., None]
+        return color, height
+
+
+class SeaTurtle(Animal):
+    """Chelonia mydas: domed shell of streaked plates, winglike fore flippers that fly it
+    through the water, and small rear flippers that steer."""
+
+    LENGTH = 1.1
+    HEAD = TAIL = 0.0
+    TEMPO, CRUISE = 0.42, 0.45
+    CENTRE = 0.45
+    BOX = (0.35, 0.95)
+    PROFILE = [
+        (0.170, 0.000, 0.000, 0.000, 0.020, 2.0, 2.0),
+        (0.178, 0.085, 0.030, 0.030, 0.020, 2.0, 2.0),
+        (0.210, 0.175, 0.062, 0.055, 0.016, 2.0, 2.2),
+        (0.290, 0.262, 0.105, 0.080, 0.008, 2.0, 2.6),
+        (0.400, 0.305, 0.136, 0.092, 0.000, 2.0, 2.8),
+        (0.520, 0.305, 0.142, 0.092, 0.000, 2.0, 2.8),
+        (0.650, 0.262, 0.122, 0.082, 0.000, 2.0, 2.7),
+        (0.780, 0.180, 0.084, 0.062, 0.002, 2.0, 2.4),
+        (0.880, 0.092, 0.044, 0.038, 0.004, 2.0, 2.1),
+        (0.930, 0.028, 0.018, 0.016, 0.004, 2.0, 2.0),
+        (0.945, 0.000, 0.000, 0.000, 0.004, 2.0, 2.0),
+    ]
+    FACE = [
+        (0.000, 0.000, 0.000, 0.000, 0.012, 2.0, 2.0),
+        (0.006, 0.020, 0.016, 0.022, 0.012, 2.0, 2.0),
+        (0.030, 0.040, 0.036, 0.034, 0.018, 2.1, 2.0),
+        (0.070, 0.054, 0.052, 0.042, 0.022, 2.1, 2.0),
+        (0.110, 0.056, 0.052, 0.044, 0.022, 2.1, 2.0),
+        (0.150, 0.048, 0.042, 0.042, 0.018, 2.0, 2.0),
+        (0.200, 0.052, 0.040, 0.046, 0.012, 2.0, 2.0),
+        (0.260, 0.050, 0.036, 0.040, 0.008, 2.0, 2.0),
+        (0.270, 0.000, 0.000, 0.000, 0.008, 2.0, 2.0),
+    ]
+
+    def spine(self, state):
+        return super().spine({**state, "bend": 0.0, "climb": 0.0})
+
+    def model(self):
+        shell = Loft(self.PROFILE, 110, 128)
+        shell.s = 0.17 + 0.775 * (0.5 - 0.5 * np.cos(np.linspace(0, np.pi, 110)))
+        self.loft = shell
+        hard = self.mat(skin("turtle_shell", paint("turtle_shell", shell, self.plates), rough=0.34, coat=0.45,
+                             bump=0.010, detail=0.25, detail_scale=70))
+        self.parts.append(loft_part(shell, hard))
+        self.loft = face = Loft(self.FACE, 60, 64)
+        soft = self.mat(skin("turtle_head", paint("turtle_head", face, self.scales, (1024, 1024)), rough=0.45,
+                             coat=0.3, bump=0.006))
+        self.parts.append(loft_part(face, soft))
+        eyes = tuple(self.mat(m) for m in (
+            plain("turtle_eye", linear("#17120d"), rough=0.06, coat=1.0),
+            iris_skin("turtle_iris", linear("#5a3f1c"), linear("#2c1c0c"), linear("#0c0805")),
+            plain("turtle_pupil", (0.002, 0.002, 0.003), rough=0.05, coat=1.0), glint()))
+        self.eye(0.062, 0.034, 0.0135, eyes, bulge=0.42, forward=0.35, iris=0.95, pupil=0.62, drowse=0.55,
+                 lids=self.mat(plain("turtle_lid", linear("#8a7a55"), rough=0.5)))
+        limb = self.mat(skin("turtle_limb", None, linear("#c9b786"), rough=0.45, coat=0.3, bump=0.004,
+                             detail=0.3, detail_scale=60, spots=(20, linear("#54452a"))))
+        for side in (1, -1):
+
+            def fly(state, side=side):
+                beat = TAU * state["cycles"] + side * 0.10
+                return 0.10, 0.72 * min(1.2, state["amp"]), 0.75, 0.55 * math.cos(beat), beat
+
+            def steer(state, side=side):
+                beat = TAU * state["cycles"] - 1.2
+                return -0.12, 0.16, 0.5, 0.15 * math.cos(beat), beat + side * 1.4
+
+            self.parts.append(fin_part(
+                0.285, [0, side * 0.215, -0.008], [-0.42, side, 0], [0, 0, 1], 0.52,
+                lambda r: 0.058 + 0.030 * np.sin(np.pi * r**0.8) - 0.075 * r**2,
+                lambda r: -0.052 - 0.036 * np.sin(np.pi * np.clip(r * 1.25, 0, 1)) - 0.050 * r**2,
+                0.034, limb, fly, 30, 14))
+            self.parts.append(fin_part(
+                0.800, [0, side * 0.130, -0.012], [-0.95, side * 0.62, 0], [0, 0, 1], 0.205,
+                lambda r: 0.034 + 0.026 * np.sin(np.pi * r), lambda r: -0.030 - 0.046 * np.sin(np.pi * r**1.2),
+                0.024, limb, steer, 18, 12))
+
+    @staticmethod
+    def nearest(points, x, y):
+        """Distance to the closest and the second closest centre, and which it is."""
+        first = np.full(x.shape, 9.0)
+        second, index = first.copy(), np.zeros(x.shape, int)
+        for k, (px, py) in enumerate(points):
+            d = np.hypot(x - px, y - py)
+            closer = d < first
+            second = np.where(closer, first, np.minimum(second, d))
+            index = np.where(closer, k, index)
+            first = np.where(closer, d, first)
+        return first, second, index
+
+    def plates(self, s, v, p):
+        half, y = half_turn(v), p[..., 1]
+        middle = [(x, 0.0) for x in (0.215, 0.345, 0.490, 0.635, 0.770, 0.890)]
+        sides = [(x, sign * w) for sign in (1, -1) for x, w in ((0.285, 0.165), (0.425, 0.200), (0.565, 0.196), (0.700, 0.150))]
+        points = np.array(middle + sides)
+        near, second, index = self.nearest(points, s, y)
+        seam = smooth(0.012, 0.002, second - near)
+        # Rays that fan out from the rear edge of every plate.
+        px, py = points[index, 0] + 0.05, points[index, 1]
+        angle = np.arctan2(y - py, s - px)
+        rays = fbm(np.stack([np.cos(angle) * 3 + index * 1.7, np.sin(angle) * 3, near * 4], -1), 2.6, 4, 9)
+        cloud = fbm(p, 14, 4, 3)
+        color = blend(srgb("#4a3a22"), srgb("#c08a3e"), smooth(0.44, 0.62, rays))
+        color = blend(color, srgb("#2d2416"), 0.5 * smooth(0.5, 0.7, cloud))
+        color = blend(color, srgb("#7d8a4e"), 0.30 * smooth(0.45, 0.3, cloud))
+        color = blend(color, srgb("#d9c48c"), 0.55 * seam)
+        # A border of small plates around the edge, and the pale plastron below.
+        edge = smooth(0.292, 0.282, half) * smooth(0.225, 0.235, half)
+        ticks = np.abs(np.mod(s * 17, 1) - 0.5) * 2
+        rim = blend(srgb("#5a4527"), srgb("#d8b46a"), smooth(0.70, 0.95, ticks))
+        color = blend(color, rim, edge)
+        belly = smooth(0.232, 0.222, half)
+        color = blend(color, blend(srgb("#efe0b4"), srgb("#c9b27a"), 0.6 * smooth(0.45, 0.65, cloud)), belly)
+        height = 0.62 - 0.30 * seam * (1 - belly) * (1 - edge) - 0.18 * edge * smooth(0.85, 1.0, ticks) + 0.06 * (rays - 0.5)
+        return color, height
+
+    def scales(self, s, v, p):
+        rng = np.random.default_rng(4)
+        centres = np.stack([rng.uniform(0, 0.27, 210), rng.uniform(-0.02, 0.52, 210)], 1)
+        near, second, index = self.nearest(centres * [1, 0.34], s, half_turn(v) * 0.34)
+        gap = smooth(0.0045, 0.0012, second - near)
+        tone = np.random.default_rng(6).random(210)[index]
+        color = blend(srgb("#4b3d24"), srgb("#7a6033"), tone)
+        color = blend(color, srgb("#e9dcb0"), np.maximum(gap, smooth(0.20, 0.12, half_turn(v))))
+        beak = smooth(0.020, 0.014, s)
+        return blend(color, srgb("#8d7748"), beak), 0.6 - 0.3 * gap
+
+
 class Amphipod(Animal):
     """A pale hadal amphipod: arched, plated, flat-sided, with seven pairs of legs."""
 
@@ -2202,6 +2537,8 @@ SPECIES = {
     "sea_cucumber": SeaCucumber,
     "diver": Diver,
     "bus": Bus,
+    "submersible": Submersible,
+    "sea_turtle": SeaTurtle,
 }
 
 

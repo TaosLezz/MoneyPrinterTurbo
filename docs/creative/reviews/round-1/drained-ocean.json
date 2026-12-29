@@ -1,0 +1,118 @@
+{
+ "reviewer": "Claude Opus (independent agent)",
+ "sha256": "c78d2dcb79078db3401a47fbf057cdf21bcc7a047ba7855dae8fe156d6cffb38",
+ "frames_viewed": 107,
+ "listened": false,
+ "scores": {
+  "hook": {
+   "points": 8,
+   "evidence": "Ở 0.0 s là Trái Đất bình thường. Từ 0.3 s đáy biển quanh Đông Nam Á đã lộ ra và số mực nước chạy từ -99 m, hiểu được khi tắt tiếng. Trừ điểm vì ở 3.0 s lời nói 'rút cạn... trông thế này' mà Thái Bình Dương vẫn xanh đầy nước (-3.200 m)."
+  },
+  "script_logic": {
+   "points": 11,
+   "evidence": "Mực nước hạ theo thứ tự rõ: -80 m ở 5.3 s, -3.000 m ở 11 s, -6.000 m ở 19 s. Mắt xích yếu: ở 22.5 s biển đột nhiên đầy trở lại để thả Everest, không có lời giải thích, rồi ở 27.9 s lại cạn."
+  },
+  "image": {
+   "points": 11.5,
+   "evidence": "Địa hình ở 7.2 s, 12.9 s và 21.9 s chi tiết, ánh sáng xiên có chủ ý. Cảnh Everest 22.5-27.8 s lệch hẳn phong cách: trời là dải màu phẳng, đất như vân gỗ, chân núi nham nhở. Ở 14.8 s có đốm sáng mờ như vết bẩn giữa biển."
+  },
+  "motion": {
+   "points": 12.5,
+   "evidence": "Nước rút thật sự làm đổi hình đất liền ở 0.3-3.0 s và 17.9-18.9 s, chuyển động êm. Everest ở 23.0-24.6 s chìm trượt đều, gần như không bắn nước, không có sức nặng khi chạm đáy. Quả bóng ở 35.2-37.5 s gần như đứng im."
+  },
+  "camera_composition": {
+   "points": 6.5,
+   "evidence": "Cú lao từ toàn cầu xuống rãnh ở 19-22 s có mục đích. Nhưng quả cầu nằm giữa, phía dưới đen trống, lặp lại ở 0-3 s, 14-18 s, 28-34 s và 34-39 s. Ở 19.8 s bộ đếm đè lên địa hình."
+  },
+  "audio": {
+   "points": 4.5,
+   "evidence": "Không nghe được, chỉ xét số đo trong 0-39.4 s: -14 LUFS, đỉnh -1,5 dB, giọng cao hơn nền 14,6 dB nên có lẽ rõ lời. Dải động chỉ 1,8 LU và có 1 đoạn chạm trần. Chưa xác nhận được hiệu ứng khớp hình."
+  },
+  "pacing": {
+   "points": 7.5,
+   "evidence": "Cứ 2-5 s có một mốc mới (3.1, 8.5, 14.0, 16.6, 20.1, 22.4 s). Chùng ở 25.6-27.8 s: số đứng yên ở 2.086 m, và ở 30.8-33.7 s chỉ có quả cầu ngả màu."
+  },
+  "originality": {
+   "points": 3.75,
+   "evidence": "Ý 'rút cạn đại dương' đã quen, nhưng đường đi bộ Cà Mau - Borneo ở 5.3-8.4 s dựng từ số đo thật và lớp nước mỏng cạnh quả bóng ở 36.4 s là góc nhìn riêng."
+  },
+  "ending_rewatch": {
+   "points": 3.75,
+   "evidence": "Ở 39.33 s Trái Đất gần trùng cỡ và góc với 0.0 s nên vòng lặp gần như liền. Câu chốt đổi được tỷ lệ, nhưng ở 37.1-38.2 s nói 'mỏng hơn một tờ giấy' mà không có tờ giấy nào trên hình."
+  }
+ },
+ "findings": [
+  {
+   "check": "payoff-khong-co-to-giay",
+   "severity": "major",
+   "start": 37.1,
+   "end": 38.3,
+   "evidence": "Lời nói 'mỏng hơn một tờ giấy', trên hình chỉ có Trái Đất, quả bóng và số 0,06 mm. Người xem không thấy phép so sánh.",
+   "fix": "Đưa một tờ giấy vào cạnh lớp nước, cận cảnh mép giấy 0,1 mm so với lớp nước 0,06 mm, giữ ít nhất 1 s."
+  },
+  {
+   "check": "bien-day-lai-khi-tha-everest",
+   "severity": "major",
+   "start": 22.4,
+   "end": 27.8,
+   "evidence": "Ở 21.9 s biển chỉ còn vệt nước dưới rãnh. Ở 22.5 s biển đã đầy tới mặt nước cũ, không có lời hay hình chuyển tiếp.",
+   "fix": "Cho nước dâng trở lại trong 0,5 s đầu cảnh kèm nhãn 'Mực nước hôm nay', hoặc thêm lời 'Nếu đổ đầy nước lại'."
+  },
+  {
+   "check": "everest-lech-phong-cach",
+   "severity": "major",
+   "start": 22.4,
+   "end": 27.8,
+   "evidence": "Trời phẳng, vách đất vân gỗ, núi nhọn dựng đứng với chân răng cưa; khác hẳn địa hình thật ở các cảnh khác. Núi trượt xuống đều, gần như không bắn nước.",
+   "fix": "Dùng cùng chất liệu đất và ánh sáng với cảnh Mariana; thêm sóng, bọt lớn, bụi đáy và một nhịp nảy nhẹ khi chạm đáy."
+  },
+  {
+   "check": "mo-dau-chua-rut-can",
+   "severity": "minor",
+   "start": 2.0,
+   "end": 3.1,
+   "evidence": "Lời nói 'rút cạn', nhưng hình dừng ở -3.200 m với phần lớn biển còn nước.",
+   "fix": "Cho mực nước xuống tới cạn trong cảnh mở đầu, hoặc đổi lời thành 'Nếu đại dương rút dần'."
+  },
+  {
+   "check": "so-duong-di-cham-hon-vach",
+   "severity": "minor",
+   "start": 7.0,
+   "end": 7.6,
+   "evidence": "Ở 7.2 s vạch vàng đã gần chạm Borneo nhưng bộ đếm mới 580 km; tổng là 1.160 km.",
+   "fix": "Cho bộ đếm chạy cùng tiến độ với vạch."
+  },
+  {
+   "check": "khe-nut-la-mang-nuoc",
+   "severity": "minor",
+   "start": 18.7,
+   "end": 20.0,
+   "evidence": "Lời nói 'vài khe nứt' nhưng ở 19.8 s thấy nhiều mảng nước loang rộng giữa đồng bằng đáy biển bên cạnh các rãnh.",
+   "fix": "Đổi lời thành 'vài khe nứt và vũng nước', hoặc hạ thêm mực nước khi nói câu này."
+  },
+  {
+   "check": "65000-km-chua-lo-het",
+   "severity": "minor",
+   "start": 9.6,
+   "end": 13.9,
+   "evidence": "Con số 65.000 km là chiều dài cả hệ sống núi, còn hình ở -3.000 m là một đoạn Đại Tây Dương, phía dưới đứt thành đảo rời. Câu 'lộ ra: 65.000 km' dễ hiểu là lộ hết.",
+   "fix": "Nói 'một phần dãy núi dài nhất hành tinh lộ ra; cả dãy dài 65.000 km'."
+  },
+  {
+   "check": "qua-bong-meo",
+   "severity": "minor",
+   "start": 37.6,
+   "end": 38.3,
+   "evidence": "Ở 38.0 s viền quả bóng bị gãy góc và có lớp vỏ xám lộ ở mép.",
+   "fix": "Làm tròn lưới quả bóng, bỏ lớp vỏ xám và cho bóng xoay rõ khi lăn."
+  },
+  {
+   "check": "ngat-phu-de",
+   "severity": "minor",
+   "start": 36.5,
+   "end": 38.2,
+   "evidence": "Cụm từ bị cắt vụn: 'ấy còn mỏng' / 'hơn một tờ giấy.'; ở 14.1-16.0 s cũng tách 'Vậy mà hơn nửa' / 'Trái Đất vẫn là nước'. Không thấy lỗi chính tả.",
+   "fix": "Ngắt theo cụm nghĩa: 'cả đại dương ấy' / 'còn mỏng hơn một tờ giấy'."
+  }
+ ]
+}

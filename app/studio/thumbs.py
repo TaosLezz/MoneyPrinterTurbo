@@ -20,6 +20,7 @@ import array
 import hashlib
 import json
 import os
+import queue
 import shutil
 import subprocess
 import sys
@@ -42,6 +43,9 @@ _QUIET = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 _gate = threading.BoundedSemaphore(MAX_CONCURRENT)
 _warm_lock = threading.Lock()
 _warming: set[str] = set()
+_to_warm: queue.Queue[Path] = queue.Queue()
+_workers = 0
+_WARM_WORKERS = 2
 _unreadable: set[str] = set()  # not asked again until the file changes
 
 
@@ -228,13 +232,30 @@ def cached_probe(path: Path) -> dict | None:
 
 def warm(path: Path) -> None:
     """Probe in the background so the next list call has the facts. Never blocks."""
+    global _workers
     marker = str(path)
     with _warm_lock:
         if marker in _warming or _key(path) in _unreadable:
             return
         _warming.add(marker)
+        _to_warm.put(path)
+        # A folder with hundreds of old videos must not start hundreds of ffprobe processes.
+        if _workers < _WARM_WORKERS:
+            _workers += 1
+            threading.Thread(target=_warm_up, name="studio-probe", daemon=True).start()
 
-    def run() -> None:
+
+def _warm_up() -> None:
+    global _workers
+    while True:
+        try:
+            path = _to_warm.get(timeout=2)
+        except queue.Empty:
+            with _warm_lock:
+                if _to_warm.empty():
+                    _workers -= 1
+                    return
+            continue
         try:
             if probe(path) is None:
                 _unreadable.add(_key(path))
@@ -242,9 +263,7 @@ def warm(path: Path) -> None:
             logger.debug("studio probe warm-up failed")
         finally:
             with _warm_lock:
-                _warming.discard(marker)
-
-    threading.Thread(target=run, name="studio-probe", daemon=True).start()
+                _warming.discard(str(path))
 
 
 def enrich(item: MediaRef, path: Path) -> MediaRef:

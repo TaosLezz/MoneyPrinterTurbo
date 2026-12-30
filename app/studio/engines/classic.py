@@ -17,6 +17,8 @@ from filelock import FileLock
 from loguru import logger
 
 from app.models.const import TASK_STATE_COMPLETE, TASK_STATE_FAILED, TASK_STATE_PROCESSING
+from app.studio import thumbs
+from app.studio.classic import saved_tasks
 from app.studio.contracts import Job, JobStage, MediaRef, Problem, Publishing, PublishResult, RemoteId
 from app.studio.jobs import Source, make_id, register
 from app.studio.media import ref as media_ref
@@ -471,6 +473,9 @@ class ClassicSource(Source):
     label = "Video tự động"
     can_delete = True
 
+    def __init__(self) -> None:
+        self._kept: dict[tuple[str, int], Job] = {}
+
     def _job(self, task: dict) -> Job:
         from app.services import task as tm
         from app.services import webui_task
@@ -485,6 +490,8 @@ class ClassicSource(Source):
             activity or task.get("generation_started_at") or task.get("progress"))
         if state_code == TASK_STATE_COMPLETE:
             state = "done"
+        elif task.get("unfinished"):  # only its folder is left, without a finished video
+            state = "interrupted"
         elif state_code == TASK_STATE_FAILED:
             state = "failed"
         elif state_code == TASK_STATE_PROCESSING and owner and not _owner_alive(owner, task_id):
@@ -540,13 +547,32 @@ class ClassicSource(Source):
         )
 
     def list(self) -> list[Job]:
-        return [self._job(task) for task in _tasks() if task.get("task_id")]
+        tasks = [task for task in _tasks() if task.get("task_id")]
+        saved = saved_tasks.scan(_task_dir(), {str(task["task_id"]) for task in tasks})
+        # The queue asks every second. A folder that did not change gives the same entry.
+        kept = {task["folder_key"]: self._kept.get(task["folder_key"]) or self._job(task)
+                for task in saved if task["state"] != TASK_STATE_PROCESSING}
+        self._kept = kept
+        running = [self._job(task) for task in saved if task["state"] == TASK_STATE_PROCESSING]
+        jobs = [*(self._job(task) for task in tasks), *running, *kept.values()]
+        return [self._measured(job) for job in jobs]
 
-    def get(self, local: str) -> Job | None:
+    def _measured(self, job: Job) -> Job:
+        """Length and size of the videos: known facts only, a new video is measured in the background."""
+        folder = _task_dir() / job.id.partition(":")[2]
+        for video in job.outputs:
+            if video.kind == "video" and video.duration is None:
+                thumbs.enrich(video, folder / video.name)
+        return job.model_copy(deep=True)
+
+    def _task(self, local: str) -> dict | None:
         from app.services import state as sm
 
-        task = sm.state.get_task(local)
-        return self._job(task) if task else None
+        return sm.state.get_task(local) or saved_tasks.one(_task_dir(), local)
+
+    def get(self, local: str) -> Job | None:
+        task = self._task(local)
+        return self._measured(self._job(task)) if task else None
 
     def log(self, local: str, lines: int) -> tuple[str, bool] | None:
         """The live log of a run. It is kept in memory only: None after the application restarted."""
@@ -564,8 +590,6 @@ class ClassicSource(Source):
 
     def details(self, local: str) -> ProjectExtras | None:
         """Script, voice and video source from script.json, timing from the subtitle file, outputs from the task."""
-        from app.services import state as sm
-
         folder = self.folder(local)
         if folder is None:
             return None
@@ -582,7 +606,7 @@ class ClassicSource(Source):
         subtitles = sorted(folder.glob("*.srt"))
         if subtitles:
             extras.scenes = parse_srt(subtitles[0].read_text("utf-8", "replace"))
-        task = sm.state.get_task(local)
+        task = self._task(local)
         if task:
             versions = []
             for key, final in (("videos", True), ("combined_videos", False)):
@@ -608,7 +632,7 @@ class ClassicSource(Source):
         from app.services import state as sm
         from app.services import task as tm
 
-        task = sm.state.get_task(local)
+        task = self._task(local)
         if task is None:
             raise KeyError(local)
         if tm.is_task_busy(task) or tm.is_task_directory_held(local):

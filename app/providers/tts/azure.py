@@ -28,6 +28,10 @@ _DEFAULT_EDGE_TTS_TIMEOUT_SECONDS = 30.0
 # 因此不会触发它。总时限不重置：远长于一次 8000 字脚本的正常耗时
 # （慢网络下约一分半），又不会让这种空转一直占着工作线程。
 _EDGE_TTS_TOTAL_TIMEOUT_SECONDS = 600.0
+# The service sometimes answers at once without any audio for a voice it has not
+# used for a while, and gives the audio some seconds later. Immediate retries all
+# fail in that window, so wait before the second and the third attempt.
+_EDGE_TTS_EMPTY_ANSWER_PAUSES = (3.0, 8.0)
 
 
 _AZURE_VOICES_DATA_FILE = os.path.join(
@@ -414,7 +418,11 @@ def azure_tts_v1(
     voice_name = parse_voice_name(voice_name)
     text = text.strip()
     rate_str = convert_rate_to_percent(voice_rate)
+    empty_answer = False
     for i in range(3):
+        if i and empty_answer:
+            time.sleep(_EDGE_TTS_EMPTY_ANSWER_PAUSES[i - 1])
+        empty_answer = False
         temp_path = None
         try:
             logger.info(f"start, voice name: {voice_name}, try: {i + 1}")
@@ -451,6 +459,7 @@ def azure_tts_v1(
             # Those events produce a nonempty SRT, yet the MP3 is unplayable.
             if os.path.getsize(temp_path) == 0:
                 logger.warning("failed, edge tts stream contained no audio")
+                empty_answer = True
                 continue
 
             if not sub_maker.get_srt():
@@ -464,6 +473,7 @@ def azure_tts_v1(
             logger.info(f"completed, output file: {voice_file}")
             return sub_maker
         except Exception as e:
+            empty_answer = type(e).__name__ == "NoAudioReceived"
             logger.error(f"failed, error: {str(e)}")
         finally:
             if temp_path is not None:

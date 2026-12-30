@@ -394,7 +394,9 @@ class TestVoiceService(unittest.TestCase):
 
         with tempfile.TemporaryDirectory() as tmp_dir, patch.object(
             azure.edge_tts, "Communicate", _BoundaryOnlyCommunicate
-        ), patch.object(azure.edge_tts, "SubMaker", _FakeSubMaker):
+        ), patch.object(azure.edge_tts, "SubMaker", _FakeSubMaker), patch.object(
+            azure, "_EDGE_TTS_EMPTY_ANSWER_PAUSES", (0, 0)
+        ):
             voice_file = Path(tmp_dir) / "boundary-only.mp3"
             result = azure.azure_tts_v1(
                 text="hello",

@@ -6622,10 +6622,6 @@ export interface components {
       exports: number;
       /** Kinds */
       kinds: components["schemas"]["FacetOption"][];
-      /** Newest */
-      newest: components["schemas"]["LibraryItem"][];
-      /** Other */
-      other: number;
       /** Waiting */
       waiting: number;
     };

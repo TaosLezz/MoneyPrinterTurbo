@@ -29,7 +29,6 @@ from app.studio.library.models import (
     ItemDetail,
     ItemPage,
     LibraryCompareIn,
-    LibraryItem,
     LibraryReport,
     SourceIn,
     SourcesOut,
@@ -139,21 +138,16 @@ class LibraryOverview(BaseModel):
     kinds: list[FacetOption]
     exports: int
     waiting: int
-    other: int
-    newest: list[LibraryItem]
 
 
 @router.get("/overview", response_model=LibraryOverview)
 def overview() -> LibraryOverview:
     snap = service.snapshot()
     counts = Counter(row.kind for row in snap.rows)
-    videos, _, _ = query.page(snap, Filters(kind="video"), "date_desc", 3, None)
     return LibraryOverview(
         kinds=[FacetOption(value=k, label=label, count=counts[k]) for k, label in KINDS.items()],
         exports=sum(row.runs for row in snap.rows),
         waiting=sum(row.state == "pending" for row in snap.rows),
-        other=len(snap.rows) - counts["video"],
-        newest=[service.item(row, with_media=True) for row in videos],
     )
 
 

@@ -30,13 +30,14 @@ test("folder picker fills a draft without saving", async ({ page }) => {
   await expect(page.getByRole("button", { name: "Lưu thư mục" })).toBeEnabled();
 });
 
-test("home shows library totals and links to the newest video", async ({ page }) => {
+test("home shows what the library holds and links to each kind", async ({ page }) => {
   await page.route("**/api/v1/studio/library/overview", (route) => route.fulfill({ json: {
-    kinds: [{ value: "video", count: 9, label: "Video" }], other: 2, waiting: 1, exports: 12,
-    newest: [{ id: "abc", title: "Cảnh biển" }],
+    kinds: [{ value: "video", count: 9, label: "Video" }, { value: "sub", count: 0, label: "Phụ đề" }], other: 2, waiting: 1, exports: 12, newest: [],
   } }));
   await page.goto("/");
   const library = page.getByRole("region", { name: "Kho nội dung", exact: true });
   await expect(library).toContainText(/Bản xuất\s*12/);
-  await expect(library.getByRole("link", { name: /Cảnh biển/ })).toHaveAttribute("href", "/library?item=abc");
+  await expect(library).toContainText(/Đợi phân tích\s*1/);
+  await expect(library.getByRole("link", { name: /Phụ đề/ })).toHaveCount(0);
+  await expect(library.getByRole("link", { name: /Video đã tạo\s*9/ })).toHaveAttribute("href", "/library?kind=video");
 });

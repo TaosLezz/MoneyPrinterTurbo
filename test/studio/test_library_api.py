@@ -642,7 +642,7 @@ def test_sort_by_topic_puts_items_without_topic_last(cat, api):
     assert _titles(body) == ["An", "Biển", "Không chủ đề"]
 
 
-def test_home_overview_counts_and_newest(cat, api):
+def test_home_overview_counts(cat, api):
     for i in range(4):
         video = cat.add(f"{i}.mp4", title=f"Video {i}")
     cat.export("one", video)
@@ -650,8 +650,7 @@ def test_home_overview_counts_and_newest(cat, api):
     body = api.get("/api/v1/studio/library/overview").json()
     counts = {row["value"]: row["count"] for row in body["kinds"]}
     assert counts["video"] == 4 and counts["image"] == 0
-    assert body["other"] == body["waiting"] == body["exports"] == 1
-    assert [item["title"] for item in body["newest"]] == ["Video 3", "Video 2", "Video 1"]
+    assert body["waiting"] == body["exports"] == 1
 
 
 def test_compare_post_keeps_review_numbers_with_the_export(cat, api):

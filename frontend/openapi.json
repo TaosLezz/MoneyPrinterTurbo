@@ -6130,17 +6130,6 @@
       "title": "Kinds",
       "type": "array"
      },
-     "newest": {
-      "items": {
-       "$ref": "#/components/schemas/LibraryItem"
-      },
-      "title": "Newest",
-      "type": "array"
-     },
-     "other": {
-      "title": "Other",
-      "type": "integer"
-     },
      "waiting": {
       "title": "Waiting",
       "type": "integer"
@@ -6149,9 +6138,7 @@
     "required": [
      "kinds",
      "exports",
-     "waiting",
-     "other",
-     "newest"
+     "waiting"
     ],
     "title": "LibraryOverview",
     "type": "object"

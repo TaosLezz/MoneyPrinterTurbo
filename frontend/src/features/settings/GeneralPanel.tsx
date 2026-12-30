@@ -21,14 +21,28 @@ export function GeneralPanel() {
   const save = useSaveSettings();
   const [note, setNote] = React.useState<string | null>(null);
 
+  // One save at a time, always on the newest revision: two quick changes must end with the second one in the file.
+  const wanted = React.useRef<Locale | null>(null);
+  const saving = React.useRef(false);
+
   const chooseLanguage = async (v: Locale) => {
     setLocale(v);
     setNote(null);
-    if (!values.data) return;
+    wanted.current = v;
+    if (saving.current || !values.data) return;
+    saving.current = true;
     try {
-      await save.mutateAsync({ draft: { ...EMPTY_DRAFT, values: { "ui.language": v } }, revision: values.data.revision });
+      while (wanted.current) {
+        const next = wanted.current;
+        wanted.current = null;
+        const revision = (await values.refetch()).data?.revision ?? values.data.revision;
+        await save.mutateAsync({ draft: { ...EMPTY_DRAFT, values: { "ui.language": next } }, revision });
+      }
     } catch (error) {
+      wanted.current = null;
       setNote(mutationErrorText(error));
+    } finally {
+      saving.current = false;
     }
   };
 

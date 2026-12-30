@@ -28,6 +28,8 @@ test.describe("Cài đặt", () => {
     await page.locator("#setting-language").click();
     await page.getByRole("option", { name: "Tiếng Việt", exact: true }).click();
     await expect(page.getByText("Giao diện", { exact: true })).toBeVisible();
+    // Two quick changes: the file ends with the second one.
+    await expect.poll(async () => (await (await page.request.get("/api/v1/studio/settings")).json()).values["ui.language"]).toBe("vi");
   });
 
   test("search across sections finds a field from another section", async ({ page }) => {

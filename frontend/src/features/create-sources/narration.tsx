@@ -88,6 +88,7 @@ export function NarrationPreview({
   const stale = run !== null && run.key !== key;
   const busy = current !== null && ACTIVE.has(current.state);
   const [problem, setProblem] = useState<string | null>(null);
+  const [asked, setAsked] = useState(false);
 
   const empty = inputs.text.trim() === "";
   const body = { text: inputs.text, sample: true, voice_name: inputs.voice, voice_rate: inputs.rate, voice_volume: inputs.volume };
@@ -114,6 +115,7 @@ export function NarrationPreview({
 
   const listen = () => {
     setProblem(null);
+    setAsked(true);
     setAccepted(null);
     start.mutate(
       { ...body, consents: consentTicked && paidConsent ? [{ id: paidConsent.flag, signature: paidConsent.signature }] : [] },
@@ -172,7 +174,7 @@ export function NarrationPreview({
       ) : null}
       {problem ? <InlineAlert tone="danger" title={t("narrationFailed")}>{problem}</InlineAlert> : null}
       {seconds ? <p className="text-xs text-muted-foreground">{t("narrationDuration", { seconds })}</p> : null}
-      {media ? <AudioPlayer media={media} variant="row" group="create-sources-narration" /> : null}
+      {media ? <AudioPlayer key={media.url} media={media} variant="row" group="create-sources-narration" autoPlay={asked} onEnded={() => setAsked(false)} /> : null}
     </section>
   );
 }

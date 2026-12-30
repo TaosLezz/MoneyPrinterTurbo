@@ -23,6 +23,9 @@ export interface AudioPlayerProps {
   group?: string | null;
   className?: string;
   labels?: Partial<AudioLabels>;
+  /** Play once when shown: only for a sound the person just asked for. Give the player a `key` per sound. */
+  autoPlay?: boolean;
+  onEnded?: () => void;
 }
 
 export interface AudioLabels {
@@ -63,7 +66,7 @@ function defaultLabels(t: ReturnType<typeof useT<keyof typeof uiMessages.vi>>): 
  * Audio with native controls drawn in our tokens. `preload="none"`: nothing is fetched until play.
  * The waveform comes from the peaks route; without it a plain progress line is shown.
  */
-export function AudioPlayer({ media, variant = "row", group = null, className, labels }: AudioPlayerProps) {
+export function AudioPlayer({ media, variant = "row", group = null, className, labels, autoPlay = false, onEnded }: AudioPlayerProps) {
   const t = useT(uiMessages);
   const L = { ...defaultLabels(t), ...labels };
   const audio = React.useRef<HTMLAudioElement>(null);
@@ -87,7 +90,6 @@ export function AudioPlayer({ media, variant = "row", group = null, className, l
     return () => ac.abort();
   }, [media, variant, loadRequested]);
 
-  // Remove the source on unmount so nothing keeps downloading.
   // Remove the source on unmount. Restoring it below covers React StrictMode's second mount.
   React.useEffect(() => {
     const el = audio.current;
@@ -108,20 +110,23 @@ export function AudioPlayer({ media, variant = "row", group = null, className, l
     if (audio.current) audio.current.playbackRate = speed;
   }, [speed]);
 
-  const toggle = async () => {
-    const el = audio.current;
-    if (!el) return;
+  const start = async () => {
     setLoadRequested(true);
-    if (el.paused) {
-      try {
-        await el.play();
-      } catch {
-        setError(true);
-      }
-    } else {
-      el.pause();
+    try {
+      await audio.current?.play();
+    } catch (reason) {
+      // Stopped before it began, or a browser that wants one more click: the play button is still there.
+      if (!(reason instanceof DOMException && ["AbortError", "NotAllowedError"].includes(reason.name))) setError(true);
     }
   };
+  React.useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- playback is external state, started once
+    if (autoPlay) void start();
+    // Only on mount: a later render never starts a sound by itself.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const toggle = () => (audio.current?.paused ? void start() : audio.current?.pause());
 
   const seekTo = (seconds: number) => {
     const el = audio.current;
@@ -137,7 +142,7 @@ export function AudioPlayer({ media, variant = "row", group = null, className, l
     if (e.target !== e.currentTarget) return;
     if (e.key === " " || e.key === "k") {
       e.preventDefault();
-      void toggle();
+      toggle();
     } else if (e.key === "ArrowLeft") {
       e.preventDefault();
       seekTo(time - (e.shiftKey ? 1 : 5));
@@ -163,6 +168,7 @@ export function AudioPlayer({ media, variant = "row", group = null, className, l
       onEnded={() => {
         setPlaying(false);
         registration.onStopped();
+        onEnded?.();
       }}
       onTimeUpdate={(e) => setTime(e.currentTarget.currentTime)}
       onLoadedMetadata={(e) => {
@@ -200,7 +206,7 @@ export function AudioPlayer({ media, variant = "row", group = null, className, l
           label={playing ? L.pause : L.play}
           variant="secondary"
           size="sm"
-          onClick={() => void toggle()}
+          onClick={toggle}
           aria-pressed={playing}
         >
           {playing ? <Pause /> : <Play />}
@@ -257,7 +263,7 @@ export function AudioPlayer({ media, variant = "row", group = null, className, l
         <IconButton label={L.back} variant="ghost" size="sm" onClick={() => seekTo(time - 5)}>
           <RotateCcw />
         </IconButton>
-        <IconButton label={playing ? L.pause : L.play} variant="secondary" size="md" onClick={() => void toggle()}>
+        <IconButton label={playing ? L.pause : L.play} variant="secondary" size="md" onClick={toggle}>
           {playing ? <Pause /> : <Play />}
         </IconButton>
         <IconButton label={L.forward} variant="ghost" size="sm" onClick={() => seekTo(time + 5)}>

@@ -62,7 +62,7 @@ function CharacterView({ character, voice, onEdit }: { character: CharacterOut; 
           <p className="text-sm text-muted-foreground">{character.voice_id ? t("pickedGone") : t("noVoicePicked")}</p>
         )}
         {preview.gate.request ? <ConsentPrompt request={preview.gate.request} onConfirm={preview.gate.confirm} onCancel={preview.gate.cancel} /> : null}
-        {preview.media ? <AudioPlayer media={preview.media} variant="row" /> : null}
+        {preview.media ? <AudioPlayer key={preview.media.url} media={preview.media} variant="row" autoPlay onEnded={preview.stop} /> : null}
         {preview.error ? <p className="text-sm text-danger">{preview.error}</p> : null}
       </section>
 

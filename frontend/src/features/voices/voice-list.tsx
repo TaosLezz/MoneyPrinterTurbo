@@ -174,7 +174,7 @@ export function VoiceList({
       {playing && previewState === "ready" && previewMedia ? (
         <div className="border-t border-border bg-elevated px-3 py-2">
           <p className="mb-1 truncate text-xs text-muted-foreground">{t("nowPlaying", { name: displayName(playing) })}</p>
-          <AudioPlayer media={previewMedia} variant="row" group="voices" />
+          <AudioPlayer key={previewMedia.url} media={previewMedia} variant="row" group="voices" autoPlay onEnded={() => onPlay?.(playing)} />
         </div>
       ) : null}
       {playing && previewState === "failed" && previewError ? (

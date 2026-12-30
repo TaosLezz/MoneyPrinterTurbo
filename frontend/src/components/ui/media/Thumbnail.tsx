@@ -19,13 +19,15 @@ export interface ThumbnailProps {
   alt: string;
   /** Width / height, for example 9 / 16. Default 16 / 9. Keeps the box still while loading. */
   aspect?: number;
+  /** "contain" shows the whole picture inside the box, for a grid that mixes portrait and landscape. */
+  fit?: "cover" | "contain";
   className?: string;
   /** Eager loading for the first visible items only. */
   priority?: boolean;
 }
 
 /** Poster or still image in a fixed aspect box. Falls back to a kind icon when there is no image or it fails. */
-export function Thumbnail({ src, kind, alt, aspect = 16 / 9, className, priority = false }: ThumbnailProps) {
+export function Thumbnail({ src, kind, alt, aspect = 16 / 9, fit = "cover", className, priority = false }: ThumbnailProps) {
   const [failed, setFailed] = React.useState(false);
   const Icon = FALLBACK_ICON[kind];
   const showImage = Boolean(src) && !failed;
@@ -42,7 +44,7 @@ export function Thumbnail({ src, kind, alt, aspect = 16 / 9, className, priority
           loading={priority ? "eager" : "lazy"}
           decoding="async"
           onError={() => setFailed(true)}
-          className="absolute inset-0 size-full object-cover"
+          className={cn("absolute inset-0 size-full", fit === "contain" ? "object-contain" : "object-cover")}
         />
       ) : (
         <div

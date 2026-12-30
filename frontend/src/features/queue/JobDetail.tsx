@@ -243,7 +243,7 @@ export function JobDetail({ job, missing, onClose }: { job: Job | undefined; mis
               {job.created_at ? <span className="text-xs text-muted-foreground">{t("createdAt")}: {formatDateTime(job.created_at * 1000)}</span> : null}
             </div>
 
-            <RunTimes job={job} />
+            <RunTimes job={job} withId />
             {isActiveJob(job) ? <JobProgressBlock job={job} /> : null}
 
             {job.stages.length > 0 ? <StageList stages={job.stages} label={t("stages")} /> : null}

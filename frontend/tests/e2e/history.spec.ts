@@ -45,7 +45,8 @@ for (const path of ["/history", "/queue"]) {
     const row = page.getByRole("listitem").filter({ hasText: job.title });
     const open = row.getByRole("button", { name: job.title, exact: true });
     for (const scope of [row, page.getByRole("dialog")]) {
-      await expect(scope.getByText("Mã lượt 20260101-120000")).toBeVisible();
+      // The run ID belongs to the detail; a row shows only the times.
+      await expect(scope.getByText("Mã lượt 20260101-120000")).toHaveCount(scope === row ? 0 : 1);
       await expect(scope.getByText("Thời lượng video 00:12")).toBeVisible();
       await expect(scope.getByText("Thời gian dựng 01:15")).toBeVisible();
       if (scope === row) await open.click();

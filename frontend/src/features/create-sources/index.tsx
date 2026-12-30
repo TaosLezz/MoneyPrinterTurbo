@@ -202,7 +202,7 @@ function SourcesPage() {
   useEffect(() => {
     activeStepRef.current?.scrollIntoView?.({ inline: "nearest", block: "nearest" });
   }, [step]);
-  const [checked, setChecked] = useState<{ out: CheckOut; key: string } | null>(null);
+  const [checked, setChecked] = useState<{ out: CheckOut; key: string; source: Params["video_source"] } | null>(null);
   const [problem, setProblem] = useState<ApiError | null>(null);
   const [restoreNote, setRestoreNote] = useState<string[]>([]);
 
@@ -315,7 +315,7 @@ function SourcesPage() {
     const key = debouncedKey;
     const input = JSON.parse(key) as { form: Params; quoteId: string | null };
     check.mutate(input, {
-      onSuccess: (out) => setChecked({ out, key }),
+      onSuccess: (out) => setChecked({ out, key, source: input.form.video_source }),
       onError: () => setChecked(null),
     });
     // check is a stable mutation object; the key is the input.
@@ -323,10 +323,13 @@ function SourcesPage() {
   }, [debouncedKey, catalogue.data, settings.busy]);
 
   const checkedOut = checked?.out;
-  const counts = missingByStep(checkedOut?.problems);
+  // What the last answer says about the picture source counts only while that source is still the chosen one.
+  const sameSource = checked?.source === form.video_source;
+  const problems = (checkedOut?.problems ?? []).filter((p) => sameSource || p.field !== "video_source");
+  const counts = missingByStep(problems);
   const sourcesList = catalogue.data?.sources ?? [];
   const ticked = (consent: { flag: string; signature: string }) => approvals[consent.flag] === consent.signature;
-  const consents = checkedOut?.consents ?? [];
+  const consents = (checkedOut?.consents ?? []).filter((c) => sameSource || c.part !== "material");
   // The answer must be for the inputs on screen now (the debounce may still be running).
   const fresh = checked !== null && checked.key === JSON.stringify({ form, quoteId, saveRev });
   const canStart = !settings.busy && !quoteCall.isPending && Boolean(checkedOut?.ok) && fresh && consents.every(ticked);
@@ -402,7 +405,7 @@ function SourcesPage() {
     { "9:16": t("aspect916"), "16:9": t("aspect169"), "1:1": t("aspect11") },
   );
   const sourceLabel = catalogue.data?.sources.find((s) => s.id === form.video_source)?.label;
-  const missing = (checkedOut?.problems ?? []).map((p) => ({
+  const missing = problems.map((p) => ({
     id: p.field,
     text: p.field === "video_source" && sourceLabel ? `${sourceLabel}: ${p.message}` : p.message,
     step: stepOfProblem(p),
@@ -423,7 +426,7 @@ function SourcesPage() {
 
   // The price sits above the button, bound to the quote: the consents below are signed for it.
   const sourceReady = catalogue.data?.sources.find((s) => s.id === form.video_source)?.ready === true;
-  const needsQuote = consents.some((c) => c.part === "material" && c.provider === form.video_source) || ((checkedOut?.problems ?? []).some((p) => p.field === "video_source") && sourceReady);
+  const needsQuote = consents.some((c) => c.part === "material" && c.provider === form.video_source) || (problems.some((p) => p.field === "video_source") && sourceReady);
   const quoteBlock = needsQuote ? (
     <div className="flex flex-col gap-2 text-sm">
       {quote ? (

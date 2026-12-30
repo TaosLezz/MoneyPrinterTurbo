@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildDisplayRows } from "../library-list";
+import { buildDisplayRows, tileAspect } from "../library-list";
 import type { LibraryItem } from "../api";
 
 function item(id: string, topic: string): LibraryItem {
@@ -26,5 +26,15 @@ describe("buildDisplayRows", () => {
       "R:3-4",
     ]);
     expect(rowOfIndex).toEqual([1, 1, 3, 5]);
+  });
+});
+
+describe("tileAspect", () => {
+  const of = (...kinds: string[]) => tileAspect(kinds.map((kind) => ({ kind }) as unknown as LibraryItem));
+
+  it("gives every tile one box, low only when the list holds nothing but sound", () => {
+    expect(of("video", "image", "audio")).toBe(1);
+    expect(of("audio", "audio")).toBe(3);
+    expect(of()).toBe(1);
   });
 });

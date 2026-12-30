@@ -23,7 +23,7 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-function open(paid = false, ready = false) {
+function open(paid = false, ready = false, answer?: (body: string) => Response | Promise<Response>) {
   vi.spyOn(HTMLMediaElement.prototype, "load").mockImplementation(() => {});
   vi.spyOn(HTMLMediaElement.prototype, "pause").mockImplementation(() => {});
   vi.stubGlobal("ResizeObserver", class {
@@ -38,6 +38,7 @@ function open(paid = false, ready = false) {
     requests.push(request);
     const path = new URL(request.url).pathname;
     if (path.endsWith("/classic/catalogue")) return Response.json(catalogue);
+    if (path.endsWith("/classic/check") && answer) return answer(await request.clone().text());
     if (path.endsWith("/classic/check")) return Response.json({ ok: ready, signature: "checked", problems: [] });
     if (path.endsWith("/classic/generate")) return Response.json({
       message: "Thiếu tư liệu.", data: { hint: "Chọn thêm ảnh." },
@@ -200,4 +201,23 @@ it("shows a start failure once in the summary", async () => {
   expect(await screen.findAllByText(/Thiếu tư liệu/)).toHaveLength(1);
   expect(screen.getAllByText(/Chọn thêm ảnh/)).toHaveLength(1);
   expect(report).not.toHaveBeenCalled();
+});
+
+it("never shows a problem of the first source under the name of the source that replaced it", async () => {
+  const asked: string[] = [];
+  open(false, false, (body) => {
+    const pexels = body.includes('"pexels"');
+    asked.push(pexels ? "pexels" : "local");
+    // The answer for the new source never arrives: the page must not fill the gap with the old one.
+    return pexels
+      ? Response.json({ ok: false, signature: "s", problems: [
+          { field: "video_source", message: "Chưa có khóa API.", step: "source" },
+          { field: "video_subject", message: "Nhập chủ đề hoặc kịch bản.", step: "script" },
+        ] })
+      : new Promise<Response>(() => {});
+  });
+  await waitFor(() => expect(asked).toEqual(["pexels", "local"]), { timeout: 3000 });
+  expect(await screen.findByText(/Nhập chủ đề hoặc kịch bản/)).toBeVisible();
+  expect(screen.queryByText(/Chưa có khóa API\./)).toBeNull();
+  expect(screen.queryByRole("button", { name: "Xem giá" })).toBeNull();
 });

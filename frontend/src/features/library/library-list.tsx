@@ -18,18 +18,21 @@ const GAP = 12;
 const CARD_MIN = 170;
 const GRID_ROW = 252;
 const LIST_ROW = 84;
+const LIST_ASPECT = 16 / 9;
 
-export function aspectOf(item: LibraryItem): number {
-  // Sound files have no picture: a wide, low box keeps them denser than videos.
-  if (item.kind === "audio") return 3;
-  return item.width && item.height ? item.width / item.height : 16 / 9;
+/**
+ * One box shape for every tile of the grid, so a row that mixes portrait and landscape has no holes.
+ * A list with sound files only has no pictures: a wide, low box keeps it dense.
+ */
+export function tileAspect(items: LibraryItem[]): number {
+  return items.length > 0 && items.every((item) => item.kind === "audio") ? 3 : 1;
 }
 
 /**
  * A sound file's tile: its waveform when the peaks route answers, otherwise a plain icon in the same box.
  * Peaks are fetched only once the tile scrolls into view, so a long list does not request them all.
  */
-function AudioThumb({ item, className }: { item: LibraryItem; className?: string }) {
+function AudioThumb({ item, aspect, className }: { item: LibraryItem; aspect: number; className?: string }) {
   const ref = React.useRef<HTMLDivElement | null>(null);
   // Without IntersectionObserver the tile counts as visible from the start.
   const [visible, setVisible] = React.useState(() => typeof IntersectionObserver === "undefined");
@@ -59,9 +62,9 @@ function AudioThumb({ item, className }: { item: LibraryItem; className?: string
   }, [visible, media]);
 
   return (
-    <div ref={ref} className={cn("relative flex aspect-[3/1] w-full items-center justify-center overflow-hidden rounded-sm bg-surface text-muted-foreground", className)}>
+    <div ref={ref} style={{ aspectRatio: String(aspect) }} className={cn("relative flex w-full items-center justify-center overflow-hidden rounded-sm bg-surface text-muted-foreground", className)}>
       {peaks ? (
-        <Waveform peaks={peaks} className="size-full px-3 py-2 text-accent" label={item.title} />
+        <Waveform peaks={peaks} className="size-full max-h-16 px-3 py-2 text-accent" label={item.title} />
       ) : (
         <AudioLines className="size-6" aria-hidden />
       )}
@@ -170,6 +173,7 @@ export function LibraryList({ items, view, hasNext, loadingMore, onLoadMore, sel
     [items, columns, groupByTopic, t],
   );
   const rowCount = displayRows.length;
+  const aspect = view === "grid" ? tileAspect(items) : LIST_ASPECT;
 
   // TanStack Virtual returns functions the React Compiler cannot memoise; the list is correct without it.
   // eslint-disable-next-line react-hooks/incompatible-library
@@ -316,6 +320,7 @@ export function LibraryList({ items, view, hasNext, loadingMore, onLoadMore, sel
                       key={item.id}
                       item={item}
                       view={view}
+                      aspect={aspect}
                       index={index}
                       selected={isSelected(selection, item.id)}
                       focused={selection.focus === item.id}
@@ -358,6 +363,7 @@ function usePrefersReducedMotion(): boolean {
 interface LibraryCardProps {
   item: LibraryItem;
   view: LibraryView;
+  aspect: number;
   index: number;
   selected: boolean;
   focused: boolean;
@@ -370,7 +376,7 @@ interface LibraryCardProps {
  * One item. The whole card is one target: click opens it, Shift and Ctrl/Cmd select, and the checkbox works
  * on touch screens. The hover preview mounts a muted video only for the card under the pointer, after a short delay.
  */
-const LibraryCard = React.memo(function LibraryCard({ item, view, selected, focused, open, previewOff, onPick }: LibraryCardProps) {
+const LibraryCard = React.memo(function LibraryCard({ item, view, aspect, selected, focused, open, previewOff, onPick }: LibraryCardProps) {
   const [previewing, setPreviewing] = React.useState(false);
   const timer = React.useRef<ReturnType<typeof setTimeout> | null>(null);
   const clear = () => {
@@ -428,17 +434,18 @@ const LibraryCard = React.memo(function LibraryCard({ item, view, selected, focu
           playsInline
           preload="metadata"
           aria-hidden
-          className="absolute inset-0 z-10 size-full rounded-sm bg-surface object-cover"
+          className="absolute inset-0 z-10 size-full rounded-sm bg-surface object-contain"
         />
       ) : null}
       {kindOf(item) === "audio" ? (
-        <AudioThumb item={item} className={view === "list" ? "w-24 shrink-0" : undefined} />
+        <AudioThumb item={item} aspect={aspect} className={view === "list" ? "w-24 shrink-0" : undefined} />
       ) : (
         <Thumbnail
           src={item.media?.poster ?? null}
           kind={kindOf(item)}
           alt={item.title}
-          aspect={aspectOf(item)}
+          aspect={aspect}
+          fit="contain"
           className={view === "list" ? "w-24 shrink-0" : undefined}
         />
       )}

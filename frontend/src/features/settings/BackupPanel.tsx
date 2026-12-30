@@ -22,6 +22,8 @@ const PRESET_PATH = "/api/v1/studio/settings/backup/creation-params/preview";
 export function BackupPanel() {
   const t = useT(messages);
   const qc = useQueryClient();
+  const fileInput = React.useRef<HTMLInputElement>(null);
+  const [fileName, setFileName] = React.useState("");
   const [fileText, setFileText] = React.useState<string | null>(null);
   const [preview, setPreview] = React.useState<Preview | null>(null);
   const [chosen, setChosen] = React.useState<Set<string>>(new Set());
@@ -66,6 +68,11 @@ export function BackupPanel() {
   const pick = async (file: File) => {
     setError(null);
     setDone(null);
+    setPreview(null);
+    setFileText(null);
+    setChosen(new Set());
+    setPresetCount(null);
+    setPresetReport(null);
     setBusy(true);
     try {
       if (file.size > 2 * 1024 * 1024) throw new Error("big");
@@ -79,21 +86,14 @@ export function BackupPanel() {
           const preset = (await presetRes.json()) as PresetReport;
           setPresetCount(preset.count);
           setPresetReport(preset);
-          setPreview(null);
-          setFileText(null);
           return;
         }
         throw new ApiError(res.status, "bad_file", body.message ?? t("importFileError"), body.hint ?? "");
       }
-      setPresetCount(null);
-      setPresetReport(null);
       setFileText(text);
       setPreview(body);
       setChosen(new Set(body.rows.filter((r) => r.changed).map((r) => r.path)));
     } catch (err) {
-      setPreview(null);
-      setFileText(null);
-      setPresetCount(null);
       setError(err instanceof ApiError ? `${err.message} ${err.hint ?? ""}`.trim() : t("importFileError"));
     } finally {
       setBusy(false);
@@ -126,14 +126,15 @@ export function BackupPanel() {
     <div className="flex flex-col gap-8">
       <section className="flex flex-col gap-3">
         <h2 className="text-base font-semibold">{t("backupTitle")}</h2>
-        <div className="flex flex-wrap gap-2">
-          <Button variant="secondary" onClick={() => exportFile(false)}>{t("exportNoKeys")}</Button>
-          <Button variant="ghost" aria-expanded={keysOpen} onClick={() => setKeysOpen((o) => !o)}>{t("exportWithKeys")}</Button>
+        <Button className="self-start" variant="primary" onClick={() => exportFile(false)}>{t("exportNoKeys")}</Button>
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+          <Button variant="ghost" aria-expanded={keysOpen} aria-describedby="export-warning"
+            onClick={() => { setKeysOpen(!keysOpen); setKeysConfirmed(false); }}>{t("exportWithKeys")}</Button>
+          <p id="export-warning" className="min-w-48 flex-1 text-xs text-muted-foreground">{t("exportKeysWarn")}</p>
         </div>
         {keysOpen ? (
           <div className="flex flex-col gap-3 rounded-md border border-border p-4">
             <p className="text-sm font-medium">{t("exportKeysTitle")}</p>
-            <p className="text-xs text-muted-foreground">{t("exportKeysWarn")}</p>
             <label className="flex items-start gap-2 text-sm">
               <input type="checkbox" className="mt-1" checked={keysConfirmed} onChange={(e) => setKeysConfirmed(e.target.checked)} />
               <span>{t("exportKeysConfirm")}</span>
@@ -142,17 +143,23 @@ export function BackupPanel() {
               <Button variant="primary" disabled={!keysConfirmed} onClick={() => exportFile(true)}>{t("exportKeysGo")}</Button>
             </div>
           </div>
-        ) : (
-          <p className="text-xs text-muted-foreground">{t("exportKeysWarn")}</p>
-        )}
+        ) : null}
       </section>
 
       <section className="flex flex-col gap-3 border-t border-border pt-6">
-        <label className="flex flex-col gap-2 text-sm">
-          <span>{t("importPick")}</span>
-          <input type="file" accept="application/json,.json" disabled={busy}
-            onChange={(e) => { const f = e.target.files?.[0]; if (f) void pick(f); e.target.value = ""; }} />
-        </label>
+        <div className="flex flex-wrap items-center gap-3">
+          <input ref={fileInput} hidden type="file" accept="application/json,.json" disabled={busy}
+            aria-label={t("importPick")} onChange={(e) => {
+              const file = e.target.files?.[0];
+              if (!file) return;
+              e.target.value = "";
+              setFileName(file.name);
+              void pick(file);
+            }} />
+          <Button variant="secondary" disabled={busy} aria-describedby="backup-file"
+            onClick={() => fileInput.current?.click()}>{t("importPick")}</Button>
+          <span id="backup-file" role="status" className="break-all text-sm text-muted-foreground">{fileName}</span>
+        </div>
         {error ? <InlineAlert tone="danger">{error}</InlineAlert> : null}
         {presetCount !== null ? <InlineAlert tone="info">{t("presetFound", { count: presetCount })}</InlineAlert> : null}
         {presetReport ? <div><Button variant="secondary" size="sm" onClick={openInCreate}>{t("presetOpen")}</Button></div> : null}

@@ -12,6 +12,7 @@ from typing import Literal
 from app.models.llm_provider import LLM_PROVIDER_CATEGORIES, LLM_PROVIDER_REGISTRY
 from app.providers.material.registry import MATERIAL_PROVIDER_REGISTRY
 from app.providers.tts.registry import DEFAULT_TTS_PROVIDER_ID, TTS_PROVIDER_REGISTRY
+from app.services import useapi_music
 from app.studio.settings.provider_fields import PROVIDER_KEYS, TTS_KEYS
 
 FieldType = Literal["text", "secret", "secret_list", "number", "switch", "choice", "int_choice", "multi", "url", "model", "text_list"]
@@ -104,6 +105,10 @@ def _material_fields() -> tuple[Field, ...]:
                              options=tuple(str(o) for o in options), group=spec.provider_id,
                              group_label=spec.default_label, required=required,
                              placeholder=str(placeholder or ""), sends=spec.default_label))
+        if spec.provider_id == "useapi":
+            out.append(Field("app.useapi_music_model", "Mô hình nhạc useapi.net", "choice",
+                             useapi_music.DEFAULT_MODEL, options=tuple(useapi_music.MODELS),
+                             group=spec.provider_id, group_label=spec.default_label, sends=spec.default_label))
     # Providers of PROVIDER_KEYS that are not in the material registry (Sonilo music).
     known = {spec.provider_id for spec in MATERIAL_PROVIDER_REGISTRY}
     for pid, key, label, kind, default, options, placeholder, required in PROVIDER_KEYS:
@@ -144,6 +149,8 @@ def _tts_fields(taken: set[str]) -> tuple[Field, ...]:
             else:
                 add(p, f"{section}.{key}", "Tên model", "model", p.default_model)
     provider_by_id = {p.provider_id: p for p in TTS_PROVIDER_REGISTRY}
+    # Kling supplies available emotions per speaker. Empty uses the speaker's default.
+    add(provider_by_id["useapi-kling"], "app.useapi_kling_tts_emotion", "Cảm xúc giọng Kling", "text")
     for pid, path, label, kind, default, options, placeholder, required in TTS_KEYS:
         add(provider_by_id[pid], path, label, kind, default, options, placeholder, required)
     return tuple(seen.values())
@@ -159,14 +166,14 @@ CATALOGUE: tuple[Section, ...] = (
         Field("ui.language", "Ngôn ngữ giao diện", "choice", "vi", options=("vi", "en"),
               help="Ghi vào cấu hình để giao diện cũ cũng dùng ngôn ngữ này.", runtime_only=True),
         Field("ui.hide_log", "Ẩn nhật ký trong giao diện cũ", "switch", False, runtime_only=True,
-              help="Ẩn khung nhật ký ở giao diện Streamlit cũ."),
+              help="Ẩn khung nhật ký ở giao diện cũ."),
         Field("ui.tts_server", "Nhà cung cấp giọng đọc mặc định", "choice", DEFAULT_TTS_PROVIDER_ID,
               options=tuple(p.provider_id for p in TTS_PROVIDER_REGISTRY), runtime_only=True,
               help="Nhà cung cấp giọng đọc được chọn khi mở trang giọng đọc."),
     )),
     Section("advanced", "Nâng cao", (
         Field("app.hide_config", "Ẩn bảng cấu hình cơ bản", "switch", False,
-              help="Ẩn bảng cấu hình cơ bản trong giao diện Streamlit cũ."),
+              help="Ẩn bảng cấu hình cơ bản trong giao diện cũ."),
         Field("app.api_key", "Khóa bảo vệ API", "secret",
               help="Để trống thì API chạy không cần khóa, như trước đây."),
     )),

@@ -1,5 +1,5 @@
 "use client";
-import { Button, Checkbox, Field, Input, SecretField, Select, Switch } from "@/components/ui";
+import { Button, Checkbox, Disclosure, Field, Input, SecretField, Select, Switch } from "@/components/ui";
 import { useT } from "@/i18n";
 
 import { messages } from "./messages";
@@ -60,7 +60,7 @@ export function SettingsField({ field, value, secret, list, draft, dirty, onChan
                   const gone = removed.includes(i);
                   return (
                     <li key={`${i}-${masked}`} className="flex items-center justify-between gap-3 px-3 py-2 text-sm">
-                      <span className={`font-mono tabular-nums ${gone ? "text-muted-foreground line-through" : ""}`}>
+                      <span className={gone ? "text-muted-foreground line-through" : undefined}>
                         {t("keyN", { n: i + 1 })} · {masked}
                       </span>
                       <span className="flex items-center gap-3">
@@ -77,19 +77,16 @@ export function SettingsField({ field, value, secret, list, draft, dirty, onChan
               </ul>
             ) : null}
             {list.count === 0 && !replacing ? <span className="text-xs text-muted-foreground">{t("notSet")}</span> : null}
-            <details className="group">
-              <summary className="cursor-pointer text-sm text-secondary-foreground hover:text-foreground">
-                {list.count > 0 ? t("keyListReplace") : t("keyListAdd")}
-              </summary>
-              <div className="mt-2 flex flex-col gap-2">
+            <Disclosure title={list.count > 0 ? t("keyListReplace") : t("keyListAdd")}>
+              <div className="flex flex-col gap-2">
                 <textarea id={id} value={replacing ? text : ""} placeholder={t("pasteKeys")} rows={3}
                   aria-describedby={`${id}-help`}
                   onChange={(e) => onChange(e.target.value.split("\n").map((s) => s.trim()).filter(Boolean))}
-                  className="w-full rounded-md border border-input-border bg-background px-3 py-2 font-mono text-sm" />
+                  className="w-full rounded-md border border-input-border bg-background px-3 py-2 text-sm" />
                 <p id={`${id}-help`} className="text-xs text-muted-foreground">{t("keyListReplaceHint")}</p>
                 {replacing ? <button type="button" className="self-start text-xs underline" onClick={onRevert}>{t("cancel")}</button> : null}
               </div>
-            </details>
+            </Disclosure>
             {list.count > 0 && !replacing ? <button type="button" className="self-start text-xs underline text-muted-foreground" onClick={onClear}>{t("clearAllKeys")}</button> : null}
           </div>
         )}
@@ -142,12 +139,14 @@ export function SettingsField({ field, value, secret, list, draft, dirty, onChan
     const listed = field.options.map((o) => String(o));
     const extra = fromFile !== "" && !listed.includes(fromFile) ? [fromFile] : [];
     const DEFAULT = "__default__"; // Radix Select cannot take "" as an item value
-    const choices = [...(field.unset_ok ? [DEFAULT] : []), ...listed, ...extra];
+    const hasDefault = field.unset_ok || listed.includes("");
+    const defaultValue = field.unset_ok ? null : "";
+    const choices = [...(hasDefault ? [DEFAULT] : []), ...listed.filter(Boolean), ...extra];
     return (
       <Field id={id} label={field.label} hint={hint} required={field.required}>
         {({ invalid }) => (
-          <Select id={id} value={fromFile === "" && field.unset_ok ? DEFAULT : fromFile} invalid={invalid}
-            onValueChange={(v) => onChange(v === DEFAULT ? null : field.type === "int_choice" ? Number(v) : v)}
+          <Select id={id} value={fromFile === "" && hasDefault ? DEFAULT : fromFile} invalid={invalid}
+            onValueChange={(v) => onChange(v === DEFAULT ? defaultValue : field.type === "int_choice" ? Number(v) : v)}
             options={choices.map((o) => ({ value: o, label: o === DEFAULT ? t("defaultChoice") : (field.option_labels?.[o] ?? o) }))}
             placeholder={t("fieldChoose")} />
         )}

@@ -100,12 +100,36 @@ test.describe("Cài đặt: danh sách mục, gợi ý, lỗi, ngôn ngữ", () 
 
   test("a material source shows its guide and a badge from its data", async ({ page }) => {
     await page.goto("/settings/material?provider=pexels");
-    await expect(page.getByText("Miễn phí hoặc chạy trên máy này.")).toBeVisible();
-    await expect(page.getByText("Cần khóa API. Lấy khóa, dán vào ô bên dưới, rồi kiểm tra.")).toBeVisible();
+    await expect(page.getByText("Miễn phí, cần khóa API.", { exact: true })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Lấy khóa ở đâu" })).toBeVisible();
+  });
+
+  test("Coverr keys can be opened from the keyboard", async ({ page }) => {
+    await page.goto("/settings/material?provider=coverr");
+    await expect(page.getByText("Miễn phí, cần khóa API.", { exact: true })).toBeVisible();
+    const toggle = page.getByRole("button", { name: /Thêm hoặc thay khóa|Thay cả danh sách khóa/ });
+    await expect(toggle).toHaveAttribute("aria-expanded", "false");
+    await toggle.press("Enter");
+    await expect(page.getByRole("textbox", { name: /Khóa API Coverr/ })).toBeVisible();
+    await toggle.press("Space");
+    await expect(toggle).toHaveAttribute("aria-expanded", "false");
+  });
+
+  test("backup warns before key export and announces the selected file", async ({ page }) => {
+    await page.goto("/settings/backup");
+    const keys = page.getByRole("button", { name: "Xuất cả khóa" });
+    await expect(keys).toHaveAccessibleDescription(/Tệp có khóa API/);
+    await keys.click();
+    await expect(page.getByRole("button", { name: "Xuất file khóa" })).toBeDisabled();
+    const chooser = page.waitForEvent("filechooser");
+    await page.getByRole("button", { name: "Chọn tệp để xem trước" }).press("Enter");
+    await (await chooser).setFiles({ name: "example.json", mimeType: "application/json", buffer: Buffer.from("{}") });
+    await expect(page.getByRole("status").filter({ hasText: "example.json" })).toBeVisible();
   });
 
   test("the language choice lists all 14 interface languages", async ({ page }) => {
     await page.goto("/settings/general");
+    await expect(page.getByRole("heading", { name: "Chung", exact: true })).toBeVisible();
     await page.locator("#setting-language").click();
     await expect(page.getByRole("option")).toHaveCount(14);
     await page.keyboard.press("Escape");
@@ -113,7 +137,10 @@ test.describe("Cài đặt: danh sách mục, gợi ý, lỗi, ngôn ngữ", () 
 
   test("the last opened section is opened again from /settings", async ({ page }) => {
     await page.goto("/settings/privacy");
+    await expect.poll(() => page.evaluate(() => localStorage.getItem("mpt.settings.section"))).toBe("privacy");
     await page.goto("/settings");
     await expect(page).toHaveURL(/\/settings\/privacy$/);
+    await expect(page.getByRole("heading", { name: "Riêng tư và nhật ký" })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Riêng tư và nhật ký" })).toHaveAttribute("aria-current", "page");
   });
 });

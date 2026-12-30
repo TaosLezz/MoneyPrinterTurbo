@@ -97,7 +97,7 @@ export function ModelPicker({ provider, value, onChange, enabled, kind = "llm" }
                 {visible.map((m) => (
                   <li key={m}>
                     <button type="button" onClick={() => onChange(m)} aria-pressed={m === value}
-                      className={`flex w-full rounded-sm px-2 py-1.5 text-left font-mono text-xs ${m === value ? "bg-accent-soft text-foreground" : "hover:bg-elevated"}`}>
+                      className={`flex w-full rounded-sm px-2 py-1.5 text-left text-xs ${m === value ? "bg-accent-soft text-foreground" : "hover:bg-elevated"}`}>
                       {m}
                     </button>
                   </li>
@@ -129,7 +129,7 @@ export function LoginPanel({ provider }: { provider: string }) {
       {data.pending ? (
         <div className="flex flex-col gap-2 text-sm">
           <p className="text-muted-foreground">{t("loginPending")}</p>
-          {data.user_code ? <p>{t("loginCode")}: <span className="font-mono tabular-nums text-foreground">{data.user_code}</span></p> : null}
+          {data.user_code ? <p>{t("loginCode")}: <span className="text-foreground">{data.user_code}</span></p> : null}
           <div className="flex flex-wrap gap-2">
             {data.open_url ? (
               <a href={data.open_url} target="_blank" rel="noreferrer" className="inline-flex min-h-10 items-center gap-1 rounded-md px-3 text-sm text-foreground underline-offset-2 hover:underline">

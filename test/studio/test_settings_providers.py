@@ -38,3 +38,12 @@ def test_guide_text_comes_from_the_vietnamese_table_first():
     sentence, url = provider_help.for_provider("material", "ofox")
     assert sentence.startswith("Một Key")
     assert url.startswith("https://ofox.ai/")
+
+
+def test_material_price_and_key_requirements():
+    entries = _by_id()
+    for source in ("coverr", "pexels", "pixabay"):
+        entry = entries[("material", source)]
+        assert entry.badge == "free" and entry.needs_key
+    assert entries[("material", "local")].badge == "local"
+    assert entries[("material", "wavespeed")].badge == "paid"

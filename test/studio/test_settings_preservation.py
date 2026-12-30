@@ -191,3 +191,24 @@ def test_studio_save_changes_only_the_named_line_byte_for_byte(tmp_path, monkeyp
     assert "# " not in appended.replace("# giữ", ""), "no comment of the file is lost or repeated"
     for header in re.findall(r"^\[[^\]]+\]$", text, flags=re.M):
         assert actual.count(header + "\n") == 1, f"section {header} written twice"
+
+
+def test_save_preserves_hand_edited_limits_in_place(fake):
+    custom = (
+        "# Poll less often on this machine\n"
+        "loomloom_poll_interval_seconds = 37  # seconds\n"
+        "martllm_video_max_usd = 1.25  # per video\n"
+    )
+    anchor = "max_concurrent_tasks = 2\n"
+    before = fake.read_text(encoding="utf-8")
+    preceding = before.split(anchor)[0].splitlines()[-1]
+    fake.write_text(before.replace(anchor, custom + anchor), encoding="utf-8")
+    client = _client()
+    result = client.patch("/api/v1/studio/settings", json={
+        "revision": _rev(client), "changes": {"app.max_concurrent_tasks": 3},
+    })
+    assert result.status_code == 200
+    assert preceding + "\n" + custom + "max_concurrent_tasks = 3\n" in fake.read_text(encoding="utf-8")
+    saved = _toml(fake)["app"]
+    assert saved["loomloom_poll_interval_seconds"] == 37
+    assert saved["martllm_video_max_usd"] == 1.25

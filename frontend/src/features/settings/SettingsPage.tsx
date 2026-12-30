@@ -86,12 +86,14 @@ export function SettingsPage({ sectionId }: { sectionId: string }) {
 
   // C-181: the last tab is remembered in this browser (no key, no data). /settings opens it again.
   const pathname = usePathname();
-  React.useEffect(() => {
+  React.useLayoutEffect(() => {
+    // During navigation the previous section can still be mounted under the new URL.
+    if (pathname !== window.location.pathname) return;
     try {
       if (pathname === "/settings") {
         const last = localStorage.getItem(LAST_SECTION_KEY);
-        if (last && /^[a-z]+$/.test(last)) router.replace(`/settings/${last}`);
-      } else if (sectionId) {
+        if (last && SECTION_ORDER.includes(last)) router.replace(`/settings/${last}`);
+      } else if (pathname === `/settings/${sectionId}` && SECTION_ORDER.includes(sectionId)) {
         localStorage.setItem(LAST_SECTION_KEY, sectionId);
       }
     } catch {
@@ -190,6 +192,7 @@ export function SettingsPage({ sectionId }: { sectionId: string }) {
         ) : isLocal && current === "general" ? (
           <section aria-label={t("regionLabel")} tabIndex={0} className="min-w-0 flex-1 overflow-y-auto px-4 pb-24 pt-5 sm:px-6 lg:px-8 rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40">
             <div className="flex max-w-[640px] flex-col gap-6">
+              <h2 className="text-base font-semibold">{t("general")}</h2>
               <GeneralPanel />
               {/* Server fields of this section. The language is chosen in GeneralPanel above. */}
               {section ? fieldsOf(section).filter((f) => f.path !== "ui.language").map((f) => (
@@ -394,11 +397,17 @@ function ProviderArea({ section, allFields, providers, settings, activeId, canAc
               {ownFields.map((f) => (
                 <FieldRowFor key={f.path} field={f} settings={settings} draft={draft} setDraft={setDraft} />
               ))}
-              {current.hasFields === false ? <p className="text-sm text-muted-foreground">{ta("noKeyProvider")}</p> : null}
+              {current.hasFields === false && !current.badge ? <p className="text-sm text-muted-foreground">{ta("noKeyProvider")}</p> : null}
               {current.help ? <p className="text-sm text-muted-foreground">{current.help}</p> : null}
               {current.tip ? <p className="text-sm text-muted-foreground">{current.tip}</p> : null}
-              {current.badge ? <p className="text-sm text-muted-foreground">{current.badge === "free" ? t("badgeFree") : t("badgePriceUnknown")}</p> : null}
-              {current.needsKey ? <p className="text-sm text-muted-foreground">{t("badgeKey")}</p> : null}
+              {current.badge ? (
+                <p className="text-sm text-muted-foreground">
+                  {current.badge === "local" ? t("badgeLocal")
+                    : current.badge === "free" ? t(current.needsKey ? "badgeFreeKey" : "badgeFree")
+                    : current.badge === "paid" ? t(current.needsKey ? "badgePaidKey" : "badgePaid")
+                    : t("badgePriceUnknown")}
+                </p>
+              ) : null}
               {current.keyUrl ? (
                 <a href={current.keyUrl} target="_blank" rel="noopener noreferrer" className="self-start text-sm text-accent underline underline-offset-2">
                   {t("getKeyLink")}

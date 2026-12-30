@@ -46,7 +46,7 @@ class ProviderEntryOut(BaseModel):
     help: str = Field("", description="One plain sentence on what the provider is, from the old guide text")
     key_url: str = Field("", description="Where to get a key (Lấy khóa ở đâu); empty when unknown")
     tip: str = Field("", description="LLM only: one short tip on what to fill in (llm_help.provider_tip)")
-    badge: str = Field("", description="Material only, from registry data: free | price_unknown ('' for other sections)")
+    badge: str = Field("", description="Material only, from registry data: free | local | paid | price_unknown ('' for other sections)")
     needs_key: bool = Field(False, description="Material only: the registry lists an API key for it")
 
 
@@ -94,6 +94,10 @@ class PatchOut(BaseModel):
 
 def _option_labels(field) -> dict[str, str]:
     """Provider ids are shown with the label the voice screens use, never the raw id."""
+    if field.path == "app.useapi_music_model":
+        from app.services import useapi_music
+
+        return useapi_music.MODELS
     if field.path == "ui.tts_server":
         from app.providers.tts.registry import TTS_PROVIDER_REGISTRY
 
@@ -119,8 +123,6 @@ def get_catalogue(lang: str = Query("vi", max_length=8)):
 
 # Providers the old settings page put first (the top of its LLM list and its featured video sources).
 RECOMMENDED_LLM = ("moonshot", "kimi_code")
-# Free stock sources and the local TTS voices: usable without a paid key.
-FREE_MATERIAL = ("pexels", "pixabay", "coverr", "local")
 FREE_TTS_GROUPS = ("TTS No Key Required", "TTS Self Hosted")
 
 
@@ -130,16 +132,21 @@ def _lane_llm(provider_id: str, category: str) -> str:
     return "recommended" if provider_id in RECOMMENDED_LLM else ""
 
 
-def _lane_material(spec) -> str:
-    if spec.provider_id in FREE_MATERIAL or spec.group == "local":
+def _lane_material(spec, badge: str) -> str:
+    if badge in ("free", "local"):
         return "free"
     return "recommended" if spec.featured else ""
 
 
 def _badge_material(spec) -> str:
-    """Only what the registry knows: free (or on this machine), or the price is not in the data. The key is a separate fact."""
-    if spec.provider_id in FREE_MATERIAL or spec.group == "local":
+    from app.studio.classic.charges import FREE_MATERIAL, MATERIAL_CHARGES
+
+    if spec.group == "local":
+        return "local"
+    if spec.provider_id in FREE_MATERIAL:
         return "free"
+    if spec.provider_id in MATERIAL_CHARGES:
+        return "paid"
     return "price_unknown"
 
 
@@ -163,10 +170,11 @@ def _provider_entries() -> list[ProviderEntryOut]:
                              lane="free" if p.group in FREE_TTS_GROUPS else "")
             for p in TTS_PROVIDER_REGISTRY]
     for p in MATERIAL_PROVIDER_REGISTRY:
+        badge = _badge_material(p)
         sentence, url = provider_help.for_provider("material", p.provider_id)
         out.append(ProviderEntryOut(id=p.provider_id, label=p.default_label, section="material",
-                                    has_fields=p.provider_id in with_fields, lane=_lane_material(p),
-                                    help=sentence, key_url=url, badge=_badge_material(p), needs_key=bool(p.key_list_field)))
+                                    has_fields=p.provider_id in with_fields, lane=_lane_material(p, badge),
+                                    help=sentence, key_url=url, badge=badge, needs_key=bool(p.key_list_field)))
     out.append(ProviderEntryOut(id="sonilo", label="Sonilo (nhạc nền theo video)", section="material",
                                 has_fields=True, lane="",
                                 help="Nhạc nền do AI tạo theo nội dung từng video."))

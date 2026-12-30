@@ -33,4 +33,39 @@ describe("SettingsField secret wiring", () => {
     expect(screen.getByText(/chưa lưu/)).toBeInTheDocument();
     expect(screen.queryByText("sk-…abcd")).toBeNull();
   });
+
+  it("opens the key list by keyboard and accepts one key per line", async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    render(
+      <SettingsField field={{ ...secretField, type: "secret_list", label: "Khóa API Coverr" }}
+        value={null} secret={{ set: false, masked: "" }} list={{ count: 0, items: [] }}
+        draft={undefined} dirty={false} onChange={onChange} onClear={() => {}} onRevert={() => {}} />,
+    );
+    const toggle = screen.getByRole("button", { name: "Thêm hoặc thay khóa" });
+    expect(toggle).toHaveAttribute("aria-expanded", "false");
+    toggle.focus();
+    await user.keyboard("{Enter}");
+    expect(toggle).toHaveAttribute("aria-expanded", "true");
+    await user.click(screen.getByRole("textbox", { name: "Khóa API Coverr" }));
+    await user.paste("first\nsecond");
+    expect(onChange).toHaveBeenCalledWith(["first", "second"]);
+  });
+});
+
+it("writes an empty string for the model's default resolution", async ({ onTestFinished }) => {
+  // Radix scrolls the selected item into view, which jsdom does not implement.
+  Object.defineProperty(HTMLElement.prototype, "scrollIntoView", { configurable: true, value: vi.fn() });
+  onTestFinished(() => { Reflect.deleteProperty(HTMLElement.prototype, "scrollIntoView"); });
+  const user = userEvent.setup();
+  const onChange = vi.fn();
+  render(
+    <SettingsField field={{ ...secretField, path: "app.useapi_resolution", label: "Độ phân giải",
+      type: "choice", options: ["", "720p"], required: false }}
+      value="720p" secret={{ set: false, masked: "" }} list={{ count: 0, items: [] }}
+      draft={undefined} dirty={false} onChange={onChange} onClear={() => {}} onRevert={() => {}} />,
+  );
+  await user.click(screen.getByRole("combobox", { name: "Độ phân giải" }));
+  await user.click(screen.getByRole("option", { name: "Mặc định (theo ứng dụng)" }));
+  expect(onChange).toHaveBeenCalledWith("");
 });

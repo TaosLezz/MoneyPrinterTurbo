@@ -130,7 +130,7 @@ function DesktopStorage() {
         hint={hint}>
         {() => (
           <div className="flex flex-wrap items-center gap-2">
-            <Input id="setting-desktop-storage" mono className="min-w-0 flex-1" value={shown} disabled={info.busy}
+            <Input id="setting-desktop-storage" className="min-w-0 flex-1" value={shown} disabled={info.busy}
               onChange={(e) => setPath(e.target.value)} />
             {changed ? (
               <Button size="sm" onClick={() => void submit()} disabled={info.busy || save.isPending}>{t("desktopStorageSave")}</Button>

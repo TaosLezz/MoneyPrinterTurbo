@@ -84,7 +84,7 @@ export function SecretField({ id, maskedValue, labels, disabled, onSave, onClear
     return (
       <div className="flex flex-wrap items-center gap-2">
         <Badge tone="success">{L.saved}</Badge>
-        <span id={id} className="font-mono text-sm tabular-nums text-secondary-foreground" {...aria}>
+        <span id={id} className="text-sm text-secondary-foreground" {...aria}>
           {maskedValue}
         </span>
         <div className="ml-auto flex gap-2">
@@ -107,7 +107,6 @@ export function SecretField({ id, maskedValue, labels, disabled, onSave, onClear
           <Input
             id={id}
             type={reveal ? "text" : "password"}
-            mono
             autoComplete="off"
             spellCheck={false}
             value={draft}

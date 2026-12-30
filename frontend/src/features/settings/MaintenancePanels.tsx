@@ -33,7 +33,7 @@ export function CachesPanel() {
         {data.caches.map((c) => (
           <li key={c.cache} className="flex items-center justify-between gap-3 py-2.5 text-sm">
             <span>{names[c.cache] ?? c.cache}</span>
-            <span className="font-mono tabular-nums text-muted-foreground">
+            <span className="tabular-nums text-muted-foreground">
               {c.file_count === 0 ? t("cachesNone") : `${t("cachesCount", { count: c.file_count })} · ${formatBytes(c.total_size)}`}
             </span>
           </li>
@@ -100,7 +100,7 @@ function DiskSpace() {
             <li key={disk.label} className="flex flex-col gap-1 text-sm">
               <span className="flex justify-between gap-3">
                 <span>{disk.label}</span>
-                <span className={`font-mono tabular-nums ${disk.low ? "text-warning" : "text-muted-foreground"}`}>
+                <span className={`tabular-nums ${disk.low ? "text-warning" : "text-muted-foreground"}`}>
                   {t("diskFree", { free: disk.free_gb.toFixed(1), total: disk.total_gb.toFixed(1) })}
                 </span>
               </span>
@@ -134,7 +134,7 @@ export function StudioPanel() {
         {d.gpu ? (
           <li className="flex flex-col gap-0.5 py-2.5 text-sm">
             <span>{t("studioGpu")}: {d.gpu.name}</span>
-            <span className="font-mono tabular-nums text-muted-foreground">
+            <span className="tabular-nums text-muted-foreground">
               {d.gpu.load_percent != null ? t("studioGpuLoad", { load: d.gpu.load_percent, used: d.gpu.vram_used_mb, total: d.gpu.vram_total_mb }) : `VRAM ${d.gpu.vram_used_mb}/${d.gpu.vram_total_mb} MB`}
             </span>
           </li>
@@ -156,7 +156,7 @@ export function StudioPanel() {
           {d.vn_folders.map((f) => (
             <li key={f.key} className="flex flex-col">
               <span>{f.label}</span>
-              <span className="font-mono text-xs text-muted-foreground break-all">{f.where}{f.exists ? "" : t("notYetSuffix")}</span>
+              <span className="text-xs text-muted-foreground break-all">{f.where}{f.exists ? "" : t("notYetSuffix")}</span>
             </li>
           ))}
         </ul>

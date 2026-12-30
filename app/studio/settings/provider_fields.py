@@ -44,7 +44,7 @@ _CHOICE = "choice"
 _NUMBER = "number"
 
 _VIDEO_RESOLUTIONS_SEEDANCE = tuple(sorted(volcengine_seedance.SUPPORTED_RESOLUTIONS, key=lambda v: int(v[:-1])))
-_USEAPI_VIDEO_RESOLUTIONS = tuple(dict.fromkeys(
+_USEAPI_VIDEO_RESOLUTIONS = ("", *dict.fromkeys(
     value for model in useapi.MODELS for value in useapi.resolution_options(model)
 ))
 _USEAPI_UPSCALES = ("", *dict.fromkeys(

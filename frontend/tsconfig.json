@@ -36,11 +36,7 @@
     ".next/dev/types/**/*.ts",
     "**/*.mts",
     ".next-launcher/types/**/*.ts",
-    ".next-launcher/dev/types/**/*.ts",
-    ".next-8621/types/**/*.ts",
-    ".next-8621/dev/types/**/*.ts",
-    ".next-8617/types/**/*.ts",
-    ".next-8617/dev/types/**/*.ts"
+    ".next-launcher/dev/types/**/*.ts"
   ],
   "exclude": [
     "node_modules",

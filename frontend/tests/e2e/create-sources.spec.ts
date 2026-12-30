@@ -17,6 +17,7 @@ test("the topic, the missing list and the draft survive a reload", async ({ page
   await expect(topic).toHaveValue("Vì sao cà phê làm tỉnh táo");
 
   // Clearing the topic and the script brings the first missing entry, and it jumps back to the field.
+  await page.getByRole("textbox", { name: "Kịch bản", exact: true }).fill("Lời đọc thử");
   await topic.fill("");
   await page.getByRole("button", { name: /Xóa kịch bản/ }).click();
   const missing = page.getByRole("button", { name: /Nhập chủ đề hoặc kịch bản/ });
@@ -27,7 +28,7 @@ test("the topic, the missing list and the draft survive a reload", async ({ page
   // The draft is kept across a reload. The draft is written 800 ms after the last edit (useLocalDraft),
   // so the test waits for that write instead of reloading inside the debounce window.
   await expect
-    .poll(() => page.evaluate(() => Object.values(window.localStorage).some((v) => String(v).includes("Vì sao cà phê làm tỉnh táo"))))
+    .poll(() => page.evaluate(() => JSON.parse(localStorage.getItem("create-sources.draft") ?? "null")?.data.video_subject === "Vì sao cà phê làm tỉnh táo"))
     .toBe(true);
   await page.reload();
   await expect(page.getByRole("textbox", { name: "Chủ đề video" })).toHaveValue("Vì sao cà phê làm tỉnh táo");
@@ -60,6 +61,15 @@ test("the subtitle preview draws with the video's own font file", async ({ page 
   await page.getByRole("button", { name: /^\d+\s*Phụ đề/ }).click();
   const preview = page.getByLabel("Xem trước phụ đề");
   await expect(preview).toBeVisible();
+  const position = page.getByRole("combobox", { name: /^Vị trí/i });
+  await position.click();
+  await page.getByRole("option", { name: "2/3 từ dưới lên" }).click();
+  await expect(position).toHaveText("2/3 từ dưới lên");
+  const frame = await preview.boundingBox();
+  const caption = await preview.getByText("Đây là phụ đề mẫu").boundingBox();
+  expect(frame).not.toBeNull();
+  expect(caption).not.toBeNull();
+  expect((caption!.y - frame!.y) / (frame!.height - caption!.height)).toBeCloseTo(1 / 3, 2);
   // The font is served by the API (catalogue FontOut.url) and declared in the page, not a browser font.
   const fontFace = await page.locator("style").evaluateAll((nodes) => nodes.map((n) => n.textContent ?? "").join("\n"));
   expect(fontFace).toContain("/api/v1/studio/media/fonts/");
@@ -127,7 +137,8 @@ test("a paid voice shows its consent and notice; the tick is cleared by a change
 
 test("preset music shows the song list and a preview served by the API", async ({ page }) => {
   await page.goto("/create/sources?step=music");
-  await page.getByRole("radio", { name: "Bài có sẵn" }).or(page.getByRole("button", { name: "Bài có sẵn" })).first().click();
+  await page.getByRole("combobox", { name: "Nhạc nền" }).click();
+  await page.getByRole("option", { name: "Bài có sẵn" }).click();
   const song = page.getByRole("combobox", { name: /Bài có sẵn/ });
   await expect(song).toBeVisible({ timeout: 10_000 });
   // The option values come from the catalogue (the custom select does not put them in the DOM until it opens).
@@ -269,8 +280,55 @@ test("uploaded files keep their order and removal across a reload", async ({ pag
   await expect(page.getByRole("listitem").filter({ hasText: "hai.png" }).first()).toBeVisible();
   await page.getByRole("button", { name: "Bỏ mot.png" }).click();
   await expect(page.getByText("Đã chọn 1 tệp.")).toBeVisible();
-  await expect.poll(() => page.evaluate(() => Object.values(window.localStorage).some((v) => String(v).includes("hai.png")))).toBe(true);
+  await expect.poll(() => page.evaluate(() => localStorage.getItem("create-sources.files")?.includes("hai.png"))).toBe(true);
   await page.reload();
   await expect(page.getByText("Đã chọn 1 tệp.")).toBeVisible({ timeout: 10_000 });
   await expect(page.getByRole("button", { name: "Bỏ hai.png" })).toBeVisible();
+});
+
+/** A preset handed over from Settings is applied once to an empty draft, and its key is removed. */
+test("a preset handed over in sessionStorage fills the empty draft once", async ({ page }) => {
+  await page.goto("/create/sources");
+  await page.evaluate(() =>
+    window.sessionStorage.setItem("mpt.preset-handover", JSON.stringify({ params: { video_subject: "Từ cài đặt", video_aspect: "16:9" }, invalid: [], unknown: [] })),
+  );
+  await page.reload();
+  await expect(page.getByRole("textbox", { name: "Chủ đề video" })).toHaveValue("Từ cài đặt", { timeout: 10_000 });
+  const left = await page.evaluate(() => window.sessionStorage.getItem("mpt.preset-handover"));
+  expect(left).toBeNull();
+});
+
+/** A field that writes a setting saves that one key after the person changes it; nothing is saved on mount. */
+test("a field that writes a setting sends one PATCH on change and none on mount", async ({ page }) => {
+  const patches: unknown[] = [];
+  await page.route("**/api/v1/studio/settings", (route) => {
+    if (route.request().method() !== "PATCH") return route.fallback();
+    patches.push(route.request().postDataJSON());
+    return route.fulfill({ json: { status: "saved", revision: "r1", pending: [], merged: [], message: "" } });
+  });
+  await page.goto("/create/sources?step=visual");
+  await page.getByRole("combobox", { name: "Nguồn hình" }).click();
+  await page.getByRole("option", { name: /Jalapeno/ }).click();
+  // Nothing has been changed yet: no save.
+  await expect(page.getByText("Lưu chung trong Cài đặt", { exact: true })).toHaveCount(2);
+  expect(patches).toHaveLength(0);
+  const model = page.getByRole("combobox", { name: /Tên mô hình/i });
+  const value = (await model.textContent())?.includes("HappyWan") ? "MiniMax-H3" : "HappyWan";
+  await model.click();
+  await page.getByRole("option", { name: value, exact: true }).click();
+  await expect.poll(() => patches.length).toBe(1);
+  expect(patches[0]).toMatchObject({ changes: { "app.jalapeno_video_model": value } });
+  expect(Object.keys((patches[0] as { changes: object }).changes)).toEqual(["app.jalapeno_video_model"]);
+  await expect(model).toContainText(value);
+});
+
+test("the script writer stays selected across a reload", async ({ page }) => {
+  await page.goto("/create/sources");
+  const writer = page.getByRole("radio", { name: "LoomLoom", exact: true });
+  await writer.click();
+  await expect.poll(() => page.evaluate(() =>
+    JSON.parse(localStorage.getItem("create-sources.draft") ?? "null")?.data.writerKind,
+  )).toBe("loomloom");
+  await page.reload();
+  await expect(writer).toBeChecked();
 });

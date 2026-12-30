@@ -4,7 +4,6 @@ import { useState } from "react";
 
 import { AudioPlayer } from "@/components/ui/media";
 import { Field } from "@/components/ui/field";
-import { SegmentedControl } from "@/components/ui/segmented-control";
 import { Select } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { InlineAlert } from "@/components/ui/states";
@@ -44,21 +43,23 @@ export function StepMusic({ common, onOwnFile }: { common: StepCommon; onOwnFile
 
   return (
     <div className="flex flex-col gap-6">
-      <SegmentedControl
-        label={t("musicLabel")}
-        value={bgmType === "" ? "none" : bgmType}
-        onValueChange={(v) => set({ bgm_type: v === "none" ? "" : v })}
-        fullWidth
-        options={
-          typeOptions.length > 0
-            ? typeOptions
-            : [
-                { value: "random", label: t("musicRandom") },
-                { value: "custom", label: t("musicOwn") },
-                { value: "none", label: t("musicNone") },
-              ]
-        }
-      />
+      <div className="flex flex-col gap-2">
+        <label htmlFor={`${idPrefix}-bgm_type`} className="text-sm font-medium">{t("musicLabel")}</label>
+        <Select
+          id={`${idPrefix}-bgm_type`}
+          value={bgmType === "" ? "none" : bgmType}
+          onValueChange={(v) => set({ bgm_type: v === "none" ? "" : v })}
+          options={
+            typeOptions.length > 0
+              ? typeOptions
+              : [
+                  { value: "random", label: t("musicRandom") },
+                  { value: "custom", label: t("musicOwn") },
+                  { value: "none", label: t("musicNone") },
+                ]
+          }
+        />
+      </div>
 
       {bgmType === "custom" ? (
         <div className="flex flex-col gap-3">
@@ -99,6 +100,7 @@ export function StepMusic({ common, onOwnFile }: { common: StepCommon; onOwnFile
         </Field>
       ) : null}
 
+      {bgmType === "useapi" ? <FieldFrom common={common} param="useapi_music_model" /> : null}
       {bgmType === "useapi" || bgmType === "elevenlabs" ? (
         <Field id={`${idPrefix}-video_music_prompt`} label={t("musicPromptLabel")} hint={t("musicPaidHint")}>
           {({ id, describedBy }) => (

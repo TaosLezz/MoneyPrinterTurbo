@@ -33,7 +33,10 @@ const QUOTE = {
   prompts: ["biển"],
 };
 
-test("chọn LoomLoom, xem giá, xác nhận rồi bắt đầu", async ({ page }) => {
+// LOOM_SCHEME=dark|light picks the colour scheme of the capture (screenshots for 05-V; default dark).
+test.use({ colorScheme: process.env.LOOM_SCHEME === "light" ? "light" : "dark" });
+
+test("chọn LoomLoom, xem giá, xác nhận rồi bắt đầu", async ({ page }, testInfo) => {
   let started: unknown = null;
   await page.route("**/api/v1/studio/loomloom/options**", (route) => route.fulfill({ json: OPTIONS }));
   await page.route("**/api/v1/studio/loomloom/runs", (route) => {
@@ -43,24 +46,43 @@ test("chọn LoomLoom, xem giá, xác nhận rồi bắt đầu", async ({ page 
     }
     return route.fulfill({ json: { items: [] } });
   });
-  await page.route("**/api/v1/studio/loomloom/quote", (route) => route.fulfill({ json: QUOTE }));
+  await page.route("**/api/v1/studio/classic/narration/consents", (route) => route.fulfill({ json: [] }));
+  await page.route("**/api/v1/studio/classic/narration", (route) => route.fulfill({
+    json: { id: "", state: "done", cached: true, sample: true, duration: 12.4, media_url: "/preview.mp3" },
+  }));
+  await page.route("**/preview.mp3", (route) => route.fulfill({ status: 204 }));
+  let seconds: number | undefined;
+  await page.route("**/api/v1/studio/loomloom/quote", (route) => {
+    seconds = route.request().postDataJSON().narration_seconds;
+    return route.fulfill({ json: { ...QUOTE, coverage: { narration_seconds: seconds, needed: 3, covered_seconds: 5, shortfall_seconds: 7.4 } } });
+  });
 
+  await page.addInitScript(() => sessionStorage.setItem("mpt.preset-handover", JSON.stringify({
+    params: { voice_name: "vi-VN-HoaiMyNeural" },
+  })));
   await page.goto("/create/sources");
+  await page.getByRole("textbox", { name: "Chủ đề video" }).fill("Đại dương");
+  await page.getByRole("button", { name: /^\d+\s*Giọng đọc/ }).click();
+  await page.getByRole("button", { name: "Nghe thử", exact: true }).click();
+  await expect(page.getByText("Dài 12.4 giây")).toBeVisible();
   await page.getByRole("button", { name: /Hình ảnh/ }).click();
   await page.getByRole("combobox", { name: "Nguồn hình" }).click();
-  await page.getByRole("option", { name: /LoomLoom/ }).click();
+  await page.getByRole("option", { name: /Shengsuan Cloud/ }).click();
 
   const heading = page.getByRole("heading", { name: "Clip từ LoomLoom" });
   await expect(heading).toBeVisible();
   await page.getByRole("button", { name: "Xem giá" }).click();
   await expect(page.getByText("Ước tính ¥0.70 cho 1 clip")).toBeVisible();
 
+  expect(seconds).toBe(12.4);
+  await expect(page.getByText(/cần 3 cảnh.*Còn thiếu khoảng 7.4 giây/)).toBeVisible();
+
   const start = page.getByRole("button", { name: "Bắt đầu dựng clip" });
   await expect(start).toBeDisabled();
   await page.getByRole("checkbox", { name: /Tôi đồng ý/ }).check();
   await start.click();
-  await expect(page.getByText("Đang xếp hàng")).toBeVisible();
+  await expect(page.getByText(/Clip LoomLoom · Đang xếp hàng/)).toBeVisible();
   expect(started).toEqual({ quote_token: "a".repeat(32), signature: "b".repeat(64), confirm: true });
 
-  await page.screenshot({ path: test.info().outputPath("loomloom.png"), fullPage: true });
+  await page.screenshot({ path: testInfo.outputPath("loomloom.png"), fullPage: true });
 });

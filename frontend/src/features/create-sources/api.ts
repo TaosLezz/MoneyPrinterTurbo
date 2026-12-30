@@ -1,6 +1,6 @@
 "use client";
 
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { api, unwrap } from "@/lib/api/client";
 import type { components } from "@/lib/api/schema";
@@ -62,7 +62,7 @@ export function useRestore(taskId: string | null) {
 
 /** Uploads a voice-over, BGM or material file. The answer's id is what the form keeps (never a path). */
 export function uploadAsset(
-  purpose: "voiceover" | "bgm" | "material",
+  purpose: "voiceover" | "bgm" | "material" | "voice_reference",
   file: File,
   signal: AbortSignal,
   onProgress: (p: UploadProgress) => void,
@@ -125,5 +125,26 @@ export function useKeywords() {
   return useMutation({
     mutationFn: (body: components["schemas"]["KeywordsIn"]) =>
       unwrap(api.POST("/api/v1/studio/classic/keywords", { body })) as Promise<KeywordsOut>,
+  });
+}
+
+/** Saves one setting that a catalogue field writes (e.g. app.useapi_music_model). Only the key the person changed is sent. */
+export function useSettingSave() {
+  const client = useQueryClient();
+  return useMutation({
+    scope: { id: "classic-settings" },
+    onSuccess: () => client.invalidateQueries({ queryKey: ["settings", "values"] }),
+    mutationFn: ({ path, value }: { path: string; value: string | number | boolean | null }) =>
+      unwrap(api.PATCH("/api/v1/studio/settings", { body: { revision: "", changes: { [path]: value } } })) as Promise<{ status: string }>,
+  });
+}
+
+export type VoxcpmTranscriptOut = { text: string };
+
+/** Recognises the text of a VoxCPM reference on this machine (nothing is sent to a provider). */
+export function useVoxcpmTranscript() {
+  return useMutation({
+    mutationFn: (uploadId: string) =>
+      unwrap(api.POST("/api/v1/studio/classic/voxcpm/transcript", { body: { upload_id: uploadId } })) as Promise<VoxcpmTranscriptOut>,
   });
 }

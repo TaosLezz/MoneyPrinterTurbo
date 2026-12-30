@@ -3,12 +3,13 @@
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { AlertTriangle, Clapperboard, Loader2 } from "lucide-react";
+import { Clapperboard, Loader2 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
-import { InlineAlert } from "@/components/ui/states";
+import { EmptyState, ErrorState, InlineAlert } from "@/components/ui/states";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Checkbox } from "@/components/ui/checkbox";
+import { narrationInputs, narrationKey } from "./narration";
 import { PageWorkspace } from "@/components/layout/page";
 import { CreateSummary } from "@/components/layout/create-frame";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
@@ -28,8 +29,10 @@ import { StepSubtitle } from "./steps/subtitle";
 import { StepVoice } from "./steps/voice";
 import type { StepCommon } from "./steps/shared";
 import { parseItemIds, preloadLibraryItems } from "./library-items";
+import { useSettingPersist } from "./settings-persist";
 import { FILES_KEY, FILES_VERSION, isFileMap, type FileMeta, type FileMetaMap } from "./state";
 import {
+  buildParams,
   CONSENT_FLAG,
   DEFAULT_PARAMS,
   DRAFT_VERSION,
@@ -44,6 +47,9 @@ import {
   type Params,
   type StepId,
 } from "./state";
+
+/** The sessionStorage key a settings preset is handed over with ("Mở trong Tạo video"). */
+const PRESET_HANDOVER_KEY = "mpt.preset-handover";
 
 const STEP_MESSAGE = {
   script: "stepScript",
@@ -68,9 +74,23 @@ const URL_TO_STEP: Record<string, StepId> = Object.fromEntries(
 );
 
 
+function SourcesSkeleton() {
+  return (
+    <PageWorkspace className="gap-6 p-6 lg:flex-row">
+      <Skeleton className="h-10 lg:h-72 lg:w-48" />
+      <div className="flex flex-1 flex-col gap-5">
+        <Skeleton className="h-7 w-32" />
+        <Skeleton className="h-10" />
+        <Skeleton className="h-48" />
+      </div>
+      <Skeleton className="h-48 lg:w-72" />
+    </PageWorkspace>
+  );
+}
+
 export function CreateSourcesPage() {
   return (
-    <Suspense fallback={<Skeleton className="m-6 h-96" />}>
+    <Suspense fallback={<SourcesSkeleton />}>
       <SourcesPage />
     </Suspense>
   );
@@ -92,22 +112,23 @@ function SourcesPage() {
     initial: DEFAULT_PARAMS,
     validate: isParams,
   });
-  const form = useMemo(() => mergeDraft(draft.value), [draft.value]);
+  const catalogue = useCatalogue();
+  const form = useMemo(() => mergeDraft(draft.value, catalogue.data), [draft.value, catalogue.data]);
+  const [preview, setPreview] = useState<{ key: string; seconds: number } | null>(null);
+  const updateDraft = draft.set;
+  // Payment approval is bound to a server signature and never recovered from a draft.
+  const [approvals, setApprovals] = useState<Record<string, string>>({});
+  const clearTicks = useCallback(() => setApprovals({}), []);
   const set = useCallback(
-    (patch: Partial<Params>) =>
-      draft.set((current): Params => {
-        const next = { ...mergeDraft(current), ...patch } as Params;
-        // Any change to an input clears the consents: a tick is valid only for the exact inputs it was given for.
-        // A tick itself (a consent flag in the patch) keeps the other ticks.
-        const ticking = Object.keys(patch).some((key) => CONSENT_FLAG.test(key));
-        if (!ticking) for (const key of Object.keys(next)) if (CONSENT_FLAG.test(key)) delete next[key];
-        return next;
-      }),
-    [draft],
+    (patch: Partial<Params>) => {
+      clearTicks();
+      updateDraft((current) => ({ ...mergeDraft(current, catalogue.data), ...patch }) as Params);
+    },
+    [updateDraft, catalogue.data, clearTicks],
   );
 
   const files = useLocalDraft<FileMetaMap>({ key: FILES_KEY, version: FILES_VERSION, initial: {}, validate: isFileMap });
-  const catalogue = useCatalogue();
+  const activeStepRef = useRef<HTMLButtonElement>(null);
   const check = useCheck();
   const quoteCall = useQuote();
   // The live price of a paid source. Kept in memory only: a quote expires in minutes, so it is never part of the draft.
@@ -115,21 +136,13 @@ function SourcesPage() {
   const [quoteNote, setQuoteNote] = useState<string | null>(null);
   const [quoteProblem, setQuoteProblem] = useState<string | null>(null);
   const quoteId = quote?.out.quote_id ?? null;
+  // A saved setting changes the configuration that prices and admission read: the check runs again after each save.
+  const [saveRev, setSaveRev] = useState(0);
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
     const id = window.setInterval(() => setNow(Date.now()), 30_000);
     return () => window.clearInterval(id);
   }, []);
-  // A tick is bound to the price it was given at: any new quote, a quote that expired or a changed source/ratio clears the ticks.
-  const clearTicks = useCallback(
-    () =>
-      draft.set((current): Params => {
-        const next = { ...mergeDraft(current) };
-        for (const key of Object.keys(next)) if (CONSENT_FLAG.test(key)) delete next[key];
-        return next;
-      }),
-    [draft],
-  );
   const sourceSig = `${String(form.video_source)}|${String(form.video_aspect)}`;
   const lastSource = useRef(sourceSig);
   useEffect(() => {
@@ -163,6 +176,14 @@ function SourcesPage() {
       onError: (error) => setQuoteProblem(asApiError(error).message),
     });
   };
+  const settings = useSettingPersist(() => {
+    setSaveRev((n) => n + 1);
+    clearTicks();
+    if (quote) {
+      setQuote(null);
+      getQuote();
+    }
+  });
   const generate = useGenerateVideo();
   // The current step lives in the URL (?step=script|visual|voice|music|subtitle|export): a reload keeps it and links can open it.
   const stepParam = search.get("step");
@@ -175,6 +196,10 @@ function SourcesPage() {
     },
     [router, search],
   );
+  // On a phone the rail scrolls: the active step is brought into view when the step changes.
+  useEffect(() => {
+    activeStepRef.current?.scrollIntoView?.({ inline: "nearest", block: "nearest" });
+  }, [step]);
   const [checked, setChecked] = useState<{ out: CheckOut; key: string } | null>(null);
   const [problem, setProblem] = useState<ApiError | null>(null);
   const [restoreNote, setRestoreNote] = useState<string[]>([]);
@@ -182,41 +207,71 @@ function SourcesPage() {
   // Restore a finished run's settings once, when the link asks for it.
   const restored = useRestore(restoreId);
   const appliedRestore = useRef<string | null>(null);
-  // A restore that would replace a draft with content asks first (an inline line, no dialog).
-  const [pendingRestore, setPendingRestore] = useState<RestoreOut | null>(null);
-  const applyRestore = useCallback((data: RestoreOut) => {
+  // A restore or a handed-over preset that would replace a draft with content asks first (an inline line, no dialog).
+  type Pending = { patch: Partial<Params>; notes: string[] };
+  const [pending, setPending] = useState<Pending | null>(null);
+  const applyPending = useCallback(
+    (next: Pending) => {
+      set(next.patch);
+      setRestoreNote(next.notes);
+    },
+    [set],
+  );
+  const hasContentNow = () => {
+    const current = form;
+    return String(current.video_subject ?? "").trim() !== "" || String(current.video_script ?? "").trim() !== "";
+  };
+  const restorePatch = (data: RestoreOut): Pending => {
     const picked = presetToDraftPatch(data.params as Record<string, unknown>);
     picked.video_subject = data.subject;
     picked.video_script = data.script;
     picked.video_terms = (data.terms ?? []).join(", ");
-    draft.set((current): Params => ({ ...mergeDraft(current), ...picked }) as Params);
-    setRestoreNote((data.cannot_restore ?? []).map((g: { reason: string }) => g.reason));
-  }, [draft]);
+    return { patch: picked, notes: (data.cannot_restore ?? []).map((g: { reason: string }) => g.reason) };
+  };
   useEffect(() => {
-    if (!restored.data || appliedRestore.current === restored.data.task_id) return;
+    if (!draft.loaded || !restored.data || appliedRestore.current === restored.data.task_id) return;
     appliedRestore.current = restored.data.task_id;
-    const current = mergeDraft(draft.value);
-    const hasContent = String(current.video_subject ?? "").trim() !== "" || String(current.video_script ?? "").trim() !== "";
     // The restore answer is external (server) state: it is written once, here, when it arrives.
     // eslint-disable-next-line react-hooks/set-state-in-effect
-    if (hasContent) setPendingRestore(restored.data);
-    else applyRestore(restored.data);
-  }, [restored.data, draft.value, applyRestore]);
+    if (hasContentNow()) setPending(restorePatch(restored.data));
+    else applyPending(restorePatch(restored.data));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [restored.data, draft.loaded, draft.value, applyPending]);
+  // A settings preset handed over from Settings ("Mở trong Tạo video"): read once, the key is removed at once.
+  const handedOver = useRef(false);
+  useEffect(() => {
+    // Waits for the stored draft: the content check must see the loaded draft, not the empty first render.
+    if (!draft.loaded || !catalogue.data?.sources.length || handedOver.current) return;
+    handedOver.current = true;
+    const raw = window.sessionStorage.getItem(PRESET_HANDOVER_KEY);
+    if (!raw) return;
+    window.sessionStorage.removeItem(PRESET_HANDOVER_KEY);
+    try {
+      const handed = JSON.parse(raw) as { params?: Record<string, unknown>; invalid?: { reason: string }[]; unknown?: unknown[] };
+      const notes = (handed.invalid ?? []).map((item) => item.reason).filter(Boolean);
+      if (handed.unknown?.length) notes.push(t("presetUnknown", { count: handed.unknown.length }));
+      const next: Pending = { patch: presetToDraftPatch(handed.params ?? {}), notes };
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- external state (sessionStorage), written once
+      if (hasContentNow()) setPending(next);
+      else applyPending(next);
+    } catch {
+      // A damaged handover is ignored: the page opens with its own draft.
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [draft.loaded, draft.value, catalogue.data]);
 
   // A script handed over from the scripts page, and a topic in the link.
-  const loadedScript = useRef<string | null>(null);
   useEffect(() => {
-    if (!scriptId || loadedScript.current === scriptId) return;
-    loadedScript.current = scriptId;
+    if (!scriptId || !catalogue.data) return;
     const controller = new AbortController();
     unwrap(api.GET("/api/v1/studio/scripts/{script_id}", { params: { path: { script_id: scriptId } }, signal: controller.signal }))
       .then((record) => {
         const text = record.lines.map((line) => line.text).join("\n");
         set({ video_script: text, video_subject: String(record.topic || record.title || "") });
       })
-      .catch((error: unknown) => setProblem(asApiError(error)));
+      .catch((error: unknown) => { if (!controller.signal.aborted) setProblem(asApiError(error)); });
     return () => controller.abort();
-  }, [scriptId, set]);
+  }, [scriptId, set, catalogue.data]);
   // Library files chosen on the library page: copied in as own files (materials), unknown ids are skipped with one line.
   useEffect(() => {
     const ids = parseItemIds(itemsParam);
@@ -231,8 +286,8 @@ function SourcesPage() {
           for (const r of uploads) next[r.id] = { name: r.original_name, url: r.media?.url ?? "", kind: (r.media?.kind ?? "file") as FileMeta["kind"] };
           return next;
         });
-        draft.set((current): Params => {
-          const merged = mergeDraft(current);
+        updateDraft((current): Params => {
+          const merged = mergeDraft(current, catalogue.data);
           const existing = Array.isArray(merged.video_materials) ? (merged.video_materials as string[]) : [];
           return { ...merged, video_source: "local", video_materials: [...existing, ...uploads.map((r) => r.id)] };
         });
@@ -252,9 +307,9 @@ function SourcesPage() {
 
   // Check the inputs (debounced). A stale answer is ignored: the signature must match the current inputs and the quote.
   const debounced = useDebouncedValue(form, 500);
-  const debouncedKey = JSON.stringify({ form: debounced, quoteId });
+  const debouncedKey = JSON.stringify({ form: debounced, quoteId, saveRev });
   useEffect(() => {
-    if (!catalogue.data) return;
+    if (!catalogue.data?.sources.length || settings.busy) return;
     const key = debouncedKey;
     const input = JSON.parse(key) as { form: Params; quoteId: string | null };
     check.mutate(input, {
@@ -263,27 +318,29 @@ function SourcesPage() {
     });
     // check is a stable mutation object; the key is the input.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [debouncedKey, catalogue.data]);
+  }, [debouncedKey, catalogue.data, settings.busy]);
 
   const checkedOut = checked?.out;
   const counts = missingByStep(checkedOut?.problems);
   const sourcesList = catalogue.data?.sources ?? [];
-  const ticked = (flag: string) => form[flag] === true;
+  const ticked = (consent: { flag: string; signature: string }) => approvals[consent.flag] === consent.signature;
   const consents = checkedOut?.consents ?? [];
   // The answer must be for the inputs on screen now (the debounce may still be running).
-  const fresh = checked !== null && checked.key === JSON.stringify({ form, quoteId });
-  const canStart = Boolean(checkedOut?.ok) && fresh && consents.every((c) => ticked(c.flag));
+  const fresh = checked !== null && checked.key === JSON.stringify({ form, quoteId, saveRev });
+  const canStart = !settings.busy && !quoteCall.isPending && Boolean(checkedOut?.ok) && fresh && consents.every(ticked);
 
   // First visit: if the default source is not set up, start on the first one that is (the list says what is missing).
   const defaulted = useRef(false);
   useEffect(() => {
-    if (defaulted.current || !catalogue.data) return;
+    if (defaulted.current || !draft.loaded || draft.recovered || !catalogue.data?.sources.length) return;
     defaulted.current = true;
     const current = catalogue.data.sources.find((s) => s.id === form.video_source);
     if (current?.ready || form.video_source !== DEFAULT_PARAMS.video_source) return;
     const firstReady = catalogue.data.sources.find((s) => s.ready);
-    if (firstReady) set({ video_source: firstReady.id });
-  }, [catalogue.data, form.video_source, set]);
+    if (firstReady) updateDraft((current) => current.video_source === DEFAULT_PARAMS.video_source
+      ? { ...current, video_source: firstReady.id }
+      : current);
+  }, [catalogue.data, form.video_source, updateDraft, draft.loaded, draft.recovered]);
 
   const setOwnFile = (id: string | null, media: { name: string; url: string; kind: string } | null) => {
     if (id === null || media === null) return;
@@ -291,24 +348,31 @@ function SourcesPage() {
   };
 
   const common: StepCommon = {
-    files, form, set, catalogue: catalogue.data, idPrefix: "src", consents: consents.map((c) => ({ flag: c.flag, label: c.label, cost: c.cost, signature: c.signature, provider: c.provider, part: c.part, estimate: c.estimate })) };
+    files,
+    narrationSeconds: form.voice_mode === "tts" && preview?.key === narrationKey(narrationInputs(form)) ? preview.seconds : undefined,
+    onDuration: setPreview,
+    settingValues: settings.values,
+    persist: settings.persist,
+    persistError: settings.errorOf,
+    form, set, catalogue: catalogue.data, idPrefix: "src",
+  };
 
   const jumpTo = (field: string, target: StepId) => {
     setStep(target);
-    requestAnimationFrame(() => document.getElementById(`src-${field}`)?.querySelector("input,select,textarea,button")?.scrollIntoView?.({ block: "center" }));
+    requestAnimationFrame(() => document.getElementById(`src-${field}`)?.scrollIntoView?.({ block: "center" }));
   };
 
   const submit = () => {
-    if (!checkedOut) return;
+    if (!checkedOut || !canStart) return;
     setProblem(null);
     // The tick is a {id, signature} pair; the server sets the confirm field itself, so confirm_* keys stay out of params.
     const body = {
       params: Object.fromEntries(
-        Object.entries(form).filter(([k, v]) => v !== null && v !== "" && !CONSENT_FLAG.test(k)),
+        Object.entries(buildParams(form)).filter(([k]) => !CONSENT_FLAG.test(k)),
       ) as never /* the generated type requires every confirm flag; the server validates the form */,
       signature: checkedOut.signature,
       quote_id: quoteId,
-      consents: consents.filter((c) => ticked(c.flag)).map((c) => ({ id: c.flag, signature: c.signature })),
+      consents: consents.filter(ticked).map((c) => ({ id: c.flag, signature: c.signature })),
     };
     generate.mutate(body, {
       onSuccess: (out) => {
@@ -383,8 +447,13 @@ function SourcesPage() {
         <label key={c.flag} className="flex items-start gap-2">
           <Checkbox
             className="mt-0.5"
-            checked={ticked(c.flag)}
-            onCheckedChange={(on) => set({ [c.flag]: on === true })}
+            checked={ticked(c)}
+            onCheckedChange={(on) => setApprovals((previous) => {
+              const next = { ...previous };
+              if (on) next[c.flag] = c.signature;
+              else delete next[c.flag];
+              return next;
+            })}
             aria-label={c.label}
           />
           <span>
@@ -407,8 +476,8 @@ function SourcesPage() {
     <p className="flex items-center gap-2 text-xs text-muted-foreground" aria-live="polite">
       <Loader2 aria-hidden className="size-3.5 animate-spin" /> {t("queueing")}
     </p>
-  ) : catalogue.isError ? (
-    <p className="flex items-center gap-2 text-xs text-danger"><AlertTriangle aria-hidden className="size-3.5" /> {t("catalogueFailed")}</p>
+  ) : check.isError ? (
+    <ErrorState title={t("checkFailed")} onRetry={() => setSaveRev((n) => n + 1)} />
   ) : null;
 
   const summaryProps = {
@@ -456,12 +525,22 @@ function SourcesPage() {
     }
   })();
 
-  if (catalogue.isPending) return <Skeleton className="m-6 h-96" />;
+  if (catalogue.isPending || !draft.loaded) return <SourcesSkeleton />;
+  if (catalogue.isError) return (
+    <PageWorkspace className="p-6">
+      <ErrorState title={t("catalogueFailed")} onRetry={() => void catalogue.refetch()} />
+    </PageWorkspace>
+  );
+  if (!sourcesList.length) return (
+    <PageWorkspace className="p-6">
+      <EmptyState title={t("catalogueEmpty")} action={<Button onClick={() => void catalogue.refetch()}>{t("retry")}</Button>} />
+    </PageWorkspace>
+  );
 
   return (
     <PageWorkspace>
       <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
-        <nav aria-label={t("stepsAria")} className="shrink-0 border-b border-border lg:w-56 lg:border-b-0 lg:border-r lg:py-6">
+        <nav aria-label={t("stepsAria")} className="relative shrink-0 border-b border-border lg:w-56 lg:border-b-0 lg:border-r lg:py-6">
           <ol className="flex gap-1 overflow-x-auto px-4 py-3 lg:flex-col lg:gap-0.5 lg:px-3 lg:py-0">
             {STEPS.map((id, index) => {
               const current = id === step;
@@ -471,6 +550,7 @@ function SourcesPage() {
                   <button
                     type="button"
                     aria-current={current ? "step" : undefined}
+                    ref={current ? activeStepRef : undefined}
                     onClick={() => setStep(id)}
                     className={cn(
                       "flex w-full items-center gap-3 rounded-md px-3 py-2 text-left text-sm transition-colors",
@@ -485,16 +565,17 @@ function SourcesPage() {
               );
             })}
           </ol>
+          <span aria-hidden className="pointer-events-none absolute inset-y-0 right-0 w-8 bg-gradient-to-l from-background to-transparent lg:hidden" />
         </nav>
 
         <div className="min-h-0 min-w-0 flex-1 overflow-y-auto px-4 pb-32 pt-6 sm:px-8 lg:pb-16">
           <div className={cn("mx-auto flex w-full flex-col gap-6", step === "subtitle" || step === "image" ? "max-w-6xl" : "max-w-3xl")}>
             <h2 className="text-lg font-semibold">{t(STEP_MESSAGE[step])}</h2>
-            {pendingRestore ? (
+            {pending ? (
               <InlineAlert tone="info" title={t("restoreAsk")}>
                 <span className="flex flex-wrap gap-2">
-                  <Button variant="secondary" size="sm" onClick={() => { applyRestore(pendingRestore); setPendingRestore(null); }}>{t("restoreReplace")}</Button>
-                  <Button variant="ghost" size="sm" onClick={() => setPendingRestore(null)}>{t("restoreKeep")}</Button>
+                  <Button variant="secondary" size="sm" onClick={() => { applyPending(pending); setPending(null); }}>{t("restoreReplace")}</Button>
+                  <Button variant="ghost" size="sm" onClick={() => setPending(null)}>{t("restoreKeep")}</Button>
                 </span>
               </InlineAlert>
             ) : null}
@@ -507,7 +588,7 @@ function SourcesPage() {
             ) : null}
             {draft.recovered ? (
               <InlineAlert tone="info" title={t("draftRecovered")}>
-                <Button variant="ghost" size="sm" onClick={draft.discard}>{t("draftDiscard")}</Button>
+                <Button variant="ghost" size="sm" onClick={() => { clearTicks(); draft.discard(); }}>{t("draftDiscard")}</Button>
               </InlineAlert>
             ) : null}
             {problem && !generate.isPending && checked === null ? (

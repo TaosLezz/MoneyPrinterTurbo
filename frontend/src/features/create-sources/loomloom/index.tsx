@@ -11,7 +11,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useT } from "@/i18n";
 import { asApiError } from "@/lib/api/errors";
 import type { Params } from "../state";
-import { useLoomOptions, useLoomQuote, useLoomRuns, useLoomStart, type LoomQuote, type LoomRun } from "./api";
+import { useLoomChoice, useLoomOptions, useLoomQuote, useLoomRuns, useLoomStart, type LoomQuote, type LoomRun } from "./api";
 import { messages } from "./messages";
 
 const STAGE_KEY: Record<string, "stageQueued" | "stageRunning" | "stageDone" | "stageFailed" | "stageInterrupted" | "stageCancelled"> = {
@@ -27,12 +27,12 @@ const SETTINGS_HREF = "/settings/materials?provider=loomloom";
 
 type Props = {
   form: Params;
-  set: (patch: Partial<Params>) => void;
+  narrationSeconds?: number;
   idPrefix: string;
 };
 
 /** LoomLoom video source: pick a model and scene count, see the price, confirm, then follow the run and choose clips. */
-export function LoomLoomPanel({ form, idPrefix }: Props) {
+export function LoomLoomPanel({ form, idPrefix, narrationSeconds }: Props) {
   const t = useT(messages);
   const options = useLoomOptions();
   const runs = useLoomRuns();
@@ -44,6 +44,7 @@ export function LoomLoomPanel({ form, idPrefix }: Props) {
   const [quoted, setQuoted] = useState<{ key: string; data: LoomQuote } | null>(null);
   const [confirmed, setConfirmed] = useState(false);
   const [joined, setJoined] = useState(false);
+  const [started, setStarted] = useState<LoomRun | null>(null);
 
   const aspect = String(form.video_aspect ?? "9:16") === "16:9" ? "16:9" : "9:16";
   const subject = String(form.video_subject ?? "").trim() || String(form.video_script ?? "").trim().slice(0, 120);
@@ -56,16 +57,17 @@ export function LoomLoomPanel({ form, idPrefix }: Props) {
   // The model is the person's pick, or the default of the live list until they pick one.
   const activeModel = model || (data?.state === "ready" ? data.default_model : "");
 
-  const inputKey = [activeModel, scenes, aspect, subject, terms.join("|"), clipSeconds].join("§");
+  const inputKey = JSON.stringify([activeModel, scenes, aspect, subject, terms, clipSeconds, narrationSeconds]);
   const quoteIsCurrent = quoted !== null && quoted.key === inputKey;
   const current = quoteIsCurrent ? quoted.data : null;
+  const coverage = current?.coverage;
   const sceneCount = Number(scenes);
 
   const requestQuote = () => {
     setConfirmed(false);
     setJoined(false);
     quote.mutate(
-      { subject: subject || "Video", terms, scenes: sceneCount, model: activeModel, aspect, clip_seconds: clipSeconds },
+      { subject, terms, scenes: sceneCount, model: activeModel, aspect, clip_seconds: clipSeconds, narration_seconds: narrationSeconds },
       { onSuccess: (res) => setQuoted({ key: inputKey, data: res }) },
     );
   };
@@ -74,11 +76,12 @@ export function LoomLoomPanel({ form, idPrefix }: Props) {
     if (!current || !confirmed) return;
     start.mutate(
       { quote_token: current.quote_token, signature: current.consent.signature, confirm: true },
-      { onSuccess: (res) => setJoined(res.joined) },
+      { onSuccess: (res) => { setJoined(res.joined); setStarted(res.run); setConfirmed(false); setQuoted(null); } },
     );
   };
 
-  const latest: LoomRun | undefined = runs.data?.items[0];
+  // The run just started is shown at once; the list then takes over (it survives a reload).
+  const latest: LoomRun | undefined = started ? runs.data?.items.find((item) => item.id === started.id) ?? started : runs.data?.items[0];
   const pending = quote.isPending || start.isPending;
 
   if (options.isPending) return <Skeleton className="h-40" />;
@@ -97,7 +100,7 @@ export function LoomLoomPanel({ form, idPrefix }: Props) {
       </InlineAlert>
     );
   }
-  if (data.state === "error") {
+  if (data.state === "error" || !data.models?.length) {
     return (
       <InlineAlert tone="warning" title={t("loadErrorTitle")}>
         {data.hint}{" "}
@@ -108,7 +111,7 @@ export function LoomLoomPanel({ form, idPrefix }: Props) {
 
   const modelOptions = (data.models ?? []).map((m) => ({
     value: m.id,
-    label: m.price_short ? `${m.name} · ${m.price_short}` : m.name,
+    label: m.price_short ? `${m.name} · ${m.price_short.replace("/秒", t("perSecond")).replace("/条", t("perClip"))}` : m.name,
   }));
   const sceneOptions = Array.from({ length: data.max_scenes ?? 5 }, (_, i) => ({ value: String(i + 1), label: String(i + 1) }));
 
@@ -123,6 +126,7 @@ export function LoomLoomPanel({ form, idPrefix }: Props) {
         <div className="flex flex-col gap-2 text-sm">
           <span className="font-medium text-secondary-foreground">{t("model")}</span>
           <Select
+            aria-label={t("model")}
             id={`${idPrefix}-loom-model`}
             value={activeModel}
             groups={[{ label: t("model"), options: modelOptions }]}
@@ -133,6 +137,7 @@ export function LoomLoomPanel({ form, idPrefix }: Props) {
         <div className="flex flex-col gap-2 text-sm">
           <span className="font-medium text-secondary-foreground">{t("scenes")}</span>
           <Select
+            aria-label={t("scenes")}
             id={`${idPrefix}-loom-scenes`}
             value={scenes}
             groups={[{ label: t("scenes"), options: sceneOptions.map((o) => ({ ...o, label: t("sceneCount", { count: o.value }) })) }]}
@@ -153,6 +158,12 @@ export function LoomLoomPanel({ form, idPrefix }: Props) {
           </p>
         ) : quoted && !quoteIsCurrent ? (
           <p className="text-sm text-muted-foreground" aria-live="polite">{t("changed")}</p>
+        ) : null}
+        {coverage ? (
+          <p className="text-sm text-muted-foreground" aria-live="polite">
+            {t("coverage", { seconds: Number(coverage.narration_seconds), needed: Number(coverage.needed), covered: Number(coverage.covered_seconds) })}
+            {Number(coverage.shortfall_seconds) > 0 ? " " + t("coverageShort", { seconds: Number(coverage.shortfall_seconds) }) : null}
+          </p>
         ) : null}
         {quote.error ? <InlineAlert tone="danger">{asApiError(quote.error).message || t("failedGeneric")}</InlineAlert> : null}
 
@@ -185,8 +196,56 @@ export function LoomLoomPanel({ form, idPrefix }: Props) {
           <span className="font-medium text-secondary-foreground">{t("recentTitle")}</span>
           <p className="text-foreground">{latest.title} · {latest.stage || t(STAGE_KEY[latest.state] ?? "stageFailed")}</p>
           {latest.message ? <InlineAlert tone="warning">{latest.message} {latest.hint}</InlineAlert> : null}
+          {latest.state === "done" && (latest.candidates ?? []).length > 0 ? <LoomClips key={latest.id} run={latest} idPrefix={idPrefix} /> : null}
         </div>
       ) : null}
     </section>
+  );
+}
+
+/** The clips of a finished run: each is a player (no download until played) with a choice per scene. */
+function LoomClips({ run, idPrefix }: { run: LoomRun; idPrefix: string }) {
+  const t = useT(messages);
+  const choice = useLoomChoice(run.id);
+  const [chosen, setChosen] = useState<number[]>(run.chosen ?? []);
+  const toggle = (index: number) => {
+    const next = chosen.includes(index) ? chosen.filter((i) => i !== index) : [...chosen, index].sort((a, b) => a - b);
+    choice.mutate(next, { onSuccess: (out) => setChosen(out.chosen ?? []) });
+  };
+  return (
+    <div className="flex flex-col gap-3">
+      <span className="font-medium text-secondary-foreground">{t("candidates")}</span>
+      {chosen.length > 0 ? <p className="text-sm text-muted-foreground">{t("chosenCount", { count: chosen.length })}</p> : null}
+      <ul className="grid gap-3 sm:grid-cols-2">
+        {(run.candidates ?? []).map((clip) => {
+          const picked = chosen.includes(clip.index);
+          return (
+            <li key={clip.index} className="flex flex-col gap-2">
+              <video
+                src={clip.url}
+                controls
+                preload="none"
+                aria-label={t("sceneOf", { index: clip.index })}
+                className="max-h-56 w-full rounded-md border border-border bg-elevated"
+              />
+              <div className="flex items-center justify-between gap-2 text-sm">
+                <span id={`${idPrefix}-clip-${clip.index}`} className="min-w-0 truncate text-muted-foreground">{t("sceneOf", { index: clip.index })}</span>
+                <Button
+                  variant={picked ? "secondary" : "ghost"}
+                  size="sm"
+                  aria-pressed={picked}
+                  aria-labelledby={`${idPrefix}-clip-${clip.index}`}
+                  onClick={() => toggle(clip.index)}
+                  disabled={choice.isPending}
+                >
+                  {picked ? t("chosen") : t("choose")}
+                </Button>
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+      {choice.error ? <InlineAlert tone="danger">{asApiError(choice.error).message || t("failedGeneric")}</InlineAlert> : null}
+    </div>
   );
 }

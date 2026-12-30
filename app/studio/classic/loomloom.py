@@ -34,7 +34,6 @@ from app.config import config
 from app.services import loomloom
 from app.studio import background as runner
 from app.studio.classic import consent_record
-from app.studio.engines.background import register_background
 from app.studio.errors import StudioError, not_found
 from app.studio.media import ref as media_ref
 from app.studio.redact import redact
@@ -53,19 +52,38 @@ MAX_RUNS = 30
 
 # Reference prices from the old page. LoomLoom's capability list has no prices; an unknown model shows none.
 MODEL_PRICES: tuple[tuple[tuple[str, ...], str, str], ...] = (
-    (("veo31fast", "googleveo31fastpreview"), "¥0.700/giây", "¥0.700/giây"),
+    (("veo31fast", "googleveo31fastpreview"), "￥0.700/秒", "￥0.700/秒"),
     (
-        ("通义万相22图生视频fastlora", "通义万相22文生视频fastlora", "tongyiwanxiang22i2vfastlora",
-         "tongyiwanxiang22t2vfastlora", "wanx22i2vfastlora", "wanx22t2vfastlora"),
-        "¥0.350–0.770/clip", "¥0.350/clip (480P); ¥0.770/clip (720P)",
+        (
+            "通义万相22图生视频fastlora",
+            "通义万相22文生视频fastlora",
+            "tongyiwanxiang22i2vfastlora",
+            "tongyiwanxiang22t2vfastlora",
+            "wanx22i2vfastlora",
+            "wanx22t2vfastlora",
+        ),
+        "￥0.350–0.770/条",
+        "￥0.350/条（480P）；￥0.770/条（720P）",
     ),
-    (("即梦30文生视频720p", "jimeng30t2v720p"), "¥0.230/giây", "¥0.230/giây"),
-    (("即梦30pro视频", "jimeng30pro视频", "jimeng30provideo"), "¥1.000/giây", "¥1.000/giây"),
-    (("veo3", "googleveo3"), "¥1.400/giây", "¥1.400/giây"),
-    (("veo31", "googleveo31"), "¥1.400/giây", "¥1.400/giây"),
-    (("klingv2", "可灵v2"), "¥10.00–20.00/clip", "¥10.00/clip (5 giây); ¥20.00/clip (10 giây)"),
-    (("klingv21master", "可灵v21master"), "¥10.00–20.00/clip", "¥10.00/clip (5 giây); ¥20.00/clip (10 giây)"),
-    (("viduq3pro",), "¥0.440–1.000/giây", "¥0.440/giây (540P); ¥0.940/giây (720P); ¥1.000/giây (1080P)"),
+    (("即梦30文生视频720p", "jimeng30t2v720p"), "￥0.230/秒", "￥0.230/秒"),
+    (("即梦30pro视频", "jimeng30pro视频", "jimeng30provideo"), "￥1.000/秒", "￥1.000/秒"),
+    (("veo3", "googleveo3"), "￥1.400/秒", "￥1.400/秒"),
+    (("veo31", "googleveo31"), "￥1.400/秒", "￥1.400/秒"),
+    (
+        ("klingv2", "可灵v2"),
+        "￥10.00–20.00/条",
+        "￥10.00/条（5 秒）；￥20.00/条（10 秒）",
+    ),
+    (
+        ("klingv21master", "可灵v21master"),
+        "￥10.00–20.00/条",
+        "￥10.00/条（5 秒）；￥20.00/条（10 秒）",
+    ),
+    (
+        ("viduq3pro",),
+        "￥0.440–1.000/秒",
+        "￥0.440/秒（540P）；￥0.940/秒（720P）；￥1.000/秒（1080P）",
+    ),
 )
 
 
@@ -547,7 +565,7 @@ def resume(local: str) -> LoomVideoStartOut:
 
 # --- registration and entry point -------------------------------------------------------------------
 
-def _parse(line: str):
+def parse_line(line: str):
     progress = PROGRESS_LINE.search(line)
     if progress and int(progress.group(2)) > 0:
         return "wait", min(int(progress.group(1)) / int(progress.group(2)), 1.0)
@@ -555,14 +573,11 @@ def _parse(line: str):
     return (stage.group(1), None) if stage else None
 
 
-def _outputs(folder: Path) -> list[str]:
+def outputs_of(folder: Path) -> list[str]:
     clips = folder / "clips"
     if not clips.is_dir():
         return []
     return [f"clips/{p.name}" for p in sorted(clips.glob("*.mp4"))]
-
-
-register_background(ENGINE, "Clip LoomLoom", parser=_parse, outputs=_outputs, makes_video=True)
 
 
 if __name__ == "__main__":

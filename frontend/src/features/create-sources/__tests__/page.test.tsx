@@ -1,0 +1,145 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, expect, it, vi } from "vitest";
+import { writeDraft } from "@/lib/drafts";
+import { CreateSourcesPage } from "../index";
+import { DEFAULT_PARAMS, DRAFT_VERSION } from "../state";
+import catalogue from "./fixtures/catalogue.json";
+
+let step = "";
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ replace: vi.fn() }),
+  useSearchParams: () => new URLSearchParams({ step }),
+}));
+
+afterEach(() => {
+  cleanup();
+  step = "";
+  localStorage.removeItem("create-sources.draft");
+  sessionStorage.removeItem("mpt.preset-handover");
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+});
+
+function open(paid = false) {
+  vi.spyOn(HTMLMediaElement.prototype, "load").mockImplementation(() => {});
+  vi.spyOn(HTMLMediaElement.prototype, "pause").mockImplementation(() => {});
+  vi.stubGlobal("ResizeObserver", class {
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+  });
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  const requests: Request[] = [];
+  vi.stubGlobal("fetch", async (request: Request) => {
+    requests.push(request);
+    const path = new URL(request.url).pathname;
+    if (path.endsWith("/classic/catalogue")) return Response.json(catalogue);
+    if (path.endsWith("/classic/check")) return Response.json({ ok: false, problems: [] });
+    if (path.endsWith("/classic/voxcpm/transcript")) return Response.json({ text: "Lời đã nhận dạng" });
+    if (path.endsWith("/classic/narration/consents")) return Response.json(paid
+      ? [{ flag: "useapi_voice", signature: "a".repeat(64), cost: "Có phí" }]
+      : []);
+    if (path.endsWith("/classic/narration")) return Response.json({ id: "", state: "done", duration: 12.4, media_url: "/preview.mp3" });
+    if (path.endsWith("/loomloom/options")) return Response.json({
+      state: "ready", default_model: "veo31fast", models: [{ id: "veo31fast", name: "Veo" }], max_scenes: 5,
+    });
+    if (path.endsWith("/loomloom/runs")) return Response.json({ items: [] });
+    if (path.endsWith("/loomloom/quote")) return Response.json({
+      coverage: { narration_seconds: 12.4, needed: 3, covered_seconds: 5, shortfall_seconds: 7.4 },
+    });
+    if (path.endsWith("/settings")) return Response.json({ status: "saved" });
+    return Response.json({}, { status: 404 });
+  });
+  const page = () => <QueryClientProvider client={client}><CreateSourcesPage /></QueryClientProvider>;
+  const view = render(page());
+  return { requests, navigate: (next: string) => {
+    step = next;
+    view.rerender(page());
+  } };
+}
+
+it.each([true, false])("reads a preset only after draft recovery (replace = %s)", async (replace) => {
+  writeDraft(localStorage, "create-sources.draft", DRAFT_VERSION, { ...DEFAULT_PARAMS, video_subject: "Bản cũ" });
+  sessionStorage.setItem("mpt.preset-handover", JSON.stringify({
+    params: { video_subject: "Bản mới" },
+    invalid: [{ field: "video_count", reason: "Giá trị không hợp lệ." }],
+  }));
+  open();
+  const action = await screen.findByRole("button", { name: replace ? "Thay bản nháp" : "Giữ bản nháp" });
+  const topic = screen.getByRole("textbox", { name: "Chủ đề video" });
+  expect(topic).toHaveValue("Bản cũ");
+  expect(sessionStorage.getItem("mpt.preset-handover")).toBeNull();
+  fireEvent.click(action);
+  expect(topic).toHaveValue(replace ? "Bản mới" : "Bản cũ");
+  expect(Boolean(screen.queryByText("Giá trị không hợp lệ."))).toBe(replace);
+});
+
+it("transcribes the separate VoxCPM prompt when selected", async () => {
+  step = "voice";
+  writeDraft(localStorage, "create-sources.draft", DRAFT_VERSION, {
+    ...DEFAULT_PARAMS, voice_name: "voxcpm:sample", voxcpm_high_fidelity: true,
+    voxcpm_reference_upload: "a".repeat(32), voxcpm_separate_prompt: true, voxcpm_prompt_upload: "b".repeat(32),
+  });
+  const { requests } = open();
+  fireEvent.click(await screen.findByRole("button", { name: "Nhận dạng lời mẫu" }));
+  await screen.findByDisplayValue("Lời đã nhận dạng");
+  expect(await requests.find((r) => r.url.endsWith("/transcript"))?.json()).toEqual({ upload_id: "b".repeat(32) });
+});
+
+it("saves a changed Kling emotion once and then rechecks", async () => {
+  step = "voice";
+  writeDraft(localStorage, "create-sources.draft", DRAFT_VERSION, { ...DEFAULT_PARAMS, voice_name: "useapi-kling:sample" });
+  const { requests } = open();
+  const field = await screen.findByRole("textbox", { name: /Cảm xúc giọng Kling/ });
+  expect(requests.some((r) => r.method === "PATCH")).toBe(false);
+  fireEvent.change(field, { target: { value: "happy" } });
+  await waitFor(() => {
+    const index = requests.findIndex((r) => r.method === "PATCH");
+    expect(index).toBeGreaterThanOrEqual(0);
+    expect(requests.slice(index + 1).some((r) => r.url.includes("/classic/check"))).toBe(true);
+  }, { timeout: 2500 });
+  const patches = requests.filter((r) => r.method === "PATCH");
+  expect(patches).toHaveLength(1);
+  expect((await patches[0].json()).changes).toEqual({ "app.useapi_kling_tts_emotion": "happy" });
+});
+
+it("quotes the current narration preview only and shows the server's coverage", async () => {
+  step = "voice";
+  writeDraft(localStorage, "create-sources.draft", DRAFT_VERSION, {
+    ...DEFAULT_PARAMS, voice_name: "voice", video_subject: "Biển", video_source: "loomloom",
+  });
+  const { requests, navigate } = open();
+  const listen = await screen.findByRole("button", { name: "Nghe thử" });
+  await waitFor(() => expect(listen).toBeEnabled());
+  fireEvent.click(listen);
+  await screen.findByText("Dài 12.4 giây");
+  navigate("visual");
+  fireEvent.click(await screen.findByRole("button", { name: "Xem giá" }));
+  await screen.findByText(/cần 3 cảnh.*Còn thiếu khoảng 7.4 giây/);
+  expect((await requests.find((r) => r.url.endsWith("/loomloom/quote"))?.json()).narration_seconds).toBe(12.4);
+  navigate("script");
+  fireEvent.change(screen.getByRole("textbox", { name: "Chủ đề video" }), { target: { value: "Núi" } });
+  navigate("visual");
+  fireEvent.click(await screen.findByRole("button", { name: "Xem giá" }));
+  await waitFor(() => expect(requests.filter((r) => r.url.endsWith("/loomloom/quote"))).toHaveLength(2));
+  expect(await requests.filter((r) => r.url.endsWith("/loomloom/quote"))[1].json()).not.toHaveProperty("narration_seconds");
+});
+
+it("requires a fresh signature for a paid preview even with an old tick in the draft", async () => {
+  step = "voice";
+  writeDraft(localStorage, "create-sources.draft", DRAFT_VERSION, {
+    ...DEFAULT_PARAMS, video_subject: "Biển", voice_name: "useapi-kling:sample", useapi_voice: true,
+  });
+  const { requests } = open(true);
+  const tick = await screen.findByRole("checkbox", { name: /Tôi đồng ý trả phí/ });
+  const listen = screen.getByRole("button", { name: "Nghe thử" });
+  expect(listen).toBeDisabled();
+  fireEvent.click(tick);
+  expect(listen).toBeEnabled();
+  fireEvent.click(listen);
+  await waitFor(() => expect(requests.some((r) => r.url.endsWith("/classic/narration"))).toBe(true));
+  const body = await requests.find((r) => r.url.endsWith("/classic/narration"))?.json();
+  expect(body.consents).toEqual([{ id: "useapi_voice", signature: "a".repeat(64) }]);
+  expect(tick).not.toBeChecked();
+});

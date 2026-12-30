@@ -13,12 +13,13 @@ import { useT } from "@/i18n";
 import { asApiError } from "@/lib/api/errors";
 import { useDefaultPrompt, useGenerateScript, useKeywords, usePromptPreview, useScriptRun, type GenerateRun } from "../api";
 import { useScriptOptions } from "@/features/scripts/api";
+import { LoomScriptWriter } from "../loomloom/script-writer";
 import Link from "next/link";
 import { messages } from "../messages";
 import type { Params } from "../state";
-import { Advanced, FieldFrom, languageName, type StepCommon } from "./shared";
+import { Advanced, FieldFrom, fieldOf, languageName, type StepCommon } from "./shared";
 
-const LANGUAGES = ["vi", "en", "zh", "ja", "ko", "th", "fr", "de", "es"];
+
 /** The select needs a real value for "auto"; the request takes an empty language for it. */
 const AUTO = "auto";
 
@@ -27,6 +28,10 @@ type Undo = { label: string; patch: Partial<Params> };
 export function StepScript({ common }: { common: StepCommon }) {
   const t = useT(messages);
   const { form, set, idPrefix } = common;
+  // Which writer makes the script: the local model (this step's AI button) or the LoomLoom batch (its own panel).
+  const writerKind = form.writerKind === "loomloom" ? "loomloom" : "local";
+  const languages = fieldOf(common.catalogue, "video_language")?.options?.map((option) => String(option.value)).filter(Boolean) ?? [];
+  if (form.video_language && !languages.includes(String(form.video_language))) languages.push(String(form.video_language));
   const generate = useGenerateScript();
   const [jobId, setJobId] = useState<string | null>(null);
   const run = useScriptRun(jobId);
@@ -134,6 +139,7 @@ export function StepScript({ common }: { common: StepCommon }) {
 
   return (
     <div className="flex flex-col gap-6">
+      <LoomScriptWriter form={form} set={set} idPrefix={idPrefix} writer={writerKind} onWriterChange={(writerKind) => set({ writerKind })} />
       <Field id={`${idPrefix}-video_subject`} label={t("subjectLabel")} hint={t("subjectHint")}>
         {({ id, describedBy, invalid }) => (
           <Input
@@ -154,7 +160,7 @@ export function StepScript({ common }: { common: StepCommon }) {
             id={id}
             aria-describedby={describedBy}
             value={String(form.video_language ?? "") || AUTO}
-            options={[AUTO, ...LANGUAGES].map((code) => ({ value: code, label: languageName(code === AUTO ? "" : code, t("languageAuto")) }))}
+            options={[AUTO, ...languages].map((code) => ({ value: code, label: languageName(code === AUTO ? "" : code, t("languageAuto")) }))}
             onValueChange={(v) => set({ video_language: v === AUTO ? "" : v })}
           />
         )}
@@ -162,17 +168,22 @@ export function StepScript({ common }: { common: StepCommon }) {
 
       <div className="flex flex-col gap-2">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <span className="text-sm font-medium text-secondary-foreground">{t("scriptLabel")}</span>
-          <div className="flex flex-wrap gap-2">
-            {undo ? (
-              <Button variant="ghost" size="sm" onClick={() => { set(undo.patch); setUndo(null); }}>
-                {undo.label}
+          <label htmlFor={`${idPrefix}-video_script`} className="text-sm font-medium text-secondary-foreground">{t("scriptLabel")}</label>
+          {writerKind === "local" ? (
+            <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:flex-wrap max-sm:[&_button]:h-auto max-sm:[&_button]:whitespace-normal">
+              {String(form.video_script ?? "") !== "" ? (
+                <Button variant="ghost" size="sm" onClick={() => clear("video_script")}>{t("scriptClear")}</Button>
+              ) : null}
+              {undo ? (
+                <Button variant="ghost" size="sm" onClick={() => { set(undo.patch); setUndo(null); }}>
+                  {undo.label}
+                </Button>
+              ) : null}
+              <Button variant="secondary" size="sm" loading={writing} disabled={writing} onClick={start}>
+                {writing ? t("scriptWriting") : t("scriptWrite")}
               </Button>
-            ) : null}
-            <Button variant="secondary" size="sm" loading={writing} disabled={writing} onClick={start}>
-              {writing ? t("scriptWriting") : t("scriptWrite")}
-            </Button>
-          </div>
+            </div>
+          ) : null}
         </div>
         <Textarea
           id={`${idPrefix}-video_script`}
@@ -182,11 +193,6 @@ export function StepScript({ common }: { common: StepCommon }) {
           value={String(form.video_script ?? "")}
           onChange={(e) => set({ video_script: e.target.value })}
         />
-        <div className="flex justify-end">
-          <button type="button" className="text-xs text-muted-foreground underline underline-offset-4" onClick={() => clear("video_script")}>
-            {t("scriptClear")}
-          </button>
-        </div>
         {problem ? <InlineAlert tone="danger" title={t("scriptFailedTitle")}>{problem}</InlineAlert> : null}
       </div>
 
@@ -196,7 +202,7 @@ export function StepScript({ common }: { common: StepCommon }) {
         )}
       </Field>
       <div className="-mt-4 flex flex-wrap items-center gap-2">
-        <Button variant="ghost" size="sm" loading={keywords.isPending} disabled={keywords.isPending || (!form.video_subject && !form.video_script)} onClick={() => fetchKeywords("en")}>
+        <Button variant="ghost" size="sm" aria-describedby={writer.data && !writer.data.writer.ready ? `${idPrefix}-writer` : undefined} loading={keywords.isPending} disabled={keywords.isPending || (!form.video_subject && !form.video_script)} onClick={() => fetchKeywords("en")}>
           {t("keywordsFetch")}
         </Button>
         {form.video_source === "aigei" ? (
@@ -206,7 +212,7 @@ export function StepScript({ common }: { common: StepCommon }) {
         ) : null}
       </div>
       {writer.data && !writer.data.writer.ready ? (
-        <p className="-mt-3 text-xs text-muted-foreground">
+        <p id={`${idPrefix}-writer`} className="-mt-3 text-xs text-muted-foreground">
           {t("writerNotReady", { reason: writer.data.writer.reason })}{" "}
           <Link className="text-accent underline underline-offset-4" href="/settings/llm">{t("sourceOpenSettings")}</Link>
         </p>

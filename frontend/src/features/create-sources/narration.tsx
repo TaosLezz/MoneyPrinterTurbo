@@ -1,7 +1,8 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import type { Params } from "./state";
+import { useEffect, useState } from "react";
 
 import { AudioPlayer } from "@/components/ui/media";
 import type { MediaRef } from "@/components/ui/media";
@@ -55,19 +56,23 @@ export function narrationKey(input: NarrationInputs): string {
   return JSON.stringify([input.text, input.voice, input.rate, input.volume]);
 }
 
+export function narrationInputs(form: Params): NarrationInputs {
+  return {
+    text: String(form.video_script || form.video_subject || ""),
+    voice: String(form.voice_name ?? ""),
+    rate: Number(form.voice_rate ?? 1),
+    volume: Number(form.voice_volume ?? 1),
+  };
+}
+
 export function NarrationPreview({
+  onDuration,
   inputs,
-  paidConsent,
-  consentTicked,
-  onConsentChange,
   settingsHref,
   idPrefix,
 }: {
+  onDuration: (result: { key: string; seconds: number }) => void;
   inputs: NarrationInputs;
-  /** The paid consent the check gave for this voice (named flag), or null when the voice is free. */
-  paidConsent: { flag: string; label: string; cost: string; signature: string } | null;
-  consentTicked: boolean;
-  onConsentChange: (on: boolean) => void;
   settingsHref?: string;
   idPrefix: string;
 }) {
@@ -84,16 +89,33 @@ export function NarrationPreview({
   const [problem, setProblem] = useState<string | null>(null);
 
   const empty = inputs.text.trim() === "";
-  const needsConsent = paidConsent !== null && !consentTicked;
+  const body = { text: inputs.text, sample: true, voice_name: inputs.voice, voice_rate: inputs.rate, voice_volume: inputs.volume };
+  // A preview has its own price signature. It never authorizes a full video.
+  const consent = useQuery({
+    queryKey: ["create-sources", "preview-consent", key],
+    enabled: !empty && Boolean(inputs.voice),
+    queryFn: ({ signal }) => unwrap(api.POST("/api/v1/studio/classic/narration/consents", { body: { ...body, consents: [] }, signal })),
+    retry: false,
+  });
+  const paidConsent = consent.data?.[0];
+  const [accepted, setAccepted] = useState<string | null>(null);
+  const consentTicked = Boolean(paidConsent?.signature && accepted === paidConsent.signature);
+  const needsConsent = !consent.isSuccess || (paidConsent && !consentTicked);
   const media: MediaRef | null =
     current?.state === "done" && current.media_url && !stale
       ? { url: current.media_url, download: current.media_url, kind: "audio", name: t("narrationSample"), mime: "audio/mpeg", duration: current.duration ?? null }
       : null;
 
+  const seconds = media?.duration;
+  useEffect(() => {
+    if (seconds && seconds > 0 && seconds <= 3600) onDuration({ key, seconds });
+  }, [seconds, key, onDuration]);
+
   const listen = () => {
     setProblem(null);
+    setAccepted(null);
     start.mutate(
-      { text: inputs.text, sample: true, voice_name: inputs.voice, voice_rate: inputs.rate, voice_volume: inputs.volume, consents: consentTicked && paidConsent ? [{ id: paidConsent.flag, signature: paidConsent.signature }] : [] },
+      { ...body, consents: consentTicked && paidConsent ? [{ id: paidConsent.flag, signature: paidConsent.signature }] : [] },
       {
         onSuccess: (out) => setRun({ jobId: out.id || null, key, out }),
         onError: (error) => setProblem(asApiError(error).message || t("narrationError")),
@@ -117,9 +139,14 @@ export function NarrationPreview({
         )}
       </div>
 
+      {consent.isError ? (
+        <InlineAlert tone="warning" title={t("checkFailed")}>
+          <Button variant="ghost" size="sm" onClick={() => void consent.refetch()}>{t("retry")}</Button>
+        </InlineAlert>
+      ) : null}
       {paidConsent ? (
         <label className="flex items-start gap-2 text-sm">
-          <Checkbox className="mt-0.5" checked={consentTicked} onCheckedChange={(on) => onConsentChange(on === true)} aria-label={t("narrationConsent")} />
+          <Checkbox className="mt-0.5" checked={consentTicked} onCheckedChange={(on) => setAccepted(on ? paidConsent.signature : null)} aria-label={t("narrationConsent")} />
           <span>
             <span className="block">{t("narrationConsent")}</span>
             <span className="block text-xs text-muted-foreground">{paidConsent.cost || t("narrationConsentHelp")}</span>
@@ -143,6 +170,7 @@ export function NarrationPreview({
         </InlineAlert>
       ) : null}
       {problem ? <InlineAlert tone="danger" title={t("narrationFailed")}>{problem}</InlineAlert> : null}
+      {seconds ? <p className="text-xs text-muted-foreground">{t("narrationDuration", { seconds })}</p> : null}
       {media ? <AudioPlayer media={media} variant="row" group="create-sources-narration" /> : null}
     </section>
   );

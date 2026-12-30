@@ -39,14 +39,12 @@ export function SubtitlePreview({ look }: { look: SubtitleLook }) {
       : aspect === "1:1"
         ? "aspect-square h-[min(440px,60vh)]"
         : "aspect-[9/16] h-[min(600px,72vh)]";
-  const place =
-    position === "custom"
-      ? "items-start"
-      : position === "top"
-        ? "items-start pt-[6%]"
-        : position === "center"
-          ? "items-center"
-          : "items-end pb-[6%]";
+  const custom = Math.min(100, Math.max(0, customTop));
+  const [top, offset] = position === "custom" ? [custom, custom]
+    : position === "two_thirds_bottom" ? [100 / 3, 100 / 3]
+    : position === "top" ? [5, 0]
+    : position === "center" ? [50, 50]
+    : [95, 100];
   const family = "MPT subtitle preview";
   const safeUrl = FONT_URL.test(fontUrl) ? fontUrl : "";
   const ref = referenceHeight(aspect);
@@ -56,7 +54,7 @@ export function SubtitlePreview({ look }: { look: SubtitleLook }) {
       <span className="text-sm font-medium text-secondary-foreground">{t("subtitlePreview")}</span>
       {safeUrl ? <style>{`@font-face{font-family:"${family}";src:url("${safeUrl}") format("truetype");font-display:block}`}</style> : null}
       <div
-        className={`${frame} relative mx-auto flex justify-center overflow-hidden rounded-lg border border-border bg-gradient-to-b from-elevated to-surface ${place}`}
+        className={`${frame} relative mx-auto flex justify-center overflow-hidden rounded-lg border border-border bg-gradient-to-b from-elevated to-surface`}
         style={{ containerType: "size" }}
         aria-label={t("subtitlePreviewAria")}
         data-font={fontName}
@@ -64,7 +62,9 @@ export function SubtitlePreview({ look }: { look: SubtitleLook }) {
         <span
           className="max-w-[90%] text-center leading-tight"
           style={{
-            ...(position === "custom" ? { position: "absolute", top: `${Math.min(100, Math.max(0, customTop))}%`, transform: "translateY(-50%)" } : {}),
+            position: "absolute",
+            top: `${top}%`,
+            transform: `translateY(-${offset}%)`,
             fontFamily: safeUrl ? `"${family}", sans-serif` : "sans-serif",
             fontWeight: 600,
             color,

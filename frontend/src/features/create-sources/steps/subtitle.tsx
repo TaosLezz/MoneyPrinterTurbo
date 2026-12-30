@@ -58,7 +58,7 @@ export function StepSubtitle({ common }: { common: StepCommon }) {
       {on ? (
         <div className="flex flex-col gap-8">
           <div className="flex flex-col gap-5">
-            <div id={`${idPrefix}-subtitle_position`} className="grid gap-5 sm:grid-cols-2">
+            <div className="grid gap-5 sm:grid-cols-2">
               <FieldFrom common={common} param="subtitle_position" />
               {position === "custom" ? <FieldFrom common={common} param="custom_position" /> : null}
             </div>
@@ -108,7 +108,7 @@ export function StepSubtitle({ common }: { common: StepCommon }) {
               strokeWidth: Number(form.stroke_width ?? 1.5),
               background: box ? String(form.text_background_color) : "",
               rounded: form.rounded_subtitle_background === true,
-              customTop: Number(form.custom_position ?? 70),
+              customTop: Number(form.custom_position ?? fieldOf(common.catalogue, "custom_position")?.default ?? 70),
             }}
           />
         </div>

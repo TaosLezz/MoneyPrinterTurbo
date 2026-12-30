@@ -12,10 +12,9 @@ import { asApiError } from "@/lib/api/errors";
 import type { UploadProgress } from "@/lib/upload";
 import { uploadAsset, type UploadResult } from "../api";
 import { messages } from "../messages";
-import { CatalogueField } from "../fields";
 import { sourcesByGroup, type FileMeta, type SourceOut } from "../state";
 import { LoomLoomPanel } from "../loomloom";
-import { Advanced, FILE_INPUT_CLASS, FieldFrom, type StepCommon } from "./shared";
+import { Advanced, FILE_INPUT_CLASS, FieldFrom, GenericField, type StepCommon } from "./shared";
 
 const GROUP_KEY = {
   stock_video: "groupStock",
@@ -110,6 +109,7 @@ export function StepImage({ common, sources }: { common: StepCommon; sources: So
           {current.settings_link ? <a className="text-accent underline underline-offset-4" href={current.settings_link}>{t("sourceOpenSettings")}</a> : null}
         </InlineAlert>
       ) : null}
+      {form.video_source === "loomloom" ? <LoomLoomPanel form={form} narrationSeconds={common.narrationSeconds} idPrefix={idPrefix} /> : null}
 
       {isLocal ? (
         <div className="flex flex-col gap-3">
@@ -123,7 +123,6 @@ export function StepImage({ common, sources }: { common: StepCommon; sources: So
               <progress className="h-1.5 w-32" value={u.progress} max={1} aria-label={t("materialsUploading", { name: u.name })} />
             </div>
           ))}
-      {form.video_source === "loomloom" ? <LoomLoomPanel form={form} set={set} idPrefix={idPrefix} /> : null}
           {materials.length > 0 ? (
             <ol className="flex flex-col divide-y divide-border rounded-lg border border-border">
               {materials.map((id, index) => {
@@ -161,14 +160,12 @@ export function StepImage({ common, sources }: { common: StepCommon; sources: So
         <FieldFrom common={common} param="video_aspect" />
         <FieldFrom common={common} param="video_concat_mode" />
       </div>
-      {current?.kind === "ai_image" ? (
-        <div className="grid gap-5 sm:grid-cols-2">
-          <FieldFrom common={common} param="video_fit_mode" />
-          <FieldFrom common={common} param="image_motion" />
-        </div>
-      ) : null}
+      <div className="grid gap-5 sm:grid-cols-2">
+        <FieldFrom common={common} param="video_fit_mode" />
+        <FieldFrom common={common} param="image_motion" />
+      </div>
       {(current?.fields ?? []).map((f) => (
-        <CatalogueField key={f.param} field={f} value={form[f.param]} onChange={(v) => set({ [f.param]: v })} idPrefix={idPrefix} />
+        <GenericField key={f.param} common={common} field={f} />
       ))}
 
       <Advanced title={t("advanced")}>

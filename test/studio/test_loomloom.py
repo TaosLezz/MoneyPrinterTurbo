@@ -136,7 +136,7 @@ def _start(client, quoted, confirm=True):
 # --- pure helpers -----------------------------------------------------------------------------------
 
 def test_model_prices_come_from_the_old_table_and_unknown_models_show_none():
-    assert lm.model_price("veo31fast", "Veo 3.1 Fast")[0] == "¥0.700/giây"
+    assert lm.model_price("veo31fast", "Veo 3.1 Fast")[0] == "￥0.700/秒"
     assert lm.model_price("nope", "Mô hình lạ") == ("", "")
 
 
@@ -169,7 +169,7 @@ def test_options_list_models_with_price_facts(fake, client):
     body = client.get(f"{BASE}/options").json()
     assert body["state"] == "ready" and body["default_model"] == "veo31fast"
     by_id = {m["id"]: m for m in body["models"]}
-    assert by_id["veo31fast"]["price_short"] == "¥0.700/giây"
+    assert by_id["veo31fast"]["price_short"] == "￥0.700/秒"
     assert by_id["unknown-model"]["price_short"] == ""
     assert body["aspect_ratios"] == ["9:16", "16:9"]
 
@@ -455,3 +455,12 @@ def test_no_answer_carries_the_key(fake, client, monkeypatch, capsys):
 def test_routes_are_under_the_studio_api(client):
     spec = client.get("/openapi.json").json()
     assert f"{BASE}/quote" in spec["paths"] and f"{BASE}/runs/{{run_id}}/choice" in spec["paths"]
+
+
+def test_the_registry_knows_the_loomloom_video_source_without_importing_the_controller():
+    import subprocess
+    import sys
+    code = ("from app.studio import jobs; s = jobs.sources().get('loomloom-video'); "
+            "print(s is not None and s.makes_video)")
+    out = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, cwd=str(lm.Path(__file__).resolve().parents[2]))
+    assert out.stdout.strip().endswith("True"), out.stderr[-500:]

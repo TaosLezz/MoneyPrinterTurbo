@@ -12,6 +12,7 @@ from loguru import logger
 from app.config import config
 from app.models.schema import VideoAspect
 from app.services import loomloom
+from app.studio.classic import loomloom as loomloom_classic
 from webui.core.settings import _set_runtime_config
 from webui.core.widgets import stable_selectbox
 from webui.features.audio.duration import (
@@ -24,40 +25,8 @@ from webui.features.loomloom import effective_loomloom_api_token, loomloom_accou
 # LoomLoom 的能力接口只返回模型 ID 和展示名，不提供价格。这里仅维护用户确认过
 # 的参考价，用于帮助选择模型；最终费用按实际模型调用结算。别名同时覆盖
 # 当前展示名和常见模型 ID，未收录的新模型会自然返回空价格，不影响选择或报价。
-LOOMLOOM_VIDEO_MODEL_PRICES = (
-    (("veo31fast", "googleveo31fastpreview"), "￥0.700/秒", "￥0.700/秒"),
-    (
-        (
-            "通义万相22图生视频fastlora",
-            "通义万相22文生视频fastlora",
-            "tongyiwanxiang22i2vfastlora",
-            "tongyiwanxiang22t2vfastlora",
-            "wanx22i2vfastlora",
-            "wanx22t2vfastlora",
-        ),
-        "￥0.350–0.770/条",
-        "￥0.350/条（480P）；￥0.770/条（720P）",
-    ),
-    (("即梦30文生视频720p", "jimeng30t2v720p"), "￥0.230/秒", "￥0.230/秒"),
-    (("即梦30pro视频", "jimeng30pro视频", "jimeng30provideo"), "￥1.000/秒", "￥1.000/秒"),
-    (("veo3", "googleveo3"), "￥1.400/秒", "￥1.400/秒"),
-    (("veo31", "googleveo31"), "￥1.400/秒", "￥1.400/秒"),
-    (
-        ("klingv2", "可灵v2"),
-        "￥10.00–20.00/条",
-        "￥10.00/条（5 秒）；￥20.00/条（10 秒）",
-    ),
-    (
-        ("klingv21master", "可灵v21master"),
-        "￥10.00–20.00/条",
-        "￥10.00/条（5 秒）；￥20.00/条（10 秒）",
-    ),
-    (
-        ("viduq3pro",),
-        "￥0.440–1.000/秒",
-        "￥0.440/秒（540P）；￥0.940/秒（720P）；￥1.000/秒（1080P）",
-    ),
-)
+# The reference price table lives in app/studio/classic/loomloom.py (one copy for both UIs).
+LOOMLOOM_VIDEO_MODEL_PRICES = loomloom_classic.MODEL_PRICES
 
 
 def create_loomloom_video_backend():

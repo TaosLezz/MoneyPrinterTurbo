@@ -46,6 +46,7 @@ export function CatalogueField({
           {({ id: fid, describedBy }) => (
             <Select
               id={fid}
+              aria-label={label}
               aria-describedby={describedBy}
               value={current}
               disabled={disabled}

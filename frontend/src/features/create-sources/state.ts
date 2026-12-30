@@ -15,6 +15,21 @@ export const STEPS = ["script", "image", "voice", "music", "subtitle", "export"]
 export type StepId = (typeof STEPS)[number];
 
 export const DEFAULT_PARAMS: Params = {
+  writerKind: "local",
+  custom_position: null,
+  subtitle_animation: null,
+  subtitle_display_mode: null,
+  rounded_subtitle_background: null,
+  text_background_color: null,
+  video_fit_mode: null,
+  image_motion: null,
+  video_clip_speed: null,
+  n_threads: null,
+  voxcpm_reference_upload: null,
+  voxcpm_prompt_upload: null,
+  voxcpm_prompt_text: "",
+  voxcpm_high_fidelity: false,
+  voxcpm_separate_prompt: false,
   video_subject: "",
   video_script: "",
   video_terms: "",
@@ -59,17 +74,20 @@ export function isParams(value: unknown): value is Params {
   return typeof v.video_subject === "string" && typeof v.video_source === "string";
 }
 
-/** Keeps the defaults for keys the draft does not have, drops keys we no longer know. */
-/** Consent ticks: a confirm_*_charge flag and the named paid-voice flag. They are kept with the draft, never restored from storage as a secret. */
+/** Consent ticks: a confirm_*_charge flag and the named paid-voice flag. */
 export const CONSENT_FLAG = /^(confirm_.+_charge|useapi_voice)$/;
 
-export function mergeDraft(draft: Partial<Params>): Params {
+export function mergeDraft(draft: Partial<Params>, catalogue?: CatalogueOut): Params {
   const out: Params = { ...DEFAULT_PARAMS };
   for (const key of Object.keys(DEFAULT_PARAMS)) {
     if (draft[key] !== undefined) out[key] = draft[key] as Params[string];
   }
-  for (const key of Object.keys(draft)) {
-    if (CONSENT_FLAG.test(key) && draft[key] === true) out[key] = true;
+  if (catalogue) {
+    for (const group of [...catalogue.groups, ...catalogue.sources, ...catalogue.tts]) {
+      for (const field of group.fields ?? []) {
+        if (draft[field.param] !== undefined) out[field.param] = draft[field.param] as Params[string];
+      }
+    }
   }
   return out;
 }
@@ -78,7 +96,7 @@ export function mergeDraft(draft: Partial<Params>): Params {
 export function buildParams(form: Params): Record<string, unknown> {
   const body: Record<string, unknown> = {};
   for (const [key, value] of Object.entries(form)) {
-    if (value === null || value === "") continue;
+    if (key === "writerKind" || value === null || (value === "" && key !== "bgm_type")) continue;
     body[key] = value;
   }
   // The request requires the topic key even when it is empty: the check then reports it as a missing field.
@@ -104,6 +122,9 @@ export const STEP_OF_FIELD: Record<string, StepId> = {
   video_terms: "script",
   video_source: "image",
   video_materials: "image",
+  voxcpm_reference_upload: "voice",
+  voxcpm_prompt_upload: "voice",
+  voxcpm_prompt_text: "voice",
   voice_name: "voice",
   custom_audio_file: "voice",
   bgm_file: "music",
@@ -156,8 +177,21 @@ export function isFileMap(value: unknown): value is FileMetaMap {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
+/** A field shows only when its rule holds: each `visible_when` entry names a param and the values that show it ("*" = any value set). */
+export function isVisible(rule: Record<string, string[]> | null | undefined, form: Params): boolean {
+  if (!rule) return true;
+  return Object.entries(rule).every(([param, allowed]) => {
+    const value = form[param];
+    const set = value !== null && value !== undefined && value !== "" && value !== false;
+    if (allowed.includes("*")) return set;
+    if (typeof value === "boolean") return allowed.some((item) => item.toLowerCase() === String(value));
+    if (Array.isArray(value)) return value.some((item) => allowed.includes(item));
+    return allowed.includes(String(value));
+  });
+}
+
 /** Keys a saved settings dump may not carry into the form: uploads are ids of this session's files, never restored from a dump. */
-const NOT_FROM_A_DUMP = ["custom_audio_file", "bgm_file", "video_materials"];
+const NOT_FROM_A_DUMP = ["writerKind", "voxcpm_reference_upload", "voxcpm_prompt_upload", "custom_audio_file", "bgm_file", "video_materials"];
 
 /** A settings dump (a VideoParams-like object, from a finished run or a preset) as a draft patch. Pure: no state, no I/O. */
 export function presetToDraftPatch(params: Record<string, unknown>): Partial<Params> {

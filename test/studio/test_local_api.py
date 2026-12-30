@@ -37,6 +37,7 @@ def jobs(tmp_path, monkeypatch):
     folder = tmp_path / "web_jobs"
     folder.mkdir()
     monkeypatch.setattr(local, "_jobs_dir", lambda: folder)
+    monkeypatch.setattr(local, "_output_dir", lambda: tmp_path / "outputs")
     monkeypatch.setattr(local, "_idem_path", lambda: tmp_path / "idem" / "local_runs.json")
     return folder
 
@@ -243,8 +244,11 @@ def test_report_still_answers_when_the_queue_module_is_missing(client, jobs, mon
     monkeypatch.setattr(local, "_shared_queue", missing)
     (jobs / f"{IDENT}.log").write_text("TIME total 4.0s\n", encoding="utf8")
     (jobs / f"{IDENT}.done.json").write_text(json.dumps({"ok": True}), encoding="utf8")
-    body = client.get(f"/api/v1/studio/local/runs/{IDENT}/report").json()
-    assert body["state"] == "done"
+    report = f"/api/v1/studio/local/runs/{IDENT}/report"
+    assert client.get(report).json()["state"] == "failed", "a result without a video file is not a finished video"
+    (jobs.parent / "outputs").mkdir()
+    (jobs.parent / "outputs" / f"Video-{IDENT}.mp4").write_bytes(b"video")
+    assert client.get(report).json()["state"] == "done"
 
 
 def test_start_says_queue_missing_instead_of_crashing(client, jobs, monkeypatch):

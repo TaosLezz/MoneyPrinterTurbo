@@ -366,3 +366,19 @@ def _run_vn_launch(monkeypatch, argv, code, home):
 ])
 def test_old_ui_opens_only_when_the_new_one_is_not_ready(monkeypatch, tmp_path, argv, code, expected):
     assert _run_vn_launch(monkeypatch, argv, code, tmp_path) == expected
+
+
+@pytest.mark.parametrize("folder", ["src", "../src", ".next/src", r".next\src", " .next"])
+def test_build_directories_reject_sources_and_paths(monkeypatch, folder):
+    monkeypatch.setitem(launcher.COMMANDS, "start", lambda args: pytest.fail("unsafe launch"))
+    monkeypatch.setenv("NEXT_DIST_DIR", folder)
+    with pytest.raises(SystemExit, match="NEXT_DIST_DIR.*[.]next"):
+        launcher.main(["start", "--dev"])
+    monkeypatch.setenv("MPT_E2E_DIST", folder)
+    with pytest.raises(SystemExit, match="MPT_E2E_DIST.*[.]next"):
+        runpy.run_path(str(Path(__file__).parents[2] / "scripts/studio_e2e.py"))
+
+
+def test_parallel_build_directory(monkeypatch):
+    monkeypatch.setenv("NEXT_DIST_DIR", ".next-e2e-2")
+    assert launcher.dist_dir_name() == ".next-e2e-2"

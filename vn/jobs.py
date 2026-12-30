@@ -10,11 +10,12 @@ import time
 import traceback
 from filelock import FileLock
 
-from . import run, producer, runs
+from . import runs
 from .paths import WORK
 
 
 def serve():
+    run = None
     lock = threading.Lock()
     idle = max(0, int(os.environ.get("MPT_VN_IDLE_SECONDS", "600")))
     generation = 0
@@ -33,15 +34,20 @@ def serve():
     try:
         for args, report in requests():
             with lock:
-                generation += 1
-                if timer:
-                    timer.cancel()
                 os.environ["MPT_VN_REPORT"] = report
                 log = Path(report).with_suffix("").with_suffix(".log")
                 start = time.perf_counter()
                 ok = False
                 alive = runs.alive_lock(log)
                 alive.acquire()
+                if os.getenv("MPT_VN_CLAIM") == "1" and not runs.claim(log):  # stopped before it began
+                    alive.release()
+                    continue
+                generation += 1
+                if timer:
+                    timer.cancel()
+                from . import run, producer
+
                 with (
                     log.open("a", encoding="utf8", buffering=1) as stream,
                     contextlib.redirect_stdout(stream),
@@ -88,7 +94,8 @@ def serve():
         if timer:
             timer.cancel()
         with lock:
-            run._session.close()
+            if run is not None:
+                run._session.close()
 
 
 if __name__ == "__main__":

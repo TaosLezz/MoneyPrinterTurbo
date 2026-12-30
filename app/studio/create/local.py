@@ -106,6 +106,10 @@ def _stage_table() -> dict[str, tuple[int, str]]:
 def _stage_label(state: str, step: str) -> str:
     from app.studio.heavy import HEAVY_WAIT_REASON
 
+    if state == "failed":
+        from app.studio.engines.vietnamese import FAILED_MESSAGE
+
+        return FAILED_MESSAGE
     if state == "queued":
         return HEAVY_WAIT_REASON
     stages = _stage_table()
@@ -366,9 +370,9 @@ def _report_url(run_id: str) -> str:
 
 def _state_of(run_id: str) -> str:
     from app.studio import heavy
-    from app.studio.engines.vietnamese import run_state
+    from app.studio.engines.vietnamese import checked_state
 
-    state = run_state(_jobs_dir(), run_id)
+    state = checked_state(_jobs_dir(), run_id, _output_dir() / f"Video-{run_id}.mp4")
     if state == "unknown":  # not started: it waits for its turn, or was stopped while it waited
         waiting = heavy.deferred_state(run_id)
         return "running" if waiting == "done" else waiting or "unknown"

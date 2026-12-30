@@ -58,6 +58,11 @@ def main(argv: list[str] | None = None) -> int:
     (work / "web_jobs").mkdir(parents=True, exist_ok=True)
     # The alive lock is held until the result is written, as in vn.jobs (see vn/runs.py).
     with FileLock(str(work / "web_jobs" / f"{ident}.alive.lock")), FileLock(str(work / "render.lock")):
+        start = work / "web_jobs" / f"{ident}.pending"
+        try:  # take the start the queue granted, as vn.runs.claim does; without it the run was stopped already
+            start.rename(start.with_name(f"{ident}.{os.getpid()}.claimed"))
+        except FileNotFoundError:
+            return 0
         return _work(args_list)
 
 

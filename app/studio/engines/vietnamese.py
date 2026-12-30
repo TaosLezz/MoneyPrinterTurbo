@@ -55,6 +55,14 @@ def run_state(jobs: Path, ident: str) -> str:
     return runs.state(jobs, ident, pid_alive)
 
 
+FAILED_MESSAGE = "Video này không hoàn thành."
+
+
+def checked_state(jobs: Path, ident: str, output: Path) -> str:
+    state = run_state(jobs, ident)
+    return "failed" if state == "done" and not output.is_file() else state
+
+
 def stage_of(log: Path) -> tuple[str | None, str]:
     """(stage key, what the engine is doing now in plain words) from the last ``STEP`` line."""
     from vn.queue import STAGES as STEPS
@@ -122,6 +130,12 @@ class _Waiting(BackgroundSource):
         return bool(request) and (bool(request.get("script")) or not (request.get("api") or request.get("codex")))
 
 
+def _not_stopped() -> Exception:
+    from app.studio.errors import StudioError
+
+    return StudioError(409, "stop_failed", "Chưa dừng được video này.", "Thử lại sau vài giây.")
+
+
 class VietnameseSource(Source):
     makes_video = True
     engine = "vietnamese"
@@ -147,9 +161,7 @@ class VietnameseSource(Source):
         ident, jobs = log.stem, log.parent
         request = runs.read_request(jobs, ident)
         result = runs.read_json(jobs / f"{ident}.done.json")
-        state = run_state(jobs, ident)
-        if state == "done" and not output.is_file():
-            state = "failed"
+        state = checked_state(jobs, ident, output)
         created = request.get("created_at") or log.stat().st_mtime
         finished = (jobs / f"{ident}.done.json").stat().st_mtime if result else None
         ended = finished or (time.time() if state == "running" else None)
@@ -167,7 +179,7 @@ class VietnameseSource(Source):
             hint = "Thử chạy lại. Nếu lỗi lặp lại, xem nhật ký." if again else (
                 PAID_HINT if runs.paid_writer(request) else "Xem nhật ký hoặc tạo lại video.")
             problem = Problem(code=state, hint=hint, message=(
-                "Video này dừng giữa chừng." if state == "interrupted" else "Video này không hoàn thành."))
+                "Video này dừng giữa chừng." if state == "interrupted" else FAILED_MESSAGE))
         return Job(
             id=make_id(self.engine, ident),
             engine=self.engine,
@@ -227,8 +239,19 @@ class VietnameseSource(Source):
         job = self._job(log)
         if not job.can_cancel:
             return job
-        pid = int(runs.read_request(jobs, local)["pid"])
+        try:
+            runs.pending(jobs, local).unlink()
+        except FileNotFoundError:
+            pass
+        else:  # the worker had not begun, and now it never will
+            runs.write_result(jobs, local, {"ok": False, "cancelled": True})
+            return self._job(log)
         for force in (False, True):
+            pid = runs.worker_pid(jobs, local)
+            if pid is None:
+                if run_state(jobs, local) == "running":
+                    raise _not_stopped()  # the worker is not known for certain: nothing is signalled
+                break  # it ended by itself in the meantime
             runner.kill_tree(pid, force=force)
             deadline = time.time() + CANCEL_GRACE_SECONDS
             while time.time() < deadline and run_state(jobs, local) == "running":
@@ -236,7 +259,7 @@ class VietnameseSource(Source):
             if run_state(jobs, local) != "running":
                 break
         else:
-            raise RuntimeError("the worker did not stop")
+            raise _not_stopped()
         if not (jobs / f"{local}.done.json").is_file():
             runs.write_result(jobs, local, {"ok": False, "cancelled": True})
         return self._job(log)

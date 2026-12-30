@@ -74,7 +74,10 @@ def studio_dir() -> Path:
 
 
 def dist_dir_name() -> str:
-    return os.environ.get("NEXT_DIST_DIR", "").strip() or ".next"
+    name = os.environ.get("NEXT_DIST_DIR") or ".next"
+    if not re.fullmatch(r"\.next[A-Za-z0-9._-]*", name):
+        raise SystemExit("NEXT_DIST_DIR phải là tên thư mục bắt đầu bằng .next, không có dấu / hoặc \\.")
+    return name
 
 
 def standalone_server(dist: str | None = None) -> Path:
@@ -756,6 +759,8 @@ def main(argv: list[str] | None = None) -> int:
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     args = parse_args(argv)
+    if args.command in {"start", "build"}:
+        dist_dir_name()
     if args.command == "build":
         return build_frontend(allow_fallback=True)
     return COMMANDS[args.command](args)

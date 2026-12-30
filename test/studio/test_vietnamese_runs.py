@@ -42,6 +42,7 @@ def _worker(jobs, ident=IDENT):
     code = (
         "import subprocess,sys,time\nfrom filelock import FileLock\n"
         "lock=FileLock(sys.argv[1]); lock.acquire()\n"
+        "import os; open(sys.argv[1].replace('.alive.lock', f'.{os.getpid()}.claimed'), 'x').close()\n"
         "child=subprocess.Popen([sys.executable,'-c','import time; time.sleep(60)'])\n"
         "print(child.pid, flush=True); time.sleep(60)\n"
     )
@@ -251,3 +252,78 @@ def test_the_queue_writes_the_request_without_key_or_address(jobs, tmp_path, mon
     request = json.loads(text)
     assert (request["pid"], request["writer"], request["model"], request["topic"]) == (4321, "openai", "m", "Biển")
     assert started["start_new_session"] is (os.name != "nt")
+    assert started["env"]["MPT_VN_CLAIM"] == "1"
+    assert runs.pending(jobs, IDENT).is_file()
+
+
+def test_reused_pid_is_never_signalled(jobs, monkeypatch):
+    from app.studio.errors import StudioError
+
+    source = _run(jobs, pid=os.getpid())  # a living process, but nothing says that it is the worker
+    monkeypatch.setattr(background, "kill_tree", lambda *a, **kw: pytest.fail("unverified worker"))
+    with pytest.raises(StudioError):
+        source.cancel(IDENT)
+    (jobs / f"{IDENT}.{os.getpid()}.claimed").touch()  # a claim without the lock: that worker is gone
+    with pytest.raises(StudioError):
+        source.cancel(IDENT)
+
+
+def test_stop_reaches_the_worker_that_claimed_not_the_pid_of_the_queue(jobs):
+    """In a Windows venv python.exe starts a second python: the queue knows only the first pid."""
+    process, child = _worker(jobs)
+    source = _run(jobs, pid=1)
+    assert source.cancel(IDENT).state == "cancelled"
+    process.wait(timeout=5)
+    assert _gone(child)
+
+
+def test_stop_before_imports_withdraws_start_even_if_history_is_removed(jobs, monkeypatch):
+    import io
+    from vn import jobs as worker
+
+    source = _run(jobs, pid=os.getpid())
+    runs.pending(jobs, IDENT).touch()
+    monkeypatch.setattr(background, "kill_tree", lambda *a, **kw: pytest.fail("startup must not signal"))
+    assert source.cancel(IDENT).state == "cancelled"
+    assert not runs.pending(jobs, IDENT).exists()
+    source.delete(IDENT)
+    monkeypatch.setenv("MPT_VN_CLAIM", "1")
+    monkeypatch.setenv("MPT_VN_REPORT", str(jobs / f"{IDENT}.qc.json"))
+    monkeypatch.setattr(sys, "stdin", io.StringIO())
+    worker.serve()
+    assert not (jobs / f"{IDENT}.log").exists()
+
+
+def test_worker_is_live_before_engine_imports(jobs, monkeypatch):
+    import builtins
+    from vn import jobs as worker
+
+    source = _run(jobs, pid=os.getpid(), created_at=time.time() - 999)
+    runs.pending(jobs, IDENT).touch()
+    monkeypatch.setenv("MPT_VN_CLAIM", "1")
+    monkeypatch.setenv("MPT_VN_REPORT", str(jobs / f"{IDENT}.qc.json"))
+    original = builtins.__import__
+
+    def intercept(name, globals=None, locals=None, fromlist=(), level=0):
+        if level and "run" in (fromlist or ()):
+            job = source.get(IDENT)
+            assert job.state == "running" and not job.can_delete
+            assert runs.worker_pid(jobs, IDENT) == os.getpid()
+            raise ImportError("engine unavailable")
+        return original(name, globals, locals, fromlist, level)
+
+    monkeypatch.setattr(builtins, "__import__", intercept)
+    with pytest.raises(ImportError, match="engine unavailable"):
+        worker.serve()
+
+
+def test_local_report_and_queue_agree_when_video_is_missing(jobs, monkeypatch):
+    from app.studio.create import local
+
+    source = _run(jobs)
+    runs.write_result(jobs, IDENT, {"ok": True})
+    monkeypatch.setattr(local, "_engine_paths", lambda: (jobs.parent.parent, jobs.parent))
+    monkeypatch.setattr(local, "_idem_load", dict)
+    report = local.report(IDENT)
+    assert report.state == "failed" and report.video is None
+    assert report.stage_label == source.get(IDENT).problem.message

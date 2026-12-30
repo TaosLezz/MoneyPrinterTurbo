@@ -154,6 +154,8 @@ class Queue:
                 model=api[1] if api else "",  # the key and the address are never written
                 created_at=time.time(), pid=None,
             )
+            env["MPT_VN_CLAIM"] = "1"
+            runs.pending(JOBS, ident).touch(exist_ok=False)
             runs.write_request(JOBS, ident, request)
             env["MPT_VN_REPORT"] = str(log.with_suffix(".qc.json"))
             log.touch()

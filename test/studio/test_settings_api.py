@@ -44,3 +44,56 @@ def test_unknown_path_is_422_with_stable_code(live):  # noqa: F811
     r = _client().patch("/api/v1/studio/settings", json={"changes": {"whisper.model_size": "x"}})
     assert r.status_code == 422
     assert r.json()["code"] == "unknown_setting"
+
+
+def _patch(client, changes):
+    path = "/api/v1/studio/settings"
+    revision = client.get(path).json()["revision"]
+    return client.patch(path, json={"revision": revision, "changes": changes})
+
+
+def test_useapi_music_model_choice(fake):
+    from app.services import useapi_music
+    from app.studio.settings.catalogue import find
+
+    client = _client()
+    path = "app.useapi_music_model"
+    field = find(path)
+    assert field.group == "useapi" and field.default == useapi_music.DEFAULT_MODEL
+    assert field.options == tuple(useapi_music.MODELS)
+    model = next(value for value in field.options if value != field.default)
+    assert _patch(client, {path: model}).status_code == 200
+    assert _patch(client, {path: "unknown:model"}).status_code == 422
+    assert client.get("/api/v1/studio/settings").json()["values"][path] == model
+
+
+def test_useapi_kling_voice_emotion_and_reset(fake):
+    from app.studio.settings.catalogue import find
+
+    client = _client()
+    path = "app.useapi_kling_tts_emotion"
+    field = find(path)
+    assert field.group == "useapi-kling" and field.default == ""
+    for emotion in ("happy", ""):
+        assert _patch(client, {path: emotion}).status_code == 200
+        assert client.get("/api/v1/studio/settings").json()["values"][path] == emotion
+
+
+def test_sources_catalogue_app_writes_are_patchable(fake):
+    from app.studio.classic.catalogue import build_catalogue
+    from app.studio.settings import store
+    from app.studio.settings.catalogue import find
+
+    catalogue = build_catalogue("vi")
+    fields = [field for group in (*catalogue.groups, *catalogue.sources, *catalogue.tts)
+              for field in group.fields if field.writes.startswith("app.")]
+    assert fields
+    assert not {field.writes for field in fields if find(field.writes) is None}
+    changes = {}
+    for field in fields:
+        setting = find(field.writes)
+        for option in field.options:
+            store.check(setting, option.value)
+        value = field.default if field.default is not None else setting.default
+        changes[field.writes] = value if value is not None else ""
+    assert _patch(_client(), changes).status_code == 200

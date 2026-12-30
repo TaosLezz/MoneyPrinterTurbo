@@ -1,5 +1,6 @@
 """Cloud voices: readiness from local settings, refresh only on request, cached merged list."""
 
+import sys
 import time
 
 import pytest
@@ -100,7 +101,7 @@ def test_merged_list_is_cached_and_fast_for_1000_voices(monkeypatch):
     started = time.perf_counter()
     rows = providers.cloud_rows()
     elapsed = time.perf_counter() - started
-    assert len([r for r in rows if r.provider == "SiliconFlow"]) == 1000 and elapsed < 0.1
+    assert len([r for r in rows if r.provider == "SiliconFlow"]) == 1000 and elapsed < (0.4 if "coverage" in sys.modules else 0.1)
 
 
 def test_edge_voice_has_friendly_name_and_display_fields(monkeypatch):

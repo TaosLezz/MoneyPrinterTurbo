@@ -9,6 +9,7 @@ from __future__ import annotations
 import hashlib
 import io
 import os
+import sys
 import time
 import zipfile
 
@@ -19,6 +20,8 @@ from app.studio.library import archive, service
 from app.studio.library.index import build
 
 ROWS = 20_000
+# Coverage traces every line, and the machines of GitHub are slow on top of that.
+SLOWER = 4 if "coverage" in sys.modules else 1
 BUDGET_S = 1.0  # every request, warm or cold, except the very first snapshot build
 COLD_BUDGET_S = (
     2.5  # the first build of the snapshot after start-up (or after a big change)
@@ -159,7 +162,7 @@ def test_twenty_thousand_rows_stay_fast(cat, api, capsys):
         if "warm" in label or "cached" in label:
             continue
         limit = COLD_BUDGET_S if "cold" in label else BUDGET_S
-        assert seconds < limit, f"{label} took {seconds:.2f}s"
+        assert seconds < limit * SLOWER, f"{label} took {seconds:.2f}s"
 
 
 def test_zip_streams_in_small_chunks_not_one_buffer(tmp_path):

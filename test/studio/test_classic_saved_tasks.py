@@ -2,6 +2,7 @@
 
 import json
 import os
+import sys
 import time
 
 import pytest
@@ -101,7 +102,7 @@ def test_a_thousand_old_videos_stay_quick(tasks):
     saved_tasks.scan(root, set())  # the first look reads every script.json
     started = time.perf_counter()
     assert len(saved_tasks.scan(root, set())) == 1000
-    assert time.perf_counter() - started < 0.5
+    assert time.perf_counter() - started < (2.0 if "coverage" in sys.modules else 0.5)
 
 
 def test_first_final_does_not_finish_another_workers_batch(tasks, monkeypatch):

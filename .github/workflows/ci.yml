@@ -61,7 +61,13 @@ jobs:
       - name: Run unit tests with coverage
         # pytest 兼容现有 unittest.TestCase，同时会收集仓库中的 pytest 风格
         # 测试，避免测试文件已存在但 CI 没有真正执行。
-        run: uv run --no-sync python -X utf8 -m coverage run -m pytest -q -rs test
+        # The names of failing tests are also shown on the run page, readable without the job log.
+        shell: bash
+        run: |
+          code=0
+          uv run --no-sync python -X utf8 -m coverage run -m pytest -q -rfEs test 2>&1 | tee pytest.txt || code=$?
+          grep -aE '^(FAILED|ERROR) ' pytest.txt | cut -c1-300 | head -9 | sed 's/^/::error::/' || true
+          exit $code
 
       # Keep the main pass portable. Exercise the native-only cases after
       # installing the system tools and append to the same coverage report.

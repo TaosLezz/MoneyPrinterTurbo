@@ -53,16 +53,18 @@ def _record(folder: Path, modified_ns: int) -> dict | None:
         task = _read(folder, modified_ns)
     except OSError:
         return None  # being deleted right now
-    if task is None or not task["unfinished"]:
+    if task is None:
         return task
     age = time.time() - modified_ns / 1e9
-    if age < _SETTLED_AFTER:
+    if task["unfinished"] and age < _SETTLED_AFTER:
         return None
     if age < _MAYBE_RUNNING:
         from app.services import task as tm
 
         if tm.is_task_directory_held(folder.name):  # the old page or the command line is working on it
-            return {**task, "state": TASK_STATE_PROCESSING, "unfinished": False}
+            # A first final file can exist while the worker renders the rest of a batch.
+            return {**task, "state": TASK_STATE_PROCESSING, "unfinished": False,
+                    "progress": None, "generation_finished_at": None}
     return task
 
 

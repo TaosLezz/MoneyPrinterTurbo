@@ -544,3 +544,17 @@ def test_cooperative_stop(client, store, tmp_path, monkeypatch, when):
         progress.stage("script")
     classic.ClassicSource().delete(TASK)
     assert not folder.exists()
+
+
+def test_cancel_while_waiting_does_not_need_the_slot(guarded, tmp_path, monkeypatch):
+    from app.utils import utils
+
+    monkeypatch.setattr(utils, "storage_dir", lambda: str(tmp_path))
+    source = classic.ClassicSource()
+    with _slot_taken():
+        _submit(TASK, "một")
+        assert _wait(lambda: source.get(TASK).stage == heavy.HEAVY_WAIT_REASON)
+        source.cancel(TASK)
+        stopped = _wait(lambda: source.get(TASK).state == "cancelled", seconds=2)
+    assert _wait(lambda: not webui_task.has_active_generations())
+    assert stopped and guarded == []

@@ -18,7 +18,7 @@ from app.providers.tts.registry import TTS_CONFIG_SECTIONS
 from app.services import state as sm
 from app.services import task as tm
 from app.services import (
-    aigei, beatapi_video, codex_image, hiapi_video, hotapi_video, infistar_video, jalapeno_video,
+    aigei, beatapi_video, codex_image, generation_progress, hiapi_video, hotapi_video, infistar_video, jalapeno_video,
     imagineart_video, material_billing, modelflare_video, pixelrouter_video, martllm_video,
     studiorouter_video,
     useapi_audio_billing, volcengine_seedance, yir_video,
@@ -328,6 +328,11 @@ def _run_generation(
                 **({"hotapi_video_settings": hotapi_video_settings}
                    if hotapi_video_settings is not None else {}),
             )
+    except generation_progress.TaskStopped:
+        # A Studio worker can stop while waiting for the slot, before tm.start enters task_scope.
+        generation_progress.finish_stop(task_id)
+        generation_progress.clear_request(task_id)
+        return tm._mark_task_failed(task_id, "stopped", "Đã dừng.")
     except Exception as exc:
         # tm.start 已负责把流水线异常转换成失败状态；这里额外保护日志 sink、
         # 配置锁等 WebUI 包装层。任何后台线程异常都必须留下终态，不能让任务

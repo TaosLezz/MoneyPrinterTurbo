@@ -213,7 +213,7 @@ def stage_uploads(run: StagedRun, task_id: str, params: TaskVideoRequest) -> dic
         record, path = _upload_file(params.custom_audio_file, "voiceover")
         extension = os.path.splitext(record["name"])[1].lower() or record["ext"]
         if extension not in VOICEOVER_EXTENSIONS:
-            raise _rejected(ValueError("voiceover extension"))
+            raise _rejected(ValueError("voiceover extension"), record["name"])
         try:
             with open(path, "rb") as handle:
                 bgm_service.validate_bgm_upload(record["name"], handle)

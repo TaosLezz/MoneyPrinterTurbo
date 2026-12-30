@@ -361,10 +361,12 @@ def _set_wait_reason(task_id: str, reason: str | None) -> None:
 @contextmanager
 def studio_run(task_id: str) -> Iterator[None]:
     """Around one classic run: wait for the heavy slot, hold it, then show the finished folder."""
-    from app.services import task as tm
+    from app.services import generation_progress, task as tm
     from app.studio import heavy
 
     def waiting(reason: str) -> None:
+        if generation_progress.stop_requested(task_id):
+            raise generation_progress.TaskStopped()
         _set_wait_reason(task_id, reason)
 
     # The slot probes every classic task lock, including ours.

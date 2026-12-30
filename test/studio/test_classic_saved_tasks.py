@@ -102,3 +102,14 @@ def test_a_thousand_old_videos_stay_quick(tasks):
     started = time.perf_counter()
     assert len(saved_tasks.scan(root, set())) == 1000
     assert time.perf_counter() - started < 0.5
+
+
+def test_first_final_does_not_finish_another_workers_batch(tasks, monkeypatch):
+    tasks("batch", "final-1.mp4", age=1)
+    source = classic.ClassicSource()
+    monkeypatch.setattr(tm, "is_task_directory_held", lambda task_id: True)
+    job, = source.list()
+    assert job.state in ("running", "queued")
+    assert not job.can_delete and job.progress is None
+    monkeypatch.setattr(tm, "is_task_directory_held", lambda task_id: False)
+    assert source.get("batch").state == "done"

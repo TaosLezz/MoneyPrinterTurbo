@@ -315,3 +315,11 @@ def test_queue_that_joins_another_task_drops_our_copies(client, env):
     response = _generate(client, _body(video_materials=[{"provider": "upload", "url": clip}]))
     assert response.json() == {"task_id": "someone-else-task", "rejoined": True}
     assert _files(env) == before
+
+
+def test_unsupported_saved_voiceover_is_rejected_before_submission(client, env):
+    voice = make_upload(env, "voiceover", "speech.aac")
+    response = _generate(client, _body(custom_audio_file=voice))
+    assert response.status_code == 422
+    assert "speech.aac" in response.json()["message"]
+    assert env["queue"].calls == []

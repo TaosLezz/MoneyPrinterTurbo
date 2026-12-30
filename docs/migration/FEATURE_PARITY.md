@@ -1,8 +1,8 @@
 # Feature parity between Streamlit and Studio
 
-Keep Streamlit available as a fallback. Desktop still starts Streamlit, ordered local clips are disabled, and the gaps below affect existing workflows.
+The old Streamlit pages stay in the repository as a fallback. The desktop app (Tauri) still opens them: C-216 is the one feature the Studio does not replace yet.
 
-This is a source audit. Test names identify coverage in the checkout. No tests, browser sessions, provider calls or renders were run for this audit. Offline tests can demonstrate controls, validation and handoff to a fake engine. They do not verify live output.
+A row is DONE only with a named automated check. Tests run offline with fake providers, so they prove controls, validation, storage and the hand-over to the engine, not the quality of a paid or GPU service. `TEST_REPORT.md` lists what was run and the real runs.
 
 - DONE means the feature is wired and has a named automated check.
 - UNVERIFIED means the implementation needs the named environment or a browser check.
@@ -15,10 +15,10 @@ Screen paths start at `frontend/src/features/` unless rooted elsewhere in the re
 
 | Area | DONE | UNVERIFIED | PARTIAL | MISSING | NOT NEEDED | Total |
 |---|---:|---:|---:|---:|---:|---:|
-| Classic | 109 | 42 | 11 | 1 | 14 | 177 |
-| Studio | 66 | 17 | 11 | 0 | 6 | 100 |
+| Classic | 117 | 45 | 0 | 1 | 14 | 177 |
+| Studio | 77 | 17 | 0 | 0 | 6 | 100 |
 | Additional checks | 19 | 1 | 0 | 0 | 0 | 20 |
-| Total | 194 | 60 | 22 | 1 | 20 | 297 |
+| Total | 213 | 63 | 0 | 1 | 20 | 297 |
 
 ## Classic
 
@@ -27,7 +27,7 @@ Screen paths start at `frontend/src/features/` unless rooted elsewhere in the re
 | C-001 | Video subject text (required unless script given) | DONE | `create-sources/steps/script.tsx:143`. `test_subject_or_script_required` |
 | C-002 | Script language select (auto + list) | DONE | `create-sources/steps/script.tsx:157`. `test_catalogue_lists_script_languages_bgm_sources_and_font_urls` |
 | C-003 | Script backend: local LLM or LoomLoom | DONE | `create-sources/loomloom/script-writer.tsx:53`. `the script writer stays selected across a reload` |
-| C-004 | Main LLM provider selector on the page | PARTIAL | `create-sources/steps/script.tsx:182`. Add the provider picker here. Only Settings changes the provider. Legacy webui/Main.py:529. browser check pending |
+| C-004 | Main LLM provider selector on the page | DONE | `create-sources/steps/script.tsx`. `C-004 changes the shared writing service in the script step` |
 | C-005 | Paragraph count (1-10) | DONE | `create-sources/steps/script.tsx:225`. `test_preview_is_the_prompt_the_script_step_sends` |
 | C-006 | Custom script requirements (max 2000) | DONE | `create-sources/steps/script.tsx:233`. `test_preview_is_the_prompt_the_script_step_sends` |
 | C-007 | Custom system prompt + restore default | DONE | `create-sources/steps/script.tsx:238`. `test_default_system_prompt_is_the_service_default` |
@@ -94,7 +94,7 @@ Screen paths start at `frontend/src/features/` unless rooted elsewhere in the re
 | C-082 | Video cache clean-up | DONE | `settings/MaintenancePanels.tsx:15`. `test_cache_clear_touches_only_cache_files` |
 | C-083 | Download size limit | NOT NEEDED | `app/services/material.py:64`. Engine download limit |
 | C-090 | Voice mode: TTS, own file, no voice | DONE | `create-sources/steps/voice.tsx:105`. `test_none_mode_runs_without_voice_and_drops_an_uploaded_file` |
-| C-091 | TTS server select with model and speed | PARTIAL | `create-sources/steps/voice.tsx:119`. `test_every_material_source_and_tts_server_is_listed`. Remember the last voice for each provider. The picker keeps one selection |
+| C-091 | TTS server select with model and speed | DONE | `create-sources/steps/voice.tsx`. `C-091 restores the last voice of each service` |
 | C-092 | Voice picker with catalogues | DONE | `create-sources/steps/voice.tsx:119`. `test_search_ignores_accents_and_filters` |
 | C-093 | Voice speed slider | DONE | `create-sources/steps/voice.tsx:171`. `test_tts_speed_slider_is_bounded_and_accepted_by_request` |
 | C-094 | Voice volume | DONE | `create-sources/steps/voice.tsx:130`. `test_tts_provider_hands_voice_rate_and_volume_to_the_queue` |
@@ -114,7 +114,7 @@ Screen paths start at `frontend/src/features/` unless rooted elsewhere in the re
 | C-108 | useapi voice and Kling emotion selection | DONE | `create-sources/steps/voice.tsx:132`. `test_useapi_kling_voice_emotion_and_reset`. Settings save and reset |
 | C-109 | useapi voice paid consent | DONE | `create-sources/narration.tsx:68`. `test_useapi_voice_consent_contract` |
 | C-110 | useapi music model selection | DONE | `create-sources/steps/music.tsx:103`. `test_useapi_music_model_choice`. Model save |
-| C-111 | Audio duration estimate | PARTIAL | `create-sources/loomloom/index.tsx:70`. `test_coverage_counts_needed_clips_and_shortfall`. Show the script and speed duration range before preview. Measured previews already reach the quote |
+| C-111 | Audio duration estimate | DONE | `create-sources/steps/voice.tsx`, `duration.ts`. `C-111 estimates the script before playing a preview` |
 | C-112 | BGM types (7) | DONE | `create-sources/steps/music.tsx:25`. `test_every_bgm_mode_checks_without_500` |
 | C-113 | BGM volume | DONE | `create-sources/steps/music.tsx:112`. `test_every_shown_option_round_trips_through_restore` |
 | C-114 | Preset songs and BGM listing | DONE | `create-sources/steps/music.tsx:76`. `preset music shows the song list and a preview served by the API` |
@@ -143,7 +143,7 @@ Screen paths start at `frontend/src/features/` unless rooted elsewhere in the re
 | C-145 | Stop tracking vs cancel | DONE | `queue/JobDetail.tsx:200`. `queue: sections, row detail with log, keys and closing` |
 | C-146 | Remote job id and copy | DONE | `queue/JobDetail.tsx:99`. `test_remote_phase_provider_check_age_and_id` |
 | C-147 | Phase step list | DONE | `queue/JobDetail.tsx:240`. `test_running_task_shows_stages_skipped_ones_and_elapsed` |
-| C-148 | Metadata and summary panel | PARTIAL | `queue/JobDetail.tsx:240`. `test_running_task_shows_stages_skipped_ones_and_elapsed`. Add the full provider and video parameter summary beside the stages |
+| C-148 | Metadata and summary panel | DONE | `queue/JobDetail.tsx`. `C-148 the project and queue show the same saved services and video settings` |
 | C-149 | Open folder after completion in desktop mode | DONE | `projects/ProjectDetail.tsx:154`. `test_folder_opens_once_on_a_desktop_start`. Automatic opening requires desktop mode. Folder opening mocked |
 | C-150 | Publish after rendering | UNVERIFIED | `queue/JobDetail.tsx:56`. `test_failed_cross_post_keeps_per_video_results_and_error`. Status and failure warning exist. Live publishing needs an account |
 | C-151 | LoomLoom batch video | UNVERIFIED | `create-sources/loomloom/index.tsx:78`. `test_start_creates_one_background_run_with_key_only_in_secret_env`. Needs paid LoomLoom video |
@@ -163,30 +163,30 @@ Screen paths start at `frontend/src/features/` unless rooted elsewhere in the re
 | C-180 | Open/close settings dialog | NOT NEEDED | `webui/settings/navigation.py:34`. Settings has its own routes |
 | C-181 | Remember last settings tab | DONE | `settings/SettingsPage.tsx:100`. `the last opened section is opened again from /settings` |
 | C-182 | Provider search in settings | DONE | `settings/SettingsPage.tsx:273`. `search across sections finds a field from another section` |
-| C-183 | LLM tab provider list, key, endpoint | PARTIAL | `settings/SettingsPage.tsx:299`. `test_catalogue_and_values_without_secret`. Restore the service endpoint menu and custom endpoint shortcut beside manual URL entry |
+| C-183 | LLM tab provider list, key, endpoint | DONE | `settings/SettingsPage.tsx`. `region switches the key link and allows manual entry without saving` |
 | C-184 | LLM provider tips and error text | DONE | `settings/ProviderExtras.tsx:13`. `test_invalid_key_is_explained_in_plain_vietnamese_and_keeps_redacted_detail` |
 | C-185 | Provider extra fields | DONE | `settings/SettingsPage.tsx:299`. `test_every_field_has_a_place_on_the_screen` |
 | C-186 | ChatGPT login | UNVERIFIED | `settings/ProviderExtras.tsx:115`. `test_chatgpt_login_start_poll_cancel_disconnect`. Needs a live account sign-in |
 | C-187 | Codex login | UNVERIFIED | `settings/ProviderExtras.tsx:115`. `test_codex_device_flow_shows_code_only`. Needs a live account sign-in |
 | C-188 | Kimi Code login | UNVERIFIED | `settings/ProviderExtras.tsx:115`. `test_kimi_start_uses_only_a_known_region`. Needs a live account sign-in |
-| C-189 | Material credentials and guides | PARTIAL | `settings/SettingsPage.tsx:299`. `test_guide_text_comes_from_the_vietnamese_table_first`. Expand the short material tips to include the old setup guides |
+| C-189 | Material credentials and guides | DONE | `settings/SettingsPage.tsx`. `material setup links to the provider guide` |
 | C-190 | Readiness badges | DONE | `settings/SettingsPage.tsx:299`. `provider list shows status and search narrows it` |
 | C-191 | Provider connection tests | DONE | `settings/ProviderExtras.tsx:13`. `test_llm_test_runs_once_and_reports_plain_result`. LLM and music checks. No legacy material test identified |
 | C-192 | UI language | DONE | `settings/GeneralPanel.tsx:50`. `the language choice lists all 14 interface languages`. 14 choices. Translation completeness unchecked |
 | C-193 | Cache stats and clean-up | DONE | `settings/MaintenancePanels.tsx:15`. `test_cache_stats_read_only` |
 | C-194 | Diagnostic logging | DONE | `settings/SettingsField.tsx:28`. `test_diagnostics_level_written_by_the_studio_is_the_one_that_runs` |
-| C-195 | Hide log switch | PARTIAL | `queue/JobDetail.tsx:312`. `test_general_section_shows_its_server_fields_except_language`. Honor hide_log in Studio. Settings currently targets the old UI only |
-| C-196 | Desktop storage folder | PARTIAL | `settings/GeneralPanel.tsx:115`. `test_save_writes_the_preference_file_like_the_old_page`. Desktop accepts typed paths. Add native folder selection and opening |
+| C-195 | Hide log switch | DONE | `queue/JobDetail.tsx:128`. The switch hides the log and the page does not fetch it. `queue/JobDetail.test.tsx` |
+| C-196 | Desktop storage folder | UNVERIFIED | `settings/GeneralPanel.tsx`. `folder picker fills a draft without saving`, `test_only_the_desktop_app_uses_the_saved_folder`. The native folder dialog needs a check in the desktop app on Windows |
 | C-197 | Publish (Upload-Post) settings | DONE | `create-sources/steps/export.tsx:21`. `test_publish_fields_save_and_old_ui_reads_them` |
 | C-198 | Key backup export and import | DONE | `settings/BackupPanel.tsx:22`. `test_key_backup_from_streamlit_ui_is_read` |
 | C-199 | Settings preset export and import | DONE | `create-sources/index.tsx:253`. `replacing the draft applies the preset and lists what was not applied` |
 | C-200 | Credentials excluded from presets | DONE | `settings/BackupPanel.tsx:22`. `test_export_leaves_secrets_out_by_default` |
 | C-201 | Settings languages | DONE | `settings/GeneralPanel.tsx:50`. `the language choice lists all 14 interface languages`. 14 choices. Translation completeness unchecked |
 | C-202 | Save path and pending writes | DONE | `settings/SettingsPage.tsx:64`. `test_busy_lock_queues_edit_and_writes_nothing` |
-| C-203 | Desktop-only branches | PARTIAL | `settings/GeneralPanel.tsx:82`. `test_read_outside_desktop_app_says_not_available`. Connect desktop mode to the launcher so storage and automatic opening activate |
+| C-203 | Desktop-only branches | UNVERIFIED | `settings/GeneralPanel.tsx`. `test_read_outside_desktop_app_says_not_available`, `test_save_outside_desktop_app_is_refused_and_writes_nothing`. Active only when the desktop app starts the API (`MPT_DESKTOP=1`); needs the desktop app |
 | C-204 | Recover interrupted publishing | DONE | `app/asgi.py:46`. `test_fastapi_startup_recovers_interrupted_cross_posts`. Interrupted posts fail without automatic republishing |
 | C-210 | Update indicator | UNVERIFIED | `frontend/src/components/layout/shell-notices.tsx:51`. `test_notices_show_only_low_disks_and_a_real_update`. Live release lookup needs network access |
-| C-211 | Onboarding tour | PARTIAL | `create/guide.tsx:18`. `is there on the first visit and stays away once it is closed`. The guide links to settings but lacks the guided steps targeting controls |
+| C-211 | Onboarding tour | DONE | `tour.spec.ts`: `the guided tour walks through the services and ends at the create button`, `Escape leaves the tour and keeps the page usable` |
 | C-212 | Vietnamese studio switch | NOT NEEDED | `webui/Main.py:273`. Studio is already open. Local creation has a route |
 | C-213 | Final prompt preview dialog | DONE | `create-sources/steps/script.tsx:254`. `the final script prompt is shown inline from the server's preview` |
 | C-214 | Restore confirmation | DONE | `create-sources/index.tsx:575`. `with a draft that has content, the user is asked inline before it is replaced` |
@@ -199,7 +199,7 @@ Screen paths start at `frontend/src/features/` unless rooted elsewhere in the re
 | C-231 | CLI subtitle flags | NOT NEEDED | `cli.py:696`. Independent command line |
 | C-232 | Video-project CLI | NOT NEEDED | `app/services/video_project.py:928`. Independent command line |
 | C-233 | Desktop ready marker | DONE | `frontend/src/components/layout/app-shell.tsx:42`. Browser: `C-233 Studio exposes the desktop splash marker once ready` |
-| C-234 | Desktop storage folder choice | PARTIAL | `settings/GeneralPanel.tsx:115`. `test_save_writes_the_preference_file_like_the_old_page`. Desktop accepts typed paths. Add native folder selection and opening |
+| C-234 | Desktop storage folder choice | UNVERIFIED | Same screen as C-196. The native folder dialog needs a check in the desktop app on Windows |
 | C-235 | CLI source list | NOT NEEDED | `cli.py:384`. Independent command line |
 
 ## Studio
@@ -209,15 +209,15 @@ Screen paths start at `frontend/src/features/` unless rooted elsewhere in the re
 | S-001 | App navigation and sidebar | DONE | `frontend/src/components/layout/sidebar.tsx:17`. `Ctrl+K mở bảng lệnh và chọn một trang`. Feature routes replace the page list |
 | S-002 | Forced redirect to Advanced while restore candidate | NOT NEEDED | `webui/features/studio.py:62`. Restore links directly to Sources |
 | S-003 | Low-disk warning banner on pages | DONE | `frontend/src/components/layout/shell-notices.tsx:43`. `test_notices_show_only_low_disks_and_a_real_update` |
-| S-004 | Sidebar status: busy / local server | PARTIAL | `frontend/src/components/layout/jobs-indicator.tsx:41`. `hiển thị trạng thái máy chủ`. Active jobs are visible. Add the idle server port shown in the old sidebar |
+| S-004 | Sidebar status: busy / local server | DONE | `components/layout/jobs-indicator.tsx`, `settings/MaintenancePanels.tsx`. `hiển thị trạng thái máy chủ`. The top bar shows the running jobs; Cài đặt > Studio Việt shows the port of the local server |
 | S-005 | Pipeline selector (Studio Việt or original) | NOT NEEDED | `webui/features/studio.py:153`. Local and Sources have separate routes |
 | S-006 | Draft persistence (no keys stored) | DONE | `create-local/index.tsx:49`. `sends the writer key only for the API writer and never as a stored field` |
-| S-007 | Home metrics (videos, exports, other, waiting) | PARTIAL | `library/library-page.tsx:329`. `test_summary_counts_exports_copies_and_waiting`. Make the library totals visible. They are screen-reader only |
+| S-007 | Home metrics (videos, exports, other, waiting) | DONE | `create/LibraryOverview.tsx`. `test_home_overview_counts`, `home shows what the library holds and links to each kind` |
 | S-008 | GPU status | DONE | `settings/MaintenancePanels.tsx:134`. `test_studio_status_is_read_only_and_shows_no_paths`. Moved to Studio settings |
 | S-009 | Free disk space | DONE | `settings/MaintenancePanels.tsx:87`. `test_status_shape_and_disks_without_paths`. Moved to Studio settings |
-| S-010 | Content library table on home | PARTIAL | `library/filters-panel.tsx:55`. `test_facets_count_each_value_given_the_other_filters`. Show counts for all content types together on the overview |
-| S-011 | Latest videos on home | PARTIAL | `create/index.tsx:273`. `test_finished_projects_come_before_failed_ones`. Link recent library videos to item detail. Home lists projects |
-| S-012 | Quick jobs table | PARTIAL | `queue/index.tsx:142`. `test_list_filters_and_newest_first`. Restore the quick job ID and output seconds columns |
+| S-010 | Content library table on home | DONE | `create/LibraryOverview.tsx`. Counts per content type on the home page, each links to the filtered library. `home shows what the library holds and links to each kind` |
+| S-011 | Latest videos on home | DONE | `create/index.tsx`. "Gần đây" on the home page lists the newest films with their picture; library videos open from the counts line. `test_finished_projects_come_before_failed_ones` |
+| S-012 | Quick jobs table | DONE | `queue/RunTimes.tsx`. `/queue distinguishes Studio Việt video length from render time` |
 | S-013 | Advanced task panel | DONE | `history/index.tsx:92`. `history: intro, search, empty filter and result filter`. Advanced tasks use History and Queue |
 | S-014 | Studio settings section and readiness | DONE | `settings/MaintenancePanels.tsx:119`. `test_studio_status_is_read_only_and_shows_no_paths` |
 | S-020 | Writer select: Ollama / API / Codex | DONE | `create-local/form.tsx:150`. `test_options_show_writers_with_readiness_and_consent` |
@@ -229,11 +229,11 @@ Screen paths start at `frontend/src/features/` unless rooted elsewhere in the re
 | S-026 | Style: Tiêu chuẩn / Review phim | DONE | `create-local/form.tsx:115`. `test_start_passes_all_parameters_and_keeps_the_key_out_of_the_response` |
 | S-027 | VieNeu voice select | DONE | `create-local/form.tsx:104`. `test_start_passes_all_parameters_and_keeps_the_key_out_of_the_response` |
 | S-028 | Trending voice recommendation | DONE | `create-local/form.tsx:111`. `test_voice_pick_prefers_the_recommendation_then_the_default`. Local default uses trending |
-| S-029 | Voice profile notices (F5 licence) | PARTIAL | `create-local/form.tsx:282`. `test_f5_profile_carries_licence_and_unknown_state`. Show the profile check and F5 non-commercial licence when selected |
+| S-029 | Voice profile notices (F5 licence) | DONE | `create-local/form.tsx`. `test_f5_profile_carries_licence_and_unknown_state`. The form shows the rights, the sample check and the F5 non-commercial licence of the chosen voice |
 | S-030 | Duration 10-60 s step 5, default 20 | DONE | `create-local/form.tsx:125`. `test_options_show_writers_with_readiness_and_consent` |
 | S-031 | Fresh run without cache | DONE | `create-local/form.tsx:201`. Browser: `S-031 fresh run without cache is sent` |
 | S-032 | Script mode: AI or own script | DONE | `create-local/form.tsx:41`. `test_own_script_skips_writer_and_its_consent` |
-| S-033 | Clip source: local pick or library | PARTIAL | `create-local/form.tsx:218`. `test_ordered_clips_need_exactly_the_right_count`. Enable ordered library selection and pass clip IDs |
+| S-033 | Clip source: local pick or library | DONE | `create-local/form.tsx`. `ordered selection lists available clips and preserves playback order`, `test_ordered_clips_need_exactly_the_right_count` |
 | S-034 | Smooth transitions switch | DONE | `create-local/form.tsx:203`. `test_start_passes_all_parameters_and_keeps_the_key_out_of_the_response` |
 | S-035 | Captions switch | DONE | `create-local/form.tsx:205`. `test_start_passes_all_parameters_and_keeps_the_key_out_of_the_response` |
 | S-036 | Music volume 0-40, default 21 | DONE | `create-local/form.tsx:207`. `test_options_show_writers_with_readiness_and_consent` |
@@ -270,7 +270,7 @@ Screen paths start at `frontend/src/features/` unless rooted elsewhere in the re
 | S-071 | Draft or full build | UNVERIFIED | `creative/scenes/build.tsx:62`. `test_build_is_idempotent_while_running_and_finishes`. Needs a real Creative render |
 | S-072 | Build run and stop | DONE | `creative/scenes/build.tsx:69`. `test_cancelled_run_is_cancelled` |
 | S-073 | Progress from engine stages | DONE | `creative/scenes/build.tsx:79`. `test_background_run_drives_state_and_no_duplicates` |
-| S-074 | Storyboard scene table and sources | PARTIAL | `creative/scenes/editor.tsx:234`. `test_unverified_fact_sets_warning`. Add source links, checks and credits beside the claims |
+| S-074 | Storyboard scene table and sources | DONE | `creative/scenes/research.tsx`. `creative/scenes/research.test.tsx`, `test_unverified_fact_sets_warning`. Sources, checks and credits show in the editor and on the project page |
 | S-075 | Quality panel | DONE | `projects/creative/CreativeFilmPanel.tsx:173`. `test_film_with_scores_reports_total_and_pass_rule` |
 | S-076 | Available motion kits | DONE | `creative/kits.tsx:20`. `test_kits_lists_name_and_summary` |
 | S-080 | 3D model library and upload | DONE | `creative/models/index.tsx:236`. `the models tab takes a .glb file into the form without uploading it` |
@@ -281,7 +281,7 @@ Screen paths start at `frontend/src/features/` unless rooted elsewhere in the re
 | S-093 | Voice per role and casting | DONE | `sitcom/index.tsx:446`. `test_fixed_voice_overrides_candidates`. Role choice and automatic casting. Only three catalogue previews |
 | S-100 | Product ad photo and style | UNVERIFIED | `product/index.tsx:99`. `test_run_renders_reports_frames_and_saves_the_result`. Needs Ollama and a live render |
 | S-101 | Copy fields with hide switches | DONE | `product/index.tsx:494`. `test_hidden_text_is_empty_and_none_lets_the_style_decide` |
-| S-102 | Scene script and progress text | PARTIAL | `product/index.tsx:257`. `test_progress_and_problem_come_from_what_the_engine_printed`. Restore the recognition message and scene number alongside frame counts |
+| S-102 | Scene script and progress text | DONE | `product/index.tsx`. `test_progress_and_problem_come_from_what_the_engine_printed`. Shows the recognition message and the frame count. The engine never prints a scene number, so none is shown |
 | S-103 | Anime film from brief | UNVERIFIED | `anime/film.tsx:100`. `test_render_run_reports_stages_stills_and_video`. Needs GPU and local models |
 | S-104 | Blender 3D scene | UNVERIFIED | `anime/scene3d.tsx:50`. `test_render_runs_durably_with_real_progress_and_the_same_key_returns_one_run`. Needs Blender |
 | S-105 | Duel animation | UNVERIFIED | `anime/duel.tsx:29`. `test_render_runs_with_progress_and_ends_with_a_playable_film`. Needs a live animation render |
@@ -289,10 +289,10 @@ Screen paths start at `frontend/src/features/` unless rooted elsewhere in the re
 | S-110 | Library filters | DONE | `library/filters-panel.tsx:55`. `test_dates_filter_and_validation` |
 | S-111 | Group by day or topic | DONE | `library/library-page.tsx:304`. `with grouping starts a heading per topic and never mixes topics in one row`. Topic headings under topic sort |
 | S-112 | Library cards and detail | DONE | `library/details-pane.tsx:86`. `test_detail_has_text_locations_without_paths_and_both_directions` |
-| S-113 | Library compare | PARTIAL | `library/bulk-bar.tsx:130`. `test_compare_needs_two_to_four_distinct_items`. Include transcript and flagged lines beside each compared version |
+| S-113 | Library compare | DONE | `library/bulk-bar.tsx`. `thư viện: chỉ đánh dấu câu của bản xuất và mở đúng báo cáo`, `test_compare_post_keeps_review_numbers_with_the_export` |
 | S-114 | Library playback including large files | DONE | `library/details-pane.tsx:86`. `test_range_returns_206`. Streaming replaces the in-memory 250 MB cutoff |
 | S-115 | Tags add and bulk edit | DONE | `library/bulk-bar.tsx:25`. `test_bulk_tags_updates_all_and_refuses_unknown_ids` |
-| S-116 | Library locations and reports | PARTIAL | `library/details-pane.tsx:136`. `test_detail_has_text_locations_without_paths_and_both_directions`. Add report inspection and safe folder access. Only readable copy counts replace paths |
+| S-116 | Library locations and reports | DONE | `library/details-pane.tsx`. `test_report_only_by_catalogue_id_redacted_and_bounded`, `test_reveal_checks_peer_desktop_and_current_copy` |
 | S-117 | Sources, scan, backup, archive | DONE | `library/sources-sheet.tsx:56`. `test_worker_pause_resume_rescan`. Rescan, backup and sources. ZIP in library/bulk-bar.tsx:88 |
 | S-118 | Library indexer service | NOT NEEDED | `webui/features/vietnamese.py:19`. Indexer is a background service |
 | S-120 | Sample video when no output | DONE | `create-local/latest.tsx:68`. `with no finished film and the sample file present, the sample is shown as Video mẫu` |

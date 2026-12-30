@@ -139,7 +139,9 @@ def test_start_runs_the_engine_with_a_request_file_and_no_secret(ready, home, st
     assert argv[argv.index("-m") + 1] == "vn.sitcom" and argv[-2] == "--request"
     request = json.loads(Path(argv[-1]).read_text("utf8"))
     assert request["mode"] == "render" and request["topic"] == "Tại sao vàng tăng giá?"
-    assert request["story"] == [["0", "Con ơi, vàng lên giá rồi kìa?"], ["2", "Bố ơi, con mua ít thôi!"]]
+    from vn.sitcom import validate_pairs
+
+    assert validate_pairs(request["story"]) == [["0", "Con ơi, vàng lên giá rồi kìa?"], ["2", "Bố ơi, con mua ít thôi!"]]
     assert request["voices"] == ["v3:Mạnh Dũng", None, "v3:Anh Khôi"]
     assert not any("key" in k.lower() or "token" in k.lower() for k in request)
 

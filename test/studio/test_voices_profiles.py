@@ -1,6 +1,8 @@
 """Voice references and profiles: samples, saving with rights, references typed as audio."""
 
+import io
 import json
+import wave
 
 import pytest
 
@@ -18,7 +20,11 @@ class FakeProfiles:
     def normalize(self, data, start, duration):
         if not 3 <= duration <= 12:
             raise ValueError("Cần đoạn mẫu từ 3 đến 12 giây.")
-        return b"RIFF" + data[:8]
+        buffer = io.BytesIO()
+        with wave.open(buffer, "wb") as wav:
+            wav.setparams((1, 2, 24000, 0, "NONE", ""))
+            wav.writeframes(bytes(int(duration * 24000) * 2))
+        return buffer.getvalue()
 
     def save(self, audio, name, transcript):
         folder = self.root / self.KEY

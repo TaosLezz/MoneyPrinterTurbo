@@ -76,9 +76,13 @@ def list_models() -> list[ModelItem]:
 
 def add(body: AddIn) -> ModelItem:
     path: Path = uploads.resolve_upload(body.upload_id, "model_3d")
-    name = body.name.strip() or path.stem
+    name = body.name.strip()
+    # Keep the unique upload id for unnamed models so equal filenames cannot overwrite one another.
+    model_id = None if name else path.stem
+    if not name:
+        name = Path(uploads.load(body.upload_id)["name"]).stem[:80].strip()
     try:
-        entry = engine.add(path.read_bytes(), name, body.licence, author=body.author,
+        entry = engine.add(path.read_bytes(), name, body.licence, id=model_id, author=body.author,
                            source=body.source, height=body.height)
     except engine.ModelError as exc:
         raise StudioError(422, "model_invalid", str(exc),

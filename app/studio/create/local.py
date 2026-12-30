@@ -208,6 +208,8 @@ def _normalise_lines(script: str) -> list[str]:
 def check_script(script: str | None, seconds: int) -> tuple[list[LineProblem], list[str], int]:
     """Per-line result, global problems, and the number of lines the length needs."""
     expected = seconds // PER_LINE_SECONDS
+    if seconds % PER_LINE_SECONDS:
+        return [], ["Chọn thời lượng theo từng bước 5 giây."], expected
     if script is None:
         return [], [], expected
     lines = _normalise_lines(script)

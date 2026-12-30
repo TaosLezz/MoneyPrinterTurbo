@@ -347,3 +347,22 @@ def test_stock_and_creative_ids_point_to_their_engine(monkeypatch):
         topic="Biển", script="", seconds=30, ratio="9:16", count=1, consent=False, voice_id="", key="k"))
     source, local = jobs_registry.source_for(out["job_ids"][0])
     assert (source.engine, local) == ("classic", "task-9")
+
+
+@pytest.mark.parametrize(("style", "limit"), [("sitcom", 80), ("local", 200), ("review", 200)])
+def test_plan_checks_single_engine_topic_length(client, ready, style, limit, monkeypatch):
+    monkeypatch.setattr(quick_service, "pick_vn_voice", lambda *a, **kw: VoicePick(id="Ly", name="Ly"))
+    body = {"style": style, "topic": "á" * (limit + 1)}
+    plan = _post(client, "plan", body).json()
+    assert any(str(limit) in problem["message"] for problem in plan["problems"])
+    assert _post(client, "quick", body).status_code == 409
+
+
+@pytest.mark.parametrize(("style", "ratio"), [("sitcom", "16:9"), ("local", "9:16"), ("review", "9:16")])
+def test_fixed_frame_matches_the_engine(client, ready, style, ratio, monkeypatch):
+    monkeypatch.setattr(quick_service, "pick_vn_voice", lambda *a, **kw: VoicePick(id="Ly", name="Ly"))
+    requested = "9:16" if ratio == "16:9" else "16:9"
+    plan = _post(client, "plan", {"topic": "Mưa", "style": style, "ratio": requested}).json()
+    assert plan["ratio"] == ratio and any(ratio in line for line in plan["adjustments"])
+    options = client.get("/api/v1/studio/create/options").json()
+    assert next(row["ratios"] for row in options if row["style"] == style) == [ratio]

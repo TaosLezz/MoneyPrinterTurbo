@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from app.studio import system as system_service
 from app.studio.creative import writers as writers_service
-from app.studio.create.rules import BATCH_STYLES, Readiness
+from app.studio.create.rules import BATCH_STYLES, FIXED_RATIOS, RATIOS, Readiness
 from app.studio.settings.links import settings_link
 
 
@@ -170,7 +170,7 @@ def options() -> list[dict]:
             "settings": settings,
             "seconds": {"min": 10 if key in ("local", "review") else 15,
                         "max": 60 if key in ("local", "review") else 90, "step": 5},
-            "ratios": ["9:16", "16:9"] if key in ("local", "review", "sitcom", "stock") else ["9:16", "16:9", "1:1"],
+            "ratios": [FIXED_RATIOS[key]] if key in FIXED_RATIOS else list(RATIOS),
             "max_count": max_count,
             "home_max_count": min(HOME_MAX_COUNT, max_count),
             "accepts_script": key in ("local", "review"),

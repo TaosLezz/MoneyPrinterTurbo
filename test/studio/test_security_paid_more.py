@@ -41,7 +41,8 @@ def test_quick_start_same_key_other_request_refused(quick_store):
 # --- batch build: a paid writer needs consent on every build ------------------------------------
 
 def test_batch_build_with_paid_writer_needs_consent(tmp_path, monkeypatch):
-    rec = {"id": "b1", "engine": "creative", "phase": "ready", "items": [{"state": "queued"}]}
+    rec = {"id": "b1", "engine": "creative", "phase": "ready",
+           "items": [{"state": "queued", "idea": "Biển"}]}
     monkeypatch.setattr(batches, "_record", lambda batch_id: rec)
     monkeypatch.setattr(batches, "_paid", lambda: True)
     body = batches.BuildIn()  # consent defaults to False

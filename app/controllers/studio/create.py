@@ -10,6 +10,8 @@ from __future__ import annotations
 from pydantic import BaseModel, Field
 
 from app.controllers.studio import new_router
+from app.studio.cartoons.sitcom import TOPIC_MAX as SITCOM_TOPIC_MAX
+from app.studio.create.models import LOCAL_TOPIC_MAX
 from app.studio.create import local as local_service
 from app.studio.create import options as options_service
 from app.studio.create import quick as quick_service
@@ -134,6 +136,10 @@ def _plan(body: PlanIn) -> PlanOut:
                 provider=", ".join(paid),
                 what_is_sent="Chủ đề và yêu cầu của bạn được gửi tới nhà cung cấp trả phí để viết kịch bản.",
             )
+    problems = [ProblemOut(code="not_ready", message=p.message, settings=p.settings) for p in plan.problems]
+    limit = {"local": LOCAL_TOPIC_MAX, "review": LOCAL_TOPIC_MAX, "sitcom": SITCOM_TOPIC_MAX}.get(plan.style)
+    if plan.count == 1 and limit and len(" ".join(body.topic.split())) > limit:
+        problems.append(ProblemOut(code="topic_length", message=f"Rút gọn chủ đề còn tối đa {limit} ký tự."))
     warnings = list(plan.warnings)
     if plan.count > 1 and plan.style in ("local", "sitcom", "stock") and not writers_service.readiness().ready:
         warnings.append("Chưa có AI viết ý tưởng sẵn sàng, nên nhiều video sẽ không bắt đầu từ đây. "
@@ -148,7 +154,7 @@ def _plan(body: PlanIn) -> PlanOut:
         adjustments=plan.adjustments,
         warnings=warnings,
         consent=consent,
-        problems=[ProblemOut(code="not_ready", message=p.message, settings=p.settings) for p in plan.problems],
+        problems=problems,
         voice_id=plan.voice_id,
         voice_name=plan.voice_name,
         script_used=plan.script_used,

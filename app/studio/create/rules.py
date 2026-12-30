@@ -16,8 +16,7 @@ from dataclasses import dataclass, field
 
 SECONDS_MIN, SECONDS_MAX, SECONDS_STEP = 15, 90, 5
 RATIOS = ("9:16", "16:9", "1:1")
-# Studio Việt renders landscape and portrait only.
-LOCAL_RATIOS = ("9:16", "16:9")
+FIXED_RATIOS = {"local": "9:16", "review": "9:16", "sitcom": "16:9"}
 LOCAL_SECONDS_MAX = 60
 LOCAL_SECONDS_MIN = 10
 PER_LINE_SECONDS = 5
@@ -127,7 +126,7 @@ def make_plan(
         chosen = choose_auto(ready, has_script) or "auto"
 
     rounded = round_seconds(seconds)
-    used_ratio = ratio
+    used_ratio = FIXED_RATIOS.get(chosen, ratio)
     used_count = count
     used_voice = voice or VoicePick()
 
@@ -141,11 +140,10 @@ def make_plan(
         if rounded > LOCAL_SECONDS_MAX:
             rounded = LOCAL_SECONDS_MAX
             adjustments.append(f"Studio Việt làm tối đa {LOCAL_SECONDS_MAX} giây mỗi video.")
-        if ratio not in LOCAL_RATIOS:
-            used_ratio = "9:16"
-            adjustments.append("Studio Việt chỉ làm video ngang hoặc dọc, nên dùng tỷ lệ 9:16.")
     elif rounded != seconds:
         adjustments.append(f"Thời lượng làm tròn thành {rounded} giây (bước {SECONDS_STEP} giây).")
+    if used_ratio != ratio:
+        adjustments.append(f"{ENGINE_NAMES[chosen]} chỉ xuất video tỷ lệ {used_ratio}.")
     if chosen == "creative" and ratio not in RATIOS:
         used_ratio = "9:16"
 

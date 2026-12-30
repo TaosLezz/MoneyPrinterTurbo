@@ -7,6 +7,9 @@ so profiles cannot be removed or renamed from here; the API says so with ``can_d
 from __future__ import annotations
 
 import hashlib
+import io
+import subprocess
+import wave
 from pathlib import Path
 from typing import Any
 
@@ -39,13 +42,15 @@ def cut_sample(upload_path: Path, start: float, duration: float) -> dict[str, An
         raise StudioError(413, "upload_too_large", "Tệp quá lớn để cắt mẫu.")
     try:
         audio = profiles.normalize(upload_path.read_bytes(), start, duration)
-    except (OSError, ValueError, RuntimeError) as exc:
+        with wave.open(io.BytesIO(audio)) as wav:
+            seconds = wav.getnframes() / wav.getframerate()
+    except (OSError, ValueError, RuntimeError, subprocess.SubprocessError, EOFError, wave.Error) as exc:
         raise StudioError(422, "sample_unreadable",
                           "Không đọc được đoạn này. Chọn ít nhất 3 giây có lời nói rõ.",
                           "Thử đoạn khác hoặc tệp khác.") from exc
     sample_id = hashlib.sha256(audio).hexdigest()[:24]
     (samples_dir() / f"{sample_id}.wav").write_bytes(audio)
-    return {"sample_id": sample_id, "seconds": round(duration, 2)}
+    return {"sample_id": sample_id, "seconds": round(seconds, 2)}
 
 
 def sample_path(sample_id: str) -> Path:
@@ -75,7 +80,7 @@ def list_profiles() -> list[dict[str, Any]]:
             if not voice_id.startswith(prefix):
                 continue
             key = profiles.profile_id(voice_id)
-            name = label.split(" · ")[0]
+            name = label.rsplit(" · ", 2)[0]
             row = rows.setdefault(key, {"key": key, "name": name, "engines": [], "can_delete": False})
             row["engines"].append({"voice_id": voice_id, "engine": engine})
     return sorted(rows.values(), key=lambda r: r["name"])

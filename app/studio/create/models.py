@@ -73,10 +73,13 @@ class Consents(BaseModel):
     codex: bool = Field(False, description="Use the Codex CLI account for this run")
 
 
+LOCAL_TOPIC_MAX = 200
+
+
 class LocalDraft(BaseModel):
     """Everything the page sends. Secrets are only here for one request and are never stored."""
 
-    topic: str = Field("", max_length=200)
+    topic: str = Field("", max_length=LOCAL_TOPIC_MAX)
     voice: str = Field(..., min_length=1, max_length=120, pattern=r"^[^\x00-\x1f]+$")
     seconds: int = Field(20, ge=10, le=60)
     style: StyleId = "standard"

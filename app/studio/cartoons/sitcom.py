@@ -160,7 +160,9 @@ def _story_rows(story: list[StoryLine] | None) -> list[list[Any]] | None:
     from vn.sitcom import validate_pairs
 
     try:
-        return validate_pairs([[line.role, line.text] for line in story])
+        # validate_pairs returns the speech worker's string roles. The request reader still needs integers.
+        rows = validate_pairs([[line.role, line.text] for line in story])
+        return [[int(role), text] for role, text in rows]
     except ValueError as exc:
         raise StudioError(422, "story_invalid", str(exc),
                           "Sửa các lượt thoại quá dài, trống hoặc có cụm từ không phù hợp.") from exc

@@ -641,3 +641,18 @@ def test_failed_local_stop_keeps_running_item(studio_home, monkeypatch, no_super
         batches.cancel(batch.id)
     assert error.value.code == "stop_failed"
     assert [row.state for row in batches.get(batch.id).items] == ["running", "queued"]
+
+
+def test_oversized_generated_idea_pauses_auto_build_for_edit(monkeypatch, studio_home, no_supervisor):
+    _ready(monkeypatch)
+    calls = _llm(monkeypatch, angles=["á" * 81])
+    created = batches.create(_sitcom([], write_ideas=True, auto=True))
+    batches._advance(created.id)
+    result = batches.get(created.id)
+    assert result.phase == "ready" and "80" in result.error
+    assert result.items[0].idea == "á" * 81
+    with pytest.raises(StudioError, match="80"):
+        batches.build(created.id, batches.BuildIn())
+    batches.edit_item(created.id, 1, batches.ItemEdit(idea="Mưa đầu mùa"))
+    assert batches.build(created.id, batches.BuildIn()).phase == "building"
+    assert len(calls) == 1

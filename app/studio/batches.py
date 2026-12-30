@@ -49,7 +49,8 @@ from app.studio import media as media_service
 from app.studio.cartoons import sitcom as sitcom_service
 from app.studio.cartoons.sitcom import SitcomStart
 from app.studio.create import local as local_service
-from app.studio.create.models import StartIn
+from app.studio.create.models import LOCAL_TOPIC_MAX, StartIn
+from app.studio.create.rules import FIXED_RATIOS
 from app.studio.creative import jobs, requests as requests_service, series as series_service, writers
 from app.studio.creative.requests import PriceIn, RequestIn
 from app.studio.creative.series import SeriesStart
@@ -398,9 +399,18 @@ def angles(body: AnglesIn) -> AnglesOut:
     return AnglesOut(angles=out[: body.count], writer=label, paid=paid)
 
 
+def _check_idea(engine: str, idea: str) -> None:
+    limit = {"sitcom": sitcom_service.TOPIC_MAX, "local": LOCAL_TOPIC_MAX}.get(engine)
+    if limit and not 1 <= len(idea) <= limit:
+        raise StudioError(422, "idea_length", f"Mỗi ý tưởng cần từ 1 đến {limit} ký tự.",
+                          "Sửa ý tưởng rồi thử lại.")
+
+
 def _create_adapter(body: BatchIn, batch_id: str) -> BatchDetail:
     """Studio Việt or sitcom: the ideas are typed here, or written first by the app's writer."""
     ideas = [_clean(idea) for idea in body.ideas if _clean(idea)]
+    for idea in ideas:
+        _check_idea(body.engine, idea)
     if body.write_ideas and ideas:
         raise StudioError(422, "ideas_conflict", "Chọn hoặc tự gõ ý tưởng, không cả hai.",
                           "Xóa ý tưởng đã gõ, hoặc bỏ chọn viết ý tưởng tự động.")
@@ -425,20 +435,26 @@ def _create_adapter(body: BatchIn, batch_id: str) -> BatchDetail:
         if pick.problem is not None:
             raise StudioError(409, "not_ready", pick.problem.message, "Mở Cài đặt › Giọng nói để cài giọng đọc.")
         voice = pick.id
+        if body.options.seconds % local_service.PER_LINE_SECONDS:
+            raise StudioError(422, "seconds_range", "Chọn thời lượng theo từng bước 5 giây.")
         if body.options.seconds > 60:
             raise StudioError(422, "seconds_range", "Studio Việt chỉ làm video tới 60 giây.",
                               "Chọn độ dài từ 15 đến 60 giây.")
+    options = body.options.model_dump()
+    if body.engine in FIXED_RATIOS:
+        options["aspect_ratio"] = FIXED_RATIOS[body.engine]
+    if not body.write_ideas:
+        options["count"] = len(ideas)
     record: dict[str, Any] = {
         "id": batch_id, "engine": body.engine, "topic": _clean(body.topic),
-        "options": body.options.model_copy(update={"count": max(1, len(ideas))}).model_dump(),
+        "options": options,
         "created_at": datetime.now().isoformat(), "phase": "ready", "auto": body.auto,
         "budget_usd": 0, "prices": {}, "consent_items": 0, "children": [],
         "items": [_new_item(n, idea) for n, idea in enumerate(ideas, start=1)],
         "cancelled": False, "supervisor": "", "error": "", "hint": "", "voice": voice,
     }
     if body.write_ideas:
-        record.update(phase="ideas", items=[], ideas_started_at=time.time(), ideas_consent=bool(body.consent),
-                      options=body.options.model_dump())
+        record.update(phase="ideas", items=[], ideas_started_at=time.time(), ideas_consent=bool(body.consent))
     elif body.auto:
         record["phase"] = "building"
     _save(batch_id, record)
@@ -707,6 +723,8 @@ def build(batch_id: str, body: BuildIn) -> BatchDetail:
         raise StudioError(409, "wrong_phase", "Lô này chưa sẵn sàng để dựng.",
                           "Chỉ dựng được khi các ý tưởng đã viết xong.")
     queued = [i for i in record["items"] if i["state"] == "queued"]
+    for item in queued:
+        _check_idea(record["engine"], item["idea"])
     if not queued:
         raise StudioError(422, "nothing_to_build", "Không còn video nào để dựng.",
                           "Thêm ý tưởng mới hoặc tạo lô khác.")
@@ -734,7 +752,9 @@ def add_item(batch_id: str, body: ItemIn) -> BatchDetail:
                           "Đánh dấu ô đồng ý, hoặc chọn một AI chạy trên máy này.")
     def apply(rec: dict) -> None:
         n = max([i["n"] for i in rec["items"]] or [0]) + 1
-        rec["items"].append(_new_item(n, _clean(body.idea)))
+        idea = _clean(body.idea)
+        _check_idea(engine, idea)
+        rec["items"].append(_new_item(n, idea))
         if body.consent:
             rec["consent_items"] = rec.get("consent_items", 0) + 1
         if rec["phase"] in ("done", "failed"):
@@ -756,7 +776,9 @@ def edit_item(batch_id: str, n: int, body: ItemEdit) -> BatchDetail:
         if item["state"] != "queued":
             raise StudioError(409, "wrong_state", "Chỉ sửa được ý tưởng chưa dựng.",
                               "Video này đã bắt đầu hoặc đã xong.")
-        item["idea"] = _clean(body.idea)
+        idea = _clean(body.idea)
+        _check_idea(rec["engine"], idea)
+        item["idea"] = idea
     _update(batch_id, apply)
     return get(batch_id)
 
@@ -1043,6 +1065,12 @@ def _adapter_ideas_step(batch_id: str, record: dict) -> bool:
         _update(batch_id, phase="ready", error=exc.message, hint=exc.hint)
         return False
     items = [_new_item(n, angle) for n, angle in enumerate(out.angles, start=1)]
+    try:
+        for item in items:
+            _check_idea(record["engine"], item["idea"])
+    except StudioError as exc:
+        _update(batch_id, phase="ready", items=items, error=exc.message, hint=exc.hint)
+        return False
     CHECKPOINT("ideas_written")
     phase = "building" if record.get("auto") else "ready"
     _update(batch_id, phase=phase, items=items, error="", hint=f"Ý tưởng do {out.writer} viết. Sửa trước khi dựng."

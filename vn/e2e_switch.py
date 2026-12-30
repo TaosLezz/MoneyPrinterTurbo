@@ -98,7 +98,7 @@ def seed_fake_v3(home: Path) -> Path:
     work = home / "vn" / "work"
     manifest = work / "v3turbo" / "gguf" / "voices" / "manifest.json"
     manifest.parent.mkdir(parents=True, exist_ok=True)
-    manifest.write_text(json.dumps({"fake": True, "voices": [{"name": f"v3:{name}"} for name in V3_VOICES]},
+    manifest.write_text(json.dumps({"fake": True, "voices": [{"name": name} for name in V3_VOICES]},
                                    ensure_ascii=False, indent=2), encoding="utf-8")
     for rel in ("v3turbo/update/model.safetensors", "moss-nano/model-00001-of-00001.safetensors"):
         target = work / rel

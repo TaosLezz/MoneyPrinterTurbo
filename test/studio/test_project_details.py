@@ -166,7 +166,8 @@ def test_classic_detail_reads_script_voice_source_and_subtitles(client, sidecar,
     assert body["sources"] == [{"name": "pexels", "licence": None, "url": None}]
     assert body["scenes"][1]["start"] == pytest.approx(2.5) and body["scenes"][1]["end"] == pytest.approx(5.0)
     finals = {v["name"]: v["final"] for v in body["versions"]}
-    assert finals == {"combined-1.mp4": True, "final-1.mp4": False}
+    # "combined" is the picture track before voice and subtitles
+    assert finals == {"final-1.mp4": True, "combined-1.mp4": False}
 
 
 def test_srt_parser_ignores_broken_cues():

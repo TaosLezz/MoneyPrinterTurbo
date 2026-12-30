@@ -157,6 +157,16 @@ def test_topic_only_start_has_no_story_or_voices_in_request(ready, home, starter
     assert request == {"mode": "render", "topic": "Vì sao có mưa?"}
 
 
+def test_only_films_are_projects(ready, home, starter):
+    from app.studio import projects
+
+    film = sitcom.start(sitcom.SitcomStart(topic="Bánh mì", idempotency_key=KEY))
+    story = sitcom.start_story(sitcom.StartStory(topic="Bánh mì", idempotency_key=KEY + "-story"))
+    assert film.title == "Bánh mì"  # the topic, as the user wrote it
+    assert {job.id for job in sitcom.SOURCE.list()} == {film.id, story.id}
+    assert [job.id for job in projects._video_jobs() if job.engine == sitcom.ENGINE] == [film.id]
+
+
 def test_story_start_and_result_once_written(ready, home, starter, monkeypatch):
     monkeypatch.setattr(sitcom, "ollama_check", ok("ollama", "Ollama"))
     job = sitcom.start_story(sitcom.StartStory(topic="Bánh mì", idempotency_key=KEY))

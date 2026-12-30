@@ -121,8 +121,9 @@ def _with_titles(job: Job, titles: dict[str, str]) -> Job:
 # --- read model -------------------------------------------------------------------------
 
 def _video_jobs() -> list[Job]:
-    engines = svc.video_engines()
-    return [job for job in svc.all_jobs() if job.engine in engines]
+    engines, sources = svc.video_engines(), svc.sources()
+    return [job for job in svc.all_jobs()
+            if job.engine in engines and (job.engine not in sources or sources[job.engine].is_project(job))]
 
 
 def list_projects(*, search: str | None, engine: str | None, state: str | None,

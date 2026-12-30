@@ -64,6 +64,10 @@ class Source:
     # previews, trend scans, analysis) stay in the queue and history only.
     makes_video = False
 
+    def is_project(self, job: Job) -> bool:
+        """Is this run a video? An engine that also has runs that only write a text overrides it."""
+        return self.makes_video
+
     def list(self) -> list[Job]:  # pragma: no cover - interface
         raise NotImplementedError
 

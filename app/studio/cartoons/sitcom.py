@@ -129,7 +129,7 @@ def cast_members() -> list[CastMember]:
     members = []
     for role in range(3):
         voices = [VoiceChoice(id=f"v3:{n}", name=n) for n in VOICE_NAMES[role] if n in installed]
-        default = f"v3:{VOICE_NAMES[role][0]}" if f"{VOICE_NAMES[role][0]}" in installed else None
+        default = f"v3:{VOICE_NAMES[role][0]}" if VOICE_NAMES[role][0] in installed else None
         members.append(CastMember(role=role, key=ROLE_KEYS[role], name=ROLE_NAMES[role],
                                   label=ROLE_LABELS[role], default_voice=default, voices=voices))
     return members
@@ -240,7 +240,7 @@ def start(body: SitcomStart) -> Job:
         request["voices"] = voices
     request_file = runs.write_request(request)
     folder = runs.start_run(
-        ENGINE, f"Làm phim: {topic}", _python_argv(request_file), declared=STAGES,
+        ENGINE, topic, _python_argv(request_file), declared=STAGES,
         facts={"Chủ đề": topic, "Lời thoại": "Đã sửa" if rows else "Máy viết"},
         idempotency_key=body.idempotency_key, workdir=_workdir(),
         env={"PYTHONPATH": ""},
@@ -377,4 +377,11 @@ def _outputs_dir() -> Path:
 
 # Queue adapter. ``app.studio.engines`` registers it (it replaces the generic background source
 # for this engine name), so the queue shows stages and frames and the finished outputs.
-SOURCE = runs.RunSource(ENGINE, "Hoạt hình ba nhân vật", _declared_for, outputs=_outputs)
+class _SitcomSource(runs.RunSource):
+    """A run that only writes the dialogue is work for the queue and history, not a project."""
+
+    def is_project(self, job: Job) -> bool:
+        return [stage.key for stage in job.stages] != [key for key, _ in STORY_STAGES]
+
+
+SOURCE = _SitcomSource(ENGINE, "Hoạt hình ba nhân vật", _declared_for, outputs=_outputs)

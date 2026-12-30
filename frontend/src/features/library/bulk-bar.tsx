@@ -56,12 +56,29 @@ export function BulkBar({ selection, loadedCount, onSelectAll, onClear, onOpen }
     <div
       role="region"
       aria-label={t("selected", { count })}
-      className="max-sm:fixed max-sm:inset-x-0 max-sm:bottom-0 max-sm:z-30 max-sm:max-h-[40vh] max-sm:overflow-y-auto max-sm:border-t max-sm:bg-background max-sm:px-3 max-sm:pb-[max(0.5rem,env(safe-area-inset-bottom))] sticky top-0 z-10 flex flex-wrap items-center gap-2 border-b border-border bg-background/95 py-2 backdrop-blur supports-[backdrop-filter]:bg-background/80"
+      // On a phone it is one row at the bottom that scrolls sideways, so it never covers the list.
+      className="z-10 flex items-center gap-2 border-border bg-background py-2 max-sm:fixed max-sm:inset-x-0 max-sm:bottom-0 max-sm:z-30 max-sm:overflow-x-auto max-sm:border-t max-sm:px-3 max-sm:pb-[max(0.5rem,env(safe-area-inset-bottom))] max-sm:*:shrink-0 sm:sticky sm:top-0 sm:flex-wrap sm:border-b sm:bg-background/95 sm:backdrop-blur sm:supports-[backdrop-filter]:bg-background/80"
     >
-      <p className="mr-1 text-sm font-medium text-foreground">{t("selected", { count })}</p>
+      <p className="mr-1 whitespace-nowrap text-sm font-medium text-foreground">{t("selected", { count })}</p>
       {loadedCount > count ? (
         <Button size="sm" variant="ghost" onClick={onSelectAll}>{t("selectAll")}</Button>
       ) : null}
+      <Link
+        href={`/create/sources?items=${encodeURIComponent(selection.ids.join(","))}`}
+        className={buttonVariants({ variant: "secondary", size: "sm" })}
+      >
+        <Film className="size-4" aria-hidden />
+        {t("useInVideo")}
+      </Link>
+      <Button size="sm" variant="secondary" icon={<Download className="size-4" aria-hidden />} loading={downloading} onClick={() => void download()}>
+        {t("download")}
+      </Button>
+      <Button size="sm" variant="secondary" icon={<GitCompare className="size-4" aria-hidden />} disabled={!canCompare(selection)} title={canCompare(selection) ? undefined : t("compareHint")} onClick={() => setComparing(true)}>
+        {t("compare")}
+      </Button>
+      <Button size="sm" variant="ghost" icon={<X className="size-4" aria-hidden />} onClick={onClear}>
+        {t("clearSelection")}
+      </Button>
       <form
         className="flex min-w-64 flex-1 items-center gap-2 sm:max-w-sm"
         onSubmit={(event) => {
@@ -80,22 +97,6 @@ export function BulkBar({ selection, loadedCount, onSelectAll, onClear, onOpen }
           {t("apply")}
         </Button>
       </form>
-      <Link
-        href={`/create/sources?items=${encodeURIComponent(selection.ids.join(","))}`}
-        className={buttonVariants({ variant: "secondary", size: "sm" })}
-      >
-        <Film className="size-4" aria-hidden />
-        {t("useInVideo")}
-      </Link>
-      <Button size="sm" variant="secondary" icon={<Download className="size-4" aria-hidden />} loading={downloading} onClick={() => void download()}>
-        {t("download")}
-      </Button>
-      <Button size="sm" variant="secondary" icon={<GitCompare className="size-4" aria-hidden />} disabled={!canCompare(selection)} title={canCompare(selection) ? undefined : t("compareHint")} onClick={() => setComparing(true)}>
-        {t("compare")}
-      </Button>
-      <Button size="sm" variant="ghost" icon={<X className="size-4" aria-hidden />} onClick={onClear}>
-        {t("clearSelection")}
-      </Button>
       {error ? <p role="alert" className="w-full text-sm text-danger">{error}</p> : null}
       {bulk.isError ? <p role="alert" className="w-full text-sm text-danger">{mutationErrorText(bulk.error)}</p> : null}
       <Dialog open={comparing} onOpenChange={setComparing}>

@@ -31,6 +31,8 @@ const READONLY = /(^|\/)(app|a11y|visual)\.spec\.ts$/;
 const MUTATING = /(^|\/)(config-safety|failures)\.spec\.ts$/;
 // Heavy flows: they render, poll jobs and write films, so they run one at a time in their own projects.
 const HEAVY = /(^|\/)(flow-[^/]+|creative[^/]*|sitcom|anime|batch|create-home|create-sources[^/]*)\.spec\.ts$/;
+// The flows switch the fake worker (slow, failing) for the whole home, so they run once, on the desktop.
+const FLOWS = /(^|\/)flow-[^/]+\.spec\.ts$/;
 
 export default defineConfig({
   testDir: "tests/e2e",
@@ -54,6 +56,6 @@ export default defineConfig({
     { name: "desktop", testIgnore: [READONLY, MUTATING, HEAVY], use: desktopUse },
     { name: "phone", testIgnore: [READONLY, MUTATING, HEAVY], use: phoneUse },
     { name: "heavy-desktop", testMatch: HEAVY, workers: 1, use: desktopUse },
-    { name: "heavy-phone", testMatch: HEAVY, workers: 1, use: phoneUse },
+    { name: "heavy-phone", testMatch: HEAVY, testIgnore: FLOWS, workers: 1, use: phoneUse },
   ],
 });

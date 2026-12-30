@@ -1,4 +1,29 @@
-# Security and robustness review: Studio backend (agent 09-B, step 1)
+# Security and robustness review of the Studio
+
+## State at the end of the migration
+
+The rounds below are the working log. They say OPEN where a finding was open on that day. This table is the final state.
+No security test is marked as an expected failure any more.
+
+| Finding | Severity | Final state | Proof |
+|---|---|---|---|
+| F-1 Classic routes accepted a rebinding host | High | FIXED | `test_security_routes.py::test_classic_routes_refuse_rebinding_host` |
+| F-2 Studio routes did not ask for the start token on loopback | Medium | FIXED | `test_security_routes.py::test_studio_mutation_without_token_refused_when_token_configured` |
+| S-1 A stored key followed a changed address without a question | High | FIXED: saving asks for a confirmation | `test_security_ssrf.py::test_changed_address_with_stored_key_needs_confirmation_at_save` |
+| S-2 A stored key could go to a remote host over plain http | High | FIXED | `test_security_ssrf.py::test_stored_key_is_not_sent_to_a_plain_http_address` |
+| P-1 Paid consent without the signed price | Medium | FIXED | `test_security_paid.py::test_field_consent_as_bare_id_without_signature_is_refused` |
+| P-2 A spent consent worked again after a restart | Medium | FIXED | `test_security_paid.py::test_consent_spent_before_restart_is_still_refused` |
+| P-4 Creative Engine continued a paid request without consent | Medium | FIXED | `test_security_paid_more.py::test_creative_continue_of_a_paid_request_needs_consent` |
+| F-9, I-8 ZIP held in the browser's memory | Medium | FIXED: one-time link, used by the library | `test_security_archive.py`, `library.spec.ts` |
+| J-2 Job folders readable by other users | Low | FIXED on macOS and Linux (folder mode 0700). No effect on Windows | `app/studio/background.py` |
+| 11, 19, C-1, C-2 Content-Security-Policy | Medium | FIXED, no `unsafe-eval` in production. Scripts still need `unsafe-inline`, no nonce | round 2, part 5; browser suite on the production build |
+| 21, 22, 24 Local reads without a size cap, taskkill without a timeout | Low | ACCEPTED. Local callers only | code read |
+| 12 API bound to another address by hand and no `api_key` | Low | UNVERIFIED. The launcher binds to 127.0.0.1 only | launcher code |
+
+The last check of the whole change against `main` found no key, token, personal path, model, media file or `.env` in the
+commits, and no key in the browser bundle. The only key-shaped strings are fake ones in tests.
+
+## Step 1 (agent 09-B)
 
 Scope read: app/studio/{media,thumbs,uploads,system,redact}.py, app/controllers/studio/{__init__,media,uploads,system}.py,
 app/asgi.py (lifespan), frontend/src/lib/api/proxy.ts, frontend/src/proxy.ts, frontend/next.config.ts.

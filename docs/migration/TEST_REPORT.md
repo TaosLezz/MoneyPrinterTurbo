@@ -1,61 +1,88 @@
-# Test report: Studio end-to-end and mandatory tests
+# Studio migration test report
 
-Date: 2026-12-30. Commit: `682c1bc` (worktree `claude/nextjs-studio`, uncommitted changes on top). Machine: macOS 27, 16 GB RAM.
-Servers: shared web http://127.0.0.1:8617 (next-server) and API http://127.0.0.1:8618, not started by this run.
+## Scope
 
-## Commands that were run
-- `../ui/e2e.sh tests/e2e/config-safety.spec.ts --project=mutating --reporter=line` (2 tests: 2 passed)
-- `../ui/e2e.sh tests/e2e/failures.spec.ts --project=mutating --reporter=line` (9 tests: 7 passed, 2 fixme)
-- `../ui/e2e.sh tests/e2e/a11y.spec.ts --project=readonly --reporter=line` (26 tests: 12 passed, 14 failed)
-- `../ui/e2e.sh tests/e2e/visual.spec.ts --project=readonly --reporter=line` (26 tests: 19 passed, 7 failed)
-- `curl` on the served HTML of `/`, `/history`, `/settings/video`, `/settings/llm` (document head only)
+The team tested the standalone production build of `<<COMMIT>>` (`next build`) on a Mac with 16 GB of RAM.
+It had no NVIDIA GPU, Ollama or paid key. Every run used a throw-away `MPT_HOME`.
+The user's configuration and data were never used.
 
-## Mandatory tests
-| Test | Status | Evidence |
+## Final automatic results
+
+Run Python commands from the repository root in the project environment. Run pnpm commands in `frontend/`.
+The browser runner starts Next.js and FastAPI on free ports, seeds a temporary home and enables fake engines.
+It checks the files again after shutdown. The real runs below were separate.
+
+| Check | Result | How to run |
 |---|---|---|
-| 06 config safety | PASS for the parts run; PARTIAL | Settings read, one boolean flipped through the API, reload, every other value key-for-key equal, value restored; no secret-like pattern in API responses, HTML of all routes, JS chunks or localStorage. NOT run: byte-for-byte check of `config.toml` (needs `MPT_HOME` in the runner), API restart (UNVERIFIED, needs an own API on a throwaway home). |
-| 07 failures | PASS for 7 of 9 | Backend offline at load (PASS), backend offline mid-session with reload (PASS), missing key, missing model, missing FFmpeg, timeout, failed render (PASS, these are **mocked** HTTP error bodies in the Studio error shape; the real engines did not produce them). Reload during a running job and port already used in the launcher: UNVERIFIED (`test.fixme`). |
-| 02 to 04 simulated | NOT DONE | Fake writer/voice/renderer writing the real job files: not written in this run. |
-| 02 to 04 real | UNVERIFIED | `scripts/studio_real_check.py` for Windows: not written in this run. |
-| studio_e2e.py production mode | UNVERIFIED | Not run: the first production build needs the Orchestrator's OK (memory limit). `--dev` not run either. |
+| Playwright | <<BROWSER>> | `python scripts/studio_e2e.py` |
+| Python | <<PYTHON>> | `python -X utf8 -m pytest -q` on groups of `test/**/test_*.py` files, excluding browser tests and the three SciPy modules below |
+| Vitest | <<VITEST>> | `pnpm test` |
+| TypeScript strict | PASS | `pnpm typecheck` |
+| ESLint | PASS | `pnpm lint` |
+| Interface texts | PASS | `pnpm check:i18n` |
+| Language packs | PASS, 2115 of 2115 texts in each of twelve languages | `pnpm i18n:packs --check` |
+| Ruff | PASS | `ruff check app cli.py main.py webui test docs/skill` |
 
-## Accessibility (`a11y.spec.ts`), run 2
-Fixed in the spec: theme key is `mpt.theme`; one page per theme (the dark init script no longer gets overwritten); Next dev overlay hidden in the scan.
-Result: 12 passed, 14 failed. All 14 failures are the same two rules on the served document:
-- `html-has-lang` and `document-title` (serious): the document served by 127.0.0.1:8617 has `<html>` without `lang` and no `<title>` in the head. `src/app/layout.tsx` sets `lang="vi"` and the metadata title, so the running server appears to serve an old or different build. Owner: Orchestrator ("main"). Proof: `curl` of `/settings/llm` returned `<html>` with no `lang`; `ui/shots/10-C/served-settings-llm.html`.
-- Two `label-content-name-mismatch` findings (serious): sitcom voice buttons with `aria-label` "Giọng của …" that differ from their visible text (owner 05-Q). Run 1 also showed one on a history/trends list row (`aria-current` rows; owner main) and one critical `button-name` on `.justify-between` (run 1 only, not reproduced in run 2).
+## Seven mandatory tests
 
-## Visual (`visual.spec.ts`)
-19 passed, 7 failed. All 7 are the layout check at 390×844 (dark and light) on `/`, `/create/creative`, `/create/anime`, `/create/local`, `/create/batch`, `/scripts`, `/trends`:
-- `outside-window`: some inputs start at x = -14 to -32 px (boxes extend left of the screen). Owner: main for the shell and screens, and the input owner for the control.
-- `tap-target-under-40px`: checkboxes (13×13 box, 33×40 with the `::after` touch area not counted yet), selects (1×40) and some inputs (20×20, 30×40). The spec must measure the `::after` touch area of checkboxes and switches (step 3 of 10-B), which is not done yet.
+Browser specs are in `frontend/tests/e2e/`. A PASS with fake engines covers the user actions and the handoff to the engine.
 
-## Not done or open
-- Tests 02–04 simulated and the real-run script: not started.
-- Production build and `studio_e2e.py` production run: waiting for the Orchestrator's OK.
-- Ctrl+C path of `studio_e2e.py`: not checked.
-- Windows, Linux runs: not done.
-
-## QA round 3 (10-D), 2026-12-30
-Machine: macOS, 16 GB. Only throw-away homes; no renders; no paid or external calls.
-
-| Item | Status | Evidence |
+| Test | Result and evidence | Limit |
 |---|---|---|
-| 1. Fake engines at the outer edge behind an env switch | NOT DONE | Not built in this round. Needs fakes for the classic task, the creative subprocess and the sitcom voices. |
-| 2. Flows 02/03/04 simulated (`flow-*.spec.ts`) | NOT DONE | Depends on item 1. |
-| 3. Reload during a job, failed render, missing FFmpeg, port in use | NOT DONE | Not run in this round. |
-| 4. Test 06 byte for byte | FAIL | `studio_e2e.py --dev --keep -- tests/e2e/config-safety.spec.ts --project=mutating`: both Playwright tests passed, then "config changed by start/stop: ['config.toml']". Diff in `ui/shots/10-D/config-diff.txt`: comments lost, default keys and empty sections added. Cause: `app/config/config.py save_config` (unchanged from HEAD), reached through `app/studio/settings/service.py save()`. Owner 08-B confirms the full rewrite is documented in CONFIGURATION.md and that a fix needs a decision by main. |
-| 5. `scripts/studio_real_check.py` | DONE, logic verified against a stub | `--dry-run` exit 0; unreachable API exit 3; no `--yes` with no terminal exit 2; paid provider without `--allow-paid` exit 2; stub pass exit 0 with 02/03/04 ĐẠT; stub fail (edited line missing, 4 of 5 built) exit 1. Stub = throw-away server in scratchpad, not Studio. The real run is UNVERIFIED. |
-| 6. Ctrl+C on `studio_e2e.py` | PASS | SIGINT during start: "stopped with Ctrl+C", exit 130, no launcher, next or uvicorn process left. SIGINT during Playwright: same result, ports free. Fix: `KeyboardInterrupt` handled in `main()` (it used to exit -2 with a traceback). |
-| Production build run of `studio_e2e.py` | UNVERIFIED | Not run: needs main's OK for the build. |
+| 01 Open Studio | PASS. Every page opened in the browser suite. Health, dark and light themes, console and hydration checks passed. See `app.spec.ts`, `visual.spec.ts` and `a11y.spec.ts`. | Windows and Linux manual launches remain UNVERIFIED. |
+| 02 “Tại sao vàng tăng giá?” | PASS, real. Twice the classic engine used local clips, an Edge voice, subtitles and FFmpeg. The MP4 was downloaded both times. The automatic home page flow passed with fake engines in `flow-simple.spec.ts`. | The real Studio Việt home page flow is UNVERIFIED. It needs Ollama or a configured writing service and the voice models. |
+| 03 Three-character sitcom | PASS with fake engines. `flow-sitcom.spec.ts` covered writing, editing a line, choosing three voices and checking the episode. | Real voices and render UNVERIFIED. |
+| 04 Batch of five | PASS with fake engines. `flow-batch.spec.ts` and `batch.spec.ts` covered entering an idea, provider and voice, progress, results, retrying one failed video and comparing two results. | Real batch UNVERIFIED. |
+| 05 Voice Studio | PASS, real. Edge TTS produced 3.8 s of sound for Hoài My and 3.0 s for Nam Minh. Both voices were compared. The favourite and selection survived an app restart. Home and Sources used the chosen voice. Configuration was preserved. `voices.spec.ts` covers the controls separately. | Local GPU voices and mixed comparisons remain UNVERIFIED. |
+| 06 Preserve configuration | PASS. `config-safety.spec.ts`, `test/studio/test_config_patch.py` and the runner checked unknown keys, comments and order. Switching a setting back restored every byte. Start and stop left the file unchanged. A setting deleted externally stayed deleted after saving. | Tested on temporary files. |
+| 07 Recover from failure | PASS. `failures.spec.ts` simulated an offline backend, missing key, model or FFmpeg, timeout and render failure. `flow-recovery.spec.ts` covered reload during rendering and retry. `test/studio/test_launcher.py` used a busy port. A real running classic video reached cancelled 1.8 s after the click. | Simulated errors do not establish live service behaviour. Windows process shutdown remains UNVERIFIED. |
 
-Stop note: an earlier `studio_e2e.py --dev` run without a spec ran the whole suite. Its processes were stopped by hand.
+## Visual review
 
-## QA round 3, continued (10-D): runs really made on the dev stack (studio_e2e.py --dev)
-- flow-simple (test 02, Studio Việt through the fake worker): PASS, 1 test, 16-24 s; screenshots in ui/shots/10-D/flow-simple/.
-- flow-recovery (test 07): reload during a running job PASS (the slow flag keeps the job running); failed render shows plain Vietnamese cause and next step PASS; retry from the queue FAIL (Studio Việt has no retry: vietnamese.py has no retry, "Chạy lại" is never offered), re-creating the video PASS; missing FFmpeg (worker level) PASS.
-- Product findings (not fixed here): the queue status does not update live after a job finishes (25 s after the worker wrote "Xong.", the list still says "Đang chạy"; a reload shows Xong); the queue detail drawer runs past the right edge at 1440 px; the job-events stream is cut when leaving /queue (one console error ERR_INCOMPLETE_CHUNKED_ENCODING, allowed only in flow specs).
-- Config (test 06): FAIL, comments lost on save (see earlier entry).
-- Sitcom (test 03): fake worker, readiness hooks (Ollama list, GPU, V3 files) and argv hook written; flow-sitcom.spec.ts NOT written and NOT run.
-- Batch (test 04) and port-in-use: NOT done.
-- Coordinator's production follow-up (seed data for the stack, spec fixes, production-mode failures): NOT started.
+Reviewers inspected screenshots twice after integration, in dark and light themes at 1920×1080, 1440×900,
+1366×768, 1280×800, 768×1024 and 390×844. No page showed horizontal overflow or a console error in the final review.
+
+- `f974ca2` fixed previews that needed a second click. Playback starts on request and the button returns when the sound ends.
+- `9d18bd5` cleared stale errors after a source change. Library tiles now fit the whole picture in a common frame. Run IDs appear only in details.
+- `d91d1a7` removed premature warnings on untouched batch forms and finished projects. The selection bar and selects keep their shape. Labels use sentence case and rounded dimensions such as 320×568 display as 9:16.
+- `9c91b9a` put the library's selection bar in one row at the bottom of a phone. The browser suite had failed twice on it, because the bar covered the second item. The suite was run again after the fix.
+
+## Bugs found and fixed
+
+| What the user saw | Commit and subject |
+|---|---|
+| Saving a setting rewrote unrelated lines | `603fdbb` fix(settings): save only the changed lines of config.toml in studio mode |
+| Queue updates arrived late | `bf856a6` fix(api): deliver live job events at once |
+| Stop could be lost just after starting | `0d6e234` fix(jobs): a stop right after the start is never lost |
+| A run without a video could look complete | `88777e9` fix(runs): stop only the worker that claimed the video, and never call a run without a video finished |
+| A repeated request could start another batch | `1003a06` fix(batch): one batch per request, stops that hold, consent per price, limits per engine |
+| Opening a new job's log returned an error | `aadbb80` fix(api): a job without a log yet answers with an empty log, not 404 |
+| Uploaded clips did not reach the new queue entry correctly | `564ba11` fix(ui): send uploaded clips in the engine's shape and open the new job in the queue |
+| The engine rejected uploaded clips without naming the file | `2a27710` fix(api): let uploaded clips pass the engine's own checks and name a refused file |
+| Edge immediately retried an empty audio response | `64a84aa` fix(tts): pause between Edge attempts when the service answers without audio |
+| Older videos disappeared after restarting | `83c6f4e` fix(studio): videos of an earlier start stay in projects and history |
+| A retry could stay queued as the batch closed | `e576519` fix(studio): a video retried while the batch closes is built, not left waiting |
+| The batch form did not locate the invalid idea | `abfcc16` fix(ui): the batch button goes to the idea that needs a change; voices are found by language code |
+| The chosen voice was missing or appeared twice in comparison | `db1d9e6` fix(ui): a voice picked for the next video is really there, and a comparison shows one card per voice |
+| Home did not name the selected voice | `aa87ae1` fix(ui): the voice chip on the home page shows the voice's name |
+| Saving restored a setting deleted elsewhere | `f5c26c7` fix(config): a setting removed by another program does not come back with the next save |
+| A waiting video ignored Stop and an active batch looked finished | `8092dad` fix(studio): a video waiting for the render slot stops at once, a running batch never looks finished, a wrong voice file is named |
+| A failed launch could disturb a running Studio | `8ce155d` fix(launcher): stop also works where a child ignores the signal, and a failed start leaves the running Studio alone |
+
+## Independent review
+
+Codex agents X8, r1 and r2 reviewed work they had not written. r1 also used Voice Studio and the queue with real jobs.
+r2's code review led to seven fixes. Earlier Claude reviews are recorded in [Progress](PROGRESS.md) and the [security review](SECURITY_REVIEW.md).
+
+## Baseline before migration
+
+- FAIL. Two cases in `test_video_project.py` already failed. They cover scene display aspect ratio and external DASH segments escaping the source snapshot.
+- UNVERIFIED. Collection required SciPy for `test_vietnamese_footage.py`, `test_vietnamese_local.py` and `test_vietnamese_profiles.py`.
+
+## UNVERIFIED on this Mac
+
+Follow the [Windows checklist](WINDOWS_HANDOFF.md). Record each result separately.
+
+- **Platform**. Use `scripts/verify_windows_studio.py` for prerequisites, ports and GPU detection. Use `scripts/studio_e2e.py` for browser coverage. Check shutdown, child processes and long Unicode paths manually. Neither Windows nor Linux was tested by hand.
+- **Real jobs**. Run `scripts/studio_real_check.py --dry-run`, then `scripts/studio_real_check.py` against Studio for 02, 03 and 04. It checks API results. Repeat the home page flow and inspect the video and voices by hand.
+- **Hardware and services**. The [63 open checks](FEATURE_PARITY.md) include CUDA, VieNeu/F5, voice separation, Ollama, Blender, live media and speech services, paid calls, publishing, sign-in, updates and desktop storage. These need separate checks. The scripts cannot certify them all.

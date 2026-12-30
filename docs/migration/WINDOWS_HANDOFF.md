@@ -2,16 +2,17 @@
 
 Tài liệu này dành cho Codex trên máy Windows có GPU và cho chủ dự án. Các lệnh dùng PowerShell.
 
-Trạng thái: `<<COMMIT>>`
-Vấn đề còn mở: `<<OPEN ISSUES>>`
+## Trạng thái
+
+Nhánh `main`, bản `<<COMMIT>>`. Xem [kết quả trên Mac](TEST_REPORT.md) và mục 9.
 
 ## 1. Tóm tắt
 
-- Studio mới gồm hai tiến trình: API FastAPI (cổng 8518) và giao diện Next.js (cổng 8517). Trình khởi động `studio.bat` chạy cả hai.
-- Giao diện cũ Streamlit vẫn còn. Nó chạy trên cổng 8517 khi bật chế độ cũ, hoặc trên 8519 cùng lúc với `--legacy`.
-- `<<DEFAULT UI>>`
-- Máy chưa có Node.js hoặc chưa cài gói giao diện: launcher nói rõ còn thiếu gì, rồi `vn/launch.py` tự mở giao diện cũ.
-- Các engine (render, GPU, FFmpeg, giọng nói) không đổi.
+- `python -m vn.launch` và các tệp khởi động Studio mặc định mở giao diện mới. Next.js dùng cổng 8517 và FastAPI dùng cổng 8518.
+- `vn/launch.py` xét lần lượt `--legacy`, `--next`, biến `MPT_STUDIO_UI` (`legacy` hoặc `next`), rồi `DEFAULT_UI = "next"`. Nếu có cả hai cờ thì `--legacy` thắng.
+- Khi dùng mặc định, nếu thiếu Node.js, gói giao diện hoặc bản dựng dùng được, trình khởi động báo lý do. Khi nhận mã 3, `vn.launch` mở Streamlit trên cổng 8517. Nếu đã chọn rõ `--next` hoặc `MPT_STUDIO_UI=next`, chương trình dừng khi gặp lỗi.
+- Khi cần dựng lại tự động, máy phải có `pnpm` trên PATH. Nếu thiếu, hãy xem thông báo về bản dựng và chạy `.\studio.bat build`. Bản dựng còn mới có thể chạy mà không cần pnpm.
+- `studio.bat` và `studio.ps1` gọi thẳng `app.studio.launcher`. Hai tệp này không tự chuyển sang Streamlit. Dùng `.\studio.bat legacy` để mở riêng trang cũ.
 
 ## 2. Yêu cầu
 
@@ -24,22 +25,23 @@ Vấn đề còn mở: `<<OPEN ISSUES>>`
 | FFmpeg | có trên PATH | Thiếu thì chỉ có cảnh báo, không xuất được video |
 | GPU NVIDIA | tùy chọn | Chỉ cần cho các tính năng GPU (xem mục 7). Không có GPU thì dùng CPU |
 
-Launcher không tự cài gì. Nó chỉ báo thiếu gì và lệnh cần chạy.
+Lệnh dựng thủ công có thể dùng Corepack hoặc npx nếu thiếu pnpm.
 
 ## 3. Cài đặt (một lần)
 
+Mở PowerShell tại thư mục gốc của dự án.
+
 ```powershell
-cd <thư mục MoneyPrinterTurbo>
-git checkout claude/nextjs-studio      # hoặc nhánh tích hợp đã được chủ dự án chỉ định
+git checkout main
 git pull
 uv sync --frozen
-corepack enable
-cd frontend
+corepack enable             # nếu dùng Corepack
+Set-Location frontend
 pnpm install --frozen-lockfile
-cd ..
+Set-Location ..
 ```
 
-Không sao chép `storage/`, `config.toml`, model hay khóa API từ máy khác. Mỗi máy tự có dữ liệu riêng.
+Không sao chép `storage/`, `config.toml`, mô hình hay khóa API từ máy khác. Mỗi máy tự có dữ liệu riêng.
 
 ## 4. Chạy
 
@@ -51,51 +53,55 @@ Không sao chép `storage/`, `config.toml`, model hay khóa API từ máy khác.
 .\studio.bat legacy          # giao diện Streamlit cũ trên cổng 8517 (đường lùi)
 .\studio.bat --dev           # chế độ phát triển: next dev và uvicorn --reload
 .\studio.bat --no-browser    # không mở trình duyệt
-.\studio.bat --legacy        # Studio mới và Streamlit cũ trên cổng 8519
+.\studio.bat --legacy        # Studio mới trên 8517 và Streamlit trên 8519
 ```
 
 `studio.ps1` nhận các tham số giống hệt: `.\studio.ps1 status`.
 
-Mở trình duyệt tại `http://127.0.0.1:8517/`. Đóng cửa sổ hoặc nhấn Ctrl+C để dừng Studio.
+Mở `http://127.0.0.1:8517/`. Nhấn Ctrl+C để yêu cầu dừng Studio.
+Phần giọng nói chạy bằng Python đã gọi `vn.launch`. Nếu mở bằng `studio.bat` mà các gói giọng (VieNeu, F5, CTranslate2) nằm ở Python khác `.venv`, đặt `MPT_VN_PYTHON` trỏ tới Python đó trước khi mở.
+Nếu cổng bận, xem thông báo và chọn cổng khác, ví dụ `.\studio.bat --web-port 8527`.
 
-Cổng bận: launcher nói rõ cổng nào, tiến trình nào giữ cổng nếu biết, và gợi ý cổng khác (ví dụ `--web-port 8527`). Launcher không bao giờ tắt tiến trình không phải của nó.
+Nhật ký nằm trong `storage\studio\` gồm `api.log`, `web.log` và `legacy.log` khi chạy kèm Streamlit.
+Loại bỏ thông tin riêng tư trước khi chia sẻ.
 
-Nhật ký nằm trong `storage\studio\` (api.log, web.log, legacy.log). Nhật ký không chứa khóa API hay token.
+## 5. Dựng và kiểm thử bằng PowerShell
 
-## 5. Dựng và kiểm thử (PowerShell)
+Chạy từng lệnh khi Studio đang tắt. Sửa các mục FAIL trước khi tiếp tục.
+Mục UNVERIFIED cần kiểm tra riêng. Mã thoát 0 của bước kiểm tra máy vẫn có thể đi kèm UNVERIFIED.
 
 ```powershell
-# Dựng giao diện
 .\studio.bat build
-
-# Kiểm tra máy có đủ điều kiện không
-.\.venv\Scripts\python.exe -X utf8 scripts\verify_windows_studio.py
-
-# Test launcher (không cần Node, không cần GPU)
-.\.venv\Scripts\python.exe -X utf8 -m pytest -q test\studio\test_launcher.py
-
-# Test API Studio
-.\.venv\Scripts\python.exe -X utf8 -m pytest -q test\studio
-
-# Kiểm tra frontend
-cd frontend
+$py = ".\.venv\Scripts\python.exe"
+& $py -X utf8 scripts\verify_windows_studio.py
+& $py -X utf8 -m pytest -q test\studio
+Set-Location frontend
 pnpm typecheck
 pnpm lint
+pnpm check:i18n
+pnpm i18n:packs --check
 pnpm test
-pnpm build
-cd ..
+Set-Location ..
+& $py -X utf8 scripts\studio_e2e.py
 ```
 
-Kiểm tra dựng video thật (bài 02, 03, 04 của đề bài). Mở Studio trước, script gọi qua cổng 8517:
+Playwright dùng Chrome nếu tìm thấy. Nếu máy chưa có Chrome hoặc Chromium của Playwright, chạy `pnpm exec playwright install chromium` trong `frontend` trước khi kiểm thử.
+`studio_e2e.py` tự mở Studio với dữ liệu tạm và bộ dựng giả.
+
+Để thử thật, dùng thư mục dự án riêng cho kiểm thử. Mở `.\studio.bat` trong cửa sổ thứ hai.
+Trong cửa sổ đã đặt `$py`, chạy lần lượt hai lệnh sau.
 
 ```powershell
-.\.venv\Scripts\python.exe -X utf8 scripts\studio_real_check.py --dry-run    # chỉ in kế hoạch
-.\.venv\Scripts\python.exe -X utf8 scripts\studio_real_check.py              # dựng 1 video, 1 tập ba nhân vật, 1 lô 5 video
+& $py -X utf8 scripts\studio_real_check.py --dry-run
+& $py -X utf8 scripts\studio_real_check.py
 ```
 
-Script chỉ dùng nguồn miễn phí hoặc chạy trên máy. Có nguồn trả phí thì nó dừng, trừ khi thêm `--allow-paid`.
+Lệnh đầu chỉ in kế hoạch. Lệnh sau gọi Studio qua cổng 8517. Đọc kế hoạch và chỉ nhập `co` hoặc `yes` khi đồng ý dựng thật.
+Giữ nguyên chế độ miễn phí. Chương trình dừng nếu phát hiện dịch vụ trả phí hoặc không đọc được thông tin trình viết.
+Không dùng `--allow-paid` khi chưa được phép chi tiền.
 
-Kết quả `verify_windows_studio.py` có ba mức: PASS, FAIL, UNVERIFIED. FAIL phải sửa. UNVERIFIED phải kiểm tra bằng tay và ghi lại kết quả.
+Bài 02 tạo một video tự động. Bài 03 sửa một câu và kiểm tra câu đó trong tập phim. Bài 04 dựng năm video bằng Creative Engine.
+Xem `studio-real-check.json`, mở video và nghe lại từng giọng. Kiểm tra riêng thao tác trên trang chủ và việc chọn ba giọng.
 
 ## 6. Cổng và đường dẫn
 
@@ -104,32 +110,38 @@ Kết quả `verify_windows_studio.py` có ba mức: PASS, FAIL, UNVERIFIED. FAI
 | Giao diện Studio mới | 8517 | `--web-port` |
 | API | 8518 | `--api-port` |
 | Streamlit cũ (khi bật `--legacy`) | 8519 | `--legacy-port` |
-| Streamlit cũ (`studio.bat legacy`) | 8517 | Như `vn/launch.py` hôm nay |
+| Streamlit cũ (`studio.bat legacy`) | 8517 | Cố định trong `vn/launch.py` |
 
-Không hardcode đường dẫn. Thư mục dữ liệu lấy từ `MPT_HOME` (nếu có) hoặc thư mục dự án. Đường dẫn có dấu tiếng Việt và khoảng trắng được hỗ trợ.
+`MPT_HOME` chọn thư mục dữ liệu của phần dựng cổ điển. Studio Việt có đường dẫn riêng trong `vn/paths.py`.
+
+### Dừng video đang dựng
+
+Trong hàng đợi, chọn video rồi nhấn **Dừng**. Với video cổ điển, Studio tạo tệp `.stop-request` trong `storage/tasks/<task_id>/`.
+Video đang chờ có thể dừng ngay. Video đang dựng sẽ dừng ở điểm an toàn tiếp theo.
+Nếu đã gửi yêu cầu trả phí, Studio không ngắt giữa chừng khi đang nhận kết quả. Nút Dừng không hủy khoản phí đã phát sinh.
+
+Với các bộ dựng chạy riêng, Studio dừng cả cây tiến trình của video. Trên Windows, kiểm tra cả tiến trình con và bộ nhớ GPU.
+Lệnh `.\studio.bat stop` dùng để dừng Studio. Muốn dừng một video, dùng nút trong hàng đợi.
 
 ## 7. Tính năng GPU cần kiểm tra trên Windows
 
 Lấy từ `docs/migration/parity/studio.md` và `classic.md`. Mỗi mục cần ghi PASS, FAIL hoặc UNVERIFIED kèm bằng chứng.
 
-1. Số liệu GPU trên màn Tổng quan (`nvidia-smi`, timeout 4 giây). Không có `nvidia-smi` phải hiện "Chưa đọc được số liệu GPU", không lỗi.
-2. Hàng đợi: khi một video đang dựng, video tiếp theo phải hiện "Đang chờ video khác dựng xong" rồi tự chạy. Chỉ một việc nặng chạy một lúc
-   (Creative Engine, Studio Việt, phim nhiều tập, anime, video tự động). Quy tắc nằm ở đầu tệp `app/studio/heavy.py`.
-3. Video Studio Việt: "Dừng" phải tắt cả tiến trình `vn.jobs` lẫn tiến trình GPU con (`taskkill /T /F`), GPU phải nhả bộ nhớ; "Chạy lại" tạo
-   video mới từ cùng yêu cầu. Tắt ngang tiến trình `vn.jobs` trong Task Manager: hàng đợi phải báo "Bị ngắt" trong vài giây. Trên macOS đã kiểm chứng
-   bằng tiến trình giả, trên Windows chưa.
-4. Phiên CUDA ấm (`vn.cuda_session`), thời gian chờ `MPT_VN_IDLE_SECONDS` (mặc định 600).
-5. Tạo giọng nghe thử và so sánh A/B (`vn.cuda_session`, timeout 150 giây).
-6. Tách nhạc và giọng (`trends.separate`, 40 giây đầu).
-7. Phim hoạt hình (`vn.sitcom`): Ollama viết hội thoại, bước giọng, chọn giọng theo ASR.
-8. Render Blender cho cảnh 3D (cần Blender 4.5 LTS trên PATH hoặc đường dẫn cấu hình).
-9. Thư viện: quét nền không làm treo giao diện khi job GPU đang chạy.
-10. Không có NVIDIA: toàn bộ luồng CPU vẫn chạy, và UI không hiện lỗi.
+1. Xem số liệu GPU trên trang Tổng quan. Kiểm tra cả trường hợp thiếu `nvidia-smi`.
+2. Khởi chạy hai video. Theo `app/studio/heavy.py`, video thứ hai phải hiện “Đang chờ video khác dựng xong” rồi tự chạy.
+3. Nhấn **Dừng** trong Studio Việt. Kiểm tra `vn.jobs`, tiến trình con và bộ nhớ GPU. Nhấn **Chạy lại** để tạo video mới. Thử tắt ngang `vn.jobs` trong Trình quản lý tác vụ và xem hàng đợi có báo gián đoạn không.
+4. Kiểm tra phiên CUDA và thời gian chờ trong `vn/jobs.py`. Biến `MPT_VN_IDLE_SECONDS` mặc định là 600 giây nếu không đặt riêng.
+5. Nghe thử và so sánh giọng VieNeu/F5 trên GPU với giọng từ dịch vụ trực tuyến.
+6. Tách nhạc và giọng từ đoạn âm thanh mẫu.
+7. Dùng Ollama viết lời thoại cho phim ba nhân vật. Kiểm tra từng giọng trong phim.
+8. Thử tìm Blender và dựng một cảnh 3D.
+9. Quét thư viện trong khi GPU đang dựng phim. Kiểm tra giao diện còn phản hồi.
+10. Trên máy không có NVIDIA, thử các chức năng dùng CPU.
 
 ## 8. Các điểm chưa kiểm chứng trên Windows (UNVERIFIED)
 
 - Đóng cửa sổ `studio.bat` hoặc nhấn Ctrl+C: API và giao diện có dừng, và cổng 8517/8518 có trống sau đó không.
-- Video đang xuất có tiếp tục khi launcher bị đóng không. Trên POSIX thì có, trên Windows chưa kiểm chứng.
+- Video đang xuất có tiếp tục khi launcher bị đóng không. Kiểm tra riêng trên Windows.
 - `taskkill` khi `stop` có dừng đúng tiến trình đã ghi trong `launcher-state.json` không.
 - `netstat` có nhận ra tiến trình đang giữ cổng để báo tên không.
 - Đường dẫn dài (Windows long paths) và ký tự Unicode trong đường dẫn thư mục dự án.
@@ -137,29 +149,30 @@ Lấy từ `docs/migration/parity/studio.md` và `classic.md`. Mỗi mục cần
 - Dựng frontend (`pnpm build`) trên Windows: thời gian và lỗi file lock của Next.js.
 - FFmpeg trên PATH và việc `imageio-ffmpeg` làm phương án dự phòng.
 
-## 9. Lỗi đã biết
+## 9. Vấn đề còn mở
 
-- Mặc định vẫn là giao diện cũ. Muốn dùng giao diện mới, thêm `--next` hoặc đặt `MPT_STUDIO_UI=next`.
-- Docker vẫn khởi động Streamlit. Chưa có image Docker cho giao diện mới.
-- `<<OPEN ISSUES>>`
+- MISSING. Ứng dụng máy tính Tauri trong `desktop/` vẫn mở Streamlit (C-216).
+- UNVERIFIED. [Bảng đối chiếu](FEATURE_PARITY.md) còn 63 dòng. Các nhóm gồm viết kịch bản bằng Ollama hoặc dịch vụ khác, giọng VieNeu/F5, so sánh và tách giọng bằng GPU, phim nhiều tập, quảng cáo, hoạt hình và cảnh 3D bằng Blender. Các nhóm khác gồm dịch vụ ảnh, video và giọng nói trả phí, LoomLoom, đăng video, quét YouTube, đăng nhập, cập nhật và thư mục lưu trên máy tính.
+- Docker vẫn khởi động Streamlit.
+- Chưa thử bằng tay trên Windows hoặc Linux.
 
-## 10. Đường lùi (rollback)
+## 10. Quay lại giao diện cũ
 
-Nếu giao diện mới có lỗi trên máy Windows:
+1. Dừng Studio mới bằng `.\studio.bat stop`. Kiểm tra cổng 8517 đã trống.
+2. Chạy `.\studio.bat legacy` hoặc `python -X utf8 -m vn.launch --legacy`.
+3. Giữ nguyên dữ liệu, cấu hình và video.
+4. Để `vn.launch` mặc định mở trang cũ, đặt `$env:MPT_STUDIO_UI = "legacy"` trong phiên PowerShell. Để giữ lựa chọn cho những lần sau, đặt biến người dùng `MPT_STUDIO_UI=legacy` hoặc đổi thành `DEFAULT_UI = "legacy"` trong `vn/launch.py`.
 
-1. Dừng Studio mới: `.\studio.bat stop` hoặc đóng cửa sổ.
-2. Chạy lại giao diện cũ: `.\studio.bat legacy` hoặc `python -X utf8 -m vn.launch --legacy`.
-3. Không cần xóa gì. Dữ liệu, cấu hình và video nằm nguyên trong `storage`.
-4. Nếu muốn `vn\launch.py` mở giao diện cũ mặc định, đảm bảo `DEFAULT_UI = "legacy"` trong `vn/launch.py`.
+## 11. Danh sách kiểm tra cho Codex trên Windows
 
-Không có thao tác nào của launcher xóa dữ liệu người dùng.
-
-## 11. Có thể phát triển tiếp
-
-- Thêm phần kiểm tra `studio.bat` ở CI trên `windows-latest`, chạy `status` và `stop` (không cần Node).
-- Thêm Docker cho giao diện mới.
-- Kiểm tra Playwright E2E trên Windows với trình duyệt thật.
-
-## 12. Thông tin cho người nhận
-
-Không có đường dẫn máy cá nhân, tên người dùng, khóa hay dữ liệu cá nhân trong tài liệu này. Khi báo lỗi, gửi nội dung `storage\studio\*.log` sau khi đã xóa mọi giá trị nhạy cảm nếu có.
+1. Chuyển sang `main`, chạy `git pull` và ghi lại mã bản đang thử.
+2. Cài các thành phần theo mục 2 và 3. Kiểm tra Chrome hoặc Chromium.
+3. Dựng giao diện bằng `.\studio.bat build`.
+4. Chạy `verify_windows_studio.py` khi các cổng còn trống.
+5. Chạy các bài kiểm thử Python và giao diện ở mục 5.
+6. Chạy `studio_e2e.py`. Ghi số bài đạt, lỗi và bỏ qua.
+7. Mở Studio trên dữ liệu thử riêng và chạy `studio_real_check.py --dry-run`.
+8. Khi đã xác nhận chi phí, chạy `studio_real_check.py` và kiểm tra từng kết quả.
+9. Thử dừng video theo mục 6 và kiểm tra từng mục GPU ở mục 7.
+10. Kiểm tra mục 8 và thử quay lại trang cũ theo mục 10.
+11. Ghi PASS, FAIL hoặc UNVERIFIED cho từng mục vào `docs/migration/TEST_REPORT.md`. Kèm phiên bản, lệnh, số liệu và bằng chứng đã loại bỏ thông tin riêng tư.

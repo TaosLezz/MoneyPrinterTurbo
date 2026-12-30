@@ -31,10 +31,10 @@ test.describe("Mục 02: video đơn từ trang chủ", () => {
     await expect(page.getByText(TOPIC, { exact: true }).first()).toBeVisible({ timeout: 30_000 });
     await expect(page.getByText("Đang chạy", { exact: true }).first()).toBeVisible({ timeout: 60_000 });
     await station(page, "3-queue-running");
-    await expect(page.getByText(/Viết kịch bản|Tạo giọng đọc|Dựng hình ảnh|Ghép video/).first())
+    await expect(page.getByText(/Đang viết kịch bản|Đang tạo giọng đọc|Đang ghép hình, phụ đề và âm thanh/).first())
       .toBeVisible({ timeout: 60_000 });
 
-    await expect(page.getByText(/Xong|Hoàn thành|Đã xong/).first()).toBeVisible({ timeout: 120_000 });
+    await expect(page.getByRole("dialog").getByText("Xong", { exact: true }).first()).toBeVisible({ timeout: 90_000 });
     await station(page, "4-queue-done");
 
     // Project page: the finished video plays. The job is not in a project, so the film is opened from Projects.
@@ -55,9 +55,6 @@ test.describe("Mục 02: video đơn từ trang chủ", () => {
     await expect(page.getByText(TOPIC).first()).toBeVisible({ timeout: 30_000 });
     await station(page, "6-history");
 
-    // Known and reported (main): the live-update stream /jobs/events is cut by the server when the page
-    // leaves /queue, which the browser logs once as ERR_INCOMPLETE_CHUNKED_ENCODING. Nothing else is allowed.
-    const unexpected = problems.console.filter((m) => !/ERR_INCOMPLETE_CHUNKED_ENCODING/.test(m));
-    expect(unexpected).toEqual([]);
+    expect(problems.console).toEqual([]);
   });
 });

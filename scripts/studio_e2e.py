@@ -5,7 +5,7 @@
 --dev runs `next dev` and uvicorn --reload (no production build needed); the default builds the production frontend.
 
 It creates a temporary MPT_HOME (fake config.toml with unknown keys, comments and absolute paths,
-empty storage, a small seeded finished project when ffmpeg exists), builds the production frontend
+empty storage, fake content from scripts/studio_e2e_seed.py, one fake LLM provider in use), builds the production frontend
 into .next-e2e, starts API + web through app.studio.launcher on free ports, runs Playwright with
 MPT_WEB_URL set, stops everything it started and removes the home. On failure the home and its logs
 are kept and the path is printed. Standard library only (Python 3.11+), works on macOS, Windows, Linux.
@@ -17,6 +17,7 @@ import argparse
 import hashlib
 import json
 import os
+import re
 import shutil
 import signal
 import socket
@@ -32,12 +33,16 @@ REPO = Path(__file__).resolve().parents[1]
 FRONTEND = REPO / "frontend"
 MARKER = ".mpt-e2e-home"
 HOST = "127.0.0.1"
-DIST = ".next-e2e"
+# Build and dev output folder under frontend/. Parallel runs need their own (next dev locks its folder).
+DIST = os.environ.get("MPT_E2E_DIST") or ".next-e2e"
+if not re.fullmatch(r"\.next[A-Za-z0-9._-]*", DIST):
+    raise SystemExit("MPT_E2E_DIST must be a folder name starting with .next without slashes or backslashes")
 READY_TIMEOUT = 90.0
 
 CONFIG_TOML = """# E2E fake configuration. Not a real key, not a real path.
 # This comment must survive start and stop.
 [app]
+llm_provider = "moonshot"
 llm_api_key = "FAKE-E2E-KEY-0000"
 e2e_unknown_key = "keep-me"
 ffmpeg_path = "{abs_ffmpeg}"
@@ -98,7 +103,6 @@ def make_home(home: Path) -> None:
         CONFIG_TOML.format(abs_ffmpeg=Path(ffmpeg).as_posix(), abs_out=out.as_posix()), encoding="utf-8"
     )
     (home / "vn-local.json").write_text(json.dumps(VN_LOCAL, indent=2), encoding="utf-8")
-    seed_project(home)
     seed_fake_models(home)
 
 
@@ -111,30 +115,20 @@ def seed_fake_models(home: Path) -> None:
     assert spec.loader is not None
     spec.loader.exec_module(module)
     module.seed_fake_models(home)
+    module.seed_fake_v3(home)
     log("fake voice model and vn folders written by the E2E switch")
 
 
-def seed_project(home: Path) -> None:
-    """A small finished project: a 2 s clip with a tone, made by ffmpeg, when ffmpeg exists."""
-    folder = home / "seed" / "e2e-finished"
-    folder.mkdir(parents=True)
-    meta = {"id": "e2e-finished", "title": "Video thử nghiệm", "status": "finished", "fake": True}
-    (folder / "project.json").write_text(json.dumps(meta, ensure_ascii=False, indent=2), encoding="utf-8")
-    ffmpeg = shutil.which("ffmpeg")
-    if not ffmpeg:
-        log("ffmpeg not found: seeded project has metadata only")
-        return
-    cmd = [
-        ffmpeg, "-y", "-hide_banner", "-loglevel", "error",
-        "-f", "lavfi", "-i", "testsrc=duration=2:size=320x568:rate=10",
-        "-f", "lavfi", "-i", "sine=frequency=440:duration=2",
-        "-shortest", "-c:v", "libx264", "-pix_fmt", "yuv420p", "-c:a", "aac",
-        str(folder / "video.mp4"),
-    ]
-    try:
-        subprocess.run(cmd, check=True, timeout=60, capture_output=True)
-    except (subprocess.SubprocessError, OSError) as exc:
-        log(f"ffmpeg seed clip failed ({exc.__class__.__name__}); metadata only")
+def run_seed(env: dict[str, str], home: Path, logs: Path) -> None:
+    """Fake content (films, Studio Việt jobs, trends, library) through scripts/studio_e2e_seed.py."""
+    log("seeding the throw-away home (scripts/studio_e2e_seed.py)")
+    with (logs / "seed.log").open("w", encoding="utf-8") as out:
+        code = subprocess.run(
+            [python_exe(), str(REPO / "scripts" / "studio_e2e_seed.py"), str(home)],
+            cwd=REPO, env=env, stdout=out, stderr=subprocess.STDOUT, timeout=120, check=False,
+        ).returncode
+    if code != 0:
+        raise RuntimeError(f"seeding the home failed (code {code}); see {logs / 'seed.log'}")
 
 
 def env_for(home: Path, api_port: int, web_port: int) -> dict[str, str]:
@@ -285,6 +279,7 @@ def main(argv: list[str] | None = None) -> int:
     failed = True
     try:
         make_home(home)
+        run_seed(env, home, logs)
         before = snapshot(home)
         # The launcher refuses a home that is not its own temporary one.
         if not (home / MARKER).is_file():

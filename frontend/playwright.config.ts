@@ -7,7 +7,8 @@ import { defineConfig, devices } from "@playwright/test";
  *
  * Browser: installed Chrome (channel "chrome") when it exists, otherwise the bundled Chromium.
  * Groups: "readonly" (app, a11y, visual) and "mutating" (config-safety, failures) keep their own projects.
- * Every other tests/e2e/*.spec.ts runs in "desktop" and "phone"; a spec skips a project it does not cover.
+ * Heavy flows (flow-*, creative*, sitcom, anime, batch, create-home, create-sources*) run in "heavy-desktop" and
+ * "heavy-phone", one worker each. Every other tests/e2e/*.spec.ts runs in "desktop" and "phone"; a spec skips a project it does not cover.
  */
 const baseURL = process.env.MPT_WEB_URL ?? "http://127.0.0.1:8617";
 
@@ -28,6 +29,8 @@ const phoneUse = { ...devices["Desktop Chrome"], channel, viewport: { width: 390
 
 const READONLY = /(^|\/)(app|a11y|visual)\.spec\.ts$/;
 const MUTATING = /(^|\/)(config-safety|failures)\.spec\.ts$/;
+// Heavy flows: they render, poll jobs and write films, so they run one at a time in their own projects.
+const HEAVY = /(^|\/)(flow-[^/]+|creative[^/]*|sitcom|anime|batch|create-home|create-sources[^/]*)\.spec\.ts$/;
 
 export default defineConfig({
   testDir: "tests/e2e",
@@ -48,7 +51,9 @@ export default defineConfig({
   projects: [
     { name: "readonly", testMatch: READONLY, use: desktopUse },
     { name: "mutating", testMatch: MUTATING, use: desktopUse },
-    { name: "desktop", testIgnore: [READONLY, MUTATING], use: desktopUse },
-    { name: "phone", testIgnore: [READONLY, MUTATING], use: phoneUse },
+    { name: "desktop", testIgnore: [READONLY, MUTATING, HEAVY], use: desktopUse },
+    { name: "phone", testIgnore: [READONLY, MUTATING, HEAVY], use: phoneUse },
+    { name: "heavy-desktop", testMatch: HEAVY, workers: 1, use: desktopUse },
+    { name: "heavy-phone", testMatch: HEAVY, workers: 1, use: phoneUse },
   ],
 });

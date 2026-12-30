@@ -44,7 +44,9 @@ export function watchProblems(page: Page): ProblemLog {
   const problems: ProblemLog = { console: [], failedRequests: [] };
   page.on("console", (msg) => {
     if (msg.type() === "error" || msg.type() === "warning") {
-      problems.console.push(`${msg.type()}: ${msg.text()}`.slice(0, 400));
+      // The address says which request failed; the message alone does not.
+      const { url } = msg.location();
+      problems.console.push(`${msg.type()}: ${msg.text()}${url ? ` (${url})` : ""}`.slice(0, 400));
     }
   });
   page.on("pageerror", (err) => problems.console.push(`pageerror: ${err.message}`.slice(0, 400)));

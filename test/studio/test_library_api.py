@@ -640,3 +640,73 @@ def test_sort_by_topic_puts_items_without_topic_last(cat, api):
     cat.add("a.mp4", title="An", topic="Anime")
     body = api.get("/api/v1/studio/library/items", params={"sort": "topic_asc"}).json()
     assert _titles(body) == ["An", "Biển", "Không chủ đề"]
+
+
+def test_home_overview_counts_and_newest(cat, api):
+    for i in range(4):
+        video = cat.add(f"{i}.mp4", title=f"Video {i}")
+    cat.export("one", video)
+    cat.add("clip.mp4", kind="clip", state="pending")
+    body = api.get("/api/v1/studio/library/overview").json()
+    counts = {row["value"]: row["count"] for row in body["kinds"]}
+    assert counts["video"] == 4 and counts["image"] == 0
+    assert body["other"] == body["waiting"] == body["exports"] == 1
+    assert [item["title"] for item in body["newest"]] == ["Video 3", "Video 2", "Video 1"]
+
+
+def test_compare_post_keeps_review_numbers_with_the_export(cat, api):
+    video = cat.add("out.mp4", body="Một\nHai")
+    clip = cat.add("clip.mp4", kind="clip", body="Khác")
+    report = cat.add("out.qc.json", kind="report", data=b'[{"review":false},{"review":true}]')
+    cat.export("out", video, flagged="2", links=((clip, "Cảnh", 1), (report, "Kiểm tra giọng", 0)))
+    url = "/api/v1/studio/library/compare"
+    first, second = api.post(url, json={"ids": [video, clip]}).json()["items"]
+    assert first["body"] == "Một\nHai"
+    assert first["exports"][0]["flagged"] == "2"
+    assert second["exports"] == []
+    assert second["used_in"][0]["flagged"] == "2"
+    assert api.post(url, json={"ids": [video, video]}).status_code == 422
+
+
+def test_report_only_by_catalogue_id_redacted_and_bounded(cat, api):
+    base = "/api/v1/studio/library/items"
+    report = cat.add("out.qc.json", kind="report", data=b'{"expected":"Hello","file":"/private/example/one.wav","token":"omitted"}')
+    video = cat.add("out.mp4")
+    cat.export("out", video, links=((report, "Kiểm tra giọng", 0),))
+    part = api.get(f"{base}/{video}").json()["exports"][0]["items"][0]
+    result = api.get(f"{base}/{part['asset_id']}/report").json()["text"]
+    assert "Hello" in result and "/private" not in result and "omitted" not in result
+    assert api.get(f"{base}/{video}/report").status_code == 404
+    large = cat.add("long.qc.json", kind="report", data=b"x" * 131073)
+    assert api.get(f"{base}/{large}/report").status_code == 413
+    broken = cat.add("bad.qc.json", kind="report", data=b"{")
+    assert api.get(f"{base}/{broken}/report").status_code == 422
+    (cat.media / "out.qc.json").write_bytes(b"replacement")
+    assert api.get(f"{base}/{report}/report").status_code == 404
+
+
+def test_reveal_checks_peer_desktop_and_current_copy(cat, api, monkeypatch):
+    from fastapi.testclient import TestClient
+    from app.studio.library import details
+    from app.studio.projects import reveal_argv
+
+    calls = []
+    monkeypatch.setattr(details.subprocess, "Popen", lambda argv, **kw: calls.append(argv))
+    monkeypatch.setattr(details, "local_desktop", lambda: True)
+    video = cat.add("out.mp4")
+    url = f"/api/v1/studio/library/items/{video}"
+    assert not api.get(url).json()["can_reveal"]
+    assert api.post(url + "/reveal").status_code == 403
+    local = TestClient(api.app, base_url="http://127.0.0.1", client=("127.0.0.1", 8000))
+    monkeypatch.setattr(details, "local_desktop", lambda: False)
+    assert not local.get(url).json()["can_reveal"]
+    assert local.post(url + "/reveal").status_code == 403
+    assert not calls
+    monkeypatch.setattr(details, "local_desktop", lambda: True)
+    assert local.get(url).json()["can_reveal"]
+    assert local.post(url + "/reveal", json={"path": "ignored"}).status_code == 204
+    assert calls == [reveal_argv(cat.media.resolve())]
+    (cat.media / "out.mp4").write_bytes(b"replacement")
+    assert not local.get(url).json()["can_reveal"]
+    assert local.post(url + "/reveal").status_code == 404
+    assert len(calls) == 1

@@ -85,7 +85,7 @@ export function useLibraryCompare(ids: string[]) {
   return useQuery<CompareOut>({
     queryKey: ["library", "compare", ids],
     enabled: ids.length >= 2,
-    queryFn: ({ signal }) => unwrap(api.GET("/api/v1/studio/library/compare", { params: { query: { ids } }, signal })),
+    queryFn: ({ signal }) => unwrap(api.POST("/api/v1/studio/library/compare", { body: { ids }, signal })),
   });
 }
 
@@ -167,4 +167,18 @@ export function useBackup() {
 export async function downloadZip(ids: string[]): Promise<void> {
   const data = await unwrap(api.POST("/api/v1/studio/library/archive", { body: { ids } }));
   window.location.assign(data.url);
+}
+
+export function useLibraryReport(asset_id: string, enabled: boolean) {
+  return useQuery({
+    queryKey: ["library", "report", asset_id],
+    enabled,
+    queryFn: ({ signal }) => unwrap(api.GET("/api/v1/studio/library/items/{asset_id}/report", { params: { path: { asset_id } }, signal })),
+  });
+}
+
+export function useRevealItem(asset_id: string) {
+  return useMutation({
+    mutationFn: () => unwrap(api.POST("/api/v1/studio/library/items/{asset_id}/reveal", { params: { path: { asset_id } } })),
+  });
 }

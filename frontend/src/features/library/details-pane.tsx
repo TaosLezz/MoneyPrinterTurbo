@@ -2,12 +2,11 @@
 import * as React from "react";
 import { ArrowLeft, Download, RotateCcw, X } from "lucide-react";
 import { Button, buttonVariants, EmptyState, ErrorState, Input, Skeleton } from "@/components/ui";
-import { Badge } from "@/components/ui/badge";
 import { AudioPlayer, VideoPlayer } from "@/components/ui/media";
 import { ApiError } from "@/lib/api/errors";
 import { formatDateTime, formatDuration, formatFileSize } from "@/lib/format";
 import { useT } from "@/i18n";
-import { useLibraryItem, usePatchTags, useRetryItem, type ItemDetail, type Run } from "./api";
+import { useLibraryItem, usePatchTags, useRetryItem, useLibraryReport, useRevealItem, type ItemDetail, type Run } from "./api";
 import { messages } from "./messages";
 
 export interface DetailsPaneProps {
@@ -87,6 +86,7 @@ function DetailsBody({ item, onNavigate }: { item: ItemDetail; onNavigate: (id: 
   const t = useT(messages);
   const patch = usePatchTags(item.id);
   const retry = useRetryItem(item.id);
+  const reveal = useRevealItem(item.id);
   const [draft, setDraft] = React.useState("");
   const [saved, setSaved] = React.useState(false);
   const media = item.media ?? null;
@@ -136,6 +136,12 @@ function DetailsBody({ item, onNavigate }: { item: ItemDetail; onNavigate: (id: 
         {item.locations.length ? (
           <p className="text-xs text-muted-foreground">{t("copiesReadable", { online: readable, copies: item.locations.length })}</p>
         ) : null}
+        {item.can_reveal && (
+          <Button size="sm" variant="secondary" className="w-fit" loading={reveal.isPending} onClick={() => reveal.mutate()}>
+            {t("folder")}
+          </Button>
+        )}
+        {reveal.isError && <p role="alert" className="text-sm text-danger">{t("folderFailed")}</p>}
       </section>
 
       <section aria-labelledby="lib-tags" className="flex flex-col gap-2">
@@ -187,14 +193,16 @@ function DetailsBody({ item, onNavigate }: { item: ItemDetail; onNavigate: (id: 
       <RunsSection title={t("usedIn")} empty={t("usedInEmpty")} runs={item.used_in} onNavigate={onNavigate} />
       <RunsSection title={t("parts")} empty={t("partsEmpty")} runs={item.exports} onNavigate={onNavigate} />
 
-      <section aria-labelledby="lib-text" className="flex flex-col gap-2">
-        <h3 id="lib-text" className="text-xs font-medium uppercase tracking-wide text-muted-foreground">{t("text")}</h3>
-        {item.body ? (
-          <p className="max-h-64 overflow-y-auto whitespace-pre-wrap break-words rounded-md bg-surface p-3 text-sm leading-6 text-secondary-foreground">{item.body}</p>
-        ) : (
-          <p className="text-sm text-muted-foreground">{t("textEmpty")}</p>
-        )}
-      </section>
+      {item.kind === "report" ? <Report id={item.id} /> : (
+        <section aria-labelledby="lib-text" className="flex flex-col gap-2">
+          <h3 id="lib-text" className="text-xs font-medium uppercase tracking-wide text-muted-foreground">{t("text")}</h3>
+          {item.body ? (
+            <p className="max-h-64 overflow-y-auto whitespace-pre-wrap break-words rounded-md bg-surface p-3 text-sm leading-6 text-secondary-foreground">{item.body}</p>
+          ) : (
+            <p className="text-sm text-muted-foreground">{t("textEmpty")}</p>
+          )}
+        </section>
+      )}
 
       {item.credits.length ? (
         <section aria-labelledby="lib-credits" className="flex flex-col gap-2">
@@ -238,6 +246,7 @@ function Fact({ label, value, mono = false }: { label: string; value: string; mo
 }
 
 function RunsSection({ title, empty, runs, onNavigate }: { title: string; empty: string; runs: Run[]; onNavigate: (id: string) => void }) {
+  const t = useT(messages);
   return (
     <section aria-label={title} className="flex flex-col gap-2">
       <h3 className="text-xs font-medium uppercase tracking-wide text-muted-foreground">{title}</h3>
@@ -256,14 +265,37 @@ function RunsSection({ title, empty, runs, onNavigate }: { title: string; empty:
                     <button type="button" onClick={() => onNavigate(part.asset_id)} className="text-left underline-offset-4 hover:text-foreground hover:underline">
                       {part.scene ? `${part.scene}. ` : ""}{part.title}
                     </button>
+                    {part.kind === "report" && <Report id={part.asset_id} />}
                   </li>
                 ))}
               </ul>
-              {run.flagged ? <Badge tone="warning">{run.flagged}</Badge> : null}
+              {run.flagged ? <p className="text-sm text-warning">{t("listenAgain", { numbers: run.flagged })}</p> : null}
             </li>
           ))}
         </ul>
       )}
     </section>
+  );
+}
+
+function Report({ id }: { id: string }) {
+  const t = useT(messages);
+  const [open, setOpen] = React.useState(false);
+  const report = useLibraryReport(id, open);
+  return (
+    <div className="my-1 text-sm">
+      <Button size="sm" variant="secondary" aria-expanded={open} onClick={() => setOpen(!open)}>
+        {t("readReport")}
+      </Button>
+      {open && (report.isPending ? <Skeleton className="mt-2 h-16" /> : report.isError ? (
+        <ErrorState
+          title={t(report.error instanceof ApiError && report.error.status === 413 ? "reportLarge" : "reportFailed")}
+          onRetry={() => void report.refetch()}
+          retryLabel={t("retry")}
+        />
+      ) : (
+        <p className="mt-2 max-h-64 overflow-y-auto whitespace-pre-wrap break-words text-secondary-foreground">{report.data.text}</p>
+      ))}
+    </div>
   );
 }

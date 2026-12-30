@@ -7,10 +7,11 @@ from __future__ import annotations
 
 import ipaddress
 import re
+from collections import Counter
 from datetime import datetime
 from typing import Literal
 
-from fastapi import Depends, Path, Query, Request
+from fastapi import Depends, Path, Query, Request, Response
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 
@@ -27,6 +28,9 @@ from app.studio.library.models import (
     FacetOption,
     ItemDetail,
     ItemPage,
+    LibraryCompareIn,
+    LibraryItem,
+    LibraryReport,
     SourceIn,
     SourcesOut,
     SortKey,
@@ -131,6 +135,28 @@ def filters_dep(
     )
 
 
+class LibraryOverview(BaseModel):
+    kinds: list[FacetOption]
+    exports: int
+    waiting: int
+    other: int
+    newest: list[LibraryItem]
+
+
+@router.get("/overview", response_model=LibraryOverview)
+def overview() -> LibraryOverview:
+    snap = service.snapshot()
+    counts = Counter(row.kind for row in snap.rows)
+    videos, _, _ = query.page(snap, Filters(kind="video"), "date_desc", 3, None)
+    return LibraryOverview(
+        kinds=[FacetOption(value=k, label=label, count=counts[k]) for k, label in KINDS.items()],
+        exports=sum(row.runs for row in snap.rows),
+        waiting=sum(row.state == "pending" for row in snap.rows),
+        other=len(snap.rows) - counts["video"],
+        newest=[service.item(row, with_media=True) for row in videos],
+    )
+
+
 @router.get(
     "/items",
     response_model=ItemPage,
@@ -193,8 +219,8 @@ def summary() -> Summary:
     response_model=ItemDetail,
     summary="One item with its text, places and exports",
 )
-def get_item(asset_id: str) -> ItemDetail:
-    return details.detail(service.require(asset_id))
+def get_item(request: Request, asset_id: str) -> ItemDetail:
+    return details.detail(service.require(asset_id), local=_is_local(request))
 
 
 @router.patch(
@@ -202,10 +228,10 @@ def get_item(asset_id: str) -> ItemDetail:
     response_model=ItemDetail,
     summary="Add or remove tags of an item",
 )
-def patch_item(asset_id: str, body: TagPatchIn) -> ItemDetail:
+def patch_item(request: Request, asset_id: str, body: TagPatchIn) -> ItemDetail:
     row = service.require(asset_id)
     service.edit_tags([row.id], body.add_tags, body.remove_tags)
-    return details.detail(service.require(asset_id))
+    return details.detail(service.require(asset_id), local=_is_local(request))
 
 
 @router.post(
@@ -213,10 +239,10 @@ def patch_item(asset_id: str, body: TagPatchIn) -> ItemDetail:
     response_model=ItemDetail,
     summary="Analyse the item again",
 )
-def retry_item(asset_id: str) -> ItemDetail:
+def retry_item(request: Request, asset_id: str) -> ItemDetail:
     row = service.require(asset_id)
     service.retry_analysis(row)
-    return details.detail(service.require(asset_id))
+    return details.detail(service.require(asset_id), local=_is_local(request))
 
 
 @router.post(
@@ -229,6 +255,24 @@ def bulk_tags(body: BulkTagIn) -> BulkTagOut:
     for asset_id in ids:
         service.require(asset_id)
     return BulkTagOut(updated=service.edit_tags(ids, body.add_tags, body.remove_tags))
+
+
+@router.get("/items/{asset_id}/report", response_model=LibraryReport)
+def read_report(asset_id: str) -> LibraryReport:
+    return details.report(service.require(asset_id))
+
+
+@router.post("/items/{asset_id}/reveal", status_code=204)
+def reveal(request: Request, asset_id: str) -> Response:
+    if not _is_local(request):
+        raise StudioError(403, "loopback_only", "Chỉ mở được thư mục trên máy chạy Studio.")
+    details.reveal(service.require(asset_id))
+    return Response(status_code=204)
+
+
+@router.post("/compare", response_model=CompareOut, summary="Compare selected library items")
+def compare_selected(body: LibraryCompareIn) -> CompareOut:
+    return details.compare(body.ids)
 
 
 @router.get("/compare", response_model=CompareOut, summary="2 to 4 items side by side")

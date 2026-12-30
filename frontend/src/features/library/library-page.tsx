@@ -265,7 +265,7 @@ function LibraryScreen() {
           </header>
 
           {selection.ids.length > 0 ? (
-            <BulkBar selection={selection} loadedCount={ids.length} onSelectAll={() => setSelection({ ids, anchor: ids[0] ?? null, focus: ids[ids.length - 1] ?? null })} onClear={() => setSelection(EMPTY_SELECTION)} />
+            <BulkBar onOpen={openItem} selection={selection} loadedCount={ids.length} onSelectAll={() => setSelection({ ids, anchor: ids[0] ?? null, focus: ids[ids.length - 1] ?? null })} onClear={() => setSelection(EMPTY_SELECTION)} />
           ) : null}
 
           <div className="flex min-h-0 flex-1 flex-col">

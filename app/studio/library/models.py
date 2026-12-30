@@ -114,18 +114,28 @@ class Run(BaseModel):
     topic: str = ""
     voice: str = ""
     revision: str = ""
+    has_voice_report: bool = False
     flagged: str = Field("", description="Scenes the report asks to listen to again")
     has_scene_record: bool
     items: list[RunItem]
 
 
 class ItemDetail(LibraryItem):
+    can_reveal: bool = False
     body: str = Field("", description="Script or narration text, when the item has one")
     error: str = ""
     locations: list[Location]
     credits: list[str]
     exports: list[Run] = Field(description="Exports made from this item")
     used_in: list[Run] = Field(description="Exports where this item was used as a part")
+
+
+class LibraryReport(BaseModel):
+    text: str
+
+
+class LibraryCompareIn(BaseModel):
+    ids: list[str] = Field(min_length=2, max_length=4)
 
 
 class CompareOut(BaseModel):

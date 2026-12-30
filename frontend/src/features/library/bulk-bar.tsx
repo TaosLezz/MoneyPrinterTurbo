@@ -19,10 +19,11 @@ export interface BulkBarProps {
   loadedCount: number;
   onSelectAll: () => void;
   onClear: () => void;
+  onOpen: (id: string) => void;
 }
 
 /** Appears when something is selected. Actions apply to the selection only. */
-export function BulkBar({ selection, loadedCount, onSelectAll, onClear }: BulkBarProps) {
+export function BulkBar({ selection, loadedCount, onSelectAll, onClear, onOpen }: BulkBarProps) {
   const t = useT(messages);
   const [tagText, setTagText] = React.useState("");
   const [comparing, setComparing] = React.useState(false);
@@ -98,9 +99,42 @@ export function BulkBar({ selection, loadedCount, onSelectAll, onClear }: BulkBa
       {bulk.isError ? <p role="alert" className="w-full text-sm text-danger">{t("retry")}</p> : null}
       <Dialog open={comparing} onOpenChange={setComparing}>
         <DialogContent title={t("comparing", { count })} className="max-w-5xl">
-          {comparing ? <CompareBody ids={selection.ids} /> : null}
+          {comparing ? <CompareBody ids={selection.ids} onOpen={(id) => { setComparing(false); onOpen(id); }} /> : null}
         </DialogContent>
       </Dialog>
+    </div>
+  );
+}
+
+type OpenVersion = Pick<BulkBarProps, "onOpen">;
+
+function Version({ item, onOpen }: { item: ItemDetail } & OpenVersion) {
+  const t = useT(messages);
+  // The scanner joins QC sentences with newlines and stores one-based review numbers.
+  const flagged = new Set(item.exports.flatMap((run) => run.flagged ? run.flagged.split(",").map(Number) : []));
+  const hasReport = item.exports.some((run) => run.has_voice_report);
+  return (
+    <div className="flex min-w-0 flex-col gap-2 text-sm">
+      {factsOf(item)}
+      {item.body ? (
+        <>
+          {flagged.size > 0 ? (
+            <p className="text-warning">{t("listenAgain", { numbers: [...flagged].sort((a, b) => a - b).join(", ") })}</p>
+          ) : !hasReport ? <p className="text-muted-foreground">{t("noReport")}</p> : null}
+          <details open>
+            <summary className="cursor-pointer font-medium">{t("compareText")}</summary>
+            <p className="mt-2 max-h-48 overflow-y-auto whitespace-pre-wrap break-words">
+              {item.body.split("\n").map((line, index) => (
+                <React.Fragment key={index}>
+                  {index > 0 && "\n"}
+                  {flagged.has(index + 1) ? <mark className="bg-transparent text-warning">{line}</mark> : line}
+                </React.Fragment>
+              ))}
+            </p>
+          </details>
+        </>
+      ) : <p className="text-muted-foreground">{t("noTranscript")}</p>}
+      <Button size="sm" variant="secondary" className="w-fit" onClick={() => onOpen(item.id)}>{t("openVersion")}</Button>
     </div>
   );
 }
@@ -117,7 +151,7 @@ function factsOf(item: ItemDetail): React.ReactNode {
 }
 
 /** Two to four items side by side. Videos share one play button and seek together. */
-export function CompareBody({ ids }: { ids: string[] }) {
+export function CompareBody({ ids, onOpen }: { ids: string[] } & OpenVersion) {
   const t = useT(messages);
   const query = useLibraryCompare(ids);
   if (!canCompare({ ids, anchor: null, focus: null })) return <p className="text-sm text-muted-foreground">{t("compareHint")}</p>;
@@ -127,8 +161,12 @@ export function CompareBody({ ids }: { ids: string[] }) {
   const items = query.data.items.slice(0, COMPARE_MAX);
   const videos = items.filter((i) => i.kind === "video" || i.kind === "clip");
   if (videos.length === items.length && items.every((i) => i.media)) {
-    const compareItems: CompareItem[] = items.map((i) => ({ id: i.id, label: i.title, media: i.media!, facts: factsOf(i) }));
-    return <CompareVideos items={compareItems} />;
+    const compareItems: CompareItem[] = items.map((i) => ({ id: i.id, label: i.title, media: i.media!, facts: <Version item={i} onOpen={onOpen} /> }));
+    return (
+      <div className="min-w-0 overflow-x-auto">
+        <CompareVideos items={compareItems} className={items.length === 2 ? "min-w-96" : items.length === 3 ? "min-w-xl" : "min-w-3xl"} />
+      </div>
+    );
   }
   return (
     <div className="grid gap-4 md:grid-cols-2">
@@ -140,7 +178,7 @@ export function CompareBody({ ids }: { ids: string[] }) {
             // eslint-disable-next-line @next/next/no-img-element
             <img src={item.media.url} alt={item.title} className="max-h-72 w-full rounded-sm object-contain" />
           ) : null}
-          {factsOf(item)}
+          <Version item={item} onOpen={onOpen} />
         </figure>
       ))}
     </div>

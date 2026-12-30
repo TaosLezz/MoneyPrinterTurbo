@@ -69,13 +69,16 @@ test.describe("Mục 04: nhiều video từ một chủ đề", () => {
     await expect(page.getByText("Đang dựng").first()).toBeVisible({ timeout: 60_000 });
     await station(page, "3-building");
     await expect(items(page).filter({ hasText: /Lỗi/ })).toHaveCount(1, { timeout: 40_000 });
-    await expect(page.getByText("Xong một phần").first()).toBeVisible({ timeout: 60_000 });
+    await expect(page.getByRole("status").filter({ hasText: "4 / 5 xong · 1 lỗi" })).toBeVisible({ timeout: 60_000 });
     await expect(items(page).filter({ hasText: DONE })).toHaveCount(4);
     await station(page, "4-partly-done");
 
-    // the four finished films: remember their addresses; a rebuild would change them
-    const filmsBefore = await page.locator("video").evaluateAll((els) =>
-      els.map((v) => (v as HTMLVideoElement).getAttribute("src") ?? ""));
+    await expect(items(page).first()).toContainText(FAILING);
+    await expect(page.locator("video")).toHaveCount(0);
+    // The poster URL identifies the same underlying output without loading the video.
+    const posters = () => items(page).getByRole("button", { name: /^Xem video/ }).locator("img")
+      .evaluateAll((images) => images.map((image) => image.getAttribute("src")));
+    const filmsBefore = await posters();
     expect(filmsBefore.filter(Boolean)).toHaveLength(4);
 
     // 4. retry only the failed video (the fault is gone first)
@@ -83,19 +86,57 @@ test.describe("Mục 04: nhiều video từ một chủ đề", () => {
     const failedRow = items(page).filter({ hasText: FAILING });
     await failedRow.getByRole("button", { name: "Dựng lại", exact: true }).click();
     await expect(items(page).filter({ hasText: DONE })).toHaveCount(5, { timeout: 40_000 });
-    await expect(page.getByText("Xong cả lô").first()).toBeVisible({ timeout: 60_000 });
+    await expect(page.getByRole("status").filter({ hasText: "Xong cả lô" })).toBeVisible({ timeout: 60_000 });
     await station(page, "5-retried-done");
-    const filmsAfter = await page.locator("video").evaluateAll((els) =>
-      els.map((v) => (v as HTMLVideoElement).getAttribute("src") ?? ""));
+    const width = await page.evaluate(() => window.innerWidth);
+    const columns = width >= 1280 ? 5 : width >= 640 ? 3 : 2;
+    await expect.poll(() => items(page).evaluateAll((tiles) => {
+      const top = tiles[0]?.getBoundingClientRect().top;
+      return tiles.filter((tile) => tile.getBoundingClientRect().top === top).length;
+    })).toBe(columns);
+    const filmsAfter = await posters();
     expect(filmsAfter).toHaveLength(5);
     for (const src of filmsBefore) expect(filmsAfter).toContain(src);
+
+    const first = items(page).first().getByRole("button", { name: /^Xem video 1,/ });
+    await first.press("Enter");
+    const preview = page.getByRole("dialog");
+    await expect(preview.locator("video")).toHaveCount(1);
+    await expect(preview.locator("video[controls]")).toHaveCount(0);
+    await expect(preview.getByRole("link", { name: "Mở dự án" })).toHaveAttribute("href", /projects\/vietnamese%3A/);
+    const download = preview.getByRole("link", { name: "Tải về" });
+    await expect(download).toHaveAttribute("href", /download=1/);
+    const original = await download.getAttribute("href");
+    await preview.getByRole("button", { name: "Video sau" }).click();
+    await expect(preview.getByRole("heading", { name: "Video 2" })).toBeVisible();
+    await expect(download).not.toHaveAttribute("href", original!);
+    await preview.getByRole("button", { name: "Video trước" }).click();
+    await expect(download).toHaveAttribute("href", original!);
+    await page.keyboard.press("Escape");
+    await expect(first).toBeFocused();
+    await expect(page.locator("video")).toHaveCount(0);
 
     // 5. comparison: two finished videos side by side; no score, because Studio Việt gives none
     await page.getByRole("button", { name: "Chọn để so sánh", exact: true }).nth(0).click();
     await page.getByRole("button", { name: "Chọn để so sánh", exact: true }).nth(0).click();
-    await expect(page.getByRole("heading", { name: "So sánh", exact: true })).toBeVisible();
+    await expect(page.getByText("2 video đã chọn")).toBeVisible();
+    await expect(page.locator("video")).toHaveCount(0);
+    await page.getByRole("button", { name: "So sánh", exact: true }).click();
+    const compare = page.getByRole("dialog", { name: "So sánh" });
+    await expect(compare.locator("video")).toHaveCount(2);
+    await expect(compare.locator("video[controls]")).toHaveCount(0);
+    await expect.poll(() => compare.getByRole("figure").evaluateAll((figures) =>
+      figures[0]?.getBoundingClientRect().top === figures[1]?.getBoundingClientRect().top,
+    )).toBe(width >= 640);
+    await expect(compare.getByRole("button", { name: "Phát tất cả" })).toBeVisible();
+    await expect(compare.getByText(IDEAS[0], { exact: true })).toBeVisible();
+    await expect(compare.getByText(IDEAS[1], { exact: true })).toBeVisible();
     await expect(page.getByText(/Điểm:/)).toHaveCount(0);
     await station(page, "6-compare");
+    await page.keyboard.press("Escape");
+    await page.getByRole("button", { name: "Bỏ chọn", exact: true }).click();
+    await expect(page.getByText("2 video đã chọn")).toHaveCount(0);
+    await expect(page.locator("video")).toHaveCount(0);
 
     const unexpected = problems.console.filter((m) => !/ERR_INCOMPLETE_CHUNKED_ENCODING/.test(m));
     expect(unexpected).toEqual([]);

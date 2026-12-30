@@ -1,6 +1,10 @@
 import { expect, realProblems, test } from "./fixtures";
 import { settle } from "./helpers";
 
+function batchItems(page: import("@playwright/test").Page) {
+  return page.getByRole("region", { name: "Danh sách video" }).getByRole("listitem");
+}
+
 const TOPIC = "Tại sao vàng tăng giá?";
 const READY_OPTIONS = [
   { style: "creative", label: "Phim hoạt hình AI", line: "Viết kịch bản và dựng phim hoạt hình ngắn.", state: "ready", reason: "", settings: null, seconds: { min: 15, max: 90, step: 5 }, ratios: ["9:16", "16:9", "1:1"], max_count: 50, home_max_count: 10, accepts_script: false, may_charge: false },
@@ -75,7 +79,7 @@ test.describe("Nhiều video từ một chủ đề", () => {
     await settle(page);
     // Needs a batch that waits for review. ui/shots/05-L/seed.py writes one through the real service.
     // The row reads "0 / 3 · Chờ bạn xem ý tưởng": take the first one with at least two videos.
-    const waiting = page.locator("li").filter({ hasText: "Chờ bạn xem ý tưởng" });
+    const waiting = page.getByRole("listitem").filter({ hasText: "Chờ bạn xem ý tưởng" });
     await waiting.first().waitFor({ state: "visible", timeout: 5000 }).catch(() => undefined);
     let row = null as ReturnType<typeof page.locator> | null;
     for (let i = 0; i < (await waiting.count()); i += 1) {
@@ -90,26 +94,27 @@ test.describe("Nhiều video từ một chủ đề", () => {
     await row.getByRole("link", { name: "Mở" }).click();
     await expect(page).toHaveURL(/\/create\/batch\?id=[0-9a-f]{32}$/);
     await expect(page.getByText("Chờ bạn xem ý tưởng", { exact: false }).first()).toBeVisible();
-    if ((await page.getByTestId("batch-item").count()) === 0) {
+    if ((await batchItems(page).count()) === 0) {
       test.skip(true, "the batch waiting for review is empty: run ui/shots/05-L/seed.py again");
     }
-    const first = page.getByTestId("batch-item").first();
+    const first = batchItems(page).first();
     await first.getByRole("button", { name: "Ý tưởng" }).click();
     await first.getByRole("textbox", { name: "Ý tưởng" }).fill("Lạm phát ăn vào tiền mặt, nói bằng ví dụ");
-    await first.getByRole("button", { name: "Ý tưởng", exact: true }).click();
-    await expect(first.getByText("Lạm phát ăn vào tiền mặt, nói bằng ví dụ")).toBeVisible();
-    const before = await page.getByTestId("batch-item").count();
+    await first.getByRole("button", { name: "Lưu", exact: true }).click();
+    await expect(first.getByRole("heading", { name: "Lạm phát ăn vào tiền mặt, nói bằng ví dụ" })).toBeVisible();
+    const before = await batchItems(page).count();
     if (before < 2) test.skip(true, "needs two videos in the batch: run ui/shots/05-L/seed.py again");
-    const last = page.getByTestId("batch-item").last();
-    const removedIdea = (await last.locator("p").first().innerText()).trim();
+    const last = batchItems(page).last();
+    const removedIdea = (await last.getByRole("heading").innerText()).trim();
     await last.getByRole("button", { name: "Bỏ" }).click();
-    await expect(page.getByTestId("batch-item")).toHaveCount(before - 1);
+    await expect(batchItems(page)).toHaveCount(before - 1);
     await expect(page.getByRole("button", { name: `Dựng ${before - 1} video` })).toBeVisible();
     // Put the video back, so the same batch can be used again.
-    await page.getByLabel("Thêm video").fill(removedIdea);
-    await page.locator("form", { hasText: "Thêm video" }).getByRole("checkbox").check();
+    await page.getByRole("textbox", { name: "Thêm video" }).fill(removedIdea);
+    const consent = page.getByRole("form", { name: "Thêm video" }).getByRole("checkbox");
+    if (await consent.isVisible()) await consent.check();
     await page.getByRole("button", { name: "Thêm", exact: true }).click();
-    await expect(page.getByTestId("batch-item")).toHaveCount(before);
+    await expect(batchItems(page)).toHaveCount(before);
     expect(realProblems(problems)).toEqual([]);
   });
 
@@ -145,7 +150,8 @@ test.describe("Nhiều video từ một chủ đề", () => {
     expect(body.write_ideas).toBe(false);
     expect(body.options.count).toBe(3);
     expect(body.idempotency_key).toMatch(/^[0-9a-f-]{36}$/);
-    expect(realProblems(problems)).toEqual([]);
+    // The mocked answer to the last click is a 500, so that no page opens.
+    expect(realProblems(problems).filter((line) => !/\/studio\/batches\)?$/.test(line))).toEqual([]);
   });
 
   test.describe("màn hình sáng", () => {
@@ -242,10 +248,50 @@ test.describe("Nhiều video từ một chủ đề", () => {
     await page.route(`**/api/v1/studio/batches/${id}`, (route) => route.fulfill({ json: detail }));
     await page.goto(`/create/batch?id=${id}`);
     await settle(page);
-    const row = page.getByTestId("batch-item").first();
+    const row = batchItems(page).first();
+    await expect(page.getByRole("checkbox", { name: /AI trả phí/ })).toHaveCount(0);
     await row.getByText("Kịch bản", { exact: true }).click();
     await expect(row.getByText("Giá vàng tăng khi tiền mất giá.", { exact: false })).toBeVisible();
   });
+
+  for (const theme of ["light", "dark"] as const) {
+    test(`kết quả lô ${theme}: ảnh, điểm, lỗi, tiến độ và đồng ý trả phí`, async ({ page }) => {
+      await page.addInitScript((value) => localStorage.setItem("mpt.theme", value), theme);
+      const id = "a".repeat(32);
+      const film = {
+        url: "/api/v1/studio/media/creative-videos/story/1/film.mp4",
+        poster: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='9'/%3E",
+      };
+      const items = [
+        { n: 1, state: "done", idea: "Vàng và đất", child_id: "story", film, score: 8, hook: "Giữ giá lâu hơn" },
+        { n: 2, state: "running", idea: "Giá vàng", percent: 0.42, stage: "Ghép hình" },
+        { n: 3, state: "failed", idea: "Lạm phát", error: "Thiếu cảnh quay." },
+      ];
+      await page.route("**/api/v1/studio/creative/writers", (route) => route.fulfill({
+        json: { paid: ["test"], writers: [], ready: true },
+      }));
+      await page.route(`**/api/v1/studio/batches/${id}`, (route) => route.fulfill({
+        json: { id, engine: "creative", topic: TOPIC, state: "running", done: 1, total: 3, phase: "building",
+          options: { count: 3, aspect_ratio: "16:9" }, items, warnings: [] },
+      }));
+      await page.goto(`/create/batch?id=${id}`);
+      const rows = batchItems(page);
+      await expect(rows.first()).toContainText("Thiếu cảnh quay.");
+      await expect(rows.first().getByRole("button", { name: "Dựng lại" })).toBeVisible();
+      await expect(page.getByRole("progressbar", { name: "Tiến độ" })).toHaveAttribute("aria-valuenow", "42");
+      await expect(rows.nth(1)).toContainText("Ghép hình");
+      await expect(rows.last()).toContainText("Điểm: 8");
+      await rows.last().getByText("Ý tưởng", { exact: true }).click();
+      await expect(rows.last().getByText("Giữ giá lâu hơn")).toBeVisible();
+      await expect(page.locator("video")).toHaveCount(0);
+      const form = page.getByRole("form", { name: "Thêm video" });
+      await form.getByRole("textbox").fill("Đồng USD");
+      await expect(form.getByRole("button", { name: "Thêm" })).toBeDisabled();
+      await form.getByRole("checkbox", { name: "Đồng ý dùng AI trả phí" }).check();
+      await expect(form.getByRole("button", { name: "Thêm" })).toBeEnabled();
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+    });
+  }
 
   test("lô không có thật: trang báo không tìm thấy, không hiện lỗi kỹ thuật", async ({ page }) => {
     await page.goto("/create/batch?id=00000000000000000000000000000000");

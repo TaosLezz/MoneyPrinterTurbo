@@ -2,6 +2,7 @@ import { defineMessages } from "@/i18n";
 
 export const messages = defineMessages({
   vi: {
+    errorDetails: "Xem chi tiết lỗi",
     intro: "Mỗi video có ý tưởng riêng. Các video được dựng lần lượt.",
     topic: "Chủ đề",
     topicPlaceholder: "Tại sao vàng tăng giá?",
@@ -64,6 +65,20 @@ export const messages = defineMessages({
     noScript: "Kịch bản sẽ có sau khi AI viết xong.",
     progress: "Tiến độ",
     noPercent: "Máy chưa báo tiến độ",
+    preview: "Xem video {n}, {idea}",
+    watch: "Xem video",
+    writingScript: "Đang viết kịch bản",
+    testingVoice: "Đang thử giọng",
+    previous: "Video trước",
+    next: "Video sau",
+    download: "Tải về",
+    project: "Mở dự án",
+    selectedPair: "2 video đã chọn",
+    clearSelection: "Bỏ chọn",
+    complete: "xong",
+    failures: "{n} lỗi",
+    save: "Lưu",
+    dismiss: "Hủy",
     compare: "So sánh",
     compareHint: "Chọn hai video đã xong để xem cạnh nhau.",
     pick: "Chọn để so sánh",
@@ -107,6 +122,7 @@ export const messages = defineMessages({
     notForBatch: "Kiểu này không làm nhiều video trong một lô.",
   },
   en: {
+    errorDetails: "See what went wrong",
     intro: "Each video has its own idea. Videos are built one at a time.",
     topic: "Topic",
     topicPlaceholder: "Why is gold rising?",
@@ -169,6 +185,20 @@ export const messages = defineMessages({
     noScript: "The script appears when the AI has written it.",
     progress: "Progress",
     noPercent: "The machine does not report progress",
+    preview: "Watch video {n}, {idea}",
+    watch: "Watch videos",
+    writingScript: "Writing the script",
+    testingVoice: "Testing voices",
+    previous: "Previous video",
+    next: "Next video",
+    download: "Download",
+    project: "Open project",
+    selectedPair: "2 videos selected",
+    clearSelection: "Clear selection",
+    complete: "done",
+    failures: "{n} failed",
+    save: "Save",
+    dismiss: "Cancel",
     compare: "Compare",
     compareHint: "Pick two finished videos to see them side by side.",
     pick: "Pick to compare",
@@ -226,7 +256,11 @@ export const STATE_KEY: Record<string, "stateWriting" | "stateReady" | "stateRun
 };
 
 /** Video state → message key. */
-export const ITEM_KEY: Record<string, "itemStateQueued" | "itemStateStarting" | "itemStateRunning" | "itemStateDone" | "itemStateFailed" | "itemStateCancelled"> = {
+export const ITEM_KEY: Record<string, "itemStateQueued" | "itemStateStarting" | "itemStateRunning" | "itemStateDone" | "itemStateFailed" | "itemStateCancelled" | "writingScript" | "testingVoice"> = {
+  write: "writingScript",
+  writing: "writingScript",
+  voice: "testingVoice",
+  build: "itemStateRunning",
   queued: "itemStateQueued",
   starting: "itemStateStarting",
   running: "itemStateRunning",

@@ -14,7 +14,7 @@ export function BatchPage({ id, prefill }: { id?: string; prefill?: BatchPrefill
   const router = useRouter();
   if (id) {
     return (
-      <Page width="wide" intro={t("intro")}>
+      <Page width="wide" className="pb-32">
         <BatchView id={id} />
       </Page>
     );

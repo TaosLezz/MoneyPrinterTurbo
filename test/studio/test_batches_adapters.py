@@ -85,7 +85,7 @@ class FakeAdapters:
             state="cancelled" if run["stopped"] else "running" if active else "failed" if failed else "done", progress=0.5 if active else None,
             stage_label="Ghép hình" if active else "", voice=run["voice"],
             video=Film(run_id) if done else None,
-            error_tail="Lỗi ghép hình, thử lại." if failed else None,
+            error_tail="STEP plan\nSTEP render\nTraceback: ffmpeg exited 1" if failed else None,
         )
 
     def sitcom_start(self, body):
@@ -187,7 +187,7 @@ def test_failed_video_does_not_stop_the_rest(monkeypatch, studio_home, no_superv
     result = batches.get(created.id)
     states = [i.state for i in result.items]
     assert states == ["done", "failed", "done"]
-    assert result.items[1].error == "Lỗi ghép hình, thử lại."
+    assert result.items[1].error == "Video này không hoàn thành."  # never the tail of the log
     assert result.state == "partial"
 
 

@@ -484,11 +484,14 @@ def _adapter_start(record: dict, item: dict) -> str:
 def _adapter_status(engine: str, child: str) -> dict[str, Any]:
     """What the engine reports for one run: state, percent (or None), stage, film, error."""
     if engine == "local":
+        from app.studio.engines.vietnamese import FAILED_MESSAGE
+
         report = local_service.report(child)
         return {
             "state": report.state, "percent": report.progress, "stage": report.stage_label,
             "film": report.video.model_dump(mode="json") if report.video else None,
-            "voice": report.voice, "error": report.error_tail or "",
+            # The tail of the log stays in the queue detail: it is not a sentence for a person.
+            "voice": report.voice, "error": FAILED_MESSAGE if report.state in ("failed", "interrupted") else "",
         }
     if engine == "classic":
         from app.studio.engines.classic import ClassicSource

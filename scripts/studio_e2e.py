@@ -51,6 +51,7 @@ output_dir = "{abs_out}"
 [ui]
 # Vietnamese by default
 language = "vi"
+hide_log = false
 """
 
 VN_LOCAL = {"e2e": True, "note": "fake local settings for the E2E suite", "unknown_key": 1}

@@ -640,8 +640,11 @@ def _abort(children: dict[str, subprocess.Popen], code: int) -> int:
     for name in ("legacy", "web", "api"):
         if name in children:
             stop_child(children[name])
-    clear_state()
     return code
+
+
+def _stop_marker(instance: str) -> Path:
+    return studio_dir() / ("stop-" + uuid.UUID(instance).hex)
 
 
 def _stop_requested(instance: str) -> bool:
@@ -664,10 +667,13 @@ def supervise(children: dict[str, subprocess.Popen], instance: str | None = None
         if hasattr(signal, name):
             signal.signal(getattr(signal, name), request_stop)
     code = 0
+    marker = _stop_marker(instance) if instance and re.fullmatch("[0-9a-f]{32}", instance) else None
     try:
         while stopping["signal"] is None:
             crashed = next((n for n, p in children.items() if p.poll() is not None), None)
-            if crashed is not None and instance is not None and _stop_requested(instance):
+            if instance is not None and (
+                (marker and marker.is_file()) or (crashed is not None and _stop_requested(instance))
+            ):
                 _say("Đã nhận lệnh dừng Studio.")
                 break
             if crashed is not None:
@@ -684,6 +690,10 @@ def supervise(children: dict[str, subprocess.Popen], instance: str | None = None
         _say("Đang dừng Studio…")
     finally:
         _abort(children, code)
+        if instance is not None and (read_state() or {}).get("instance") == instance:
+            clear_state()
+        if marker:
+            marker.unlink(missing_ok=True)
         _say("Đã dừng.")
     return code
 
@@ -697,7 +707,9 @@ def stop(args: argparse.Namespace) -> int:
         _say("Trạng thái cũ, không còn tiến trình Studio nào trả lời. Xóa trạng thái.")
         clear_state()
         return 0
-    # Clear the state first: the running launcher reads "no state" as a requested stop.
+    # A windowless Windows child may ignore taskkill. Ask its own supervisor to stop it too.
+    if re.fullmatch("[0-9a-f]{32}", str(state.get("instance"))):
+        _stop_marker(state["instance"]).touch()
     clear_state()
     for name in ("legacy", "web", "api"):
         pid = state.get("pids", {}).get(name)

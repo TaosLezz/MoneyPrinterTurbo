@@ -382,3 +382,36 @@ def test_build_directories_reject_sources_and_paths(monkeypatch, folder):
 def test_parallel_build_directory(monkeypatch):
     monkeypatch.setenv("NEXT_DIST_DIR", ".next-e2e-2")
     assert launcher.dist_dir_name() == ".next-e2e-2"
+
+
+def test_failed_windows_tools_do_not_pass(monkeypatch):
+    from scripts import verify_windows_studio as verify
+
+    monkeypatch.setattr(verify, "results", [])
+    monkeypatch.setattr(verify.shutil, "which", lambda name: name)
+    monkeypatch.setattr(subprocess, "run", lambda argv, **kw: subprocess.CompletedProcess(argv, 1, "", "failed"))
+    verify.check_gpu()
+    verify.check_ffmpeg()
+    assert [status for status, _, _ in verify.results] == ["UNVERIFIED", "UNVERIFIED"]
+
+
+def test_stop_reaches_live_children_when_pid_command_fails(studio_home, monkeypatch):
+    instance = "a" * 32
+    launcher.write_state({"instance": instance, "pids": {"api": 123}})
+    monkeypatch.setattr(launcher, "_own_api_alive", lambda state: True)
+    monkeypatch.setattr(launcher, "pid_alive", lambda pid: True)
+    monkeypatch.setattr(launcher, "_terminate_pid", lambda pid: None)
+    assert launcher.stop(_args()) == 0
+    stopped = []
+    child = _Namespace(poll=lambda: None)
+    monkeypatch.setattr(launcher.signal, "signal", lambda *args: None)
+    monkeypatch.setattr(launcher, "stop_child", stopped.append)
+    monkeypatch.setattr(launcher.time, "sleep", lambda _: pytest.fail("ignored stop request"))
+    assert launcher.supervise({"api": child}, instance=instance) == 0
+    assert stopped == [child]
+
+
+def test_failed_start_keeps_other_studio_state(studio_home):
+    launcher.write_state({"instance": "running"})
+    launcher._abort({}, 1)
+    assert launcher.read_state() == {"instance": "running"}

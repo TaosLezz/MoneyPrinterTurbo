@@ -32,10 +32,11 @@ def record(name: str, status: str, detail: str) -> None:
 
 def run(argv: list[str], timeout: int = 15) -> str | None:
     try:
-        done = subprocess.run(argv, capture_output=True, text=True, timeout=timeout, check=False)
+        done = subprocess.run(argv, capture_output=True, text=True, encoding="utf-8", errors="replace",
+                              timeout=timeout, check=False)
     except (OSError, subprocess.SubprocessError):
         return None
-    return done.stdout + done.stderr
+    return done.stdout if done.returncode == 0 else None
 
 
 def check_python() -> None:
@@ -83,7 +84,7 @@ def check_node_and_build() -> None:
 def check_ffmpeg() -> None:
     if shutil.which("ffmpeg"):
         out = (run(["ffmpeg", "-version"]) or "").splitlines()[:1]
-        record("FFmpeg", "PASS", out[0] if out else "có")
+        record("FFmpeg", "PASS" if out else "UNVERIFIED", out[0] if out else "không đọc được phiên bản")
     else:
         record("FFmpeg", "UNVERIFIED", "không có trên PATH; cần để xuất video")
 

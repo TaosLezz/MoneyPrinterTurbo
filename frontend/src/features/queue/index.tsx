@@ -252,7 +252,6 @@ function QueueScreen() {
                       toast.success(t("retryDone"));
                       open(next.id);
                     },
-                    onError: () => toast.error(t("actionFailed"), { description: `${t("actionCause")} ${t("actionHint")}` }),
                   })
                 }
               />
@@ -283,7 +282,6 @@ function QueueScreen() {
           if (!pendingCancel) return;
           cancel.mutate(pendingCancel.id, {
             onSuccess: () => setPendingCancel(null),
-            onError: () => toast.error(t("actionFailed"), { description: `${t("actionCause")} ${t("actionHint")}` }),
           });
         }}
       />

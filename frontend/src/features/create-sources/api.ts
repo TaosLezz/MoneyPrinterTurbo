@@ -30,6 +30,7 @@ export function useCatalogue() {
 /** Admission check. Never calls a provider. The result carries the signature a consent is bound to. */
 export function useCheck() {
   return useMutation({
+    meta: { silent: true },
     mutationFn: ({ form, quoteId }: { form: Params; quoteId: string | null }) =>
       unwrap(
         api.POST("/api/v1/studio/classic/check", {
@@ -45,6 +46,7 @@ export type QuoteOut = components["schemas"]["QuoteOut"];
 /** "Xem giá": a free call for the live price of a paid source. The answer is valid for a few minutes (expires_at, unix seconds). */
 export function useQuote() {
   return useMutation({
+    meta: { silent: true },
     mutationFn: (form: Params) =>
       unwrap(api.POST("/api/v1/studio/classic/quote", { body: buildParams(form) as never /* the generated body type requires every confirm flag; the server validates the form, see TaskVideoRequest */ })) as Promise<QuoteOut>,
   });
@@ -76,6 +78,7 @@ export type TaskVideoRequest = components["schemas"]["TaskVideoRequest"];
 /** Starts the video. The server refuses without the exact signature and the ticked consents. */
 export function useGenerateVideo() {
   return useMutation({
+    meta: { silent: true },
     mutationFn: (body: GenerateBody) =>
       unwrap(api.POST("/api/v1/studio/classic/generate", { body })) as Promise<components["schemas"]["app__controllers__studio__classic__GenerateOut"]>,
   });
@@ -83,6 +86,7 @@ export function useGenerateVideo() {
 
 export function useGenerateScript() {
   return useMutation({
+    meta: { silent: true },
     mutationFn: (body: components["schemas"]["app__studio__create__models__GenerateIn"]) =>
       unwrap(api.POST("/api/v1/studio/scripts/generate", { body })) as Promise<GenerateRun>,
   });
@@ -113,6 +117,7 @@ export function useDefaultPrompt() {
 /** The full prompt the script step sends to the language model. Reads only; nothing is saved. */
 export function usePromptPreview() {
   return useMutation({
+    meta: { silent: true },
     mutationFn: (body: components["schemas"]["ScriptPromptIn"]) =>
       unwrap(api.POST("/api/v1/studio/classic/script-prompt/preview", { body })) as Promise<ScriptPromptOut>,
   });
@@ -123,6 +128,7 @@ export type KeywordsOut = components["schemas"]["KeywordsOut"];
 /** "Lấy từ khóa": keywords for the script (English, or Chinese for Aigei). Notice only: no tick, nothing is charged by this call. */
 export function useKeywords() {
   return useMutation({
+    meta: { silent: true },
     mutationFn: (body: components["schemas"]["KeywordsIn"]) =>
       unwrap(api.POST("/api/v1/studio/classic/keywords", { body })) as Promise<KeywordsOut>,
   });
@@ -132,6 +138,7 @@ export function useKeywords() {
 export function useSettingSave() {
   const client = useQueryClient();
   return useMutation({
+    meta: { silent: true },
     scope: { id: "classic-settings" },
     onSuccess: async (_, { path }) => {
       await client.invalidateQueries({ queryKey: ["settings", "values"] });
@@ -147,6 +154,7 @@ export type VoxcpmTranscriptOut = { text: string };
 /** Recognises the text of a VoxCPM reference on this machine (nothing is sent to a provider). */
 export function useVoxcpmTranscript() {
   return useMutation({
+    meta: { silent: true },
     mutationFn: (uploadId: string) =>
       unwrap(api.POST("/api/v1/studio/classic/voxcpm/transcript", { body: { upload_id: uploadId } })) as Promise<VoxcpmTranscriptOut>,
   });

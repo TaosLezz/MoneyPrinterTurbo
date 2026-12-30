@@ -1,4 +1,5 @@
 "use client";
+import { mutationErrorText } from "@/features/mutation-error";
 import * as React from "react";
 import { Pencil, Play, Plus, Sparkles, Trash2, Lock, Unlock } from "lucide-react";
 import { AudioPlayer, Button, Input, Textarea, Field, Switch, Sheet, SheetContent, ConfirmDialog, InlineAlert, EmptyState, ErrorState, Skeleton, Badge } from "@/components/ui";
@@ -255,7 +256,7 @@ function Editor({
         onSuccess: (out) => onSaved(character ? t("saved") : t("added"), character?.id ?? (out as { id?: string } | undefined)?.id ?? null),
         onError: (err) => {
           if (isRevisionConflict(err)) setConflict(true);
-          else setError(t("saveFailed"));
+          else setError(mutationErrorText(err));
         },
       },
     );
@@ -345,7 +346,7 @@ function Editor({
               onError: (err) => {
                 setConfirmDelete(false);
                 if (isRevisionConflict(err)) setConflict(true);
-                else setError(t("removeFailed"));
+                else setError(mutationErrorText(err));
               },
             },
           );

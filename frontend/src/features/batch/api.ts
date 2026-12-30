@@ -37,6 +37,7 @@ export function useBatch(id: string | null) {
 function useChange<V>(call: (id: string, body: V) => Promise<BatchDetail>) {
   const qc = useQueryClient();
   return useMutation({
+    meta: { silent: true },
     mutationFn: ({ id, body }: { id: string; body: V }) => call(id, body),
     onSuccess: (detail) => {
       qc.setQueryData([...KEY, "detail", detail.id], detail);
@@ -48,6 +49,7 @@ function useChange<V>(call: (id: string, body: V) => Promise<BatchDetail>) {
 export function useCreateBatch() {
   const qc = useQueryClient();
   return useMutation({
+    meta: { silent: true },
     mutationFn: (body: BatchIn) => unwrap(api.POST("/api/v1/studio/batches", { body })),
     onSuccess: (detail) => {
       qc.setQueryData([...KEY, "detail", detail.id], detail);
@@ -101,6 +103,7 @@ export function useStyleOptions() {
 /** Different angles from the configured writer. Rejects with 409 when no writer is ready (the person types them). */
 export function useWriteAngles() {
   return useMutation({
+    meta: { silent: true },
     mutationFn: (body: AnglesIn) => unwrap(api.POST("/api/v1/studio/batches/angles", { body })),
   });
 }

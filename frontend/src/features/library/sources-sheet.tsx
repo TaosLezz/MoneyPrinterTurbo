@@ -1,7 +1,7 @@
 "use client";
+import { mutationErrorText } from "@/features/mutation-error";
 import * as React from "react";
 import { Button, ConfirmDialog, Field, Input, InlineAlert, Sheet, SheetContent } from "@/components/ui";
-import { ApiError } from "@/lib/api/errors";
 import { formatDateTime } from "@/lib/format";
 import { useT } from "@/i18n";
 import { useAddSource, useBackup, useLibrarySources, useRemoveSource, useWorkerAction, type SourceOut } from "./api";
@@ -35,7 +35,6 @@ export function SourcesBody() {
   const [pendingRemove, setPendingRemove] = React.useState<SourceOut | null>(null);
   const [notice, setNotice] = React.useState<string | null>(null);
 
-  const errorText = (err: unknown) => (err instanceof ApiError ? err.message : t("errorHint"));
   const data = query.data;
 
   return (
@@ -61,7 +60,7 @@ export function SourcesBody() {
           </Button>
         </div>
         {notice ? <p className="pt-1 text-xs text-success">{notice}</p> : null}
-        {backup.isError ? <p role="alert" className="pt-1 text-xs text-danger">{errorText(backup.error)}</p> : null}
+        {backup.isError ? <p role="alert" className="pt-1 text-xs text-danger">{mutationErrorText(backup.error)}</p> : null}
       </section>
 
       <section aria-label={t("sources")} className="flex flex-col divide-y divide-border border-y border-border">
@@ -98,7 +97,7 @@ export function SourcesBody() {
           add.mutate(path, { onSuccess: () => setPath("") });
         }}
       >
-        <Field id="lib-folder" label={t("addFolder")} hint={t("folderHint")} error={add.isError ? errorText(add.error) : undefined}>
+        <Field id="lib-folder" label={t("addFolder")} hint={t("folderHint")} error={add.isError ? mutationErrorText(add.error) : undefined}>
           <div className="flex gap-2">
             <Input id="lib-folder" size="sm" mono value={path} placeholder={t("folderPlaceholder")} onChange={(e) => setPath(e.target.value)} invalid={add.isError} />
             <Button type="submit" size="sm" variant="secondary" disabled={!path.trim()} loading={add.isPending}>

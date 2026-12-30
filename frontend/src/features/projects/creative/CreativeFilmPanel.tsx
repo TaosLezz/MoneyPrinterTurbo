@@ -1,5 +1,6 @@
 "use client";
 
+import { mutationErrorText } from "@/features/mutation-error";
 import Link from "next/link";
 import { useState } from "react";
 import { Clapperboard, Square } from "lucide-react";
@@ -277,7 +278,7 @@ function Rebuild({ name, detail }: { name: string; detail: FilmDetail }) {
   const build = (draft: boolean) => {
     if (!token) return;
     setProblem(null);
-    start.mutate({ token, draft }, { onError: (error) => setProblem(asApiError(error).message || t("rebuildFailed")) });
+    start.mutate({ token, draft }, { onError: (error) => setProblem(mutationErrorText(error)) });
   };
 
   return (

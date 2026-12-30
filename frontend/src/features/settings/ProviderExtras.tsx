@@ -1,4 +1,5 @@
 "use client";
+import { mutationErrorText } from "@/features/mutation-error";
 import * as React from "react";
 import { ChevronDown, ChevronUp, ExternalLink, Search } from "lucide-react";
 
@@ -41,10 +42,7 @@ export function LlmConnectionTest({ provider }: { provider: string }) {
       </label>
       <div className="flex flex-wrap items-center gap-2">
         <Button variant="secondary" disabled={!consent || running} loading={running}
-          onClick={async () => {
-            const started = await start.mutateAsync(provider);
-            setJobId(started.id);
-          }}>
+          onClick={() => start.mutate(provider, { onSuccess: (started) => setJobId(started.id) })}>
           {running ? t("testRunning") : t("testRun")}
         </Button>
         {running && jobId ? (
@@ -63,7 +61,7 @@ export function LlmConnectionTest({ provider }: { provider: string }) {
           <p className="mt-1 break-words text-xs">{result.detail}</p>
         </details>
       ) : null}
-      {start.isError ? <p role="alert" className="text-sm text-danger">{start.error instanceof Error ? start.error.message : ""}</p> : null}
+      {start.isError ? <p role="alert" className="text-sm text-danger">{mutationErrorText(start.error)}</p> : null}
     </section>
   );
 }
@@ -148,7 +146,7 @@ export function LoginPanel({ provider, region }: { provider: string; region?: st
       )}
       {data.message ? <p role="status" className={`text-sm ${data.level === "error" ? "text-danger" : data.level === "warning" ? "text-warning" : "text-success"}`}>{data.message}</p> : null}
       {data.error ? <p role="alert" className="text-sm text-danger">{data.error}</p> : null}
-      {act.isError ? <p role="alert" className="text-sm text-danger">{t("loginFailed")}</p> : null}
+      {act.isError ? <p role="alert" className="text-sm text-danger">{mutationErrorText(act.error)}</p> : null}
     </section>
   );
 }
@@ -157,7 +155,7 @@ export function LoginPanel({ provider, region }: { provider: string; region?: st
 export function MusicConnectionCheck({ check }: { check: string }) {
   const t = useT(actionMessages);
   const run = useRunMusicCheck();
-  const result = run.data ? { ok: run.data.ok, text: run.data.message } : run.isError ? { ok: false, text: t("checkFailed") } : null;
+  const result = run.data ? { ok: run.data.ok, text: run.data.message } : run.isError ? { ok: false, text: mutationErrorText(run.error) } : null;
   return (
     <section aria-labelledby={`music-check-${check}`} className="flex flex-col gap-3">
       <h3 id={`music-check-${check}`} className="text-sm font-medium">{t("testTitle")}</h3>

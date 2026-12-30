@@ -41,6 +41,7 @@ export function useAnalysisHistory() {
 export function useStartAnalysis() {
   const qc = useQueryClient();
   return useMutation({
+    meta: { silent: true },
     mutationFn: (input: AnalysisStart) => studioFetch<Job>(`${BASE}/runs`, { method: "POST", json: input }),
     onSuccess: () => qc.invalidateQueries({ queryKey: ["jobs"] }),
   });

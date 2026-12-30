@@ -1,5 +1,6 @@
 "use client";
 
+import { mutationErrorText } from "@/features/mutation-error";
 import Link from "next/link";
 import { Suspense, useRef, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
@@ -113,7 +114,7 @@ function RenameTitle({ id, title }: { id: string; title: string }) {
     }
     rename.mutate({ id, title: clean }, {
       onSuccess: () => setEditing(false),
-      onError: () => toast.error(t("renameFailed"), { description: t("renameHint") }),
+      onError: (error) => toast.error(t("renameFailed"), { description: mutationErrorText(error) }),
     });
   }
 
@@ -207,7 +208,7 @@ function ProjectScreen({ id }: { id: string }) {
   function run(action: () => Promise<unknown>, success?: string) {
     action().then(
       () => success && toast.success(success),
-      () => toast.error(t("actionFailed"), { description: `${t("actionCause")} ${t("actionHint")}` }),
+      () => undefined, // The mutation cache reports the failure.
     );
   }
 
@@ -225,7 +226,9 @@ function ProjectScreen({ id }: { id: string }) {
           <div className="max-lg:order-3"><JobStateBadge job={job} /></div>
           <div className="flex flex-wrap items-center gap-2 max-lg:order-4">
             {canReveal ? (
-              <Button variant="outline" size="sm" onClick={() => reveal.mutate(job.id, { onError: () => toast.error(t("revealFailed"), { description: `${t("revealCause")} ${t("revealHint")}` }) })}>
+              <Button variant="outline" size="sm" onClick={() => reveal.mutate(job.id, {
+                onError: (error) => toast.error(t("revealFailed"), { description: mutationErrorText(error) }),
+              })}>
                 <FolderOpen className="size-4" aria-hidden />
                 {t("reveal")}
               </Button>
@@ -415,7 +418,7 @@ function ProjectScreen({ id }: { id: string }) {
                       toast.success(t("deleted"));
                       router.push("/projects");
                     },
-                    onError: () => toast.error(t("deleteFailed"), { description: `${t("deleteCause")} ${t("deleteHint")}` }),
+                    onError: (error) => toast.error(t("deleteFailed"), { description: mutationErrorText(error) }),
                   })
                 }
               >

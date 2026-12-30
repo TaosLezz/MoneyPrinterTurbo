@@ -72,6 +72,7 @@ export function useRequest(id: string | null) {
 export function useStartRequest() {
   const queryClient = useQueryClient();
   return useMutation({
+    meta: { silent: true },
     mutationFn: (body: RequestIn) => unwrap(api.POST("/api/v1/studio/creative/requests", { body })),
     onSettled: () => queryClient.invalidateQueries({ queryKey: creativeKeys.requests }),
   });
@@ -80,6 +81,7 @@ export function useStartRequest() {
 export function useContinueRequest() {
   const queryClient = useQueryClient();
   return useMutation({
+    meta: { silent: true },
     mutationFn: ({ id, consent }: { id: string; consent: boolean }) =>
       unwrap(api.POST("/api/v1/studio/creative/requests/{name}/continue", {
         params: { path: { name: id } },
@@ -124,6 +126,7 @@ export function useSeries(id: string | null) {
 export function useStartSeries() {
   const queryClient = useQueryClient();
   return useMutation({
+    meta: { silent: true },
     mutationFn: (topic: string) =>
       unwrap(api.POST("/api/v1/studio/creative/series", { body: { topic } })),
     onSettled: () => queryClient.invalidateQueries({ queryKey: seriesKeys.list }),

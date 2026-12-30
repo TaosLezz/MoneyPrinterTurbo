@@ -1,9 +1,9 @@
 "use client";
 
+import { mutationErrorText } from "@/features/mutation-error";
 import { useState } from "react";
 
 import { Button, ErrorState, Field, InlineAlert, Input, Select, Skeleton } from "@/components/ui";
-import { asApiError } from "@/lib/api/errors";
 import { useT } from "@/i18n";
 import { isActiveState } from "./logic";
 import { useSeries, useSeriesList, useStartSeries, type SeriesEpisode } from "./api";
@@ -39,7 +39,7 @@ export function SeriesSection() {
         setChosen(made.id);
         setTopic("");
       },
-      onError: (error) => setProblem(asApiError(error).message || t("seriesStartFailed")),
+      onError: (error) => setProblem(mutationErrorText(error)),
     });
   };
 

@@ -1,4 +1,5 @@
 "use client";
+import { mutationErrorText } from "@/features/mutation-error";
 import * as React from "react";
 import { ArrowLeft, Download, RotateCcw, X } from "lucide-react";
 import { Button, buttonVariants, EmptyState, ErrorState, Input, Skeleton } from "@/components/ui";
@@ -141,7 +142,7 @@ function DetailsBody({ item, onNavigate }: { item: ItemDetail; onNavigate: (id: 
             {t("folder")}
           </Button>
         )}
-        {reveal.isError && <p role="alert" className="text-sm text-danger">{t("folderFailed")}</p>}
+        {reveal.isError && <p role="alert" className="text-sm text-danger">{mutationErrorText(reveal.error)}</p>}
       </section>
 
       <section aria-labelledby="lib-tags" className="flex flex-col gap-2">

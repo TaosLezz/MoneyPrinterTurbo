@@ -125,7 +125,6 @@ function HistoryScreen() {
         toast.success(t("rerunDone"));
         router.push(`/queue?job=${encodeURIComponent(next.id)}`);
       },
-      onError: () => toast.error(t("actionFailed"), { description: `${t("actionCause")} ${t("actionHint")}` }),
     });
   }
   function open(id: string) {

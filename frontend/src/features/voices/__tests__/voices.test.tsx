@@ -1,3 +1,6 @@
+import { QueryClientProvider } from "@tanstack/react-query";
+import { makeQueryClient } from "@/lib/query-client";
+import { VoiceDetails } from "../details-pane";
 import { describe, expect, it, vi } from "vitest";
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -79,4 +82,30 @@ describe("facets and search", () => {
     expect(voiceMatches(items[0]!, "tieng viet")).toBe(true);
     expect(voiceMatches(voice({ style: ["Tin tức"] }), "tin tuc")).toBe(true);
   });
+});
+
+it("shows a voice assignment save failure once", async ({ onTestFinished }) => {
+  const report = vi.fn();
+  const client = makeQueryClient(report);
+  const cast = { revision: 1, items: [{ id: "mai", name: "Mai" }] };
+  client.setQueryData(["characters", "list"], cast);
+  vi.stubGlobal("fetch", async (request: Request) => request.method === "GET"
+    ? Response.json(cast)
+    : Response.json({ message: "Không thể gán.", data: { hint: "Mở khóa nhân vật." } }, { status: 409 }));
+  Object.defineProperty(HTMLElement.prototype, "scrollIntoView", { configurable: true, value: vi.fn() });
+  onTestFinished(() => {
+    Reflect.deleteProperty(HTMLElement.prototype, "scrollIntoView");
+    vi.unstubAllGlobals();
+  });
+  const user = userEvent.setup();
+  render(<QueryClientProvider client={client}>
+    <VoiceDetails voice={items[0]} providers={[]} chosen={false} inCompare={false} canCompare
+      onChoose={vi.fn()} onAddCompare={vi.fn()} onPlay={vi.fn()} onToggleFavourite={vi.fn()} />
+  </QueryClientProvider>);
+  await user.click(screen.getByRole("button", { name: /Gán cho nhân vật/ }));
+  await user.click(screen.getByRole("combobox", { name: "Chọn nhân vật" }));
+  await user.click(screen.getByRole("option", { name: "Mai" }));
+  await user.click(screen.getByRole("button", { name: "Gán" }));
+  expect(await screen.findAllByText("Không thể gán. Mở khóa nhân vật.")).toHaveLength(1);
+  expect(report).not.toHaveBeenCalled();
 });

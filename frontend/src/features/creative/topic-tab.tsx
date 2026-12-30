@@ -1,11 +1,11 @@
 "use client";
 
+import { mutationErrorText } from "@/features/mutation-error";
 import { useEffect, useState } from "react";
 import { Clapperboard } from "lucide-react";
 
 import { Button, Checkbox, InlineAlert } from "@/components/ui";
 import { CreateFrame, type MissingItem } from "@/components/layout/create-frame";
-import { asApiError } from "@/lib/api/errors";
 import { useLocalDraft } from "@/hooks/use-local-draft";
 import { useT } from "@/i18n";
 import { logicMessages } from "./messages.logic";
@@ -82,7 +82,7 @@ export function TopicTab({ presetTopic = null }: { presetTopic?: string | null }
         setNotice(t("started"));
         setConsent(false);
       },
-      onError: (error) => setProblem(asApiError(error).message || t("startFailed")),
+      onError: (error) => setProblem(mutationErrorText(error)),
     });
   };
 

@@ -1,5 +1,6 @@
 "use client";
 
+import { mutationErrorText } from "@/features/mutation-error";
 import * as React from "react";
 import { Copy, Sparkles, Upload } from "lucide-react";
 
@@ -184,7 +185,7 @@ export function ProductPage() {
           setResultId(null);
           setReuseOf(null);
         },
-        onError: (e) => setError(e instanceof Error ? e.message : t("startFailedText")),
+        onError: (e) => setError(mutationErrorText(e)),
       },
     );
   }

@@ -1,4 +1,5 @@
 "use client";
+import { mutationErrorText } from "@/features/mutation-error";
 import { Plus, RotateCcw, X } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
@@ -41,7 +42,7 @@ function Detail({ batch }: { batch: BatchDetail }) {
   const consent = paid && signature === approval;
   if (approval && !consent) approve(null);
   const queued = batch.items.filter((i) => i.state === "queued").length;
-  const actionError = [build, cancel].find((m) => m.error)?.error;
+  const actionError = [build, cancel].sort((a, b) => b.submittedAt - a.submittedAt)[0].error;
   const stateLabel = t(STATE_KEY[batch.state] ?? "stateReady");
   const films = batch.items.filter(finished);
   const failed = batch.items.filter((item) => item.state === "failed");
@@ -90,7 +91,7 @@ function Detail({ batch }: { batch: BatchDetail }) {
         </div>
       </section>
 
-      {actionError ? <InlineAlert tone="danger" title={t("actionError")}>{actionError instanceof ApiError ? actionError.hint : null}</InlineAlert> : null}
+      {actionError ? <InlineAlert tone="danger" title={t("actionError")}>{mutationErrorText(actionError)}</InlineAlert> : null}
       {batch.error ? <InlineAlert tone="danger" title={batch.error}>{batch.hint}</InlineAlert> : null}
       {batch.warnings.map((w) => <InlineAlert key={w} tone="info">{w}</InlineAlert>)}
 
@@ -127,7 +128,7 @@ function Row({ batch, item }: { batch: BatchDetail; item: BatchItem }) {
   const stage = batch.engine === "series" ? "" : item.stage;
   const editable = item.state === "queued" && (batch.phase === "ready" || batch.phase === "building");
   const errorText = item.state === "failed" ? item.error : "";
-  const rowError = [edit, remove, cancelItem, retry].find((m) => m.error)?.error;
+  const rowError = [edit, remove, cancelItem, retry].sort((a, b) => b.submittedAt - a.submittedAt)[0].error;
 
   return (
     <li className="grid grid-cols-[2rem_minmax(0,1fr)] gap-x-2 gap-y-2 py-3 sm:grid-cols-[2rem_minmax(0,1fr)_auto] sm:items-center"
@@ -158,7 +159,7 @@ function Row({ batch, item }: { batch: BatchDetail; item: BatchItem }) {
             ) : null}
           </p>
         )}
-        {rowError && <p className="mt-1 text-sm text-danger" role="alert">{t("actionError")}</p>}
+        {rowError && <p className="mt-1 text-sm text-danger" role="alert">{mutationErrorText(rowError)}</p>}
       </div>
       <div className="col-start-2 flex flex-wrap items-center gap-2 sm:col-start-3">
         {item.idea && (
@@ -210,7 +211,7 @@ function AddRow({ batch, writer }: { batch: BatchDetail; writer: string }) {
   const paid = Boolean(writer);
   const consent = paid && approval === writer;
   if (approval && !consent) approve("");
-  const error = add.error instanceof ApiError ? add.error : null;
+  const error = add.error;
   return (
     <form aria-label={t("addItem")} className="flex max-w-3xl flex-col gap-3" onSubmit={(e) => {
       e.preventDefault();
@@ -229,7 +230,7 @@ function AddRow({ batch, writer }: { batch: BatchDetail; writer: string }) {
         <input type="checkbox" checked={consent} onChange={(e) => approve(e.target.checked ? writer : "")} />
         {t("consentShort")}
       </label>}
-      {error ? <InlineAlert tone="danger" title={error.message}>{error.hint}</InlineAlert> : null}
+      {error ? <InlineAlert tone="danger">{mutationErrorText(error)}</InlineAlert> : null}
     </form>
   );
 }

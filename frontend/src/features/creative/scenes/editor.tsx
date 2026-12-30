@@ -1,5 +1,6 @@
 "use client";
 
+import { mutationErrorText } from "@/features/mutation-error";
 import { useEffect, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, RotateCcw } from "lucide-react";
@@ -126,7 +127,7 @@ function EditorBody({
             </span>
           </InlineAlert>
         ) : null}
-        {problem ? <InlineAlert tone="danger" title={t("saveFailed")}>{problem.message}{problem.hint ? ` ${problem.hint}` : ""}</InlineAlert> : null}
+        {problem ? <InlineAlert tone="danger" title={t("saveFailed")}>{mutationErrorText(problem)}</InlineAlert> : null}
 
         <div className="grid min-h-0 flex-1 gap-6 lg:grid-cols-[220px_minmax(0,1fr)_320px]">
           {/* Scenes */}

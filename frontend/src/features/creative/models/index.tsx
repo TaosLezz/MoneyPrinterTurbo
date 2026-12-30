@@ -1,5 +1,6 @@
 "use client";
 
+import { mutationErrorText } from "@/features/mutation-error";
 import { useRef, useState } from "react";
 import { Box, Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
@@ -54,7 +55,7 @@ function StarterRow() {
                 setProblem(null);
                 setDone(true);
               },
-              onError: (error) => setProblem(asApiError(error).message || t("starterFailed")),
+              onError: (error) => setProblem(mutationErrorText(error)),
             })
           }
         >
@@ -109,7 +110,7 @@ function TrialRow({ models }: { models: ModelItem[] }) {
                   setProblem(null);
                   router.push(`/create/creative?tab=scenes&board=${encodeURIComponent(out.token)}`);
                 },
-                onError: (error) => setProblem(asApiError(error).message || t("trialFailed")),
+                onError: (error) => setProblem(mutationErrorText(error)),
               },
             )
           }
@@ -137,7 +138,7 @@ function ModelList() {
   return (
     <>
       <TrialRow models={models.data} />
-      {problem ? <InlineAlert tone="danger" title={t("deleteFailed")}>{problem.message}</InlineAlert> : null}
+      {problem ? <InlineAlert tone="danger" title={t("deleteFailed")}>{mutationErrorText(problem)}</InlineAlert> : null}
       <ul className="flex flex-col divide-y divide-border border-y border-border">
         {models.data.map((model) => (
           <li key={model.id} className="flex items-start gap-4 py-4">
@@ -292,7 +293,7 @@ function AddModel() {
         </Field>
       </div>
       {notice ? <InlineAlert tone="success">{notice}</InlineAlert> : null}
-      {problem ? <InlineAlert tone="danger">{problem.message}{problem.hint ? ` ${problem.hint}` : ""}</InlineAlert> : null}
+      {problem ? <InlineAlert tone="danger">{mutationErrorText(problem)}</InlineAlert> : null}
       <div className="flex justify-end">
         <Button disabled={!file || busy} loading={busy} onClick={() => void submit()}>
           {busy ? (uploading ? t("uploading") : t("adding")) : t("add")}

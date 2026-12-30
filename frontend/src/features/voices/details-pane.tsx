@@ -1,4 +1,5 @@
 "use client";
+import { mutationErrorText } from "@/features/mutation-error";
 import * as React from "react";
 import { Button, Badge, Disclosure, InlineAlert, Select, Separator } from "@/components/ui";
 import { useCharacters, useSaveCharacter } from "@/features/characters/api";
@@ -138,7 +139,7 @@ function AssignCharacter({ voice, disabled, title }: { voice: VoiceOut; disabled
       </div>
       {row?.locked ? <p className="text-xs text-muted-foreground">{t("charLockedHint")}</p> : null}
       {save.isSuccess ? <Badge tone="success">{t("assigned")}</Badge> : null}
-      {save.isError ? <InlineAlert tone="danger">{t("assignFailed")}</InlineAlert> : null}
+      {save.isError ? <InlineAlert tone="danger">{mutationErrorText(save.error)}</InlineAlert> : null}
     </Disclosure>
   );
 }

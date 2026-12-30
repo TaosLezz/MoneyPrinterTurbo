@@ -1,5 +1,6 @@
 "use client";
 
+import { mutationErrorText } from "@/features/mutation-error";
 import * as React from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Download, Swords } from "lucide-react";
@@ -10,7 +11,7 @@ import { useLocalDraft } from "@/hooks/use-local-draft";
 import { useCancelJob, useJob } from "@/lib/api/jobs";
 import { useT } from "@/i18n";
 import { localOf, useDuelHistory, useDuelOptions, useDuelRender, useDuelRun } from "./api";
-import { errorText, hintOf, newKey } from "./logic";
+import { newKey } from "./logic";
 import { HistoryList, percentOf, useStateText, useWhen } from "./parts";
 import { messages } from "./messages";
 
@@ -62,7 +63,7 @@ export function DuelMode() {
     setError(null);
     render.mutate(
       { palette: draft.value.palette, idempotency_key: newKey("duel-run") },
-      { onSuccess: (j) => { setRunId(j.id); setViewLocal(null); }, onError: (e) => setError(errorText(e, t("genericError"))) },
+      { onSuccess: (j) => { setRunId(j.id); setViewLocal(null); }, onError: (e) => setError(mutationErrorText(e)) },
     );
   }
 
@@ -89,7 +90,7 @@ export function DuelMode() {
           <Button size="lg" variant="primary" onClick={onRender} disabled={!ready?.can_render || Boolean(running) || render.isPending} loading={render.isPending} icon={<Swords className="size-4" aria-hidden />}>
             {t("duRender")}
           </Button>
-          {error ? <InlineAlert tone="danger" title={error}>{hintOf(render.error)}</InlineAlert> : null}
+          {error ? <InlineAlert tone="danger" title={error} /> : null}
         </div>
       </section>
 

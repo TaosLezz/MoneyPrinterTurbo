@@ -1,5 +1,6 @@
 "use client";
 
+import { mutationErrorText } from "@/features/mutation-error";
 import { useState } from "react";
 
 import { Button } from "@/components/ui/button";
@@ -8,7 +9,6 @@ import { SegmentedControl } from "@/components/ui/segmented-control";
 import { Select } from "@/components/ui/select";
 import { InlineAlert } from "@/components/ui/states";
 import { useT } from "@/i18n";
-import { asApiError } from "@/lib/api/errors";
 import { useLoomForget, useLoomQuote, useLoomResume, useLoomRun, useLoomStatus } from "@/features/scripts/api";
 import type { Params } from "../state";
 import { messages } from "./messages";
@@ -128,8 +128,8 @@ export function LoomScriptWriter({ form, set, idPrefix, writer, onWriterChange }
           </div>
         </div>
       ) : null}
-      {quote.error ? <InlineAlert tone="danger">{asApiError(quote.error).message || t("loomFailed")}</InlineAlert> : null}
-      {run.error ? <InlineAlert tone="danger">{asApiError(run.error).message || t("loomFailed")}</InlineAlert> : null}
+      {quote.error ? <InlineAlert tone="danger">{mutationErrorText(quote.error)}</InlineAlert> : null}
+      {run.error ? <InlineAlert tone="danger">{mutationErrorText(run.error)}</InlineAlert> : null}
 
       {runId && data ? (
         <div className="flex flex-col gap-3 border-t border-border pt-4 text-sm">

@@ -1,8 +1,8 @@
 "use client";
 
+import { mutationErrorText } from "@/features/mutation-error";
 import { useCallback, useEffect, useRef, useState } from "react";
 
-import { asApiError } from "@/lib/api/errors";
 import { useSettingSave } from "./api";
 
 /**
@@ -40,7 +40,7 @@ export function useSettingPersist(onSaved: () => void) {
         } catch (error) {
           const previous = savedValues.current[path];
           setValues((current) => current[path] === value ? { ...current, [path]: previous } : current);
-          setErrors((current) => ({ ...current, [path]: asApiError(error).message }));
+          setErrors((current) => ({ ...current, [path]: mutationErrorText(error) }));
         } finally {
           setPending((count) => count - 1);
         }

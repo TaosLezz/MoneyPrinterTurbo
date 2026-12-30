@@ -1,4 +1,5 @@
 "use client";
+import { mutationErrorText } from "@/features/mutation-error";
 import * as React from "react";
 import { useTheme } from "next-themes";
 
@@ -26,8 +27,8 @@ export function GeneralPanel() {
     if (!values.data) return;
     try {
       await save.mutateAsync({ draft: { ...EMPTY_DRAFT, values: { "ui.language": v } }, revision: values.data.revision });
-    } catch {
-      setNote(t("languageSaveFailed"));
+    } catch (error) {
+      setNote(mutationErrorText(error));
     }
   };
 
@@ -96,8 +97,8 @@ function DesktopStorage() {
     try {
       const result = await native.mutateAsync(action);
       if (action === "pick" && result.path) setPath(result.path);
-    } catch {
-      setError(t("folderFailed"));
+    } catch (error) {
+      setError(mutationErrorText(error));
     }
   };
   const openButton = info.can_open ? (
@@ -117,8 +118,8 @@ function DesktopStorage() {
       await save.mutateAsync(shown.trim());
       setPath(null);
       setEditing(false);
-    } catch {
-      setError(t("desktopStorageSaveFailed"));
+    } catch (error) {
+      setError(mutationErrorText(error));
     }
   };
   const hint = info.busy ? t("desktopStorageBusy") : info.restart_needed ? t("desktopStorageRestart") : t("desktopStorageHint");

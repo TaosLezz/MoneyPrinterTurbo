@@ -1,5 +1,6 @@
 "use client";
 
+import { mutationErrorText } from "@/features/mutation-error";
 import { X } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
@@ -60,7 +61,7 @@ function ProviderFields({ common, provider }: { common: StepCommon; provider: st
             </Button>
           </div>
           <p className="text-xs text-muted-foreground">{t("transcriptNote")}</p>
-          {transcript.isError ? <p role="alert" className="text-xs text-danger">{t("transcriptFailed")}</p> : null}
+          {transcript.isError ? <p role="alert" className="text-xs text-danger">{mutationErrorText(transcript.error)}</p> : null}
         </div>
       ) : null}
     </div>

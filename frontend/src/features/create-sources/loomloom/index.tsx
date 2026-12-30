@@ -1,5 +1,6 @@
 "use client";
 
+import { mutationErrorText } from "@/features/mutation-error";
 import Link from "next/link";
 import { useState } from "react";
 
@@ -9,7 +10,6 @@ import { Select } from "@/components/ui/select";
 import { InlineAlert } from "@/components/ui/states";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useT } from "@/i18n";
-import { asApiError } from "@/lib/api/errors";
 import type { Params } from "../state";
 import { useLoomChoice, useLoomOptions, useLoomQuote, useLoomRuns, useLoomStart, type LoomQuote, type LoomRun } from "./api";
 import { messages } from "./messages";
@@ -169,7 +169,7 @@ export function LoomLoomPanel({ form, idPrefix, narrationSeconds }: Props) {
             {Number(coverage.shortfall_seconds) > 0 ? " " + t("coverageShort", { seconds: Number(coverage.shortfall_seconds) }) : null}
           </p>
         ) : null}
-        {quote.error ? <InlineAlert tone="danger">{asApiError(quote.error).message || t("failedGeneric")}</InlineAlert> : null}
+        {quote.error ? <InlineAlert tone="danger">{mutationErrorText(quote.error)}</InlineAlert> : null}
 
         <div className="flex flex-wrap items-center gap-3">
           <Button variant="secondary" onClick={requestQuote} loading={quote.isPending} disabled={pending || !activeModel || !subject}>
@@ -192,7 +192,7 @@ export function LoomLoomPanel({ form, idPrefix, narrationSeconds }: Props) {
           </label>
         ) : null}
         {joined ? <p className="text-sm text-muted-foreground">{t("joined")}</p> : null}
-        {start.error ? <InlineAlert tone="danger">{asApiError(start.error).message || t("failedGeneric")}</InlineAlert> : null}
+        {start.error ? <InlineAlert tone="danger">{mutationErrorText(start.error)}</InlineAlert> : null}
       </div>
 
       {latest ? (
@@ -249,7 +249,7 @@ function LoomClips({ run, idPrefix }: { run: LoomRun; idPrefix: string }) {
           );
         })}
       </ul>
-      {choice.error ? <InlineAlert tone="danger">{asApiError(choice.error).message || t("failedGeneric")}</InlineAlert> : null}
+      {choice.error ? <InlineAlert tone="danger">{mutationErrorText(choice.error)}</InlineAlert> : null}
     </div>
   );
 }

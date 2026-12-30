@@ -1,4 +1,5 @@
 "use client";
+import { mutationErrorText } from "@/features/mutation-error";
 import * as React from "react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
@@ -147,10 +148,16 @@ export function SettingsPage({ sectionId }: { sectionId: string }) {
         setNotice({ tone: "warning", text: t("keyHostNotice") });
         return;
       }
-      setNotice({ tone: "danger", text: err instanceof ApiError ? `${err.message} ${err.hint ?? ""}`.trim() : t("saveFailed") });
+      setNotice({ tone: "danger", text: mutationErrorText(err) });
     }
   };
-  const discard = () => setDraft(EMPTY_DRAFT);
+  const discard = () => {
+    setDraft(EMPTY_DRAFT);
+    setNotice(null);
+  };
+  // Search and general settings have no section notice. Keep errors beside Save in every view.
+  const saveError = save.isError ? notice : null;
+  const sectionNotice = saveError ? null : notice;
 
   const platforms = draft.values["app.upload_post_platforms"] ?? settings.values["app.upload_post_platforms"];
   const fieldsOf = (s: SectionOut) => s.fields
@@ -188,7 +195,7 @@ export function SettingsPage({ sectionId }: { sectionId: string }) {
           <SearchResults sections={sections} query={query} draft={draft} settings={settings} setDraft={setDraft} fieldsOf={fieldsOf} />
         ) : section && (hasProviders(section) || (catalogue.data.providers ?? []).some((p) => p.section === section.id)) ? (
           <ProviderArea section={section} allFields={allFields} providers={catalogue.data.providers ?? []} settings={settings} activeId={activeProvider} draft={draft} canActivate={section.id === "llm"}
-            setDraft={setDraft} notice={notice} hasDetail={detailOnPhone} onBack={() => router.push("/settings/llm")} />
+            setDraft={setDraft} notice={sectionNotice} hasDetail={detailOnPhone} onBack={() => router.push("/settings/llm")} />
         ) : isLocal && current === "general" ? (
           <section aria-label={t("regionLabel")} tabIndex={0} className="min-w-0 flex-1 overflow-y-auto px-4 pb-24 pt-5 sm:px-6 lg:px-8 rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40">
             <div className="flex max-w-[640px] flex-col gap-6">
@@ -209,7 +216,7 @@ export function SettingsPage({ sectionId }: { sectionId: string }) {
             <div className="flex max-w-[640px] flex-col gap-6">
               <h2 className="text-base font-semibold">{section.title}</h2>
               {current === "publish" ? <PublishGuide /> : null}
-              {notice ? <p role="status" className={`text-sm ${notice.tone === "danger" ? "text-danger" : notice.tone === "warning" ? "text-warning" : "text-success"}`}>{notice.text}</p> : null}
+              {sectionNotice ? <p role="status" className={`text-sm ${sectionNotice.tone === "warning" ? "text-warning" : "text-success"}`}>{sectionNotice.text}</p> : null}
               {pendingHost ? (
                 <label className="flex min-h-9 items-center gap-2 text-sm">
                   <Checkbox checked={hostOk} onCheckedChange={(v) => setHostOk(v === true)} />
@@ -233,7 +240,11 @@ export function SettingsPage({ sectionId }: { sectionId: string }) {
       {dirty ? (
         <div role="region" aria-label={t("saveBar", { count: dirtyCount })}
           className="fixed inset-x-0 bottom-0 z-30 flex items-center justify-between gap-3 border-t border-border bg-elevated px-4 py-3 sm:px-6">
-          <span className="text-sm text-secondary-foreground">{t("saveBar", { count: dirtyCount })}</span>
+          {saveError ? (
+            <span role="alert" className={`min-w-0 text-sm [overflow-wrap:anywhere] ${saveError.tone === "warning" ? "text-warning" : "text-danger"}`}>{saveError.text}</span>
+          ) : (
+            <span className="text-sm text-secondary-foreground">{t("saveBar", { count: dirtyCount })}</span>
+          )}
           <div className="flex gap-2">
             <Button variant="ghost" onClick={discard}>{t("cancel")}</Button>
             <Button variant="primary" loading={save.isPending} onClick={onSave}>{t("save")}</Button>

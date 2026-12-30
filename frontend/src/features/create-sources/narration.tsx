@@ -1,5 +1,6 @@
 "use client";
 
+import { mutationErrorText } from "@/features/mutation-error";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { Params } from "./state";
 import { useEffect, useState } from "react";
@@ -10,7 +11,6 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { InlineAlert } from "@/components/ui/states";
 import { api, unwrap } from "@/lib/api/client";
-import { asApiError } from "@/lib/api/errors";
 import type { components } from "@/lib/api/schema";
 import { useT } from "@/i18n";
 import { messages } from "./messages";
@@ -23,6 +23,7 @@ const ACTIVE = new Set(["queued", "running"]);
 /** Starts a short narration (sample) as a background job. The server joins a double click into the same job. */
 export function useStartNarration() {
   return useMutation({
+    meta: { silent: true },
     mutationFn: (body: NarrationIn) =>
       unwrap(api.POST("/api/v1/studio/classic/narration", { body })) as Promise<NarrationOut>,
   });
@@ -118,7 +119,7 @@ export function NarrationPreview({
       { ...body, consents: consentTicked && paidConsent ? [{ id: paidConsent.flag, signature: paidConsent.signature }] : [] },
       {
         onSuccess: (out) => setRun({ jobId: out.id || null, key, out }),
-        onError: (error) => setProblem(asApiError(error).message || t("narrationError")),
+        onError: (error) => setProblem(mutationErrorText(error)),
       },
     );
   };

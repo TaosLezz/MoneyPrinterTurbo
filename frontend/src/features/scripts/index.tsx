@@ -1,5 +1,6 @@
 "use client";
 
+import { mutationErrorText } from "@/features/mutation-error";
 import { Suspense, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Copy, EllipsisVertical, FileText, Plus, RotateCcw, Sparkles, Trash2 } from "lucide-react";
@@ -55,7 +56,7 @@ function ScriptsScreen() {
       const record = await create.mutateAsync({ id: null, doc: { ...EMPTY_DOC, title: t("untitled") }, baseRevision: null });
       open(record.id, panel);
     } catch (error) {
-      setProblem(asApiError(error).message);
+      setProblem(mutationErrorText(error));
     }
   };
 
@@ -242,7 +243,7 @@ function TrashList({ items, loading, error, retry }: { items: TrashItem[] | unde
               <span className="block text-xs text-muted-foreground">{t("scenes", { count: item.line_count })}</span>
             </span>
             <Button variant="secondary" size="sm" icon={<RotateCcw aria-hidden className="size-4" />} loading={restore.isPending}
-              onClick={() => restore.mutate(item.trash_id, { onError: (e) => setProblem(asApiError(e).message) })}>
+              onClick={() => restore.mutate(item.trash_id, { onError: (e) => setProblem(mutationErrorText(e)) })}>
               {t("restore")}
             </Button>
           </Panel>

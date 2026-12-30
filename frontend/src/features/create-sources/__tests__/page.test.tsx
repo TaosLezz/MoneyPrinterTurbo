@@ -1,5 +1,6 @@
 import userEvent from "@testing-library/user-event";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { makeQueryClient } from "@/lib/query-client";
+import { QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import { writeDraft } from "@/lib/drafts";
@@ -22,7 +23,7 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-function open(paid = false) {
+function open(paid = false, ready = false) {
   vi.spyOn(HTMLMediaElement.prototype, "load").mockImplementation(() => {});
   vi.spyOn(HTMLMediaElement.prototype, "pause").mockImplementation(() => {});
   vi.stubGlobal("ResizeObserver", class {
@@ -30,13 +31,17 @@ function open(paid = false) {
     unobserve() {}
     disconnect() {}
   });
-  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  const report = vi.fn();
+  const client = makeQueryClient(report);
   const requests: Request[] = [];
   vi.stubGlobal("fetch", async (request: Request) => {
     requests.push(request);
     const path = new URL(request.url).pathname;
     if (path.endsWith("/classic/catalogue")) return Response.json(catalogue);
-    if (path.endsWith("/classic/check")) return Response.json({ ok: false, problems: [] });
+    if (path.endsWith("/classic/check")) return Response.json({ ok: ready, signature: "checked", problems: [] });
+    if (path.endsWith("/classic/generate")) return Response.json({
+      message: "Thiếu tư liệu.", data: { hint: "Chọn thêm ảnh." },
+    }, { status: 422 });
     if (path.endsWith("/classic/voxcpm/transcript")) return Response.json({ text: "Lời đã nhận dạng" });
     if (path.endsWith("/classic/narration/consents")) return Response.json(paid
       ? [{ flag: "useapi_voice", signature: "a".repeat(64), cost: "Có phí" }]
@@ -63,7 +68,7 @@ function open(paid = false) {
   });
   const page = () => <QueryClientProvider client={client}><CreateSourcesPage /></QueryClientProvider>;
   const view = render(page());
-  return { requests, navigate: (next: string) => {
+  return { report, requests, navigate: (next: string) => {
     step = next;
     view.rerender(page());
   } };
@@ -185,4 +190,14 @@ it("remembers a restored voice and clears it for a new service", async ({ onTest
   await user.click(service);
   await user.click(await screen.findByRole("option", { name: "Kokoro" }));
   expect(voice).toHaveTextContent("Lan");
+});
+
+it("shows a start failure once in the summary", async () => {
+  const { report } = open(false, true);
+  const start = await screen.findByRole("button", { name: "Tạo video" });
+  await waitFor(() => expect(start).toBeEnabled());
+  fireEvent.click(start);
+  expect(await screen.findAllByText(/Thiếu tư liệu/)).toHaveLength(1);
+  expect(screen.getAllByText(/Chọn thêm ảnh/)).toHaveLength(1);
+  expect(report).not.toHaveBeenCalled();
 });

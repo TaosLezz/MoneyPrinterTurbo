@@ -1,4 +1,5 @@
 "use client";
+import { mutationErrorText } from "@/features/mutation-error";
 import { ArrowUpRight, Plus, RefreshCw, X } from "lucide-react";
 import Link from "next/link";
 import { useRef, useState, type ReactNode } from "react";
@@ -194,7 +195,7 @@ export function BatchForm({ onCreated, earlier, prefill }: { onCreated: (id: str
           } else if (error instanceof ApiError && error.status === 409) {
             setNote({ tone: "info", text: t("writeIdeasNone") });
           } else {
-            setNote({ tone: "danger", text: t("writeIdeasFailed") });
+            setNote({ tone: "danger", text: mutationErrorText(error) });
           }
         },
       },

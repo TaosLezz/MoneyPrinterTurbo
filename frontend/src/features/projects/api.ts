@@ -66,6 +66,7 @@ export function useProject(id: string | null) {
 export function useDeleteProject() {
   const queryClient = useQueryClient();
   return useMutation({
+    meta: { silent: true },
     mutationFn: (id: string) =>
       studioFetch<void>(`${projectDetailPath(id)}?confirm=${encodeURIComponent(id)}`, { method: "DELETE" }),
     onSuccess: (_, id) => {
@@ -77,6 +78,7 @@ export function useDeleteProject() {
 
 export function useRevealProject() {
   return useMutation({
+    meta: { silent: true },
     mutationFn: (id: string) => studioFetch<void>(`${projectDetailPath(id)}/reveal`, { method: "POST" }),
   });
 }
@@ -85,6 +87,7 @@ export function useRevealProject() {
 export function useRenameProject() {
   const queryClient = useQueryClient();
   return useMutation({
+    meta: { silent: true },
     mutationFn: ({ id, title }: { id: string; title: string }) =>
       unwrap(api.PATCH("/api/v1/studio/projects/{project_id}", { params: { path: { project_id: id } }, body: { title } })),
     onSuccess: (_, { id }) => {

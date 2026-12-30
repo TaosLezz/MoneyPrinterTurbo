@@ -220,7 +220,7 @@ export function JobDetail({ job, missing, onClose }: { job: Job | undefined; mis
   function run(action: () => Promise<unknown>, success?: string) {
     action().then(
       () => success && toast.success(success),
-      () => toast.error(t("actionFailed"), { description: `${t("actionCause")} ${t("actionHint")}` }),
+      () => undefined, // The mutation cache reports the failure.
     );
   }
 

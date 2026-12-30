@@ -70,6 +70,7 @@ export function useTrendJob(jobId: string | null) {
 export function useStartScan() {
   const qc = useQueryClient();
   return useMutation({
+    meta: { silent: true },
     mutationFn: () => unwrap(api.POST("/api/v1/studio/trends/scan")),
     onSettled: () => void qc.invalidateQueries({ queryKey: ["trends"] }),
   });
@@ -78,6 +79,7 @@ export function useStartScan() {
 export function useStartSeparate(key: string) {
   const qc = useQueryClient();
   return useMutation({
+    meta: { silent: true },
     mutationFn: (rights: boolean) =>
       unwrap(api.POST("/api/v1/studio/trends/videos/{key}/separate", { params: { path: { key } }, body: { rights } })),
     onSettled: () => void qc.invalidateQueries({ queryKey: ["trends"] }),
@@ -87,6 +89,7 @@ export function useStartSeparate(key: string) {
 export function useStartEvaluate(key: string) {
   const qc = useQueryClient();
   return useMutation({
+    meta: { silent: true },
     mutationFn: (body: { rights: boolean; start: number; duration: number; other: number; length: number; prompt: string; text: string }) =>
       unwrap(api.POST("/api/v1/studio/trends/videos/{key}/evaluate", { params: { path: { key } }, body })),
     onSettled: () => void qc.invalidateQueries({ queryKey: ["trends"] }),
@@ -96,6 +99,7 @@ export function useStartEvaluate(key: string) {
 export function useStartEnroll(key: string) {
   const qc = useQueryClient();
   return useMutation({
+    meta: { silent: true },
     mutationFn: (body: { rights: boolean; genre: string }) =>
       unwrap(api.POST("/api/v1/studio/trends/videos/{key}/enroll", { params: { path: { key } }, body })),
     onSettled: () => void qc.invalidateQueries({ queryKey: ["trends"] }),
@@ -104,12 +108,14 @@ export function useStartEnroll(key: string) {
 
 export function useUseVoice(key: string) {
   return useMutation({
+    meta: { silent: true },
     mutationFn: () => unwrap(api.POST("/api/v1/studio/trends/videos/{key}/use", { params: { path: { key } } })),
   });
 }
 
 export function useRevealTakes(key: string) {
   return useMutation({
+    meta: { silent: true },
     mutationFn: () => unwrap(api.POST("/api/v1/studio/trends/videos/{key}/reveal", { params: { path: { key } } })),
   });
 }

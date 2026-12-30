@@ -1,4 +1,5 @@
 "use client";
+import { mutationErrorText } from "@/features/mutation-error";
 import * as React from "react";
 import { Loader2 } from "lucide-react";
 import { AudioPlayer } from "@/components/ui/media";
@@ -85,7 +86,7 @@ export function CompareTray({ voices, onRemove, onClear, sample, onSampleChange 
           </Button>
         </div>
         {gate.request ? <ConsentPrompt request={gate.request} onConfirm={gate.confirm} onCancel={gate.cancel} /> : null}
-        {compare.isError && !isConsentError(compare.error) ? <InlineAlert tone="danger">{t("compareFailed")}</InlineAlert> : null}
+        {compare.isError && !isConsentError(compare.error) ? <InlineAlert tone="danger">{mutationErrorText(compare.error)}</InlineAlert> : null}
         {job.data?.state === "failed" || job.data?.state === "cancelled" || job.data?.state === "interrupted" ? (
           <InlineAlert tone="danger">{job.data.error || t("compareUnfinished")}</InlineAlert>
         ) : null}

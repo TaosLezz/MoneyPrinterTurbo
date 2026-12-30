@@ -1,5 +1,6 @@
 "use client";
 
+import { mutationErrorText } from "@/features/mutation-error";
 import Link from "next/link";
 import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -51,7 +52,7 @@ function DeleteDialog({ job, onClose }: { job: Job | null; onClose: () => void }
                     toast.success(t("deleted"));
                     onClose();
                   },
-                  onError: () => toast.error(t("deleteFailed"), { description: `${t("deleteCause")} ${t("deleteHint")}` }),
+                  onError: (error) => toast.error(t("deleteFailed"), { description: mutationErrorText(error) }),
                 });
               }}
             >
@@ -127,7 +128,7 @@ function ProjectsScreen() {
 
   function openFolder(job: Job) {
     reveal.mutate(job.id, {
-      onError: () => toast.error(t("revealFailed"), { description: `${t("revealCause")} ${t("revealHint")}` }),
+      onError: (error) => toast.error(t("revealFailed"), { description: mutationErrorText(error) }),
     });
   }
 

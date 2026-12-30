@@ -1,4 +1,5 @@
 "use client";
+import { mutationErrorText } from "@/features/mutation-error";
 import { useEffect, useState } from "react";
 import { Check } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
@@ -68,7 +69,7 @@ export function VideoDetail({ videoId, ready }: { videoId: string; ready: ReadyO
 
   const start = (fn: () => void) => { setActionError(""); fn(); };
   const onDone = (data: { job_id: string }) => setJobId(data.job_id);
-  const onFail = (error: unknown) => setActionError(error instanceof Error && error.message ? error.message : t("actionError"));
+  const onFail = (error: unknown) => setActionError(mutationErrorText(error));
 
   const stepTitle: Record<NextStep, string> = {
     separate: t("stepSeparate"), evaluate: t("stepEvaluate"), enroll: t("stepEnroll"), use: t("stepUse"),

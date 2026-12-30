@@ -40,6 +40,7 @@ export function useLoomRuns() {
 
 export function useLoomQuote() {
   return useMutation({
+    meta: { silent: true },
     mutationFn: (body: LoomQuoteBody) =>
       unwrap(api.POST("/api/v1/studio/loomloom/quote", { body })) as Promise<LoomQuote>,
   });
@@ -48,6 +49,7 @@ export function useLoomQuote() {
 export function useLoomStart() {
   const qc = useQueryClient();
   return useMutation({
+    meta: { silent: true },
     mutationFn: (body: { quote_token: string; signature: string; confirm: boolean }) =>
       unwrap(api.POST("/api/v1/studio/loomloom/runs", { body })) as Promise<LoomStart>,
     onSettled: () => void qc.invalidateQueries({ queryKey: loomKeys.runs }),
@@ -57,6 +59,7 @@ export function useLoomStart() {
 export function useLoomChoice(runId: string) {
   const qc = useQueryClient();
   return useMutation({
+    meta: { silent: true },
     mutationFn: (chosen: number[]) =>
       unwrap(api.PUT("/api/v1/studio/loomloom/runs/{run_id}/choice", {
         params: { path: { run_id: runId } }, body: { chosen },

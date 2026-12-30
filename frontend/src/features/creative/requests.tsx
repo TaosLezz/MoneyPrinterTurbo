@@ -1,5 +1,6 @@
 "use client";
 
+import { mutationErrorText } from "@/features/mutation-error";
 import Link from "next/link";
 import { useState } from "react";
 import { ChevronDown, ChevronRight, RotateCcw } from "lucide-react";
@@ -162,7 +163,7 @@ function RequestBody({ detail }: { detail: RequestDetail }) {
           >
             {t("continueMissing")}
           </Button>
-          {continueRun.isError ? <p className="mt-2 text-sm text-danger">{asApiError(continueRun.error).message}</p> : null}
+          {continueRun.isError ? <p className="mt-2 text-sm text-danger">{mutationErrorText(continueRun.error)}</p> : null}
           </div>
         </div>
       ) : null}

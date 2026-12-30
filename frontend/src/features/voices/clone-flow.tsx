@@ -1,4 +1,5 @@
 "use client";
+import { mutationErrorText } from "@/features/mutation-error";
 import * as React from "react";
 import { Dialog, DialogContent, Button, Input, Textarea, Field, Checkbox, InlineAlert, Progress } from "@/components/ui";
 import { AudioPlayer, WaveformRegion, fetchPeaks, type MediaRef, type Region } from "@/components/ui/media";
@@ -130,8 +131,8 @@ export function CloneFlow({ open, onOpenChange, onSaved, onPreview, onCompare }:
       const saved = { name: name.trim(), voiceIds: made?.engines.map((e) => e.voice_id) ?? [] };
       setDone(saved);
       onSaved(saved);
-    } catch {
-      setError(t("saveProfileFailed"));
+    } catch (error) {
+      setError(mutationErrorText(error));
     } finally {
       setBusy(false);
     }

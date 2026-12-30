@@ -114,6 +114,7 @@ export function usePatchTags(id: string) {
 export function useBulkTags() {
   const invalidate = useLibraryInvalidate();
   return useMutation({
+    meta: { silent: true },
     mutationFn: (body: { ids: string[]; add_tags: string[]; remove_tags: string[] }) =>
       unwrap(api.POST("/api/v1/studio/library/tags/bulk", { body })),
     onSuccess: invalidate,
@@ -131,6 +132,7 @@ export function useRetryItem(id: string) {
 export function useAddSource() {
   const invalidate = useLibraryInvalidate();
   return useMutation({
+    meta: { silent: true },
     mutationFn: (path: string) => unwrap(api.POST("/api/v1/studio/library/sources", { body: { path } })),
     onSuccess: invalidate,
   });
@@ -156,6 +158,7 @@ export function useWorkerAction() {
 
 export function useBackup() {
   return useMutation<BackupOut>({
+    meta: { silent: true },
     mutationFn: () => unwrap(api.POST("/api/v1/studio/library/backup")),
   });
 }
@@ -179,6 +182,7 @@ export function useLibraryReport(asset_id: string, enabled: boolean) {
 
 export function useRevealItem(asset_id: string) {
   return useMutation({
+    meta: { silent: true },
     mutationFn: () => unwrap(api.POST("/api/v1/studio/library/items/{asset_id}/reveal", { params: { path: { asset_id } } })),
   });
 }

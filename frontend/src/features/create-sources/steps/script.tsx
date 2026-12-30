@@ -1,5 +1,6 @@
 "use client";
 
+import { mutationErrorText } from "@/features/mutation-error";
 import { useEffect, useRef, useState } from "react";
 
 import { Button } from "@/components/ui/button";
@@ -10,7 +11,6 @@ import { Select } from "@/components/ui/select";
 import { Slider } from "@/components/ui/slider";
 import { Textarea } from "@/components/ui/textarea";
 import { useT } from "@/i18n";
-import { asApiError } from "@/lib/api/errors";
 import { useDefaultPrompt, useGenerateScript, useKeywords, usePromptPreview, useScriptRun, type GenerateRun } from "../api";
 import { useSettingsValues } from "@/features/settings/api";
 import { useScriptOptions } from "@/features/scripts/api";
@@ -89,7 +89,7 @@ export function StepScript({ common }: { common: StepCommon }) {
       },
       {
         onSuccess: (r: GenerateRun) => setJobId(r.job_id),
-        onError: (e: unknown) => setProblem(asApiError(e).message),
+        onError: (e: unknown) => setProblem(mutationErrorText(e)),
       },
     );
   };
@@ -121,7 +121,7 @@ export function StepScript({ common }: { common: StepCommon }) {
           setUndo({ label: t("undoAigei"), patch: { video_terms: String(form.video_terms ?? "") } });
           set({ video_terms: out.terms.join(", ") });
         },
-        onError: (error) => setProblem(asApiError(error).message),
+        onError: (error) => setProblem(mutationErrorText(error)),
       },
     );
   };
@@ -147,7 +147,7 @@ export function StepScript({ common }: { common: StepCommon }) {
     <div className="flex flex-col gap-6">
       <Field id={`${idPrefix}-writer-service`} label={t("writerService")}
         hint={t(writerKind === "loomloom" ? "writerBatch" : "writerShared")}
-        error={saveError ? t(saveError === "pending" ? "settingPending" : "settingFailed") : undefined}>
+        error={saveError ? (saveError === "pending" ? t("settingPending") : saveError) : undefined}>
         {({ id, describedBy }) => (
           <Select id={id} aria-describedby={describedBy} value={selected}
             disabled={!settings.data || common.saving || writing || keywords.isPending}
@@ -276,7 +276,7 @@ export function StepScript({ common }: { common: StepCommon }) {
             {shown === null ? t("promptShow") : t("promptHide")}
           </Button>
         </div>
-        {preview.isError ? <InlineAlert tone="danger" title={t("promptFailed")} /> : null}
+        {preview.isError ? <InlineAlert tone="danger" title={t("promptFailed")}>{mutationErrorText(preview.error)}</InlineAlert> : null}
         {shown !== null ? (
           <div className="flex flex-col gap-2">
             <p className="text-xs text-muted-foreground">{t("promptHint")}</p>

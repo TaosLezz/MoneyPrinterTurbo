@@ -1,10 +1,10 @@
 "use client";
 
+import { mutationErrorText } from "@/features/mutation-error";
 import Link from "next/link";
 import { Clapperboard, Square } from "lucide-react";
 
 import { Button, InlineAlert, Progress } from "@/components/ui";
-import { asApiError } from "@/lib/api/errors";
 import { useT } from "@/i18n";
 import { logicMessages } from "../messages.logic";
 import {
@@ -73,7 +73,7 @@ export function BuildPanel({
         ) : null}
         <span className="text-xs text-muted-foreground">{blocker ?? t("buildDraftHelp")}</span>
       </div>
-      {start.isError ? <InlineAlert tone="danger">{asApiError(start.error).message}</InlineAlert> : null}
+      {start.isError ? <InlineAlert tone="danger">{mutationErrorText(start.error)}</InlineAlert> : null}
 
       {film && status.data ? (
         <div className="flex flex-col gap-2" aria-live="polite">

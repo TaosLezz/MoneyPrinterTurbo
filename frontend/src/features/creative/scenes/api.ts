@@ -45,6 +45,7 @@ export function useBoard(token: string | null) {
 export function useSaveBoard(token: string) {
   const queryClient = useQueryClient();
   return useMutation({
+    meta: { silent: true },
     mutationFn: (body: EditIn) =>
       unwrap(api.PUT("/api/v1/studio/creative/storyboards/{token}", { params: { path: { token } }, body })) as Promise<EditResult>,
     onSuccess: () => void queryClient.invalidateQueries({ queryKey: scenesKeys.boards }),
@@ -54,6 +55,7 @@ export function useSaveBoard(token: string) {
 export function useStartBuild() {
   const queryClient = useQueryClient();
   return useMutation({
+    meta: { silent: true },
     mutationFn: (body: BuildIn) => unwrap(api.POST("/api/v1/studio/creative/films", { body })) as Promise<BuildStatus>,
     onSuccess: (status) => {
       queryClient.setQueryData(scenesKeys.build(status.film), status);

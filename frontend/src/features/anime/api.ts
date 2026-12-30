@@ -38,6 +38,7 @@ export type PlanInput = { brief: string; planner: "local" | "codex"; consent_cha
 export function useStartPlan() {
   const qc = useQueryClient();
   return useMutation({
+    meta: { silent: true },
     mutationFn: (input: PlanInput) => studioFetch<Job>(`${BASE}/plan`, { method: "POST", json: input }),
     onSuccess: () => qc.invalidateQueries({ queryKey: ["jobs"] }),
   });
@@ -110,6 +111,7 @@ export type Scene3DPlanResult = components["schemas"]["app__studio__anime__scene
 export function useScene3DPlan() {
   const qc = useQueryClient();
   return useMutation({
+    meta: { silent: true },
     mutationFn: (input: Scene3DPlanInput) => studioFetch<Scene3DPlanResult>(`${S3}/plan`, { method: "POST", json: input }),
     onSuccess: (result) => {
       if (result.job) void qc.invalidateQueries({ queryKey: ["jobs"] });
@@ -135,6 +137,7 @@ export type Scene3DRenderInput = { plan: Record<string, string>; resolution: "fu
 export function useScene3DRender() {
   const qc = useQueryClient();
   return useMutation({
+    meta: { silent: true },
     mutationFn: (input: Scene3DRenderInput) => studioFetch<Job>(`${S3}/render`, { method: "POST", json: input }),
     onSuccess: () => qc.invalidateQueries({ queryKey: ["jobs"] }),
   });
@@ -171,6 +174,7 @@ export function useDuelHistory() {
 export function useDuelRender() {
   const qc = useQueryClient();
   return useMutation({
+    meta: { silent: true },
     mutationFn: (input: { palette: "sunset" | "moon"; idempotency_key: string }) =>
       studioFetch<Job>(`${DUEL}/render`, { method: "POST", json: input }),
     onSuccess: () => qc.invalidateQueries({ queryKey: ["jobs"] }),

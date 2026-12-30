@@ -91,6 +91,7 @@ export function useVoiceJob(jobId: string | null) {
 
 export function usePreview() {
   return useMutation({
+    meta: { silent: true },
     mutationFn: (body: { voice_id: string; text: string; consent?: boolean }) =>
       unwrap(api.POST("/api/v1/studio/voices/preview", { body: { consent: false, params: {}, ...body } })),
   });
@@ -112,6 +113,7 @@ export function useCompareResults(jobIds: string[]) {
 
 export function useCompare() {
   return useMutation({
+    meta: { silent: true },
     mutationFn: (body: { voice_ids: string[]; text: string; consent?: boolean }) =>
       unwrap(api.POST("/api/v1/studio/voices/compare", { body: { consent: false, ...body } })),
   });
@@ -134,6 +136,7 @@ export function useAssignVoice() {
 export function useCreateProfile() {
   const qc = useQueryClient();
   return useMutation({
+    meta: { silent: true },
     mutationFn: (body: components["schemas"]["ProfileIn"]) => unwrap(api.POST("/api/v1/studio/voices/profiles", { body })),
     onSuccess: () => void qc.invalidateQueries({ queryKey: ["voices"] }),
   });

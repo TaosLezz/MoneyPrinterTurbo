@@ -97,7 +97,7 @@ export function GenericField({ common, field, fonts }: { common: StepCommon; fie
         idPrefix={common.idPrefix}
       />
       {writes ? <p className="text-xs text-muted-foreground">{t("settingsShared")}</p> : null}
-      {error ? <p role="alert" className="text-xs text-danger">{error === "pending" ? t("settingPending") : t("settingFailed")}</p> : null}
+      {error ? <p role="alert" className="text-xs text-danger">{error === "pending" ? t("settingPending") : error}</p> : null}
     </div>
   );
 }

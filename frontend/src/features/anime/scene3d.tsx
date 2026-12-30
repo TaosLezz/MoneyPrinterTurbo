@@ -1,5 +1,6 @@
 "use client";
 
+import { mutationErrorText } from "@/features/mutation-error";
 import * as React from "react";
 import Link from "next/link";
 import { useQueryClient } from "@tanstack/react-query";
@@ -21,7 +22,7 @@ import {
   type Scene3DOptions,
   type Scene3DPlan,
 } from "./api";
-import { errorText, hintOf, newKey } from "./logic";
+import { newKey } from "./logic";
 import { HistoryList, percentOf, useStateText, useWhen } from "./parts";
 import { messages } from "./messages";
 
@@ -130,7 +131,7 @@ export function Scene3DMode() {
             setPlanLocal(localOf(result.job.id));
           }
         },
-        onError: (e) => setError(errorText(e, t("genericError"))),
+        onError: (e) => setError(mutationErrorText(e)),
       },
     );
   }
@@ -139,7 +140,7 @@ export function Scene3DMode() {
     if (renderDisabledReason || !draft.value.plan) return;
     render.mutate(
       { plan: draft.value.plan, resolution: draft.value.resolution, idempotency_key: newKey("scene3d-run") },
-      { onSuccess: (j) => { setRunId(j.id); setViewLocal(null); }, onError: (e) => setError(errorText(e, t("genericError"))) },
+      { onSuccess: (j) => { setRunId(j.id); setViewLocal(null); }, onError: (e) => setError(mutationErrorText(e)) },
     );
   }
 
@@ -196,7 +197,7 @@ export function Scene3DMode() {
           </Button>
           {readDisabledReason && !planRunning ? <p className="text-xs text-muted-foreground">{readDisabledReason}</p> : null}
           {planFailed ? <ErrorState title={t("s3Failed")} cause={planFailed.problem?.message} hint={planFailed.problem?.hint} onRetry={onRead} /> : null}
-          {error ? <InlineAlert tone="danger" title={error}>{hintOf(readPlan.error)}</InlineAlert> : null}
+          {error ? <InlineAlert tone="danger" title={error} /> : null}
         </div>
 
         <section aria-labelledby="scene3d-plan" className="flex flex-col gap-3 border-t border-border pt-5">

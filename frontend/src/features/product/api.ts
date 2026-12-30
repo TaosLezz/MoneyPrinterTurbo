@@ -42,6 +42,7 @@ export function useProductResult(id: string | null) {
 export function useStartAd() {
   const qc = useQueryClient();
   return useMutation({
+    meta: { silent: true },
     mutationFn: (input: ProductStart) => studioFetch<Job>(`${BASE}/start`, { method: "POST", json: input }),
     onSuccess: () => qc.invalidateQueries({ queryKey: ["jobs"] }),
   });

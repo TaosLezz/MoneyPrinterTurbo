@@ -1,4 +1,5 @@
 "use client";
+import { mutationErrorText } from "@/features/mutation-error";
 import * as React from "react";
 import type { MediaRef } from "@/components/ui/media";
 import { usePreview, useVoiceJob, type VoiceOut } from "./api";
@@ -56,7 +57,7 @@ export function useVoicePreview(sentence: string) {
             gate.ask([v], sentence, t("actionListen"), (c) => start(v, c));
             return;
           }
-          setDirectError(t("previewFailed"));
+          setDirectError(mutationErrorText(err));
         },
       },
     );

@@ -39,6 +39,7 @@ export function sendModelFile(file: File, options: { signal: AbortSignal; onProg
 export function useAddModel() {
   const queryClient = useQueryClient();
   return useMutation({
+    meta: { silent: true },
     mutationFn: (body: AddModelIn) => unwrap(api.POST("/api/v1/studio/creative/models", { body })),
     onSettled: () => void queryClient.invalidateQueries({ queryKey: modelKeys.list }),
   });
@@ -47,6 +48,7 @@ export function useAddModel() {
 export function useDeleteModel() {
   const queryClient = useQueryClient();
   return useMutation({
+    meta: { silent: true },
     mutationFn: (id: string) =>
       unwrap(api.DELETE("/api/v1/studio/creative/models/{id}", { params: { path: { id } } })),
     onSettled: () => void queryClient.invalidateQueries({ queryKey: modelKeys.list }),
@@ -57,6 +59,7 @@ export function useDeleteModel() {
 export function useStarterModels() {
   const queryClient = useQueryClient();
   return useMutation({
+    meta: { silent: true },
     mutationFn: () => unwrap(api.POST("/api/v1/studio/creative/models/starter")),
     onSettled: () => void queryClient.invalidateQueries({ queryKey: modelKeys.list }),
   });
@@ -76,6 +79,7 @@ export function useTrialOptions() {
 /** Writes a trial storyboard for one model. Nothing is rendered: the scenes tab builds it when asked. */
 export function useMakeTrial() {
   return useMutation({
+    meta: { silent: true },
     mutationFn: ({ id, body }: { id: string; body: TrialIn }) =>
       unwrap(api.POST("/api/v1/studio/creative/models/{id}/trial", { params: { path: { id } }, body })),
   });

@@ -32,6 +32,7 @@ export function useSettingsValues() {
 export function useSaveSettings() {
   const qc = useQueryClient();
   return useMutation({
+    meta: { silent: true },
     mutationFn: async ({ draft, revision, confirmHosts = [] }: { draft: Draft; revision: string; confirmHosts?: string[] }) => {
       const { changes, clear, remove } = buildPatch(draft);
       return unwrap(api.PATCH("/api/v1/studio/settings", { body: { revision, changes, clear, remove, confirm_hosts: confirmHosts } }));
@@ -44,6 +45,7 @@ export function useSaveSettings() {
 
 export function useStartLlmTest() {
   return useMutation({
+    meta: { silent: true },
     mutationFn: (provider: string) =>
       unwrap(api.POST("/api/v1/studio/settings/connection/llm", { body: { provider, confirm_paid: true } })),
   });
@@ -89,6 +91,7 @@ export function useLogin(provider: string) {
 export function useLoginAction(provider: string, region = "") {
   const qc = useQueryClient();
   return useMutation({
+    meta: { silent: true },
     mutationFn: async (action: "start" | "poll" | "cancel" | "disconnect") => {
       const path = { provider } as const;
       if (action === "start") return unwrap(api.POST("/api/v1/studio/settings/logins/{provider}/start", { params: { path }, body: { region } }));
@@ -130,6 +133,7 @@ export function useStudioStatus() {
 
 export function useFolderAction() {
   return useMutation({
+    meta: { silent: true },
     mutationFn: (action: "pick" | "open") =>
       unwrap(api.POST("/api/v1/studio/settings/desktop-storage/{action}", { params: { path: { action } } })),
     retry: false,
@@ -147,6 +151,7 @@ export function useDesktopStorage() {
 export function useSaveDesktopStorage() {
   const qc = useQueryClient();
   return useMutation({
+    meta: { silent: true },
     mutationFn: (path: string) =>
       unwrap<S["DesktopStorageOut"]>(api.PUT("/api/v1/studio/settings/desktop-storage", { body: { path } })),
     onSuccess: (data) => qc.setQueryData(["settings", "desktop-storage"], data),
@@ -157,6 +162,7 @@ export function useSaveDesktopStorage() {
 
 export function useRunMusicCheck() {
   return useMutation({
+    meta: { silent: true },
     mutationFn: (check: string) =>
       unwrap<S["app__controllers__studio__settings__CheckOut"]>(api.POST("/api/v1/studio/settings/checks/{check_id}", { params: { path: { check_id: check } } })),
   });

@@ -1,4 +1,5 @@
 "use client";
+import { mutationErrorText } from "@/features/mutation-error";
 import * as React from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Button, Field, Input, InlineAlert, Badge } from "@/components/ui";
@@ -172,7 +173,7 @@ export function CastPanel({
 function explain(err: unknown, t: ReturnType<typeof useT<keyof typeof messages.vi>>): string {
   if (err instanceof ApiError) {
     if (err.code === "revision_conflict") return t("castConflict");
-    return [err.message, err.hint].filter(Boolean).join(" ");
+    return mutationErrorText(err);
   }
   return t("castFailed");
 }

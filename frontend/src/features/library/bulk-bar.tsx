@@ -1,4 +1,5 @@
 "use client";
+import { mutationErrorText } from "@/features/mutation-error";
 import * as React from "react";
 import Link from "next/link";
 import { Download, Film, GitCompare, X } from "lucide-react";
@@ -96,7 +97,7 @@ export function BulkBar({ selection, loadedCount, onSelectAll, onClear, onOpen }
         {t("clearSelection")}
       </Button>
       {error ? <p role="alert" className="w-full text-sm text-danger">{error}</p> : null}
-      {bulk.isError ? <p role="alert" className="w-full text-sm text-danger">{t("retry")}</p> : null}
+      {bulk.isError ? <p role="alert" className="w-full text-sm text-danger">{mutationErrorText(bulk.error)}</p> : null}
       <Dialog open={comparing} onOpenChange={setComparing}>
         <DialogContent title={t("comparing", { count })} className="max-w-5xl">
           {comparing ? <CompareBody ids={selection.ids} onOpen={(id) => { setComparing(false); onOpen(id); }} /> : null}

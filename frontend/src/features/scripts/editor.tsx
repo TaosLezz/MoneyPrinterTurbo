@@ -1,5 +1,6 @@
 "use client";
 
+import { mutationErrorText } from "@/features/mutation-error";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Download, FileText, Plus, Redo2, Sparkles, Undo2 } from "lucide-react";
@@ -328,7 +329,7 @@ export function ScriptEditor({ record, options, initialPanel = null }: { record:
           </div>
         </InlineAlert>
       ) : null}
-      {problem ? <InlineAlert tone="danger" title={t("saveFailed")}>{problem.message}</InlineAlert> : null}
+      {problem ? <InlineAlert tone="danger" title={t("saveFailed")}>{mutationErrorText(problem)}</InlineAlert> : null}
 
       <header className="flex flex-col gap-3 border-b border-border pb-4">
         <div className="flex flex-wrap items-center gap-3">

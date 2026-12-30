@@ -1,5 +1,6 @@
 "use client";
 
+import { mutationErrorText } from "@/features/mutation-error";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -173,7 +174,7 @@ function SourcesPage() {
         clearTicks();
         setQuoteNote(previous && previous.usd_per_image !== out.usd_per_image ? t("priceChanged", { from: previous.text, to: out.text }) : null);
       },
-      onError: (error) => setQuoteProblem(asApiError(error).message),
+      onError: (error) => setQuoteProblem(mutationErrorText(error)),
     });
   };
   const settings = useSettingPersist(() => {
@@ -479,7 +480,7 @@ function SourcesPage() {
       <Loader2 aria-hidden className="size-3.5 animate-spin" /> {t("queueing")}
     </p>
   ) : check.isError ? (
-    <ErrorState title={t("checkFailed")} onRetry={() => setSaveRev((n) => n + 1)} />
+    <ErrorState title={t("checkFailed")} cause={mutationErrorText(check.error)} onRetry={() => setSaveRev((n) => n + 1)} />
   ) : null;
 
   const summaryProps = {
@@ -592,9 +593,6 @@ function SourcesPage() {
               <InlineAlert tone="info" title={t("draftRecovered")}>
                 <Button variant="ghost" size="sm" onClick={() => { clearTicks(); draft.discard(); }}>{t("draftDiscard")}</Button>
               </InlineAlert>
-            ) : null}
-            {problem && !generate.isPending && checked === null ? (
-              <InlineAlert tone="danger" title={t("errorTitle")}>{problem.message}</InlineAlert>
             ) : null}
             {stepBody}
           </div>

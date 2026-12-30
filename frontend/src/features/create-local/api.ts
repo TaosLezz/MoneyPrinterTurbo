@@ -35,6 +35,7 @@ export function useLocalSuggestions() {
 
 export function useStartLocal() {
   return useMutation({
+    meta: { silent: true },
     mutationFn: (body: StartBody) =>
       unwrap(api.POST("/api/v1/studio/local/start", { body })) as Promise<RunStart>,
   });

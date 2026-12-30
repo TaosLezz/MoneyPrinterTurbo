@@ -1,4 +1,5 @@
 "use client";
+import { mutationErrorText } from "@/features/mutation-error";
 import { useEffect, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Button, EmptyState, ErrorState, Skeleton, Spinner, Switch, InlineAlert } from "@/components/ui";
@@ -67,7 +68,7 @@ export function TrendsPage() {
           {settings.data?.weekly === false ? t("weeklyOff") : t("weeklyOn")} {t("scanHint")}
         </p>
         <JobLine job={scanJob.data} />
-        {scan.isError ? <InlineAlert tone="danger">{scan.error instanceof Error ? scan.error.message : t("actionError")}</InlineAlert> : null}
+        {scan.isError ? <InlineAlert tone="danger">{mutationErrorText(scan.error)}</InlineAlert> : null}
       </div>
 
       <div className="grid gap-8 lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)]">

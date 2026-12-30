@@ -28,6 +28,7 @@ export function useCharacters() {
 export function useSaveCharacter() {
   const qc = useQueryClient();
   return useMutation({
+    meta: { silent: true },
     mutationFn: async (input: { id: string | null; revision: number; fields: Omit<CharacterIn, "revision"> | Omit<CharacterPatch, "revision"> }) => {
       if (input.id === null) {
         return unwrap(api.POST("/api/v1/studio/characters", { body: { revision: input.revision, ...(input.fields as Omit<CharacterIn, "revision">) } }));
@@ -41,6 +42,7 @@ export function useSaveCharacter() {
 export function useDeleteCharacter() {
   const qc = useQueryClient();
   return useMutation({
+    meta: { silent: true },
     mutationFn: ({ id, revision }: { id: string; revision: number }) =>
       unwrap(api.DELETE("/api/v1/studio/characters/{character_id}", { params: { path: { character_id: id }, query: { revision } } })),
     onSettled: () => void qc.invalidateQueries({ queryKey: ["characters"] }),
@@ -50,6 +52,7 @@ export function useDeleteCharacter() {
 /** Rules run at once. Audition returns a job id that is polled until it is done. */
 export function useCast() {
   return useMutation({
+    meta: { silent: true },
     mutationFn: (body: components["schemas"]["CastIn"]) => unwrap(api.POST("/api/v1/studio/characters/cast", { body })),
   });
 }

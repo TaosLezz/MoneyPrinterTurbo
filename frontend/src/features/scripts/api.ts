@@ -90,6 +90,7 @@ export function useScript(id: string | null) {
 export function useSaveScript() {
   const client = useQueryClient();
   return useMutation({
+    meta: { silent: true },
     mutationFn: async (input: { id: string | null; doc: Doc; baseRevision: number | null }) => {
       if (input.id === null) {
         return unwrap(api.POST("/api/v1/studio/scripts", { body: docToBody(input.doc) })) as Promise<ScriptRecord>;
@@ -129,6 +130,7 @@ export function useDuplicateScript() {
 export function useRestoreScript() {
   const client = useQueryClient();
   return useMutation({
+    meta: { silent: true },
     mutationFn: (trashId: string) =>
       unwrap(api.POST("/api/v1/studio/scripts/trash/{trash_id}/restore", { params: { path: { trash_id: trashId } } })),
     onSuccess: () => void client.invalidateQueries({ queryKey: scriptKeys.all }),
@@ -137,6 +139,7 @@ export function useRestoreScript() {
 
 export function useImportText() {
   return useMutation({
+    meta: { silent: true },
     mutationFn: (text: string) =>
       unwrap(api.POST("/api/v1/studio/scripts/import-text", { body: { text, title: "", topic: "", target_engine: "local" } })),
   });
@@ -144,6 +147,7 @@ export function useImportText() {
 
 export function useGenerate() {
   return useMutation({
+    meta: { silent: true },
     mutationFn: (body: components["schemas"]["app__studio__create__models__GenerateIn"]) =>
       unwrap(api.POST("/api/v1/studio/scripts/generate", { body })) as Promise<GenerateRun>,
   });
@@ -165,6 +169,7 @@ export function useGenerateStatus(jobId: string | null) {
 
 export function useCancelGenerate() {
   return useMutation({
+    meta: { silent: true },
     mutationFn: (jobId: string) =>
       unwrap(api.DELETE("/api/v1/studio/scripts/generate/{job_id}", { params: { path: { job_id: jobId } } })) as Promise<GenerateRun>,
   });
@@ -172,6 +177,7 @@ export function useCancelGenerate() {
 
 export function useLoomQuote() {
   return useMutation({
+    meta: { silent: true },
     mutationFn: (body: components["schemas"]["LoomQuoteIn"]) =>
       unwrap(api.POST("/api/v1/studio/scripts/loomloom/quote", { body })) as Promise<LoomQuoteOut>,
   });
@@ -179,6 +185,7 @@ export function useLoomQuote() {
 
 export function useLoomRun() {
   return useMutation({
+    meta: { silent: true },
     mutationFn: (quoteToken: string) =>
       unwrap(api.POST("/api/v1/studio/scripts/loomloom/runs", { body: { quote_token: quoteToken, confirm: true } })) as Promise<LoomRunOut>,
   });

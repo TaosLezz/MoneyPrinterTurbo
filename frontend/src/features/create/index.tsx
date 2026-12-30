@@ -1,5 +1,6 @@
 "use client";
 
+import { mutationErrorText } from "@/features/mutation-error";
 import { batchEngineOf, batchPrefillHref } from "@/features/batch/prefill";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -122,7 +123,7 @@ export function CreatePage() {
         return;
       }
       // The key stays on the draft: a retry of the same request reuses it.
-      setStartError(error instanceof ApiError ? error.message : t("startFailed"));
+      setStartError(mutationErrorText(error));
     } finally {
       inFlight.current = false;
       setBusy(false);

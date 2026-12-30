@@ -2,7 +2,6 @@
 
 import { useEffect, type ReactNode } from "react";
 import { AlertTriangle, CheckCircle2, CircleSlash, Download, RotateCcw, Square } from "lucide-react";
-import { toast } from "sonner";
 
 import { Badge, Button, ErrorState, InlineAlert, Panel, PanelHeader, Progress, Skeleton } from "@/components/ui";
 import { useT } from "@/i18n";
@@ -86,11 +85,10 @@ function RunActions({ runId, state, onRestarted }: { runId: string; state: RunRe
     void refetch();
   }, [state, refetch]);
   if (!job) return null;
-  const failed = (error: unknown) => toast.error(t("actionFailed"), { description: error instanceof Error ? error.message : undefined });
   if (active && job.can_cancel) {
     return (
       <Button variant="secondary" size="sm" loading={cancel.isPending} icon={<Square aria-hidden className="size-4" />}
-        onClick={() => cancel.mutate(job.id, { onError: failed })}>
+        onClick={() => cancel.mutate(job.id)}>
         {t("stop")}
       </Button>
     );
@@ -98,7 +96,7 @@ function RunActions({ runId, state, onRestarted }: { runId: string; state: RunRe
   if (!active && job.can_retry) {
     return (
       <Button variant="secondary" size="sm" loading={retry.isPending} icon={<RotateCcw aria-hidden className="size-4" />}
-        onClick={() => retry.mutate(job.id, { onError: failed, onSuccess: (next) => onRestarted(next.id.slice(JOB_PREFIX.length)) })}>
+        onClick={() => retry.mutate(job.id, { onSuccess: (next) => onRestarted(next.id.slice(JOB_PREFIX.length)) })}>
         {t("runAgain")}
       </Button>
     );

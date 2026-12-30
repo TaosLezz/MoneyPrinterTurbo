@@ -7,6 +7,7 @@ import { useT } from "@/i18n";
 import type { components } from "@/lib/api/schema";
 
 import { useCaches, useClearCache, useDiskStatus, useStudioStatus } from "./api";
+import { messages } from "./messages";
 import { actionMessages } from "./messages-actions";
 import { formatBytes } from "./model";
 
@@ -118,6 +119,7 @@ function DiskSpace() {
 
 export function StudioPanel() {
   const t = useT(actionMessages);
+  const labels = useT(messages);
   const status = useStudioStatus();
   if (status.isPending) return <Skeleton className="h-40 w-full" />;
   const d = status.data as StudioView | undefined;
@@ -126,6 +128,7 @@ export function StudioPanel() {
   return (
     <section aria-labelledby="studio-title" className="flex flex-col gap-5">
       <DiskSpace />
+      {d.web_port ? <p className="text-sm">{labels("serverPort")} <span className="font-mono">{d.web_port}</span></p> : null}
       <div className="flex flex-col gap-1">
         <h3 id="studio-title" className="text-sm font-medium">{t("studioTitle")}</h3>
         <p className="text-sm text-muted-foreground">{t("studioNote")}</p>

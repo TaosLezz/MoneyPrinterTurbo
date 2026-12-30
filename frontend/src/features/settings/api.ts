@@ -86,12 +86,12 @@ export function useLogin(provider: string) {
   });
 }
 
-export function useLoginAction(provider: string) {
+export function useLoginAction(provider: string, region = "") {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async (action: "start" | "poll" | "cancel" | "disconnect") => {
       const path = { provider } as const;
-      if (action === "start") return unwrap(api.POST("/api/v1/studio/settings/logins/{provider}/start", { params: { path }, body: { region: "" } }));
+      if (action === "start") return unwrap(api.POST("/api/v1/studio/settings/logins/{provider}/start", { params: { path }, body: { region } }));
       if (action === "poll") return unwrap(api.POST("/api/v1/studio/settings/logins/{provider}/poll", { params: { path } }));
       if (action === "cancel") return unwrap(api.POST("/api/v1/studio/settings/logins/{provider}/cancel", { params: { path } }));
       return unwrap(api.POST("/api/v1/studio/settings/logins/{provider}/disconnect", { params: { path } }));
@@ -128,9 +128,18 @@ export function useStudioStatus() {
 
 /* ---- storage folder of the desktop app (outside the configuration file) ----------------------- */
 
+export function useFolderAction() {
+  return useMutation({
+    mutationFn: (action: "pick" | "open") =>
+      unwrap(api.POST("/api/v1/studio/settings/desktop-storage/{action}", { params: { path: { action } } })),
+    retry: false,
+  });
+}
+
 export function useDesktopStorage() {
-  return useQuery({
+  return useQuery<S["DesktopStorageOut"]>({
     queryKey: ["settings", "desktop-storage"],
+    refetchInterval: (q) => q.state.data?.busy ? 5000 : false,
     queryFn: ({ signal }) => unwrap<S["DesktopStorageOut"]>(api.GET("/api/v1/studio/settings/desktop-storage", { signal })),
   });
 }

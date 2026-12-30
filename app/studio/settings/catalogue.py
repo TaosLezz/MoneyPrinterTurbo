@@ -64,6 +64,11 @@ def _llm_fields() -> tuple[Field, ...]:
             out.append(Field(f"app.{p.config_key('api_key')}", "Khóa API", "secret",
                              required=p.requires_api_key, group=p.provider_id, group_label=name,
                              group_label_key=gl, label_key="API Key", sends="provider API"))
+        if p.service_endpoints and not p.show_base_url:
+            out.append(Field(f"app.{p.config_key('base_url')}", "Khu vực", "choice",
+                             default=p.effective_default_base_url, group=p.provider_id, group_label=name,
+                             options=tuple(e.base_url for e in p.service_endpoints),
+                             runtime_only=True))  # the old page writes it too; the example file does not list it
         if p.show_base_url:
             out.append(Field(f"app.{p.config_key('base_url')}", "Địa chỉ API", "url",
                              default=p.effective_default_base_url, group=p.provider_id, group_label=name,
@@ -165,8 +170,8 @@ CATALOGUE: tuple[Section, ...] = (
     Section("general", "Chung", (
         Field("ui.language", "Ngôn ngữ giao diện", "choice", "vi", options=("vi", "en"),
               help="Ghi vào cấu hình để giao diện cũ cũng dùng ngôn ngữ này.", runtime_only=True),
-        Field("ui.hide_log", "Ẩn nhật ký trong giao diện cũ", "switch", False, runtime_only=True,
-              help="Ẩn khung nhật ký ở giao diện cũ."),
+        Field("ui.hide_log", "Ẩn nhật ký", "switch", False, runtime_only=True,
+              help="Ẩn nhật ký công việc trong Studio và giao diện cũ."),
         Field("ui.tts_server", "Nhà cung cấp giọng đọc mặc định", "choice", DEFAULT_TTS_PROVIDER_ID,
               options=tuple(p.provider_id for p in TTS_PROVIDER_REGISTRY), runtime_only=True,
               help="Nhà cung cấp giọng đọc được chọn khi mở trang giọng đọc."),

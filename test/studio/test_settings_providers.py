@@ -47,3 +47,14 @@ def test_material_price_and_key_requirements():
         assert entry.badge == "free" and entry.needs_key
     assert entries[("material", "local")].badge == "local"
     assert entries[("material", "wavespeed")].badge == "paid"
+
+
+def test_region_shortcuts_and_material_references():
+    entries = _by_id()
+    for provider in ("moonshot", "kimi_code"):
+        regions = entries["llm", provider].regions
+        assert [r.id for r in regions] == ["china", "global"]
+        assert regions[0].key_url != regions[1].key_url
+    assert entries["material", "yir"].references["docs"].startswith("https://")
+    assert entries["material", "jalapeno"].references
+    assert "assets" in entries["material", "aigei"].references

@@ -97,3 +97,28 @@ def test_sources_catalogue_app_writes_are_patchable(fake):
         value = field.default if field.default is not None else setting.default
         changes[field.writes] = value if value is not None else ""
     assert _patch(_client(), changes).status_code == 200
+
+
+
+def test_kimi_code_only_accepts_registered_regions(fake):
+    from app.studio.settings.catalogue import find
+
+    client = _client()
+    path = "app.kimi_code_base_url"
+    regions = find(path).options
+    assert len(regions) == 2
+    assert _patch(client, {path: regions[1]}).status_code == 200
+    assert _patch(client, {path: "https://example.invalid"}).status_code == 422
+
+
+def test_studio_port_comes_from_launcher(monkeypatch):
+    from app.studio.settings import studio_status
+
+    monkeypatch.setattr(studio_status.system, "gpu_status", lambda: None)
+    monkeypatch.setattr(studio_status, "_capability_rows", lambda: [])
+    monkeypatch.setattr(studio_status, "_vn_folders", lambda: [])
+    monkeypatch.setattr(studio_status, "_desktop", lambda: {})
+    monkeypatch.setenv("MPT_STUDIO_WEB_PORT", "8654")
+    assert studio_status.view()["web_port"] == 8654
+    monkeypatch.delenv("MPT_STUDIO_WEB_PORT")
+    assert studio_status.view()["web_port"] is None

@@ -6,7 +6,7 @@ import { Button, Field, Input, SegmentedControl, Select } from "@/components/ui"
 import { LOCALE_NAMES, LOCALES, useT, type Locale } from "@/i18n";
 import { usePreferences } from "@/stores/preferences";
 
-import { useDesktopStorage, useSaveDesktopStorage, useSaveSettings, useSettingsValues } from "./api";
+import { useFolderAction, useDesktopStorage, useSaveDesktopStorage, useSaveSettings, useSettingsValues } from "./api";
 import { messages } from "./messages";
 import { EMPTY_DRAFT } from "./model";
 
@@ -60,7 +60,6 @@ export function GeneralPanel() {
   );
 }
 
-/** Folder of the desktop app. Read only in the browser; the save refuses while a video runs. */
 /** The last folder of a path, for people; the full path stays in the tooltip. Works with / and \\ (Windows). */
 function FolderName({ path }: { path: string }) {
   const name = path.split(/[\\/]/).filter(Boolean).pop() ?? path;
@@ -83,6 +82,7 @@ function DesktopStorage() {
   const t = useT(messages);
   const storage = useDesktopStorage();
   const save = useSaveDesktopStorage();
+  const native = useFolderAction();
   const [path, setPath] = React.useState<string | null>(null);
   const [error, setError] = React.useState<string | null>(null);
   const [editing, setEditing] = React.useState(false);
@@ -91,10 +91,23 @@ function DesktopStorage() {
   const info = storage.data;
   const shown = path ?? (info.configured || info.current);
   const changed = path !== null && path.trim() !== (info.configured || info.current);
+  const act = async (action: "pick" | "open") => {
+    setError(null);
+    try {
+      const result = await native.mutateAsync(action);
+      if (action === "pick" && result.path) setPath(result.path);
+    } catch {
+      setError(t("folderFailed"));
+    }
+  };
+  const openButton = info.can_open ? (
+    <Button size="sm" variant="secondary" disabled={native.isPending} onClick={() => void act("open")}>{t("openFolder")}</Button>
+  ) : null;
+  const problem = error ? <span role="alert" className="text-sm text-danger">{error}</span> : null;
   if (!info.available) {
     return (
       <Field id="setting-desktop-storage" label={t("desktopStorageLabel")} hint={t("desktopStorageUnavailable")}>
-        {() => <div className="flex min-w-0 flex-wrap items-center gap-2"><FolderName path={info.current} /><CopyPath path={info.current} /></div>}
+        {() => <div className="flex min-w-0 flex-wrap items-center gap-2"><FolderName path={info.current} /><CopyPath path={info.current} />{openButton}{problem}</div>}
       </Field>
     );
   }
@@ -103,6 +116,7 @@ function DesktopStorage() {
     try {
       await save.mutateAsync(shown.trim());
       setPath(null);
+      setEditing(false);
     } catch {
       setError(t("desktopStorageSaveFailed"));
     }
@@ -117,7 +131,9 @@ function DesktopStorage() {
             <div className="flex min-w-0 flex-wrap items-center gap-2">
               <FolderName path={info.current} />
               <CopyPath path={info.current} />
-              <Button size="sm" variant="secondary" disabled={info.busy} onClick={() => { setPath(null); setEditing(true); }}>{t("desktopStorageChange")}</Button>
+              {openButton}
+              {problem}
+              <Button size="sm" variant="secondary" disabled={info.busy || native.isPending} onClick={() => { setPath(null); setError(null); setEditing(true); }}>{t("desktopStorageChange")}</Button>
             </div>
           )}
         </Field>
@@ -130,12 +146,13 @@ function DesktopStorage() {
         hint={hint}>
         {() => (
           <div className="flex flex-wrap items-center gap-2">
-            <Input id="setting-desktop-storage" className="min-w-0 flex-1" value={shown} disabled={info.busy}
+            <Input id="setting-desktop-storage" className="min-w-0 basis-full sm:flex-1" value={shown} disabled={info.busy || native.isPending || save.isPending}
               onChange={(e) => setPath(e.target.value)} />
+            {info.can_pick && <Button variant="secondary" size="sm" disabled={info.busy || native.isPending || save.isPending} onClick={() => void act("pick")}>{t("pickFolder")}</Button>}
             {changed ? (
-              <Button size="sm" onClick={() => void submit()} disabled={info.busy || save.isPending}>{t("desktopStorageSave")}</Button>
+              <Button size="sm" onClick={() => void submit()} disabled={info.busy || native.isPending || save.isPending}>{t("desktopStorageSave")}</Button>
             ) : null}
-            <Button size="sm" variant="ghost" onClick={() => { setPath(null); setError(null); setEditing(false); }}>{t("cancel")}</Button>
+            <Button size="sm" variant="ghost" disabled={native.isPending || save.isPending} onClick={() => { setPath(null); setError(null); setEditing(false); }}>{t("cancel")}</Button>
           </div>
         )}
       </Field>

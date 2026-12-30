@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { ArrowLeft, Search } from "lucide-react";
 
-import { Button, Checkbox, EmptyState, ErrorState, Input, Skeleton } from "@/components/ui";
+import { Button, Checkbox, EmptyState, ErrorState, Field, Input, Select, Skeleton } from "@/components/ui";
 import { PageWorkspace } from "@/components/layout/page";
 import { useT } from "@/i18n";
 import { ApiError } from "@/lib/api/errors";
@@ -245,11 +245,12 @@ export function SettingsPage({ sectionId }: { sectionId: string }) {
 }
 
 function FieldRowFor({ field, settings, draft, setDraft }: { field: FieldOut; settings: SettingsOut; draft: Draft; setDraft: React.Dispatch<React.SetStateAction<Draft>> }) {
+  const t = useT(messages);
   const has = Object.prototype.hasOwnProperty.call(draft.values, field.path);
   const cleared = draft.cleared.includes(field.path);
   return (
     <SettingsField
-      field={field}
+      field={field.path === "ui.hide_log" ? { ...field, label: t("hideLog"), help: t("hideHint") } : field}
       removed={draft.removed[field.path] ?? []}
       onToggleRemove={field.type === "secret_list" ? (i) => setDraft((d) => toggleRemovedItem(d, field.path, i)) : undefined}
       value={currentValue(field, settings)}
@@ -318,6 +319,9 @@ function ProviderArea({ section, allFields, providers, settings, activeId, canAc
       badge: p.badge,
       needsKey: p.needs_key,
       keyUrl: p.key_url,
+      regions: p.regions,
+      references: p.references,
+      group: p.material_group,
       status: providerStatus(p.id, allFields, settings, active) as ProviderStatus,
     }));
     return sortProviders(list);
@@ -330,6 +334,12 @@ function ProviderArea({ section, allFields, providers, settings, activeId, canAc
   const selected = params.get("provider") ?? (active || firstShown?.id || "");
   const current = rows.find((p) => p.id === selected);
   const ownFields = section.fields.filter((f) => f.group === selected);
+  const address = ownFields.find((f) => f.path.endsWith("_base_url"));
+  const regions = current?.regions ?? [];
+  const [manual, setManual] = React.useState("");
+  const url = address ? String(draft.values[address.path] ?? currentValue(address, settings) ?? "") : "";
+  const region = manual === selected ? undefined : regions.find((r) => r.base_url === (url || address?.default));
+  const keyUrl = regions.length ? region?.key_url : current?.references?.key || current?.keyUrl;
   // Short lists first (no search): the one in use, free or on this machine, then the suggested ones.
   // Everything else sits under "Tất cả nhà cung cấp" with the search field above it.
   const inUse = rows.filter((p) => p.status === "active");
@@ -394,10 +404,26 @@ function ProviderArea({ section, allFields, providers, settings, activeId, canAc
                 </div>
                 {incompleteActive ? <p className="text-sm text-warning">{t("setupNeeded")}</p> : null}
               </div>
-              {ownFields.map((f) => (
+              {address && regions.length > 0 && (
+                <Field id="service-region" label={t("region")}>
+                  {({ id }) => <Select id={id} value={region?.id ?? "custom"}
+                    options={[
+                      ...regions.map((r) => ({ value: r.id, label: r.id === "china" ? t("china") : t("globalRegion") })),
+                      ...(address.type === "url" ? [{ value: "custom", label: t("custom") }] : []),
+                    ]}
+                    onValueChange={(value) => {
+                      const next = regions.find((r) => r.id === value);
+                      setManual(next ? "" : selected);
+                      if (next) setDraft((d) => setDraftValue(d, address.path, next.base_url));
+                    }} />}
+                </Field>
+              )}
+              {region?.docs_url && <a className="text-sm text-accent underline" target="_blank" rel="noreferrer" href={region.docs_url}>{t("docs")}</a>}
+              {ownFields.filter((f) => f !== address || !regions.length || (!region && address.type === "url")).map((f) => (
                 <FieldRowFor key={f.path} field={f} settings={settings} draft={draft} setDraft={setDraft} />
               ))}
               {current.hasFields === false && !current.badge ? <p className="text-sm text-muted-foreground">{ta("noKeyProvider")}</p> : null}
+              {current.group && current.id !== "local" ? <MaterialGuide key={current.id} provider={current.id} group={current.group} links={current.references} /> : null}
               {current.help ? <p className="text-sm text-muted-foreground">{current.help}</p> : null}
               {current.tip ? <p className="text-sm text-muted-foreground">{current.tip}</p> : null}
               {current.badge ? (
@@ -408,9 +434,9 @@ function ProviderArea({ section, allFields, providers, settings, activeId, canAc
                     : t("badgePriceUnknown")}
                 </p>
               ) : null}
-              {current.keyUrl ? (
-                <a href={current.keyUrl} target="_blank" rel="noopener noreferrer" className="self-start text-sm text-accent underline underline-offset-2">
-                  {t("getKeyLink")}
+              {keyUrl ? (
+                <a href={keyUrl} target="_blank" rel="noopener noreferrer" className="self-start text-sm text-accent underline underline-offset-2">
+                  {t(current.id === "kimi_code" ? "subscription" : "getKeyLink")}
                 </a>
               ) : null}
               {section.id === "llm" && current.id ? (
@@ -425,7 +451,7 @@ function ProviderArea({ section, allFields, providers, settings, activeId, canAc
                   onChange={(v) => setDraft((d) => setDraftValue(d, "app.codex_image_model_name", v))} />
               ) : null}
               {MUSIC_CHECK_FOR[current.id] ? <MusicConnectionCheck key={current.id} check={MUSIC_CHECK_FOR[current.id]} /> : null}
-              {section.id === "llm" && LOGIN_FOR_PROVIDER[current.id] ? <LoginPanel provider={LOGIN_FOR_PROVIDER[current.id]} /> : null}
+              {section.id === "llm" && LOGIN_FOR_PROVIDER[current.id] ? <LoginPanel region={region?.id} provider={LOGIN_FOR_PROVIDER[current.id]} /> : null}
             </>
           )}
           {notice ? <p role="status" className="text-sm text-secondary-foreground">{notice.text}</p> : null}
@@ -441,5 +467,27 @@ function SettingsSkeleton({ label }: { label: string }) {
       <Skeleton className="h-8 w-48" />
       <Skeleton className="h-64 w-full" />
     </div>
+  );
+}
+
+const setupGuides = {
+  jalapeno: "sharedGuide", hiapi: "sharedGuide", hotapi: "sharedGuide", beatapi: "sharedGuide",
+  useapi: "useGuide", useapi_image: "useGuide", clipcloud_image: "clipGuide", openai_image: "openaiGuide",
+  modelflare: "mediaGuide", codex_image: "codexGuide", volcengine_seedance: "arkGuide", metaso_minimax: "metasoGuide",
+} as const;
+
+function MaterialGuide({ provider, group, links }: { provider: string; group: string; links: Record<string, string> }) {
+  const t = useT(messages);
+  const guide = setupGuides[provider as keyof typeof setupGuides];
+  return (
+    <details className="space-y-2 text-sm text-muted-foreground">
+      <summary className="cursor-pointer text-foreground">{t("setup")}</summary>
+      <p>{t(group === "stock_video" ? "stockGuide" : group === "ai_image" ? "imageGuide" : "videoGuide")}</p>
+      {group !== "stock_video" && <p>{t(guide ?? (links.docs ? "savedKeyGuide" : "keyGuide"))}</p>}
+      {provider === "jalapeno" && <p>{t("jalapenoGuide")}</p>}
+      {Object.entries(links).map(([name, url]) => name === "key" ? null :
+        provider === "jalapeno" ? <p key={name} className="break-all">{name} · {url}</p> :
+        <a key={name} className="block text-accent underline" href={url} target="_blank" rel="noreferrer">{t(name === "assets" ? "assets" : "docs")}</a>)}
+    </details>
   );
 }

@@ -422,6 +422,24 @@ def child_env(api_port: int, token: str, instance: str, browser: bool = False) -
     return env
 
 
+def _apply_storage(env: dict[str, str]) -> None:
+    """The saved folder belongs to the desktop app. Studio in a browser keeps the storage it has: switching the
+    root here would hide the person's videos and projects without a word."""
+    if env.get("MPT_DESKTOP") != "1" or env.get("MPT_DESKTOP_STORAGE_DIR"):
+        return
+    from app import desktop_storage
+
+    configured = desktop_storage.configured_directory()
+    if configured:
+        try:
+            folder = desktop_storage.writable_directory(configured)
+            desktop_storage.writable_directory(folder / "temp")
+        except (OSError, ValueError):
+            _say("Không dùng được thư mục đã lưu. Kiểm tra lại trong Cài đặt.")
+            return
+        env["MPT_DESKTOP_STORAGE_DIR"] = str(folder)
+
+
 def api_argv(api_port: int, reload: bool) -> list[str]:
     # An open SSE client would otherwise keep uvicorn waiting forever on shutdown.
     argv = [
@@ -559,6 +577,8 @@ def start(args: argparse.Namespace) -> int:
     token = secrets.token_urlsafe(32)
     instance = uuid.uuid4().hex
     env = child_env(api_port, token, instance, browser=not args.no_browser)
+    env["MPT_STUDIO_WEB_PORT"] = str(web_port)
+    _apply_storage(env)
     children: dict[str, subprocess.Popen] = {}
     try:
         _say("Khởi động API…")

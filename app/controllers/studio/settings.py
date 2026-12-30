@@ -1,5 +1,7 @@
 """Settings routes: catalogue, live values and a partial save through app/config/config.py."""
 
+from typing import Literal
+
 from fastapi import Query
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -37,7 +39,17 @@ class SectionOut(BaseModel):
     fields: list[FieldOut]
 
 
+class ServiceRegion(BaseModel):
+    id: str
+    base_url: str
+    key_url: str
+    docs_url: str
+
+
 class ProviderEntryOut(BaseModel):
+    regions: list[ServiceRegion] = []
+    references: dict[str, str] = {}
+    material_group: str = ""
     id: str
     label: str
     section: str = Field(description="Section that lists it: llm | tts | material")
@@ -163,6 +175,8 @@ def _provider_entries() -> list[ProviderEntryOut]:
     out = [ProviderEntryOut(id=p.provider_id, label=p.default_label, section="llm",
                             has_fields=p.provider_id in with_fields,
                             lane=_lane_llm(p.provider_id, LLM_PROVIDER_CATEGORIES.get(p.provider_id, "")),
+                            regions=[ServiceRegion(id=e.endpoint_id, base_url=e.base_url, key_url=e.api_key_url,
+                                                   docs_url=e.model_docs_url) for e in p.service_endpoints],
                             key_url=p.effective_api_key_url(), tip=provider_tip(p.provider_id))
            for p in LLM_PROVIDER_REGISTRY]
     out += [ProviderEntryOut(id=p.provider_id, label=p.label, section="tts",
@@ -174,6 +188,7 @@ def _provider_entries() -> list[ProviderEntryOut]:
         sentence, url = provider_help.for_provider("material", p.provider_id)
         out.append(ProviderEntryOut(id=p.provider_id, label=p.default_label, section="material",
                                     has_fields=p.provider_id in with_fields, lane=_lane_material(p, badge),
+                                    references=provider_help.material_links(p.provider_id), material_group=p.group,
                                     help=sentence, key_url=url, badge=badge, needs_key=bool(p.key_list_field)))
     out.append(ProviderEntryOut(id="sonilo", label="Sonilo (nhạc nền theo video)", section="material",
                                 has_fields=True, lane="",
@@ -434,6 +449,7 @@ def clear_cache(cache: str, body: CacheClearIn):
 
 
 class StudioStatusOut(BaseModel):
+    web_port: int | None = None
     gpu: dict | None
     capabilities: list[dict]
     vn_folders: list[dict]
@@ -452,6 +468,7 @@ class DesktopStorageOut(BaseModel):
     available: bool
     current: str
     configured: str
+    can_open: bool = False
     can_pick: bool
     busy: bool
     restart_needed: bool
@@ -487,3 +504,12 @@ def run_music_check(check_id: str):
 
     result = music_checks.run(check_id)
     return CheckOut(ok=result.ok, message=result.message)
+
+
+class FolderActionOut(BaseModel):
+    path: str
+
+
+@router.post("/desktop-storage/{action}", response_model=FolderActionOut)
+def desktop_folder_action(action: Literal["open", "pick"]):
+    return desktop.native_action(action)

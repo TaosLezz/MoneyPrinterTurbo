@@ -81,3 +81,21 @@ def for_provider(section: str, provider_id: str, llm_key_url: str = "") -> tuple
     if provider_id == "ofox" and not url:
         url = "https://ofox.ai/?utm_source=github&utm_medium=sponsorship&utm_content=moneyprinterturbo"
     return sentence, url
+
+
+def material_links(provider_id: str) -> dict[str, str]:
+    """Extra setup references from the same services as the material panel."""
+    if provider_id in KEY_PAGE:
+        import importlib
+
+        module = importlib.import_module(f"app.services.{KEY_PAGE[provider_id]}")
+        return {"docs": module.DOCS_URL}
+    if provider_id == "jalapeno":
+        from app.services.jalapeno_video import MODEL_URLS
+
+        return {model: base + path for model, (base, path) in MODEL_URLS.items()}
+    if provider_id == "aigei":
+        tracking = "utm_source=webui&utm_medium=sponsorship&utm_campaign=moneyprinterturbo"
+        return {"assets": f"https://www.aigei.com/?{tracking}&utm_content=asset_library",
+                "key": f"https://www.aigei.com/open/console/apikey?{tracking}&utm_content=api_key"}
+    return {}

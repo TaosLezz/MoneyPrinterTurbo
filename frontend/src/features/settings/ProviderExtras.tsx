@@ -112,10 +112,10 @@ export function ModelPicker({ provider, value, onChange, enabled, kind = "llm" }
 }
 
 /** Account login (ChatGPT, Codex, Kimi): start, poll, cancel, disconnect. Tokens never reach the browser. */
-export function LoginPanel({ provider }: { provider: string }) {
+export function LoginPanel({ provider, region }: { provider: string; region?: string }) {
   const t = useT(actionMessages);
   const status = useLogin(provider);
-  const act = useLoginAction(provider);
+  const act = useLoginAction(provider, region);
   const data = status.data;
   if (status.isPending) return <Skeleton className="h-16 w-full" />;
   if (status.isError || !data) return <p role="alert" className="text-sm text-danger">{t("loginFailed")}</p>;

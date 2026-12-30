@@ -19,6 +19,7 @@ import { formatPercent, formatRelative } from "@/lib/format";
 import { writeDraft } from "@/lib/drafts";
 import { useCreateOptions, usePlan, useQuick, useRecentProjects, type ProjectPage } from "./api";
 import { NumberChips, StyleChip, VoiceChip } from "./chips";
+import { LibraryOverview } from "./LibraryOverview";
 import { Guide } from "./guide";
 import { PlanLine } from "./plan-line";
 import { OTHER_WAYS } from "./other-ways";
@@ -228,6 +229,10 @@ export function CreatePage() {
 
       <SectionBoundary title={t("recent")}>
         <RecentSection />
+      </SectionBoundary>
+
+      <SectionBoundary title={t("libraryTitle")}>
+        <LibraryOverview />
       </SectionBoundary>
 
       <SectionBoundary title={t("otherWays")}>

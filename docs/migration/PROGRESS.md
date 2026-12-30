@@ -26,23 +26,25 @@ Status words: **done**, **in progress**, **planned**, **UNVERIFIED** (built, not
 
 ## Team
 
-Real agents, each with its own files. The main session integrates, reviews, commits and pushes.
+Real agents, each with its own files. The main session integrates, reviews, runs the browser tests, commits and pushes.
+Numbers (01 to 11) are Claude agents; X, Y and Z are Codex agents, which took over on 2026-12-30 at 09:20.
 
 | Role in the brief | Agents | Task | Status |
 |---|---|---|---|
-| 01 Audit and parity | 01-A, 01-B, 01-C | Old pages, widget by widget; independent check of every row | first check done, last check after the owners' fixes |
+| 01 Audit and parity | 01-A, 01-B, 01-C, X7 | Old pages, widget by widget; independent check of every row | second check done; the last open rows are being closed |
 | 02 Design system | 02, 02-B, 02-C, 02-D | Components, media players; look of voices, characters, scripts | done |
-| 03 Frontend architecture | 03, then the main session | App shell, proxy, typed client, languages, notices | done; twelve language packs still to be translated |
-| 04 Backend | 04, 04-B, 04-C | Jobs, background runs, projects, media, one heavy job at a time, API contract | done |
+| 03 Frontend architecture | 03, then the main session | App shell, proxy, typed client, languages, notices | done; twelve language packs translated to 98 % |
+| 04 Backend | 04, 04-B, 04-C, 04-D, X1, X9 | Jobs, background runs, projects, media, one heavy job at a time, API contract, classic engine and Studio Việt as full jobs | done |
 | 05 Create studio | 05, 05-B2 to 05-P | Home, Studio Việt, scripts, Creative Engine, sitcom, ads, anime, analysis, batches, classic engine | done |
-| | 05-Q, 05-R, 05-T, 05-U, 05-V | Creative and sitcom details, batches, classic engine details, `/create/sources`, LoomLoom | in progress |
+| | 05-Q, 05-R, 05-T, 05-U, 05-V | Creative and sitcom details, batches, classic engine details, `/create/sources`, LoomLoom | done, finished by X2, X3, X4 |
 | 06 Voice studio | 06, 06-B | Voices, characters, trends API | done |
 | 07 Media and queue | 07, 07-B, 07-C, 07-D | Library, projects, queue, history | done |
-| | 07-E, 07-F | Second look at the same screens | in progress |
+| | 07-E, 07-F | Second look at the same screens | done, finished by X5 |
 | 08 Settings and data | 08, 08-B, 08-C, 08-D | Settings screens, changed lines only in `config.toml`, backup, connection checks | done |
-| | 08-E | Presets, help texts, second look | in progress |
+| | 08-E | Presets, help texts, second look | done, finished by X6 |
 | 09 Security and platform | 09-A, 09-B, 09-C, 11-A | Launcher, CI, Windows check, security review | done on the Mac; Windows UNVERIFIED |
-| 10 QA | 10-A, 10-B, 10-C, 10-D | End-to-end stack, accessibility, layout, flows with fake engines | in progress |
+| 10 QA | 10-A to 10-F, X8 | End-to-end stack, accessibility, layout, flows with fake engines, independent code review | review findings fixed; final run open |
+| Last parity rows | Y1, Y2, Y3, Z1 | Rows that were PARTIAL or had no browser proof | in progress |
 
 ## Milestones
 
@@ -55,11 +57,12 @@ Real agents, each with its own files. The main session integrates, reviews, comm
 | 2026-12-30 | `603fdbb` | Saving a setting changes only its own line in `config.toml` |
 | 2026-12-30 | `d2dc55c` | Foreign hosts refused, start token needed on every studio route, errors without secrets |
 | 2026-12-30 | `6c1f402` … `cd61b94` | Consent for every paid call, batches for every local engine, flows with fake engines, parity table |
+| 2026-12-30 | `7cfca60` … `4b7d6ef` | Studio Việt runs with a true state, stop and run again; live events without gzip; settings, library, trends, second look |
+| 2026-12-30 | `0d6e234` … `6a38bd9` | Classic engine as a full job, batches that hold after a crash, sources screen complete, real flows in the browser, parity table checked again (182 DONE, 72 UNVERIFIED, 22 PARTIAL, 1 MISSING, 20 NOT NEEDED) |
 
 ## Open points
 
-- Interface languages: Vietnamese and English are complete. The twelve other languages of the old page have packs in `frontend/src/i18n/packs`
-  with only the texts reused from the old page; the rest shows English until the packs are translated.
+- Interface languages: Vietnamese and English are complete, the twelve other languages of the old page are translated to 98 %; texts added since then show English until the last translation run.
 - The default UI stays Streamlit (`vn/launch.py: DEFAULT_UI = "legacy"`) until the parity table is complete.
 - Everything that needs an NVIDIA GPU, Ollama, VieNeu/F5, Blender or a paid key is UNVERIFIED on this Mac.
 - The desktop shell (`desktop/`) still opens the Streamlit page.

@@ -2,7 +2,7 @@
 
 ## Scope
 
-The team tested the standalone production build of `<<COMMIT>>` (`next build`) on a Mac with 16 GB of RAM.
+The team tested the standalone production build of `c2caab2` (`next build`) on a Mac with 16 GB of RAM.
 It had no NVIDIA GPU, Ollama or paid key. Every run used a throw-away `MPT_HOME`.
 The user's configuration and data were never used.
 
@@ -14,14 +14,23 @@ It checks the files again after shutdown. The real runs below were separate.
 
 | Check | Result | How to run |
 |---|---|---|
-| Playwright | <<BROWSER>> | `python scripts/studio_e2e.py` |
-| Python | <<PYTHON>> | `python -X utf8 -m pytest -q` on groups of `test/**/test_*.py` files, excluding browser tests and the three SciPy modules below |
-| Vitest | <<VITEST>> | `pnpm test` |
+| Playwright | 425 passed, 0 failed, 13 skipped. `config.toml` came back byte for byte | `python scripts/studio_e2e.py` |
+| Python | 8411 passed, 2 failed (both older than this work, see below), 93 skipped | `python -X utf8 -m pytest -q` on groups of `test/**/test_*.py` files, excluding browser tests and the three SciPy modules below |
+| Vitest | 398 passed, 0 failed | `pnpm test` |
 | TypeScript strict | PASS | `pnpm typecheck` |
 | ESLint | PASS | `pnpm lint` |
 | Interface texts | PASS | `pnpm check:i18n` |
 | Language packs | PASS, 2115 of 2115 texts in each of twelve languages | `pnpm i18n:packs --check` |
 | Ruff | PASS | `ruff check app cli.py main.py webui test docs/skill` |
+
+The 13 skipped browser cases need something the seeded home does not have (a running job in the plain queue test, a
+waiting batch, a 3D model), only take pictures, or belong to the other screen size. Reload during a job, retry and the busy
+port are covered by `flow-recovery.spec.ts` and `test_launcher.py`, batches by `flow-batch.spec.ts`, the trial scene of a
+3D model by `test_creative_models_trial.py`.
+
+`python -m vn.launch` was started for real on a temporary home: the new Studio answered on the chosen ports, both servers
+listened on 127.0.0.1 only, a foreign host, a foreign origin and a write without the start token got 403, and
+`launcher stop` freed both ports.
 
 ## Seven mandatory tests
 
@@ -47,6 +56,16 @@ Reviewers inspected screenshots twice after integration, in dark and light theme
 - `d91d1a7` removed premature warnings on untouched batch forms and finished projects. The selection bar and selects keep their shape. Labels use sentence case and rounded dimensions such as 320×568 display as 9:16.
 - `9c91b9a` put the library's selection bar in one row at the bottom of a phone. The browser suite had failed twice on it, because the bar covered the second item. The suite was run again after the fix.
 
+| Home | Batch of five | Three voices |
+|---|---|---|
+| ![Home](screenshots/home-dark.jpg) | ![Batch results](screenshots/batch-results.jpg) | ![Sitcom voices](screenshots/sitcom-voices.jpg) |
+
+| Voices, light theme | Library | Phone |
+|---|---|---|
+| ![Voices](screenshots/voices-light.jpg) | ![Library](screenshots/library-dark.jpg) | ![Phone](screenshots/home-phone.jpg) |
+
+The pictures show seeded test data. [Batch review](screenshots/batch-review.jpg) and [a finished film](screenshots/project-film.jpg) are in the same folder.
+
 ## Bugs found and fixed
 
 | What the user saw | Commit and subject |
@@ -68,6 +87,7 @@ Reviewers inspected screenshots twice after integration, in dark and light theme
 | Saving restored a setting deleted elsewhere | `f5c26c7` fix(config): a setting removed by another program does not come back with the next save |
 | A waiting video ignored Stop and an active batch looked finished | `8092dad` fix(studio): a video waiting for the render slot stops at once, a running batch never looks finished, a wrong voice file is named |
 | A failed launch could disturb a running Studio | `8ce155d` fix(launcher): stop also works where a child ignores the signal, and a failed start leaves the running Studio alone |
+| Two quick language changes left the first one in `config.toml` | `c2caab2` fix(settings): two quick language changes end with the second one in the file; favicon.ico answers |
 
 ## Independent review
 

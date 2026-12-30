@@ -73,7 +73,7 @@ Agents 01 to 11 were Claude agents. The later rounds used Codex agents.
 | 2026-12-30 | `d066db0` … `e576519` | Error messages, edited dialogue, project files, earlier jobs, batch limits and retry |
 | 2026-12-30 | `abfcc16` … `f974ca2` | Batch validation, voice choice and playback, language checks and classic video cancellation |
 | 2026-12-30 | `650b039` … `8ce155d` | Byte comparison, final translations, external deletions, queue state and launcher shutdown |
-| 2026-12-30 | `9d18bd5` … `9c91b9a` | Source warnings, library tiles, layout fixes and Next.js as the default for `vn.launch` |
+| 2026-12-30 | `9d18bd5` … `c2caab2` | Source warnings, library tiles, layout fixes and Next.js as the default for `vn.launch` |
 
 ## Current parity
 

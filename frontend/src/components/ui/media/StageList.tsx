@@ -63,7 +63,7 @@ export function StageList({ stages, className, label }: { stages: JobStage[]; cl
                 />
               </div>
               <div className="flex min-w-0 flex-col">
-                <span className={cn("truncate text-sm", running ? "font-medium text-foreground" : "text-secondary-foreground")}>
+                <span className={cn("line-clamp-2 text-sm leading-5", running ? "font-medium text-foreground" : "text-secondary-foreground")}>
                   {stage.label}
                 </span>
                 <span className="flex flex-wrap items-center gap-x-2 font-mono text-xs tabular-nums text-muted-foreground">

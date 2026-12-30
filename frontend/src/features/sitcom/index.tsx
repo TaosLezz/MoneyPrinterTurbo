@@ -11,6 +11,7 @@ import { useLocalDraft } from "@/hooks/use-local-draft";
 import { useUndoable } from "@/hooks/use-undoable";
 import { useCancelJob } from "@/lib/api/jobs";
 import { useT } from "@/i18n";
+import { formatNumber } from "@/lib/format";
 import { messages } from "./messages";
 import { api, unwrap } from "@/lib/api/client";
 import { newLineId, dialogueProblem, lineProblem, problemText, parseDialogue, ROLE_INFO, EXAMPLE_TOPIC_KEYS, MAX_LINES, toStoryPayload, type Line, type Role, addLine, deleteLine, moveLine, setRole, setText } from "./editor";
@@ -377,7 +378,6 @@ export function SitcomPage() {
               <Panel className="flex flex-col gap-3 p-4">
                 <VideoPlayer media={shown.data.video} label={shown.data.topic} />
                 <div className="flex flex-wrap items-center gap-2">
-                  <a className="text-sm underline" href={shown.data.video.download}>{t("downloadMp4")}</a>
                   <Button variant="secondary" size="sm" icon={<Clapperboard className="size-4" />} onClick={() => onEditAgain(shown.data!.id)}>
                     {t("editAgain")}
                   </Button>
@@ -385,7 +385,7 @@ export function SitcomPage() {
                 <Disclosure title={t("voicesSummary")} className="border-0 text-sm">
                   <ul aria-label={t("voicesSummary")} className="flex flex-col gap-1">
                     {shown.data.casting.map((c) => (
-                      <li key={c.role}>{t("voiceRate", { speaker: c.speaker, voice: c.voice_name, rate: c.rate.toFixed(2) })}</li>
+                      <li key={c.role}>{t("voiceRate", { speaker: c.speaker, voice: c.voice_name, rate: formatNumber(c.rate, { maximumFractionDigits: 2 }) })}</li>
                     ))}
                   </ul>
                 </Disclosure>
@@ -483,12 +483,14 @@ function LineRow(props: {
       <div className="flex items-center gap-2 sm:w-36 sm:shrink-0">
         <span className="font-mono text-xs tabular-nums text-muted-foreground">{index + 1}</span>
         <span aria-hidden className={`size-2.5 shrink-0 rounded-full ${info.dot}`} />
-        <label htmlFor={`${textId}-role`} className="sr-only">{t("speaker")}</label>
-        <select id={`${textId}-role`} value={line.role} onChange={(e) => props.onRole(Number(e.target.value) as Role)} className="h-8 rounded-md border border-input-border bg-surface px-2 text-sm">
-          {([0, 1, 2] as Role[]).map((r) => (
-            <option key={r} value={r}>{ROLE_INFO[r].name}</option>
-          ))}
-        </select>
+        <Select
+          size="sm"
+          className="w-28"
+          aria-label={t("speaker")}
+          value={String(line.role)}
+          onValueChange={(value) => props.onRole(Number(value) as Role)}
+          options={([0, 1, 2] as Role[]).map((r) => ({ value: String(r), label: ROLE_INFO[r].name }))}
+        />
       </div>
       <div className="flex min-w-0 flex-1 flex-col gap-1">
         <label htmlFor={textId} className="sr-only">{t("lineOf", { role: info.name })}</label>

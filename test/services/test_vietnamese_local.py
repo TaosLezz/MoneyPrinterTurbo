@@ -1,5 +1,7 @@
 import numpy as np
 import pytest
+
+pytest.importorskip("scipy")  # part of the speech Python, not of the app's packages
 from vn import plan, run, verify
 
 
@@ -374,11 +376,12 @@ def test_voice_isolation(tmp_path, monkeypatch):
 
 
 def test_queue_double_submission_and_topic_as_data(monkeypatch, tmp_path):
-    from webui.features import vietnamese as ui
+    from vn import queue as ui
     from unittest.mock import Mock
 
     monkeypatch.setattr(ui, "JOBS", tmp_path)
     child = Mock()
+    child.pid = 4321  # the request file names the worker
     child.poll.return_value = None
     start = Mock(return_value=child)
     monkeypatch.setattr(ui.subprocess, "Popen", start)
@@ -739,13 +742,14 @@ def test_review_scoring_and_job_isolation(tmp_path, monkeypatch):
 
 
 def test_review_check_fresh_job(tmp_path, monkeypatch):
-    from webui.features import vietnamese as ui
+    from vn import queue as ui
     from unittest.mock import Mock
 
     monkeypatch.setattr(ui, "WORK", tmp_path)
     monkeypatch.setattr(ui, "JOBS", tmp_path / "jobs")
     monkeypatch.setenv("MPT_VN_BRIEF", "old editing instructions")
     fake = Mock()
+    fake.return_value.pid = 4321  # the request file names the worker
     monkeypatch.setattr(ui.subprocess, "Popen", fake)
     q = ui.Queue()
     assert q.start("Chủ đề mới", "Ly", 30, review=True, fresh=True)

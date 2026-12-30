@@ -176,7 +176,11 @@ def speech(path, cue=None, target=None):
 
 @lru_cache(None)
 def font(size, face="segoeuib"):
-    return ImageFont.truetype("C:/Windows/Fonts/" + face + ".ttf", size)
+    path = Path("C:/Windows/Fonts") / f"{face}.ttf"
+    if not path.is_file():  # macOS, Linux: the font that comes with the project draws every Vietnamese letter
+        weight = "Bold" if face.endswith("b") else "Medium"
+        path = Path(__file__).resolve().parents[1] / "resource" / "fonts" / f"BeVietnamPro-{weight}.ttf"
+    return ImageFont.truetype(str(path), size)
 
 
 def put(draw, x, y, s, size, color="white", face="segoeuib", width=615, anchor="lm"):

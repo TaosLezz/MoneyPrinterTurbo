@@ -4,6 +4,7 @@ from types import SimpleNamespace
 import numpy as np
 import pytest
 
+pytest.importorskip("scipy")  # part of the speech Python, not of the app's packages
 from vn import footage, plan, run
 
 

@@ -170,6 +170,8 @@ def test_options_list_models_with_price_facts(fake, client):
     assert body["state"] == "ready" and body["default_model"] == "veo31fast"
     by_id = {m["id"]: m for m in body["models"]}
     assert by_id["veo31fast"]["price_short"] == "￥0.700/秒"
+    assert by_id["veo31fast"]["price_detail"] == "￥0.700/秒"
+    assert by_id["unknown-model"]["price_detail"] == ""
     assert by_id["unknown-model"]["price_short"] == ""
     assert body["aspect_ratios"] == ["9:16", "16:9"]
 

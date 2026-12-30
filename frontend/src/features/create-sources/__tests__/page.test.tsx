@@ -1,3 +1,4 @@
+import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
@@ -42,12 +43,21 @@ function open(paid = false) {
       : []);
     if (path.endsWith("/classic/narration")) return Response.json({ id: "", state: "done", duration: 12.4, media_url: "/preview.mp3" });
     if (path.endsWith("/loomloom/options")) return Response.json({
-      state: "ready", default_model: "veo31fast", models: [{ id: "veo31fast", name: "Veo" }], max_scenes: 5,
+      state: "ready", default_model: "veo31fast", models: [{ id: "veo31fast", name: "Veo", price_detail: "￥0.700/秒" }], max_scenes: 5,
     });
     if (path.endsWith("/loomloom/runs")) return Response.json({ items: [] });
     if (path.endsWith("/loomloom/quote")) return Response.json({
       coverage: { narration_seconds: 12.4, needed: 3, covered_seconds: 5, shortfall_seconds: 7.4 },
     });
+    if (path.endsWith("/settings") && request.method === "GET") return Response.json({
+      values: { "app.llm_provider": "openai" }, providers: [
+        { id: "openai", label: "OpenAI", ready: true }, { id: "moonshot", label: "Moonshot", ready: true },
+      ],
+    });
+    if (path.endsWith("/voices")) return Response.json({ total: 2, items: [
+      { id: "kokoro:lan", provider: "Kokoro", name: "Lan", state: "ready" },
+      { id: "voxcpm:mai", provider: "VoxCPM", name: "Mai", state: "ready" },
+    ] });
     if (path.endsWith("/settings")) return Response.json({ status: "saved" });
     return Response.json({}, { status: 404 });
   });
@@ -115,6 +125,7 @@ it("quotes the current narration preview only and shows the server's coverage", 
   fireEvent.click(listen);
   await screen.findByText("Dài 12.4 giây");
   navigate("visual");
+  await screen.findByText("Giá tham khảo ￥0.700/giây");
   fireEvent.click(await screen.findByRole("button", { name: "Xem giá" }));
   await screen.findByText(/cần 3 cảnh.*Còn thiếu khoảng 7.4 giây/);
   expect((await requests.find((r) => r.url.endsWith("/loomloom/quote"))?.json()).narration_seconds).toBe(12.4);
@@ -142,4 +153,36 @@ it("requires a fresh signature for a paid preview even with an old tick in the d
   const body = await requests.find((r) => r.url.endsWith("/classic/narration"))?.json();
   expect(body.consents).toEqual([{ id: "useapi_voice", signature: "a".repeat(64) }]);
   expect(tick).not.toBeChecked();
+});
+
+function selectUser(cleanup: (fn: () => void) => void) {
+  Object.defineProperty(HTMLElement.prototype, "scrollIntoView", { configurable: true, value: vi.fn() });
+  cleanup(() => { Reflect.deleteProperty(HTMLElement.prototype, "scrollIntoView"); });
+  return userEvent.setup();
+}
+
+it("saves only the shared writer setting on a deliberate change", async ({ onTestFinished }) => {
+  const user = selectUser(onTestFinished);
+  const { requests } = open();
+  const writer = await screen.findByRole("combobox", { name: "Dịch vụ viết" });
+  await waitFor(() => expect(writer).toHaveTextContent("OpenAI"));
+  await user.click(writer);
+  await user.click(await screen.findByRole("option", { name: "Moonshot" }));
+  await waitFor(() => expect(requests.filter((r) => r.method === "PATCH")).toHaveLength(1));
+  expect((await requests.find((r) => r.method === "PATCH")!.json()).changes).toEqual({ "app.llm_provider": "moonshot" });
+});
+
+it("remembers a restored voice and clears it for a new service", async ({ onTestFinished }) => {
+  const user = selectUser(onTestFinished);
+  step = "voice";
+  writeDraft(localStorage, "create-sources.draft", DRAFT_VERSION, { ...DEFAULT_PARAMS, voice_name: "kokoro:lan" });
+  open();
+  const service = await screen.findByRole("combobox", { name: "Dịch vụ đọc" });
+  const voice = screen.getByRole("button", { name: "Giọng đọc" });
+  await user.click(service);
+  await user.click(await screen.findByRole("option", { name: "VoxCPM" }));
+  expect(voice).not.toHaveTextContent("Lan");
+  await user.click(service);
+  await user.click(await screen.findByRole("option", { name: "Kokoro" }));
+  expect(voice).toHaveTextContent("Lan");
 });

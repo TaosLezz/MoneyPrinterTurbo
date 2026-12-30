@@ -54,6 +54,9 @@ class ClassicVideoRequest(TaskVideoRequest):
     Which lengths a source really has is checked in ``admission.check`` against the catalogue."""
 
     video_clip_duration: int = Field(default=5, ge=1, le=30)
+    # The public request replaces a blank voice by a Chinese default. Here it stays blank, so ``admission.check``
+    # asks for a voice instead of reading a Vietnamese script with that one.
+    voice_name: str | None = ""
     # The old page's "Voiceover Mode": automatic (TTS voice), own file (upload), or no voiceover.
     voice_mode: Literal["tts", "upload", "none"] = "tts"
     # VoxCPM (self-hosted voice): reference audio and optional prompt audio as upload ids, the high-fidelity

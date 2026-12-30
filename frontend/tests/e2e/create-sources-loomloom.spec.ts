@@ -10,8 +10,8 @@ const OPTIONS = {
   message: "",
   hint: "",
   models: [
-    { id: "veo31fast", name: "Veo 3.1 Fast", price_short: "¥0.700/giây", price_detail: "¥0.700/giây" },
-    { id: "klingv2", name: "Kling v2", price_short: "¥10.00–20.00/clip", price_detail: "" },
+    { id: "veo31fast", name: "Veo 3.1 Fast", price_short: "¥0.700/秒", price_detail: "¥0.700/秒" },
+    { id: "klingv2", name: "Kling v2", price_short: "¥10.00–20.00/clip", price_detail: "¥10.00/条（5 秒）；¥20.00/条（10 秒）" },
   ],
   default_model: "veo31fast",
   aspect_ratios: ["9:16", "16:9"],
@@ -71,6 +71,13 @@ test("chọn LoomLoom, xem giá, xác nhận rồi bắt đầu", async ({ page 
 
   const heading = page.getByRole("heading", { name: "Clip từ LoomLoom" });
   await expect(heading).toBeVisible();
+  await expect(page.getByText("Giá tham khảo ¥0.700/giây")).toBeVisible();
+  const model = page.getByRole("combobox", { name: "Model", exact: true });
+  await model.click();
+  await page.getByRole("option", { name: /Kling v2/ }).click();
+  await expect(page.getByText("Giá tham khảo ¥10.00/clip (5 giây) · ¥20.00/clip (10 giây)")).toBeVisible();
+  await model.click();
+  await page.getByRole("option", { name: /Veo 3.1 Fast/ }).click();
   await page.getByRole("button", { name: "Xem giá" }).click();
   await expect(page.getByText("Ước tính ¥0.70 cho 1 clip")).toBeVisible();
 

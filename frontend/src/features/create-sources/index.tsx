@@ -347,7 +347,9 @@ function SourcesPage() {
     files.set((current) => ({ ...current, [id]: { name: media.name, url: media.url, kind: media.kind as FileMeta["kind"] } }));
   };
 
+  const [voiceMemory, setVoiceMemory] = useState(new Map<string, string>());
   const common: StepCommon = {
+    voiceMemory, setVoiceMemory, saving: settings.busy,
     files,
     narrationSeconds: form.voice_mode === "tts" && preview?.key === narrationKey(narrationInputs(form)) ? preview.seconds : undefined,
     onDuration: setPreview,

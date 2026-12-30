@@ -109,9 +109,12 @@ export function LoomLoomPanel({ form, idPrefix, narrationSeconds }: Props) {
     );
   }
 
+  const price = (raw: string) => raw.replaceAll("/秒", t("perSecond")).replaceAll("/条", t("perClip"))
+    .replaceAll("秒", t("secondsUnit")).replaceAll("（", " (").replaceAll("）", ")").replaceAll("；", " · ");
+  const detail = data.models.find((item) => item.id === activeModel)?.price_detail;
   const modelOptions = (data.models ?? []).map((m) => ({
     value: m.id,
-    label: m.price_short ? `${m.name} · ${m.price_short.replace("/秒", t("perSecond")).replace("/条", t("perClip"))}` : m.name,
+    label: m.price_short ? `${m.name} · ${price(m.price_short)}` : m.name,
   }));
   const sceneOptions = Array.from({ length: data.max_scenes ?? 5 }, (_, i) => ({ value: String(i + 1), label: String(i + 1) }));
 
@@ -122,7 +125,7 @@ export function LoomLoomPanel({ form, idPrefix, narrationSeconds }: Props) {
         <p className="text-sm text-muted-foreground">{t("intro")}</p>
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_minmax(0,12rem)] sm:items-end">
+      <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_minmax(0,12rem)] sm:items-start">
         <div className="flex flex-col gap-2 text-sm">
           <span className="font-medium text-secondary-foreground">{t("model")}</span>
           <Select
@@ -133,6 +136,7 @@ export function LoomLoomPanel({ form, idPrefix, narrationSeconds }: Props) {
             onValueChange={(v) => setModel(v)}
             disabled={pending}
           />
+          {detail ? <p className="text-xs text-muted-foreground">{t("referencePrice")} {price(detail)}</p> : null}
         </div>
         <div className="flex flex-col gap-2 text-sm">
           <span className="font-medium text-secondary-foreground">{t("scenes")}</span>

@@ -332,3 +332,73 @@ test("the script writer stays selected across a reload", async ({ page }) => {
   await page.reload();
   await expect(writer).toBeChecked();
 });
+
+test("C-004 changes the shared writing service in the script step", async ({ page }) => {
+  let active = "moonshot";
+  let changes: Record<string, string> = {};
+  await page.route("**/studio/settings", (route) => {
+    if (route.request().method() === "PATCH") {
+      changes = route.request().postDataJSON().changes;
+      active = changes["app.llm_provider"];
+      return route.fulfill({ json: { status: "saved" } });
+    }
+    return route.fulfill({ json: { values: { "app.llm_provider": active }, providers: [
+      { id: "moonshot", label: "Moonshot", ready: true },
+      { id: "openai", label: "OpenAI API", ready: true },
+    ] } });
+  });
+  await page.goto("/create/sources");
+  const writer = page.getByRole("combobox", { name: "Dịch vụ viết" });
+  await expect(writer).toHaveText("Moonshot");
+  await writer.click();
+  await page.getByRole("option", { name: "OpenAI API" }).click();
+  await expect.poll(() => changes).toEqual({ "app.llm_provider": "openai" });
+  await page.reload();
+  await expect(writer).toHaveText("OpenAI API");
+});
+
+test("C-091 restores the last voice of each service", async ({ page }) => {
+  const items = [
+    { id: "kokoro:mai", name: "Mai", provider: "Kokoro", state: "ready" },
+    { id: "kokoro:lan", name: "Lan", provider: "Kokoro", state: "ready" },
+    { id: "voxcpm:an", name: "An", provider: "VoxCPM", state: "ready" },
+  ];
+  await page.route("**/studio/voices?**", (route) => route.fulfill({ json: { items, total: items.length } }));
+  await page.route("**/studio/voices/providers", (route) => route.fulfill({ json: { items: [] } }));
+  await page.goto("/create/sources?step=voice");
+  const service = page.getByRole("combobox", { name: "Dịch vụ đọc" });
+  const voice = page.getByRole("button", { name: "Giọng đọc", exact: true });
+  for (const [label, name] of [["Kokoro", "Lan"], ["VoxCPM", "An"]]) {
+    await service.click();
+    await page.getByRole("option", { name: label, exact: true }).click();
+    await voice.click();
+    await page.getByRole("button", { name: "Chọn " + name, exact: true }).click();
+    await expect(voice).toContainText(name);
+  }
+  await service.click();
+  await page.getByRole("option", { name: "Kokoro", exact: true }).click();
+  await expect(voice).toContainText("Lan");
+});
+
+test("C-111 estimates the script before playing a preview", async ({ page }) => {
+  await page.goto("/create/sources");
+  await page.getByRole("textbox", { name: "Kịch bản", exact: true }).fill("Một hai ba bốn năm sáu bảy tám chín mười.");
+  await page.getByRole("button", { name: /^\d+\s*Giọng đọc/ }).click();
+  await expect(page.getByText("Thời lượng lời đọc ước tính 3,4–4,6 giây")).toBeVisible();
+});
+
+test("C-148 the project and queue show the same saved services and video settings", async ({ page }) => {
+  const project = { id: "classic:old", engine: "classic", title: "Biển", state: "done", stages: [], outputs: [],
+    facts: { "Dịch vụ viết đã chọn": "OpenAI API", "Dịch vụ đọc": "Kokoro", "Mỗi đoạn": "7 s" } };
+  await page.route("**/studio/jobs**", (route) => {
+    const path = decodeURIComponent(new URL(route.request().url()).pathname);
+    if (path.endsWith("/events")) return route.fulfill({ status: 204 });
+    return route.fulfill({ json: path.endsWith(project.id) ? project : { jobs: [project], total: 1, next_cursor: null } });
+  });
+  await page.route("**/studio/projects/classic*", (route) => route.fulfill({ json: { project, files: [] } }));
+  for (const path of ["/queue?job=classic%3Aold", "/projects/classic%3Aold"]) {
+    await page.goto(path);
+    const info = page.getByRole("region", { name: "Thông tin", exact: true });
+    for (const value of Object.values(project.facts)) await expect(info.getByText(value, { exact: true })).toBeVisible();
+  }
+});

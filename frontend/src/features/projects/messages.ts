@@ -226,3 +226,19 @@ export const messages = defineMessages({
     noOutput: "This project has no video yet.",
   },
 });
+
+// Classic jobs use Vietnamese labels as the keys of their saved facts.
+export const classicFacts = defineMessages({
+  vi: {
+    subject: "Chủ đề", writer: "Dịch vụ viết đã chọn", source: "Nguồn hình ảnh",
+    aspect: "Khung hình", count: "Số video", clip: "Mỗi đoạn", speed: "Tốc độ video",
+    narration: "Lời đọc", voice: "Dịch vụ đọc", rate: "Tốc độ đọc", subtitles: "Phụ đề",
+    on: "Bật", off: "Tắt", none: "Không dùng", upload: "Tệp tải lên", service: "Dịch vụ",
+  },
+  en: {
+    subject: "Topic", writer: "Selected writing service", source: "Visual source",
+    aspect: "Aspect ratio", count: "Videos", clip: "Clip length", speed: "Video speed",
+    narration: "Narration", voice: "Voice service", rate: "Speech rate", subtitles: "Subtitles",
+    on: "On", off: "Off", none: "None", upload: "Uploaded file", service: "Service",
+  },
+});

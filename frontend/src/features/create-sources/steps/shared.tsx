@@ -18,6 +18,9 @@ import { isVisible, type CatalogueOut, type FieldOut, type FileMetaMap, type Par
 /** What every step gets from the page: the form, its setter, the catalogue and uploads. */
 export type StepCommon = {
   form: Params;
+  saving: boolean;
+  voiceMemory: Map<string, string>;
+  setVoiceMemory: (voices: Map<string, string>) => void;
   narrationSeconds?: number;
   onDuration: (result: { key: string; seconds: number }) => void;
   set: (patch: Partial<Params>) => void;

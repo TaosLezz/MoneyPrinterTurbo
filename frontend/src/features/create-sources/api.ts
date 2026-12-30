@@ -133,7 +133,10 @@ export function useSettingSave() {
   const client = useQueryClient();
   return useMutation({
     scope: { id: "classic-settings" },
-    onSuccess: () => client.invalidateQueries({ queryKey: ["settings", "values"] }),
+    onSuccess: async (_, { path }) => {
+      await client.invalidateQueries({ queryKey: ["settings", "values"] });
+      if (path === "app.llm_provider") await client.invalidateQueries({ queryKey: ["scripts", "options"] });
+    },
     mutationFn: ({ path, value }: { path: string; value: string | number | boolean | null }) =>
       unwrap(api.PATCH("/api/v1/studio/settings", { body: { revision: "", changes: { [path]: value } } })) as Promise<{ status: string }>,
   });

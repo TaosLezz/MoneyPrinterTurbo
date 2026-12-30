@@ -4,6 +4,8 @@ import { defineMessages } from "@/i18n";
 export const messages = defineMessages({
   vi: {
     perSecond: "/giây",
+    secondsUnit: "giây",
+    referencePrice: "Giá tham khảo",
     perClip: "/clip",
     title: "Clip từ LoomLoom",
     intro: "Dịch vụ trả phí. Bạn xem giá trước, rồi mới xác nhận.",
@@ -71,6 +73,8 @@ export const messages = defineMessages({
   },
   en: {
     perSecond: "/second",
+    secondsUnit: "seconds",
+    referencePrice: "Reference price",
     perClip: "/clip",
     title: "Clips from LoomLoom",
     intro: "A paid service. You see the price first, then confirm.",

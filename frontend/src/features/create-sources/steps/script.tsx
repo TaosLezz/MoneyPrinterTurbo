@@ -12,6 +12,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { useT } from "@/i18n";
 import { asApiError } from "@/lib/api/errors";
 import { useDefaultPrompt, useGenerateScript, useKeywords, usePromptPreview, useScriptRun, type GenerateRun } from "../api";
+import { useSettingsValues } from "@/features/settings/api";
 import { useScriptOptions } from "@/features/scripts/api";
 import { LoomScriptWriter } from "../loomloom/script-writer";
 import Link from "next/link";
@@ -42,6 +43,11 @@ export function StepScript({ common }: { common: StepCommon }) {
   const preview = usePromptPreview();
   const keywords = useKeywords();
   const writer = useScriptOptions();
+  const settings = useSettingsValues();
+  const path = "app.llm_provider";
+  const saved = settings.data?.values?.[path];
+  const selected = String((common.saving ? common.settingValues[path] : saved) ?? saved ?? "");
+  const saveError = common.persistError(path);
   const [shown, setShown] = useState<string | null>(null);
   const applied = useRef<string | null>(null);
 
@@ -139,6 +145,21 @@ export function StepScript({ common }: { common: StepCommon }) {
 
   return (
     <div className="flex flex-col gap-6">
+      <Field id={`${idPrefix}-writer-service`} label={t("writerService")}
+        hint={t(writerKind === "loomloom" ? "writerBatch" : "writerShared")}
+        error={saveError ? t(saveError === "pending" ? "settingPending" : "settingFailed") : undefined}>
+        {({ id, describedBy }) => (
+          <Select id={id} aria-describedby={describedBy} value={selected}
+            disabled={!settings.data || common.saving || writing || keywords.isPending}
+            options={(settings.data?.providers ?? []).map((p) => ({
+              value: p.id, label: p.label, description: p.ready ? undefined : t("writerSetup"),
+            }))}
+            onValueChange={(value) => common.persist(path, value, true)} />
+        )}
+      </Field>
+      {settings.isError ? (
+        <Button variant="outline" onClick={() => void settings.refetch()}>{t("retry")}</Button>
+      ) : null}
       <LoomScriptWriter form={form} set={set} idPrefix={idPrefix} writer={writerKind} onWriterChange={(writerKind) => set({ writerKind })} />
       <Field id={`${idPrefix}-video_subject`} label={t("subjectLabel")} hint={t("subjectHint")}>
         {({ id, describedBy, invalid }) => (
@@ -179,7 +200,7 @@ export function StepScript({ common }: { common: StepCommon }) {
                   {undo.label}
                 </Button>
               ) : null}
-              <Button variant="secondary" size="sm" loading={writing} disabled={writing} onClick={start}>
+              <Button variant="secondary" size="sm" loading={writing} disabled={writing || common.saving} onClick={start}>
                 {writing ? t("scriptWriting") : t("scriptWrite")}
               </Button>
             </div>
@@ -202,11 +223,11 @@ export function StepScript({ common }: { common: StepCommon }) {
         )}
       </Field>
       <div className="-mt-4 flex flex-wrap items-center gap-2">
-        <Button variant="ghost" size="sm" aria-describedby={writer.data && !writer.data.writer.ready ? `${idPrefix}-writer` : undefined} loading={keywords.isPending} disabled={keywords.isPending || (!form.video_subject && !form.video_script)} onClick={() => fetchKeywords("en")}>
+        <Button variant="ghost" size="sm" aria-describedby={writer.data && !writer.data.writer.ready ? `${idPrefix}-writer` : undefined} loading={keywords.isPending} disabled={common.saving || keywords.isPending || (!form.video_subject && !form.video_script)} onClick={() => fetchKeywords("en")}>
           {t("keywordsFetch")}
         </Button>
         {form.video_source === "aigei" ? (
-          <Button variant="ghost" size="sm" loading={keywords.isPending} disabled={keywords.isPending || (!form.video_subject && !form.video_script)} onClick={() => fetchKeywords("zh")}>
+          <Button variant="ghost" size="sm" loading={keywords.isPending} disabled={common.saving || keywords.isPending || (!form.video_subject && !form.video_script)} onClick={() => fetchKeywords("zh")}>
             {t("keywordsChinese")}
           </Button>
         ) : null}

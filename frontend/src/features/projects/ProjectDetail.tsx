@@ -25,7 +25,7 @@ import { useDeleteProject, useProject, useRenameProject, useRevealProject, type 
 import { enginePanelFor } from "./engine-panels";
 import { sceneLabel } from "./scene-label";
 import { clampVersion, deleteSummary, projectRatio } from "./logic";
-import { messages } from "./messages";
+import { classicFacts, messages } from "./messages";
 import type { Job, MediaRef } from "@/types/job";
 import { isActiveJob } from "@/types/job";
 import { aspectLabel } from "@/components/ui/media/time";
@@ -65,6 +65,10 @@ function PropertyList({ job, file }: { job: Job; file: MediaRef | null }) {
   const t = useT(messages);
   const locale = usePreferences((state) => state.locale);
   const engine = engineSubtitle(job, locale);
+  const fact = useT(classicFacts);
+  const labels = new Map((Object.keys(classicFacts.vi) as (keyof typeof classicFacts.vi)[])
+    .map((key) => [classicFacts.vi[key], fact(key)]));
+  const classic = job.engine === "classic";
   const rows: [string, ReactNode][] = engine ? [[t("engineLabel"), engine]] : [];
   if (job.state !== "done") rows.push([t("stateLabel"), <JobStateBadge key="state" job={job} showDone />]);
   if (job.created_at) rows.push([t("createdAt"), formatDateTime(job.created_at * 1000)]);
@@ -84,8 +88,10 @@ function PropertyList({ job, file }: { job: Job; file: MediaRef | null }) {
       ))}
       {Object.entries(job.facts).map(([key, value]) => (
         <div key={key} className="contents">
-          <dt className="text-muted-foreground">{key}</dt>
-          <dd className="min-w-0 truncate">{value}</dd>
+          <dt className="text-muted-foreground">{classic ? labels.get(key) ?? key : key}</dt>
+          <dd className="min-w-0 wrap-anywhere">
+            {classic && [classicFacts.vi.subtitles, classicFacts.vi.narration].includes(key) ? labels.get(value) ?? value : value}
+          </dd>
         </div>
       ))}
     </dl>

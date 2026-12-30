@@ -300,8 +300,11 @@ def options(refresh: bool = False) -> LoomVideoOptionsOut:
             _Shared.models[signature] = (now, capability)
         cached = (now, capability)
     capability = cached[1]
-    models = [LoomVideoModelOut(id=m.model_id, name=m.display_name,
-                       price_short=model_price(m.model_id, m.display_name)[0]) for m in capability.models]
+    models = []
+    for model in capability.models:
+        short, detail = model_price(model.model_id, model.display_name)
+        models.append(LoomVideoModelOut(id=model.model_id, name=model.display_name,
+                                        price_short=short, price_detail=detail))
     return LoomVideoOptionsOut(state="ready", models=models, default_model=capability.default_model_id,
                       aspect_ratios=list(capability.aspect_ratios), loaded_at=cached[0])
 

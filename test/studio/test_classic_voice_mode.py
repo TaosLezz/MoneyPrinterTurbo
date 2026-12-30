@@ -35,3 +35,9 @@ def test_signature_follows_the_mode():
     tts = admission.input_signature(admission.apply_voice_mode(_req()))
     none = admission.input_signature(admission.apply_voice_mode(_req(voice_mode="none")))
     assert tts != none
+
+
+def test_a_blank_voice_is_asked_for_instead_of_read_by_the_chinese_default():
+    for blank in ("", "  ", None):
+        problems = admission.check(_req(voice_name=blank), "vi").problems
+        assert [p.message for p in problems if p.field == "voice_name"] == ["Chọn giọng đọc."]

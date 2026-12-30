@@ -8,6 +8,10 @@ import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { InlineAlert } from "@/components/ui/states";
+import { Select } from "@/components/ui/select";
+import { useAllVoices } from "@/features/voices/api";
+import { usePreferences } from "@/stores/preferences";
+import { estimateNarration } from "../duration";
 import { VoicePicker } from "@/features/voices/voice-picker";
 import { useT } from "@/i18n";
 import { asApiError } from "@/lib/api/errors";
@@ -75,9 +79,22 @@ export function StepVoice({ common, onOwnFile }: { common: StepCommon; onOwnFile
   const [uploadProblem, setUploadProblem] = useState<string | null>(null);
   const [progress, setProgress] = useState<number | null>(null);
   const mode = String(form.voice_mode ?? "tts");
+  const voices = useAllVoices();
+  const items = voices.data?.items ?? [];
+  const selected = items.find((v) => v.id === form.voice_name);
+  const [filter, setFilter] = useState("");
+  const services = Array.from(new Set([
+    ...(common.catalogue?.tts ?? []).map((entry) => entry.label),
+    ...items.map((v) => v.provider),
+  ]));
+  const service = filter || selected?.provider || "*";
+  const locale = usePreferences((state) => state.locale);
+  const estimate = estimateNarration(String(form.video_script ?? ""), Number(form.voice_rate));
+  const time = estimate?.map((n) => n.toLocaleString(locale)).join("–");
   const hasOwn = Boolean(form.custom_audio_file);
   // The provider of the chosen voice ("provider:voice") owns its extra fields.
-  const provider = String(form.voice_name ?? "").includes(":") ? String(form.voice_name).split(":")[0] : "";
+  const provider = common.catalogue?.tts.find((entry) => entry.label === service)?.id
+    ?? (String(form.voice_name ?? "").includes(":") ? String(form.voice_name).split(":")[0] : "");
 
   const pick = async (file: File | undefined) => {
     if (!file) return;
@@ -114,17 +131,46 @@ export function StepVoice({ common, onOwnFile }: { common: StepCommon; onOwnFile
       {mode === "none" ? <p className="text-sm text-muted-foreground">{t("voiceModeNoneHelp")}</p> : null}
 
       {mode === "tts" ? (
-        <Field id={`${idPrefix}-voice_name`} label={t("voiceLabel")}>
-          {() => (
-            <VoicePicker
-              id={`${idPrefix}-voice_name`}
-              label={t("voiceLabel")}
-              value={String(form.voice_name ?? "") || null}
-              onChange={(voiceId) => set({ voice_name: voiceId })}
-              placeholder={t("voicePlaceholder")}
-            />
-          )}
-        </Field>
+        <div className="flex flex-col gap-4">
+          {services.length > 1 ? (
+            <Field id={`${idPrefix}-voice-service`} label={t("voiceService")}>
+              {({ id }) => (
+                <Select id={id} value={service}
+                  options={[{ value: "*", label: t("allVoices") }, ...services.map((value) => ({ value, label: value }))]}
+                  onValueChange={(value) => {
+                    const memory = new Map(common.voiceMemory);
+                    if (selected) memory.set(selected.provider, selected.id);
+                    common.setVoiceMemory(memory);
+                    setFilter(value);
+                    if (value !== "*") {
+                      const last = items.find((v) => v.provider === value && v.id === memory.get(value));
+                      set({ voice_name: last?.state === "ready" ? last.id : "" });
+                    }
+                  }} />
+              )}
+            </Field>
+          ) : null}
+          <Field id={`${idPrefix}-voice_name`} label={t("voiceLabel")}>
+            {() => (
+              <VoicePicker
+                id={`${idPrefix}-voice_name`}
+                label={t("voiceLabel")}
+                value={String(form.voice_name ?? "") || null}
+                scope={{ provider: service === "*" ? undefined : service }}
+                onChange={(voiceId, voice) => {
+                  setFilter(voice.provider);
+                  set({ voice_name: voiceId });
+                }}
+                placeholder={t("voicePlaceholder")}
+              />
+            )}
+          </Field>
+          {time ? (
+            <p className="text-sm text-muted-foreground" aria-live="polite">
+              {t("estimate")} <span className="font-mono tabular-nums">{t("estimateSeconds", { time })}</span>
+            </p>
+          ) : null}
+        </div>
       ) : null}
 
       {mode !== "none" ? <FieldFrom common={common} param="voice_volume" /> : null}

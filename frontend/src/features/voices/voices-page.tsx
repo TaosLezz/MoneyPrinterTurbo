@@ -146,7 +146,7 @@ export function VoicesPage() {
                 autoGrow={sampleFocus}
                 onFocus={() => setSampleFocus(true)}
                 onBlur={() => setSampleFocus(false)}
-                className={cn("w-full resize-none text-sm", sampleFocus ? "" : "h-9 min-h-0 overflow-hidden py-1.5 whitespace-nowrap")}
+                className={cn("w-full resize-none text-sm", sampleFocus ? "" : "h-10 min-h-0 overflow-hidden py-2 whitespace-nowrap")}
                 value={draft.value}
                 onChange={(e) => draft.set(e.target.value.slice(0, 200))}
                 placeholder={defaultSentence(active?.language)}

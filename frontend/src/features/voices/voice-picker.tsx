@@ -1,7 +1,7 @@
 "use client";
 import * as React from "react";
 import { ChevronDown } from "lucide-react";
-import { Popover, PopoverContent, PopoverTrigger, Sheet, SheetContent, SheetTrigger, Input, Skeleton, ErrorState, InlineAlert } from "@/components/ui";
+import { Button, Popover, PopoverContent, PopoverTrigger, Sheet, SheetContent, SheetTrigger, Input, Skeleton, ErrorState, InlineAlert } from "@/components/ui";
 import { useT } from "@/i18n";
 import { useAllVoices, useProviders, type VoiceOut } from "./api";
 import { messages } from "./messages";
@@ -13,7 +13,12 @@ import { defaultSentence, displayName } from "./names";
 import { settingsHref } from "./settings-link";
 import { usePhone } from "./use-phone";
 
-export type VoiceScope = { engine?: string; provider?: string };
+export type VoiceScope = {
+  engine?: string;
+  provider?: string;
+  /** Exact choices supplied by an engine. Catalogue entries with matching IDs provide details and previews. */
+  choices?: readonly VoiceOut[];
+};
 
 export type VoicePickerProps = {
   id?: string;
@@ -21,7 +26,7 @@ export type VoicePickerProps = {
   /** Chosen voice id, or null. */
   value: string | null;
   onChange: (voiceId: string, voice: VoiceOut) => void;
-  /** Only voices of this engine or provider are offered, e.g. { engine: "vieneu" }. */
+  onClear?: () => void;
   scope?: VoiceScope;
   disabled?: boolean;
   placeholder?: string;
@@ -39,7 +44,7 @@ export function pickerOrder(items: VoiceOut[]): VoiceOut[] {
  * A popover on wide screens, a sheet on phones. Preview works here too, with the same consent rules.
  * Use it wherever a voice is picked: characters, new videos, agents.
  */
-export function VoicePicker({ id, label, value, onChange, scope, disabled, placeholder, className }: VoicePickerProps) {
+export function VoicePicker({ id, label, value, onChange, onClear, scope, disabled, placeholder, className }: VoicePickerProps) {
   const t = useT(messages);
   const [open, setOpen] = React.useState(false);
   const [q, setQ] = React.useState("");
@@ -51,15 +56,17 @@ export function VoicePicker({ id, label, value, onChange, scope, disabled, place
 
   const scopeEngine = scope?.engine;
   const scopeProvider = scope?.provider;
-  const scoped = React.useMemo(
-    () =>
-      (voices.data?.items ?? [])
-        .filter((v) => (scopeEngine ? v.engine === scopeEngine : true))
-        .filter((v) => (scopeProvider ? v.provider === scopeProvider : true)),
-    [voices.data, scopeEngine, scopeProvider],
-  );
+  const choices = scope?.choices;
+  const scoped = React.useMemo(() => {
+    const catalogue = voices.data?.items ?? [];
+    const rows = choices ? choices.map((v) => catalogue.find((row) => row.id === v.id) ?? v) : catalogue;
+    return rows.filter((v) => (!scopeEngine || v.engine === scopeEngine) && (!scopeProvider || v.provider === scopeProvider));
+  }, [voices.data, choices, scopeEngine, scopeProvider]);
   const items = React.useMemo(() => pickerOrder(scoped.filter((v) => voiceMatches(v, q))), [scoped, q]);
-  const chosen: VoiceOut | null = voices.data?.items.find((v) => v.id === value) ?? null;
+  // The preview endpoint accepts catalogue IDs only. Engine-only voices are still selectable.
+  const canPreview = (v: VoiceOut) => voices.data?.items.some((row) => row.id === v.id);
+  const groups = choices ? [items.filter(canPreview), items.filter((v) => !canPreview(v))] : [items];
+  const chosen = voices.data?.items.find((v) => v.id === value) ?? choices?.find((v) => v.id === value);
   const previewSentence = defaultSentence((items.find((v) => v.id === active) ?? chosen)?.language);
   const preview = useVoicePreview(previewSentence);
 
@@ -100,6 +107,11 @@ export function VoicePicker({ id, label, value, onChange, scope, disabled, place
       {preview.gate.request ? <ConsentPrompt request={preview.gate.request} onConfirm={preview.gate.confirm} onCancel={preview.gate.cancel} /> : null}
       <Input size="sm" value={q} onChange={(e) => setQ(e.target.value)} placeholder={t("pickerSearch")} aria-label={t("pickerSearch")} />
       {chosen ? <p className="text-xs text-muted-foreground">{t("chosenColon")} <span className="text-foreground">{displayName(chosen)}</span></p> : null}
+      {value && onClear ? (
+        <Button size="sm" variant="ghost" onClick={() => { onClear(); setQ(""); setOpen(false); }}>
+          {placeholder ?? t("pickerNone")}
+        </Button>
+      ) : null}
       {voices.isPending ? (
         <div className="flex flex-col gap-2" aria-label={t("loading")}>
           <Skeleton className="h-11 w-full" />
@@ -109,11 +121,12 @@ export function VoicePicker({ id, label, value, onChange, scope, disabled, place
         <ErrorState title={t("errorTitle")} hint={t("errorHint")} retryLabel={t("retry")} onRetry={() => void voices.refetch()} />
       ) : items.length === 0 ? (
         <p className="py-3 text-sm text-muted-foreground">{t("noMatchOther")}</p>
-      ) : (
+      ) : groups.map((group, index) => group.length > 0 && (
         <VoiceList
+          key={index}
           compact
           showChoose
-          items={items}
+          items={group}
           labelledBy={labelId}
           activeId={active}
           onActiveChange={setActive}
@@ -121,14 +134,15 @@ export function VoicePicker({ id, label, value, onChange, scope, disabled, place
           previewState={preview.state}
           previewMedia={preview.media}
           previewError={preview.error}
-          onPlay={preview.play}
+          onPlay={index === 0 ? preview.play : undefined}
           chosenId={value}
           onChoose={(v) => {
             onChange(v.id, v);
+            setQ("");
             setOpen(false);
           }}
         />
-      )}
+      ))}
     </div>
   );
 

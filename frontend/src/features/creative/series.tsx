@@ -75,7 +75,6 @@ export function SeriesSection() {
 
       {list.isPending ? <Skeleton className="h-12 w-full" /> : null}
       {list.isError ? <ErrorState title={t("seriesTitle")} onRetry={() => list.refetch()} /> : null}
-      {list.data && list.data.length === 0 ? <p className="text-sm text-muted-foreground">{t("seriesEmpty")}</p> : null}
       {list.data && list.data.length > 0 ? (
         <div className="flex flex-col gap-4">
           <Field id="series-pick" label={t("seriesPick")}>

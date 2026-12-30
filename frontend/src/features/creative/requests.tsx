@@ -48,8 +48,8 @@ function RequestRow({ row, open, onToggle }: { row: RequestSummary; open: boolea
         <Chevron aria-hidden className="size-4 shrink-0 text-muted-foreground" />
         <span className="flex min-w-0 flex-1 flex-col">
           <span className="truncate text-sm font-medium">{row.topic}</span>
-          <span className="font-mono text-xs tabular-nums text-muted-foreground">
-            {row.count} phim · {row.seconds} s · {row.aspect_ratio}
+          <span className="text-xs tabular-nums text-muted-foreground">
+            {t("requestSummary", { count: row.count, seconds: row.seconds, ratio: row.aspect_ratio })}
             {row.paid ? ` · ${t("paid")}` : ""}
           </span>
         </span>
@@ -78,10 +78,10 @@ function RequestBody({ detail }: { detail: RequestDetail }) {
   return (
     <div className="flex flex-col gap-4 pb-4 pl-7">
       {detail.last_line && isActiveState(detail.state) ? (
-        <p className="font-mono text-xs text-muted-foreground" aria-live="polite">{detail.last_line}</p>
+        <p className="text-xs text-muted-foreground" aria-live="polite">{detail.last_line}</p>
       ) : null}
       {detail.budget_reached ? <InlineAlert tone="warning">{t("budgetReached")}</InlineAlert> : null}
-      {detail.paid && detail.spent_usd > 0 ? <p className="font-mono text-xs tabular-nums text-muted-foreground">{t("spent", { usd: detail.spent_usd.toFixed(2) })}</p> : null}
+      {detail.paid && detail.spent_usd > 0 ? <p className="text-xs tabular-nums text-muted-foreground">{t("spent", { usd: detail.spent_usd.toFixed(2) })}</p> : null}
       {detail.ideas.length === 0 ? (
         <p className="text-sm text-muted-foreground">{t("noIdeas")}</p>
       ) : (
@@ -94,7 +94,7 @@ function RequestBody({ detail }: { detail: RequestDetail }) {
                   {index + 1}. {idea.title}
                 </span>
                 <span className="text-sm text-muted-foreground">{idea.hook}</span>
-                <span className="font-mono text-xs tabular-nums text-muted-foreground">
+                <span className="text-xs tabular-nums text-muted-foreground">
                   {idea.format} · {idea.duration} s
                   {idea.estimated_cost_usd > 0 ? ` · ${t("cost")} ${idea.estimated_cost_usd.toFixed(2)} USD` : ""}
                   {idea.score !== null ? ` · ${idea.score}` : ""}
@@ -112,7 +112,7 @@ function RequestBody({ detail }: { detail: RequestDetail }) {
               <li key={video.n} className="flex flex-col gap-1 border-l border-border pl-4">
                 <span className="text-sm font-medium">{video.idea || `${video.n}`}</span>
                 {video.script ? <span className="text-sm text-muted-foreground">{t("rowScript", { title: video.script })}</span> : null}
-                <span className="font-mono text-xs tabular-nums text-muted-foreground">
+                <span className="text-xs tabular-nums text-muted-foreground">
                   {t("rowBeats", { hooks: video.hooks, beats: video.beats })}
                   {video.voice ? ` · ${t("rowVoice", { voice: video.voice })}` : ""}
                   {typeof video.score === "number" ? ` · ${t("rowScore", { score: video.score })}` : ""}

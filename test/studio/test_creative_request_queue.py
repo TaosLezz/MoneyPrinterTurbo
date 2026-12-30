@@ -80,6 +80,7 @@ def test_quick_topic_start_returns_request_entry_and_lists_it(client, writers_re
     job = _ids(body)[job_id]
     assert job["engine"] == "creative-request"
     assert job["title"] == "Đại dương bị hút cạn"
+    assert 0 < job["created_at"] <= job["started_at"] <= job["finished_at"]
     assert job["has_log"] is True
     assert job["can_delete"] is False
     assert [s["key"] for s in job["stages"]][:2] == ["research", "ideas"]
@@ -132,6 +133,22 @@ def test_request_entry_cancel_then_retry_continues(client, writers_ready, fake_c
     assert retried.status_code == 200, retried.text
     assert retried.json()["id"] == job_id
     assert retried.json()["state"] in ("queued", "running", "done")
+
+
+def test_request_without_run_uses_file_times(client, studio_home):
+    folder = studio_home / "videos" / "old-topic"
+    folder.mkdir(parents=True)
+    request = folder / "request.json"
+    request.write_text("{}", "utf-8")
+    url = "/api/v1/studio/jobs/creative-request:old-topic"
+    job = client.get(url).json()
+    assert job["created_at"] == request.stat().st_mtime
+    assert job["started_at"] is None
+    assert job["finished_at"] is None
+
+    result = folder / "result.json"
+    result.write_text("{}", "utf-8")
+    assert client.get(url).json()["finished_at"] == result.stat().st_mtime
 
 
 def test_films_filter_by_parent(client, writers_ready, fake_child, studio_home):

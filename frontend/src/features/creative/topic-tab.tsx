@@ -105,7 +105,7 @@ export function TopicTab({ presetTopic = null }: { presetTopic?: string | null }
   if (readiness && !readiness.ready) {
     missing.push({ id: "writer", text: readiness.missing, href: "/settings/llm" });
   }
-  const needsConsent = readiness?.ready === true && paid.length > 0 && form.budgetUsd > 0;
+  const needsConsent = readiness?.ready === true && paid.length > 0;
   const consentBox = needsConsent ? (
     <label className="flex items-start gap-3">
       <Checkbox checked={consent} onCheckedChange={(value) => setConsent(value === true)} disabled={disabled} aria-describedby="creative-consent-help" />
@@ -125,7 +125,7 @@ export function TopicTab({ presetTopic = null }: { presetTopic?: string | null }
           made={made}
           missing={missing}
           consent={consentBox}
-          note={estimateText ? <span className="font-mono tabular-nums">{estimateText}</span> : undefined}
+          note={estimateText ? <span className="tabular-nums">{estimateText}</span> : undefined}
           action={
             <Button type="button" icon={<Clapperboard />} loading={start.isPending} disabled={!canStart} onClick={submit}>
               {form.build ? t("submitBuild") : t("submit")}

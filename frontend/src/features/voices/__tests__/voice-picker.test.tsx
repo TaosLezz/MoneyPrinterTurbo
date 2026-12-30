@@ -39,6 +39,35 @@ describe("VoicePicker", () => {
     expect(onChange).toHaveBeenCalledWith("ly", expect.objectContaining({ id: "ly" }));
   });
 
+  it("keeps catalogue details and preview for a role and excludes unrelated voices", async () => {
+    const { onChange } = renderPicker({ scope: { choices: [{ ...voices[0]!, name: "Short name" }] } });
+    await userEvent.click(screen.getByRole("button", { name: "Giọng đọc" }));
+    expect(await screen.findByRole("button", { name: "Nghe thử Ly" })).toBeEnabled();
+    expect(screen.getByRole("listbox")).not.toHaveTextContent("Edge Nam");
+    await userEvent.click(screen.getByRole("button", { name: "Chọn Ly" }));
+    expect(onChange).toHaveBeenCalledWith("ly", voices[0]);
+  });
+
+  it("finds a role-only voice without accents and passes its exact ID", async () => {
+    const voice = { ...voices[0]!, id: "v3:Thanh Bình", name: "Thanh Bình" };
+    const { onChange } = renderPicker({ scope: { choices: [voice] } });
+    await userEvent.click(screen.getByRole("button", { name: "Giọng đọc" }));
+    await userEvent.type(screen.getByRole("textbox", { name: "Tìm giọng" }), "thanh binh");
+    expect(screen.queryByRole("button", { name: /Nghe thử/ })).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: "Chọn Thanh Bình" }));
+    expect(onChange).toHaveBeenCalledWith(voice.id, voice);
+  });
+
+  it("can return to automatic even when the role has no remaining choices", async () => {
+    const onClear = vi.fn();
+    renderPicker({ scope: { choices: [] }, value: "ly", placeholder: "Tự chọn giọng", onClear });
+    await userEvent.click(screen.getByRole("button", { name: "Giọng đọc" }));
+    expect(screen.queryByRole("listbox")).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: "Tự chọn giọng" }));
+    expect(onClear).toHaveBeenCalledOnce();
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
   it("does not choose an unavailable voice", async () => {
     const { onChange } = renderPicker();
     await userEvent.click(screen.getByRole("button", { name: "Giọng đọc" }));

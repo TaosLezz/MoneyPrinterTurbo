@@ -103,7 +103,7 @@ export function NumberField({ id, value, onValueChange, min, max, step = 1, prec
           className={cn(inputVariants({ size: "md", mono: true }), "border-input-border text-center", unit && "pr-10")}
           {...aria}
         />
-        {unit ? <span aria-hidden className="pointer-events-none absolute inset-y-0 right-3 flex items-center font-mono text-xs text-muted-foreground">{unit}</span> : null}
+        {unit ? <span aria-hidden className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-xs text-muted-foreground">{unit}</span> : null}
       </div>
       <IconButton label={incrementLabel ?? t("increase")} variant="secondary" size="icon" disabled={disabled || (max !== undefined && value !== null && value >= max)} onClick={() => nudge(1)}>
         <Plus aria-hidden />

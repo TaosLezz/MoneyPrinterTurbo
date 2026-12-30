@@ -8,6 +8,7 @@ import { expect, test } from "@playwright/test";
 test.describe("anime", () => {
   test("the example brief is ready and the main action explains what is missing", async ({ page }) => {
     await page.goto("/create/anime");
+    await expect(page.getByRole("tabpanel", { name: "Anime từ mô tả" })).toBeVisible();
     const brief = page.getByRole("textbox", { name: "Kịch bản" });
     await expect(brief).not.toHaveValue("");
     await expect(page.getByRole("button", { name: "Dựng phim" })).toBeDisabled();

@@ -79,6 +79,9 @@ class CreativeRequestSource(Source):
             problem = Problem(code=state, message="Viết phim chưa xong.",
                               hint="Bấm Làm tiếp để viết phần còn thiếu, hoặc xem nhật ký.")
         created = float(record.get("created_at") or 0) or (folder / "request.json").stat().st_mtime
+        finished = float(record.get("finished_at") or 0) or None
+        if run is None and (folder / "result.json").is_file():
+            finished = (folder / "result.json").stat().st_mtime
         return Job(
             id=make_id(ENGINE, local),
             engine=ENGINE,
@@ -88,7 +91,8 @@ class CreativeRequestSource(Source):
             stages=stage_rows(list(cj.STAGES.items()), stage_key, state),
             progress=fraction if active else (1.0 if state == "done" else None),
             created_at=created,
-            finished_at=float(record.get("finished_at") or 0) or None,
+            started_at=float(record.get("started_at") or 0) or None,
+            finished_at=finished,
             problem=problem,
             can_cancel=active,
             can_retry=state in ("failed", "cancelled", "interrupted"),

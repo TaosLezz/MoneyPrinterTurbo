@@ -4,7 +4,7 @@ import * as React from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 
 import { Page, PageWorkspace } from "@/components/layout/page";
-import { ErrorState, Tabs, TabsList, TabsTrigger } from "@/components/ui";
+import { ErrorState, Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui";
 import { useT } from "@/i18n";
 import { errorText } from "./logic";
 import { useAnimeOptions } from "./api";
@@ -48,10 +48,10 @@ export function AnimePage() {
             <TabsTrigger value="scene3d">{t("modeScene3d")}</TabsTrigger>
             <TabsTrigger value="duel">{t("modeDuel")}</TabsTrigger>
           </TabsList>
+          <TabsContent value="film" className="mt-6"><FilmMode /></TabsContent>
+          <TabsContent value="scene3d" className="mt-6"><Scene3DMode /></TabsContent>
+          <TabsContent value="duel" className="mt-6"><DuelMode /></TabsContent>
         </Tabs>
-        {mode === "film" ? <FilmMode /> : null}
-        {mode === "scene3d" ? <Scene3DMode /> : null}
-        {mode === "duel" ? <DuelMode /> : null}
         {options.isError ? (
           <ErrorState title={t("optionsError")} cause={errorText(options.error, t("genericError"))} onRetry={() => options.refetch()} />
         ) : null}

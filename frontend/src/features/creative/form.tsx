@@ -86,7 +86,7 @@ export function FormFields({
       <div className="flex flex-col gap-2">
         <span className="text-sm font-medium">{t("ratio")}</span>
         {/* Radix keeps a hidden radio input per option, placed outside the row; it is never focused, so it is hidden here. */}
-        <div className="relative overflow-hidden p-1 [&_input[aria-hidden=true]]:hidden">
+        <div className="relative [&_input[aria-hidden=true]]:hidden">
         <SegmentedControl
           label={t("ratio")}
           value={form.aspectRatio}
@@ -104,11 +104,11 @@ export function FormFields({
       <Field id={ids.voice} label={t("voiceLabel")} hint={t("voiceHelp")}>
         <Select
           id={ids.voice}
-          value={form.characterId ?? ""}
-          onValueChange={(value) => patch({ characterId: value })}
+          value={form.characterId || "__default__"}
+          onValueChange={(value) => patch({ characterId: value === "__default__" ? "" : value })}
           disabled={disabled}
           options={[
-            { value: "", label: t("voiceDefault") },
+            { value: "__default__", label: t("madeVoiceDefault") },
             ...characters.map((c) => ({ value: c.id, label: c.name, disabled: !c.voice_id, description: c.voice_id ? undefined : t("voiceMissing") })),
           ]}
         />

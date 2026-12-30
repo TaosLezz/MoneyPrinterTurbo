@@ -4,7 +4,7 @@ import * as React from "react";
 import { ArrowDown, ArrowUp, Plus, Trash2, Undo2, Clapperboard, PenLine, Mic } from "lucide-react";
 
 import { CreateFrame, type MissingItem } from "@/components/layout/create-frame";
-import { Button, InlineAlert, Textarea, Input, ErrorState, Skeleton, Panel, Dialog, DialogTrigger, DialogContent, Select } from "@/components/ui";
+import { Button, InlineAlert, Textarea, Input, ErrorState, Skeleton, Panel, Dialog, DialogTrigger, DialogContent, Disclosure, Select } from "@/components/ui";
 import { VoicePicker } from "@/features/voices/voice-picker";
 import { JobProgress, VideoPlayer } from "@/components/ui/media";
 import { useLocalDraft } from "@/hooks/use-local-draft";
@@ -382,14 +382,13 @@ export function SitcomPage() {
                     {t("editAgain")}
                   </Button>
                 </div>
-                <details className="text-sm">
-                  <summary className="cursor-pointer text-muted-foreground">{t("voicesSummary")}</summary>
-                  <ul className="mt-2 flex flex-col gap-1">
+                <Disclosure title={t("voicesSummary")} className="border-0 text-sm">
+                  <ul aria-label={t("voicesSummary")} className="flex flex-col gap-1">
                     {shown.data.casting.map((c) => (
                       <li key={c.role}>{t("voiceRate", { speaker: c.speaker, voice: c.voice_name, rate: c.rate.toFixed(2) })}</li>
                     ))}
                   </ul>
-                </details>
+                </Disclosure>
               </Panel>
             ) : null}
           </section>
@@ -426,6 +425,7 @@ function CastCell({
 }) {
   const t = useT(messages);
   const info = ROLE_INFO[member.role as Role];
+  const voiceName = value ? value.replace(/^v3:/, "") : t("voicePick");
   const chosen = characters.find((c) => c.id === characterId) ?? null;
   return (
     <div className="flex min-w-0 flex-1 flex-col gap-1.5 sm:max-w-xs">
@@ -434,21 +434,28 @@ function CastCell({
         {info.name}
       </span>
       <Select
-        aria-label={t("charAria", { name: characterId ? (characters.find((c) => c.id === characterId)?.name ?? t("charNone")) : t("charNone"), role: info.name })}
-        value={characterId ?? ""}
-        onValueChange={(v) => onCharacter(v === "" ? null : v)}
-        options={[{ value: "", label: t("charNone") }, ...characters.map((c) => ({ value: c.id, label: c.name, disabled: !c.voice_id }))]}
+        aria-label={t("charAria", { name: chosen?.name ?? t("charNone"), role: info.name })}
+        value={chosen?.id ?? "__none__"}
+        onValueChange={(v) => onCharacter(v === "__none__" ? null : v)}
+        options={[{ value: "__none__", label: t("charNone") }, ...characters.map((c) => ({ value: c.id, label: c.name, disabled: !c.voice_id }))]}
         size="sm"
       />
       {chosen ? (
         <span className="text-xs text-muted-foreground">{t("charVoiceFrom", { name: chosen.name })}</span>
       ) : null}
       <VoicePicker
-        label={t("voiceAria", { voice: value ? value.replace(/^v3:/, "") : t("voicePick"), role: info.name })}
-        value={value}
-        scope={{ engine: "vieneu" }}
+        label={t("voiceAria", { voice: voiceName, role: info.name })}
         placeholder={t("voicePick")}
-        onChange={(_id, voice) => onChange(`v3:${voice.name}`)}
+        value={value}
+        onChange={onChange}
+        onClear={() => onChange(null)}
+        scope={{
+          choices: member.voices.map(({ id, name }) => ({
+            id, name, provider: "VieNeu", engine: "V3 Turbo", language: "vi",
+            kind: "tts", source: "local", state: "ready", reason: "", action: "",
+            favourite: false, recent: false,
+          })),
+        }}
       />
     </div>
   );

@@ -31,7 +31,7 @@ export function Progress({ value, stage, label, className }: { value: number | n
           </>
         )}
       </div>
-      {stage ? <span className="text-xs text-muted-foreground">{stage}</span> : null}
+      {stage && stage !== label ? <span className="text-xs text-muted-foreground">{stage}</span> : null}
     </div>
   );
 }

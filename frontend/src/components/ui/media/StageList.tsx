@@ -41,7 +41,7 @@ export function StageList({ stages, className, label }: { stages: JobStage[]; cl
             <li
               key={stage.key}
               aria-current={running ? "step" : undefined}
-              className="relative flex min-w-0 flex-1 items-start gap-2 md:flex-col md:items-stretch md:gap-2 md:pr-3"
+              className="relative flex min-w-0 flex-1 items-start gap-2 md:flex-col md:items-stretch md:gap-2 md:pr-2"
             >
               <div className="flex items-center gap-2 md:w-full">
                 <span
@@ -56,11 +56,10 @@ export function StageList({ stages, className, label }: { stages: JobStage[]; cl
                 >
                   <Icon className={cn("size-3.5", running && "animate-spin motion-reduce:animate-none")} />
                 </span>
-                {/* Playhead: the running stage gets the accent cap on the ruler (wide screens only). */}
-                <span
-                  aria-hidden
-                  className={cn("absolute left-0 top-0 hidden h-0.5 w-full md:block", running ? "bg-accent" : done ? "bg-success/60" : "bg-border")}
-                />
+                {/* The line to the next step (wide screens only). */}
+                {index < stages.length - 1 ? (
+                  <span aria-hidden className={cn("hidden h-px flex-1 md:block", done ? "bg-success/60" : "bg-border")} />
+                ) : null}
               </div>
               <div className="flex min-w-0 flex-col">
                 <span className={cn("line-clamp-2 text-sm leading-5", running ? "font-medium text-foreground" : "text-secondary-foreground")}>

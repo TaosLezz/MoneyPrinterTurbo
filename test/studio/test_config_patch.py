@@ -165,3 +165,13 @@ def test_the_old_page_still_writes_the_whole_file(studio_file, monkeypatch):
     config.save_config()
     text = studio_file.read_text(encoding="utf-8")
     assert "#" not in text.split("prompt")[0] and toml.loads(text)["app"]["redis_host"] == "localhost"
+
+
+def test_unrelated_save_keeps_an_external_deletion(studio_file):
+    outside = FILE.replace('video_source = "pexels" #', '#')
+    studio_file.write_bytes(outside.encode("utf-8"))
+    config.app["threads"] = 4
+    config.save_config()
+    saved = toml.loads(studio_file.read_text(encoding="utf-8"))["app"]
+    assert saved["threads"] == 4
+    assert "video_source" not in saved

@@ -622,9 +622,10 @@ def _studio_config_changes(on_disk: dict) -> dict:
         for key, value in mine.items():
             if value is None:
                 continue
+            if key in saved and same(saved[key], value):
+                continue  # Another program may have removed this setting.
             if key in disk:
-                unchanged_here = key in saved and same(saved[key], value)
-                if same(disk[key], value) or unchanged_here:
+                if same(disk[key], value):
                     continue
             elif key in _runtime_defaults.get(section, {}) and same(_runtime_defaults[section][key], value):
                 continue

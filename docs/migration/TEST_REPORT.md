@@ -50,3 +50,12 @@ Machine: macOS, 16 GB. Only throw-away homes; no renders; no paid or external ca
 | Production build run of `studio_e2e.py` | UNVERIFIED | Not run: needs main's OK for the build. |
 
 Stop note: an earlier `studio_e2e.py --dev` run without a spec ran the whole suite. Its processes were stopped by hand.
+
+## QA round 3, continued (10-D): runs really made on the dev stack (studio_e2e.py --dev)
+- flow-simple (test 02, Studio Việt through the fake worker): PASS, 1 test, 16-24 s; screenshots in ui/shots/10-D/flow-simple/.
+- flow-recovery (test 07): reload during a running job PASS (the slow flag keeps the job running); failed render shows plain Vietnamese cause and next step PASS; retry from the queue FAIL (Studio Việt has no retry: vietnamese.py has no retry, "Chạy lại" is never offered), re-creating the video PASS; missing FFmpeg (worker level) PASS.
+- Product findings (not fixed here): the queue status does not update live after a job finishes (25 s after the worker wrote "Xong.", the list still says "Đang chạy"; a reload shows Xong); the queue detail drawer runs past the right edge at 1440 px; the job-events stream is cut when leaving /queue (one console error ERR_INCOMPLETE_CHUNKED_ENCODING, allowed only in flow specs).
+- Config (test 06): FAIL, comments lost on save (see earlier entry).
+- Sitcom (test 03): fake worker, readiness hooks (Ollama list, GPU, V3 files) and argv hook written; flow-sitcom.spec.ts NOT written and NOT run.
+- Batch (test 04) and port-in-use: NOT done.
+- Coordinator's production follow-up (seed data for the stack, spec fixes, production-mode failures): NOT started.

@@ -3,10 +3,10 @@ import { settle } from "./helpers";
 
 const TOPIC = "Tại sao vàng tăng giá?";
 const READY_OPTIONS = [
-  { style: "creative", label: "Phim hoạt hình AI", line: "Viết kịch bản và dựng phim hoạt hình ngắn.", state: "ready", reason: "", settings: null, seconds: { min: 15, max: 90, step: 5 }, ratios: ["9:16", "16:9", "1:1"], max_count: 10, accepts_script: false, may_charge: false },
-  { style: "local", label: "Studio Việt", line: "Giọng Việt, cảnh lấy từ thư viện trên máy. Tối đa 60 giây.", state: "ready", reason: "", settings: null, seconds: { min: 10, max: 60, step: 5 }, ratios: ["9:16", "16:9"], max_count: 10, accepts_script: true, may_charge: false },
-  { style: "sitcom", label: "Hoạt hình ba nhân vật", line: "Tình huống sitcom với ba nhân vật cố định.", state: "ready", reason: "", settings: null, seconds: { min: 15, max: 90, step: 5 }, ratios: ["9:16", "16:9", "1:1"], max_count: 10, accepts_script: false, may_charge: false },
-  { style: "stock", label: "Video từ kho mạng", line: "Cảnh lấy từ kho video miễn phí, lời đọc tiếng Việt.", state: "ready", reason: "", settings: null, seconds: { min: 15, max: 90, step: 5 }, ratios: ["9:16", "16:9", "1:1"], max_count: 10, accepts_script: false, may_charge: false },
+  { style: "creative", label: "Phim hoạt hình AI", line: "Viết kịch bản và dựng phim hoạt hình ngắn.", state: "ready", reason: "", settings: null, seconds: { min: 15, max: 90, step: 5 }, ratios: ["9:16", "16:9", "1:1"], max_count: 50, home_max_count: 10, accepts_script: false, may_charge: false },
+  { style: "local", label: "Studio Việt", line: "Giọng Việt, cảnh lấy từ thư viện trên máy. Tối đa 60 giây.", state: "ready", reason: "", settings: null, seconds: { min: 10, max: 60, step: 5 }, ratios: ["9:16", "16:9"], max_count: 10, home_max_count: 10, accepts_script: true, may_charge: false },
+  { style: "sitcom", label: "Hoạt hình ba nhân vật", line: "Tình huống sitcom với ba nhân vật cố định.", state: "ready", reason: "", settings: null, seconds: { min: 15, max: 90, step: 5 }, ratios: ["9:16", "16:9", "1:1"], max_count: 10, home_max_count: 10, accepts_script: false, may_charge: false },
+  { style: "stock", label: "Video từ kho mạng", line: "Cảnh lấy từ kho video miễn phí, lời đọc tiếng Việt.", state: "ready", reason: "", settings: null, seconds: { min: 15, max: 90, step: 5 }, ratios: ["9:16", "16:9", "1:1"], max_count: 10, home_max_count: 10, accepts_script: false, may_charge: false },
 ];
 
 /** Every call the batch screen makes that could start work is answered here: nothing real runs. */
@@ -38,20 +38,36 @@ async function shot(page: import("@playwright/test").Page, name: string) {
   await page.screenshot({ path: `${process.env.SHOT_DIR}/${name}-${test.info().project.name}.png`, fullPage: true });
 }
 
-// One topic, several videos. Runs against the shared servers with no engine: the creative
-// writer is not set up on this Mac, so the real API answers with its own error (424, writer_missing).
-// The only allowed failed request is that one POST, and only because it is expected here.
-
-const EXPECTED_WRITER_MISSING = /^424 POST .*\/api\/v1\/studio\/batches$/;
-
 test.describe("Nhiều video từ một chủ đề", () => {
   test("kiểu chưa sẵn sàng: không bấm được, lý do nằm ở cột tóm tắt", async ({ page, problems }) => {
+    const reason = "Chưa có AI viết kịch bản.";
+    await page.route("**/api/v1/studio/create/options", (route) => route.fulfill({
+      json: READY_OPTIONS.map((option) => ({ ...option, state: "missing", reason })),
+    }));
     await page.goto("/create/batch");
     await settle(page);
+    await page.getByRole("textbox", { name: "Chủ đề" }).fill(TOPIC);
+    await expect(page.getByRole("radio", { name: /Phim hoạt hình AI/ })).toBeDisabled();
+    await expect(page.getByRole("button", { name: "Viết ý tưởng", exact: true })).toBeDisabled();
+    await expect(page.getByRole("complementary").filter({ hasText: reason })).toBeVisible();
+    expect(realProblems(problems)).toEqual([]);
+  });
+
+  test("số video tối đa thay đổi theo kiểu", async ({ page }) => {
+    await mockBatchApi(page);
+    await page.goto("/create/batch");
+    await settle(page);
+    await page.getByRole("textbox", { name: "Chủ đề" }).fill(TOPIC);
+    const count = page.getByRole("spinbutton", { name: "Hoặc gõ số" });
     const submit = page.getByRole("button", { name: "Viết ý tưởng", exact: true });
+    await count.fill("51");
     await expect(submit).toBeDisabled();
-    const left = realProblems(problems).filter((p) => !EXPECTED_WRITER_MISSING.test(p.replace(/^\S+:\s*/, "")) && !/^error: Failed to load resource/.test(p));
-    expect(left).toEqual([]);
+    await count.fill("50");
+    await expect(submit).toBeEnabled();
+    await page.getByRole("radio", { name: /Studio Việt/ }).check();
+    await expect(count).toHaveValue("10");
+    await expect(page.getByRole("textbox", { name: /^Video \d+$/ })).toHaveCount(10);
+    await expect(page.getByRole("button", { name: "Thêm video", exact: true })).toBeDisabled();
   });
 
   test("lô đang chờ xem ý tưởng: sửa, bỏ một video, rồi có nút dựng", async ({ page, problems }) => {
@@ -110,7 +126,6 @@ test.describe("Nhiều video từ một chủ đề", () => {
     await page.getByRole("button", { name: "Viết ý tưởng bằng AI", exact: true }).click();
     await expect(rows.nth(0)).toHaveValue("Lạm phát ăn vào tiền mặt");
     await expect(page.getByText("Đã viết 3 ý tưởng bằng ollama/qwen3", { exact: false })).toBeVisible();
-    await page.waitForTimeout(300); // the border colour fades (150 ms) from the old rows; the screenshot waits for it
     await shot(page, "r2-local-ideas-dark");
     await rows.nth(1).fill("Lạm phát ăn vào tiền mặt");
     await expect(page.getByText("Trùng với video 1", { exact: false }).first()).toBeVisible();
@@ -145,7 +160,6 @@ test.describe("Nhiều video từ một chủ đề", () => {
       await page.getByRole("radio", { name: "3", exact: true }).check();
       await page.getByRole("button", { name: "Viết ý tưởng bằng AI", exact: true }).click();
       await expect(page.getByRole("textbox", { name: "Video 1" })).toHaveValue("Lạm phát ăn vào tiền mặt");
-      await page.waitForTimeout(300);
       await shot(page, "r2-local-ideas-light");
     });
   });
@@ -161,7 +175,6 @@ test.describe("Nhiều video từ một chủ đề", () => {
       await page.getByRole("radio", { name: "3", exact: true }).check();
       await page.getByRole("button", { name: "Viết ý tưởng bằng AI", exact: true }).click();
       await expect(page.getByRole("textbox", { name: "Video 1" })).toHaveValue("Lạm phát ăn vào tiền mặt");
-      await page.waitForTimeout(300); // the border colour fades (150 ms) from the old rows
     };
     for (const theme of ["dark", "light"]) {
       await page.addInitScript((value) => localStorage.setItem("mpt.theme", value), theme);
@@ -201,8 +214,9 @@ test.describe("Nhiều video từ một chủ đề", () => {
     await page.goto("/create/batch");
     await settle(page);
     await page.getByRole("radio", { name: /Studio Việt/ }).check();
-    await expect(page.getByText("Tự động", { exact: false }).first()).toBeVisible();
-    await expect(page.getByRole("button", { name: "Tự động", exact: true })).toBeDisabled();
+    await expect(page.getByText("Giọng đọc", { exact: true })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Giọng đọc: Tự động" })).toHaveText("Tự động");
+    await expect(page.getByRole("button", { name: "Tự động", exact: true })).toHaveCount(0);
   });
 
   test("bộ viết trả phí: ô đồng ý nằm trên nút, trước lần gọi đầu tiên", async ({ page }) => {

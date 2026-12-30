@@ -4,8 +4,8 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, unwrap } from "@/lib/api/client";
 import type { components } from "@/lib/api/schema";
 
-export type BatchSummary = components["schemas"]["app__studio__batches__BatchSummary"];
-export type BatchDetail = components["schemas"]["app__studio__batches__BatchDetail"];
+export type BatchSummary = components["schemas"]["BatchSummary"];
+export type BatchDetail = components["schemas"]["BatchDetail"];
 export type BatchItem = BatchDetail["items"][number];
 export type BatchIn = components["schemas"]["BatchIn"];
 export type BuildIn = components["schemas"]["BuildIn"];

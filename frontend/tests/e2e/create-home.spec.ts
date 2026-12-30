@@ -34,6 +34,39 @@ test.describe("Trang tạo video", () => {
     expect(String(starts[0].idempotency_key)).toMatch(/^home-/);
   });
 
+  test("giới hạn số video theo kiểu, kể cả khi đổi kiểu", async ({ page }) => {
+    const starts = await fakeEngine(page);
+    const styles = [
+      { style: "creative", label: "Phim hoạt hình AI", max_count: 50, home_max_count: 3 },
+      { style: "review", label: "Review phim", max_count: 1, home_max_count: 1 },
+    ];
+    await page.route("**/api/v1/studio/create/options", (route) => route.fulfill({
+      json: styles.map((item) => ({ ...item, state: "ready", seconds: { max: 60 }, line: "" })),
+    }));
+    await page.goto("/");
+    await settle(page);
+    const style = page.getByRole("button", { name: /^Phong cách:/ });
+    const count = page.getByRole("button", { name: /^Số video:/ });
+    await style.click();
+    await page.getByRole("menuitemradio", { name: "Phim hoạt hình AI" }).click();
+    await page.keyboard.press("Escape");
+    await count.click();
+    await expect(page.getByRole("menuitemradio")).toHaveText(["1 video", "2 video", "3 video"]);
+    await page.getByRole("menuitemradio", { name: "3 video" }).click();
+    await page.keyboard.press("Escape");
+    await style.click();
+    await page.getByRole("menuitemradio", { name: "Review phim" }).click();
+    await page.keyboard.press("Escape");
+    await expect(count).toHaveText("1 video");
+    await count.click();
+    await expect(page.getByRole("menuitemradio")).toHaveText(["1 video"]);
+    await page.keyboard.press("Escape");
+    await page.getByRole("textbox", { name: "Chủ đề video" }).fill("Vàng");
+    await page.getByRole("button", { name: "Tạo video", exact: true }).click();
+    await expect.poll(() => starts.length).toBe(1);
+    expect(starts[0]).toMatchObject({ style: "review", count: 1 });
+  });
+
   test("Ctrl+Enter bắt đầu; nhiều video tới trang lô", async ({ page }) => {
     const starts = await fakeEngine(page, { count: 5 }, { job_ids: [], batch_id: "lo-1" });
     await page.goto("/");
@@ -42,7 +75,7 @@ test.describe("Trang tạo video", () => {
     await topic.fill("Tại sao vàng tăng giá?");
     await expect(page.getByText("Sẽ dựng bằng Studio Việt")).toBeVisible();
     await topic.press("Control+Enter");
-    await page.waitForURL(/\/create\/batch\?batch=lo-1/);
+    await page.waitForURL(/\/create\/batch\?id=lo-1/);
     expect(starts).toHaveLength(1);
   });
 

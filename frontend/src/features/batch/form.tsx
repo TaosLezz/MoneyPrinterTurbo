@@ -1,11 +1,14 @@
 "use client";
+import { ArrowUpRight, Plus, RefreshCw, X } from "lucide-react";
 import Link from "next/link";
-import { useState, type ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
 
-import { Button, EmptyState, ErrorState, Field, Input, InlineAlert, SegmentedControl, Skeleton } from "@/components/ui";
+import { Button, buttonVariants, Checkbox, EmptyState, ErrorState, Field, Input, InlineAlert, SegmentedControl, Skeleton } from "@/components/ui";
 import { CreateFrame, type MissingItem } from "@/components/layout/create-frame";
 import { ApiError } from "@/lib/api/errors";
 import { useT } from "@/i18n";
+import { useWriters } from "@/features/creative/api";
+import { displayName } from "@/features/voices/names";
 import { VoicePicker } from "@/features/voices/voice-picker";
 import { messages, STATE_KEY } from "./messages";
 import type { BatchPrefill } from "./prefill";
@@ -46,32 +49,46 @@ export function BatchForm({ onCreated, earlier, prefill }: { onCreated: (id: str
   const initialEngine = (prefill?.engine as EngineId | undefined) ?? "creative";
   const initialTopic = prefill?.topic ?? "";
   const initialCount = prefill?.count ?? 5;
-  const [engine, setEngine] = useState<EngineId>(initialEngine);
+  const [chosen, setEngine] = useState<EngineId>(initialEngine);
+  // The engine the person picked stays; a handed-over or default engine that cannot run gives way to the first that can.
+  const [engineTouched, setEngineTouched] = useState(false);
   const [topic, setTopic] = useState(initialTopic);
   const [count, setCount] = useState<string>(String(initialCount));
   const [seconds, setSeconds] = useState<string>(String(prefill?.seconds ?? 30));
   const [ratio, setRatio] = useState<string>(prefill?.ratio ?? "9:16");
   const [style, setStyle] = useState(prefill?.style ?? "");
-  const [voice, setVoice] = useState<string | null>(null);
+  const [voice, setVoice] = useState<{ id: string; name: string } | null>(null);
   const [auto, setAuto] = useState(false);
-  const [consent, setConsent] = useState(false);
+  const [approval, setApproval] = useState<string | null>(null);
   const [rows, setRows] = useState<string[]>(() =>
-    initialEngine !== "creative" && initialTopic ? Array.from({ length: initialCount }, () => initialTopic) : []);
+    resizeRows([], initialCount, initialTopic));
   const [rowsTopic, setRowsTopic] = useState(initialTopic.trim());
   const countOptions = Array.from(new Set([...COUNTS, String(initialCount)])).sort((a, b) => Number(a) - Number(b));
   const [note, setNote] = useState<{ tone: "info" | "danger"; text: string } | null>(null);
   const [needsConsent, setNeedsConsent] = useState(false);
-  // One key per form: a double click sends the same key, so the server creates one batch.
-  const [idempotencyKey] = useState(() => crypto.randomUUID());
+  // A corrected request needs a new key. Retries of the same body reuse the reservation.
+  const submissions = useRef(new Map<string, string>());
 
   const trimmed = topic.trim();
-  const isBatch = engine !== "creative";
   const countNumber = Number(count);
   const option = (id: EngineId): StyleOption | undefined =>
     options.data?.find((o) => o.style === ENGINES.find((e) => e.id === id)?.style);
+  // Until the person picks an engine, the first engine that can run is shown (the home page's engine counts as a pick).
+  const readyFirst = ENGINES.find((e) => option(e.id)?.state === "ready")?.id;
+  const engine: EngineId = !engineTouched && option(chosen)?.state !== "ready" && readyFirst ? readyFirst : chosen;
+  const isBatch = engine !== "creative";
   const current = option(engine);
   const engineReady = current?.state === "ready";
+  // The engine's own limit: the creative engine makes up to 50 films, the batch engines 10.
+  const maxCount = current?.max_count ?? (engine === "creative" ? 50 : 10);
+  const countValid = Number.isInteger(countNumber) && countNumber >= 1 && countNumber <= maxCount;
+  const writers = useWriters();
   const paidWriter = Boolean(current?.may_charge);
+  const cost = { budget_usd: 0, prices: {} };
+  const signature = JSON.stringify([engine, count, seconds, ratio, auto, style, trimmed, current, writers.data, cost]);
+  const consent = approval === signature;
+  // Discard stale approval even if the user later switches back to the same selection.
+  if (approval !== null && !consent) setApproval(null);
   const plan = usePlanVoice(trimmed, engine === "local" && engineReady);
   const voiceProblem = plan.data?.problems?.[0]?.message ?? "";
   const voiceName = plan.data?.voice_name ?? "";
@@ -83,15 +100,17 @@ export function BatchForm({ onCreated, earlier, prefill }: { onCreated: (id: str
     setRowsTopic(next.trim());
   };
   const chooseEngine = (id: EngineId) => {
+    setEngineTouched(true);
     setEngine(id);
-    if (id !== "creative" && rows.length === 0) {
-      setRows(resizeRows([], countNumber, trimmed));
-      setRowsTopic(trimmed);
+    if (id !== "creative" && countNumber > MAX_VIDEOS) {
+      setCount(String(MAX_VIDEOS));
+      setRows((prev) => resizeRows(prev, MAX_VIDEOS, trimmed));
     }
   };
   const chooseCount = (value: string) => {
     setCount(value);
-    if (isBatch) setRows((prev) => resizeRows(prev, Number(value), trimmed));
+    const n = Number(value);
+    if (Number.isInteger(n) && n >= 1 && n <= MAX_VIDEOS) setRows((prev) => resizeRows(prev, n, trimmed));
   };
 
   // Equal angles are marked: the second and later copies name the first video they repeat.
@@ -112,27 +131,30 @@ export function BatchForm({ onCreated, earlier, prefill }: { onCreated: (id: str
   if (isBatch && emptyRows) missing.push({ id: "ideas", text: t("noIdeas") });
   if (isBatch && sameAs.size > 0) missing.push({ id: "same", text: t("ideaSame", { n: (sameAs.values().next().value ?? 0) + 1 }) });
   if (engine === "local" && voice === null && voiceProblem) missing.push({ id: "voice", text: voiceProblem, href: "/settings/tts" });
-  if (isBatch && paidWriter && !consent) missing.push({ id: "consent", text: t("consentWriter") });
+  if (paidWriter && !consent) missing.push({ id: "consent", text: t(isBatch ? "consentWriter" : "consent") });
 
-  const canSubmit = Boolean(trimmed) && engineReady && ideasOk && !create.isPending && !(isBatch && paidWriter && !consent);
+  if (current && engineReady && !countValid) missing.push({ id: "count", text: t("countRange", { n: maxCount }) });
+  const canSubmit = Boolean(trimmed) && engineReady && countValid && ideasOk && !create.isPending && (!paidWriter || consent);
 
   const submit = (event: React.FormEvent) => {
     event.preventDefault();
     if (!canSubmit) return;
+    const body = {
+      engine,
+      topic: trimmed,
+      options: { count: isBatch ? rows.length : countNumber, seconds: Number(seconds), aspect_ratio: ratio as "9:16", style: style.trim() },
+      auto,
+      consent,
+      ...cost,
+      voice: VOICE_ENGINES.includes(engine) ? voice?.id ?? "" : "",
+      ideas: isBatch ? rows.map((row) => row.trim()) : [],
+      write_ideas: false,
+    };
+    const fingerprint = JSON.stringify(body);
+    const key = submissions.current.get(fingerprint) ?? crypto.randomUUID();
+    submissions.current.set(fingerprint, key);
     create.mutate(
-      {
-        engine,
-        topic: trimmed,
-        options: { count: isBatch ? rows.length : countNumber, seconds: Number(seconds), aspect_ratio: ratio as "9:16", style: style.trim() },
-        auto,
-        consent,
-        budget_usd: 0,
-        prices: {},
-        voice: VOICE_ENGINES.includes(engine) ? voice ?? "" : "",
-        ideas: isBatch ? rows.map((row) => row.trim()) : [],
-        write_ideas: false,
-        idempotency_key: idempotencyKey,
-      },
+      { ...body, idempotency_key: key },
       { onSuccess: (detail: { id: string }) => onCreated(detail.id) },
     );
   };
@@ -145,6 +167,7 @@ export function BatchForm({ onCreated, earlier, prefill }: { onCreated: (id: str
       return;
     }
     setNote(null);
+    setApproval(null);
     writeAngles.mutate(
       { topic: trimmed, count: index === undefined ? countNumber : 1, seconds: Number(seconds), aspect_ratio: ratio as "9:16", consent },
       {
@@ -180,10 +203,10 @@ export function BatchForm({ onCreated, earlier, prefill }: { onCreated: (id: str
 
   const made: ReactNode[] = [
     `${t("engineLabel")}: ${t(ENGINES.find((e) => e.id === engine)?.label ?? "engineCreative")}`,
-    `${isBatch ? rows.length : countNumber} · ${seconds} s · ${ratio}`,
+    t("madeLine", { n: isBatch ? rows.length : countNumber, s: seconds, ratio }),
   ];
   if (VOICE_ENGINES.includes(engine)) {
-    made.push(`${t("voiceLabel")}: ${voice ?? (voiceName ? `${t("voiceAuto")} · ${voiceName}` : t("voiceAuto"))}`);
+    made.push(`${t("voiceLabel")}: ${voice?.name ?? (voiceName ? `${t("voiceAuto")} · ${voiceName}` : t("voiceAuto"))}`);
   }
 
   const action = (
@@ -193,10 +216,10 @@ export function BatchForm({ onCreated, earlier, prefill }: { onCreated: (id: str
   );
   // The tick stands above the button before the first call: the options say whether the writer may bill.
   const consentNode = engine === "creative" || paidWriter || needsConsent ? (
-    <label className="flex items-start gap-3">
-      <input type="checkbox" className="mt-1" checked={consent} onChange={(e) => setConsent(e.target.checked)} />
-      <span>{isBatch ? t("consentWriter") : t("consent")}</span>
-    </label>
+    <div className="flex items-start gap-3">
+      <Checkbox id="batch-consent" className="mt-0.5" checked={consent} onCheckedChange={(value) => setApproval(value === true ? signature : null)} />
+      <label htmlFor="batch-consent">{isBatch ? t("consentWriter") : t("consent")}</label>
+    </div>
   ) : null;
 
   const error = create.error instanceof ApiError ? create.error : null;
@@ -243,22 +266,26 @@ export function BatchForm({ onCreated, earlier, prefill }: { onCreated: (id: str
                 const opt = option(item.id);
                 const ready = opt?.state === "ready";
                 return (
-                  <label key={item.id} className={`flex items-start gap-3 py-3 text-sm ${ready ? "" : "text-muted-foreground"}`}>
+                  <label key={item.id} className={`relative flex items-start gap-3 p-3 text-sm ${engine === item.id ? "bg-surface" : ""} ${ready ? "" : "text-muted-foreground"}`}>
+                    {/* The whole 40 px row is the target; the native radio is hidden and a drawn dot shows the choice. */}
                     <input
                       type="radio"
                       name="batch-engine"
-                      className="mt-1"
+                      className="peer absolute left-0 top-0 size-10 cursor-pointer opacity-0"
                       checked={engine === item.id}
                       disabled={!ready}
                       onChange={() => chooseEngine(item.id)}
                     />
+                    <span aria-hidden="true" className="mt-2.5 flex size-4 shrink-0 items-center justify-center rounded-full border border-input-border peer-checked:border-accent peer-focus-visible:ring-2 peer-focus-visible:ring-accent peer-disabled:opacity-50">
+                      {engine === item.id ? <span className="size-2 rounded-full bg-accent" /> : null}
+                    </span>
                     <span className="min-w-0">
                       <span className="block font-medium">{t(item.label)}</span>
                       <span className="block text-muted-foreground">{opt?.line ?? ""}</span>
                       {!ready && opt ? (
                         <span className="mt-1 block text-xs text-warning">
                           {opt.reason || t("engineHint")}{" "}
-                          {opt.settings ? <Link href={opt.settings} className="text-accent underline-offset-4 hover:underline">{t("fixSettings")}</Link> : null}
+                          {opt.settings ? <Link href={opt.settings} className="inline-flex min-h-10 items-center text-accent underline-offset-4 hover:underline">{t("fixSettings")}</Link> : null}
                         </span>
                       ) : null}
                     </span>
@@ -270,28 +297,53 @@ export function BatchForm({ onCreated, earlier, prefill }: { onCreated: (id: str
         </fieldset>
 
         <div className="grid gap-6 md:grid-cols-2">
-          <SegmentedControl
-            label={t("count")}
-            value={count}
-            onValueChange={chooseCount}
-            options={countOptions.map((c) => ({ value: c, label: c }))}
-            name="batch-count"
-          />
-          <SegmentedControl
-            label={t("length")}
-            value={seconds}
-            onValueChange={setSeconds}
-            options={LENGTHS.map((s) => ({ value: String(s), label: String(s) }))}
-            name="batch-seconds"
-          />
-          {engine !== "local" ? (
+          <div className="flex flex-col gap-2 self-start">
+            <span className="text-sm font-medium">{t("count")}</span>
+            <div className="flex flex-wrap items-center gap-3">
+              <SegmentedControl
+                label={t("count")}
+                value={count}
+                onValueChange={chooseCount}
+                options={countOptions.filter((c) => Number(c) <= maxCount).map((c) => ({ value: c, label: c }))}
+                name="batch-count"
+              />
+              <Input
+                type="number"
+                min={1}
+                max={maxCount}
+                step={1}
+                inputMode="numeric"
+                aria-label={t("countTyped")}
+                title={t("countTyped")}
+                className="w-24"
+                value={count}
+                aria-invalid={!countValid || undefined}
+                onChange={(e) => chooseCount(e.target.value)}
+              />
+            </div>
+            <span className="text-xs text-muted-foreground">{t("countMax", { n: maxCount })}</span>
+          </div>
+          <div className="flex flex-col gap-2 self-start">
+            <span className="text-sm font-medium">{t("length")}</span>
             <SegmentedControl
-              label={t("ratio")}
-              value={ratio}
-              onValueChange={setRatio}
-              options={RATIOS.map((r) => ({ value: r, label: r }))}
-              name="batch-ratio"
+              label={t("length")}
+              value={seconds}
+              onValueChange={setSeconds}
+              options={LENGTHS.map((s) => ({ value: String(s), label: String(s) }))}
+              name="batch-seconds"
             />
+          </div>
+          {engine !== "local" ? (
+            <div className="flex flex-col gap-2 self-start">
+              <span className="text-sm font-medium">{t("ratio")}</span>
+              <SegmentedControl
+                label={t("ratio")}
+                value={ratio}
+                onValueChange={setRatio}
+                options={RATIOS.map((r) => ({ value: r, label: r }))}
+                name="batch-ratio"
+              />
+            </div>
           ) : null}
           {engine === "creative" ? (
             <Field id="batch-style" label={t("style")} hint={t("stylePlaceholder")}>
@@ -304,16 +356,19 @@ export function BatchForm({ onCreated, earlier, prefill }: { onCreated: (id: str
 
         {VOICE_ENGINES.includes(engine) ? (
           <div className="flex flex-col gap-2">
+            <div className="flex items-center justify-between">
+              <label htmlFor="batch-voice" className="text-sm font-medium">{t("voiceLabel")}</label>
+              {voice ? (
+                <Button variant="ghost" size="sm" onClick={() => setVoice(null)}>{t("voiceReset")}</Button>
+              ) : null}
+            </div>
             <VoicePicker
               id="batch-voice"
-              label={t("voiceLabel")}
-              value={voice}
-              onChange={(voiceId) => setVoice(voiceId)}
+              label={`${t("voiceLabel")}: ${voice?.name ?? t("voiceAuto")}`}
+              value={voice?.id ?? null}
+              onChange={(id, item) => setVoice({ id, name: displayName(item) })}
               placeholder={t("voiceAuto")}
             />
-            <div>
-              <Button variant="ghost" size="sm" disabled={voice === null} onClick={() => setVoice(null)}>{t("voiceAuto")}</Button>
-            </div>
             <p className="text-xs text-muted-foreground">{t("voiceHint")}</p>
           </div>
         ) : null}
@@ -326,7 +381,7 @@ export function BatchForm({ onCreated, earlier, prefill }: { onCreated: (id: str
                 <p className="mt-1 text-xs text-muted-foreground">{t("ideasHint")}</p>
               </div>
               <Button variant="secondary" size="sm" loading={writeAngles.isPending}
-                disabled={!trimmed || writeAngles.isPending || !engineReady || (paidWriter && !consent)} onClick={() => writeIdeas()}>
+                disabled={!trimmed || !countValid || writeAngles.isPending || !engineReady || (paidWriter && !consent)} onClick={() => writeIdeas()}>
                 {writeAngles.isPending ? t("writingIdeas") : t("writeIdeas")}
               </Button>
             </div>
@@ -348,12 +403,15 @@ export function BatchForm({ onCreated, earlier, prefill }: { onCreated: (id: str
                     ) : null}
                   </div>
                   <div className="col-start-2 flex items-center gap-1 sm:col-start-auto">
-                    <Button variant="ghost" size="sm" disabled={!trimmed || writeAngles.isPending || !engineReady}
+                    <Button variant="ghost" size="sm" icon={<RefreshCw aria-hidden />} disabled={!trimmed || writeAngles.isPending || !engineReady}
                       onClick={() => writeIdeas(index)}>
                       {t("ideaRegenerate")}
                     </Button>
-                    <Button variant="ghost" size="sm" disabled={rows.length <= 1}
-                      onClick={() => setRows((prev) => prev.filter((_, i) => i !== index))}>
+                    <Button variant="ghost" size="sm" icon={<X aria-hidden />} disabled={rows.length <= 1}
+                      onClick={() => {
+                        setCount(String(rows.length - 1));
+                        setRows((prev) => prev.filter((_, i) => i !== index));
+                      }}>
                       {t("ideaRemove")}
                     </Button>
                   </div>
@@ -361,20 +419,20 @@ export function BatchForm({ onCreated, earlier, prefill }: { onCreated: (id: str
               ))}
             </ol>
             <div>
-              <Button variant="ghost" size="sm" className="-ml-3" disabled={rows.length >= MAX_VIDEOS}
-                onClick={() => setRows((prev) => [...prev, trimmed])}>
+              <Button variant="ghost" size="sm" icon={<Plus aria-hidden />} className="-ml-3" disabled={rows.length >= MAX_VIDEOS}
+                onClick={() => chooseCount(String(rows.length + 1))}>
                 {t("ideaAdd")}
               </Button>
             </div>
           </section>
         ) : null}
-        <label className="flex items-start gap-3 border-t border-border pt-6 text-sm">
-          <input type="checkbox" className="mt-1" checked={auto} onChange={(e) => setAuto(e.target.checked)} />
-          <span>
+        <div className="flex items-start gap-3 border-t border-border pt-6 text-sm">
+          <Checkbox id="batch-auto" className="mt-0.5" checked={auto} onCheckedChange={(value) => setAuto(value === true)} />
+          <label htmlFor="batch-auto" className="block">
             <span className="block font-medium">{t("auto")}</span>
             <span className="block text-muted-foreground">{t("autoHint")}</span>
-          </span>
-        </label>
+          </label>
+        </div>
         {earlier}
       </form>
     </CreateFrame>
@@ -388,20 +446,23 @@ export function EarlierBatches() {
   if (list.isError) return <ErrorState title={t("loadError")} hint={t("loadHint")} onRetry={() => void list.refetch()} retryLabel={t("retryPage")} />;
   if (!list.data?.length) return <EmptyState title={t("earlierEmpty")} />;
   return (
-    <ol className="divide-y divide-border border-y border-border" aria-label={t("earlier")}>
-      {list.data.map((row: BatchSummary) => (
-        <li key={row.id} className="flex items-center gap-4 py-3">
-          <div className="min-w-0 flex-1">
-            <p className="truncate text-sm font-medium">{row.topic}</p>
-            <p className="font-mono text-xs tabular-nums text-muted-foreground">
-              {row.done} / {row.total} · {t(STATE_KEY[row.state] ?? "stateReady")}
-            </p>
-          </div>
-          <Link href={`/create/batch?id=${row.id}`} className="text-sm text-primary underline-offset-4 hover:underline">
-            {t("open")}
-          </Link>
-        </li>
-      ))}
-    </ol>
+    <>
+      <ol className="divide-y divide-border border-y border-border" aria-label={t("earlier")}>
+        {list.data.slice(0, 5).map((row: BatchSummary) => (
+          <li key={row.id} className="flex items-center gap-4 py-3">
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-sm font-medium">{row.topic}</p>
+              <p className="text-sm text-muted-foreground">
+                <time dateTime={row.created_at}>{row.created_at.slice(0, 10).split("-").reverse().join("/")}</time> · {row.done} / {row.total} · {t(STATE_KEY[row.state] ?? "stateReady")}
+              </p>
+            </div>
+            <Link href={`/create/batch?id=${row.id}`} className={buttonVariants({ variant: "ghost", size: "sm" })}>
+              {t("open")} <ArrowUpRight aria-hidden />
+            </Link>
+          </li>
+        ))}
+      </ol>
+      <Link href="/history" className="inline-flex min-h-10 items-center self-start text-sm hover:underline">{t("history")}</Link>
+    </>
   );
 }

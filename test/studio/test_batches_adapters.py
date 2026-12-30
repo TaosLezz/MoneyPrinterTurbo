@@ -80,9 +80,9 @@ class FakeAdapters:
         run["reads"] += 1
         active = run["reads"] <= self.ticks and not run["stopped"]
         failed = run["topic"] in self.fail_ideas and not active
-        done = not active and not failed
+        done = not active and not failed and not run["stopped"]
         return SimpleNamespace(
-            state="running" if active else ("failed" if failed else "done"), progress=0.5 if active else None,
+            state="cancelled" if run["stopped"] else "running" if active else "failed" if failed else "done", progress=0.5 if active else None,
             stage_label="Ghép hình" if active else "", voice=run["voice"],
             video=Film(run_id) if done else None,
             error_tail="Lỗi ghép hình, thử lại." if failed else None,
@@ -106,9 +106,12 @@ class FakeAdapters:
         return SimpleNamespace(state=state, progress=None, stage="Dựng phim" if active else "",
                                outputs=[] if active or run["stopped"] else [Film(local)], problem=None)
 
-    def sitcom_cancel(self, local):
+    def stop(self, local):
         self.runs[local]["stopped"] = True
         self.stopped.append(local)
+
+    def sitcom_cancel(self, local):
+        self.stop(local)
         return self.sitcom_job(local)
 
 
@@ -210,7 +213,7 @@ def test_retry_uses_a_new_key_so_the_engine_starts_a_new_run(monkeypatch, studio
     assert fake.starts[0].endswith("-1-1") and fake.starts[1].endswith("-1-2")
 
 
-def test_cancel_batch_stops_sitcom_and_says_so_for_local(monkeypatch, studio_home, no_supervisor):
+def test_cancel_batch_stops_sitcom_and_local(monkeypatch, studio_home, no_supervisor):
     fake = FakeAdapters(monkeypatch, ticks=5)
     sit = batches.create(_sitcom(IDEAS[:2]))
     batches.build(sit.id, batches.BuildIn())
@@ -222,9 +225,35 @@ def test_cancel_batch_stops_sitcom_and_says_so_for_local(monkeypatch, studio_hom
     loc = batches.create(_local(IDEAS[:2]))
     batches.build(loc.id, batches.BuildIn())
     batches._advance(loc.id)
+    from app.studio import jobs
+
+    monkeypatch.setattr(jobs, "sources", lambda: {"vietnamese": SimpleNamespace(cancel=fake.stop)})
     after = batches.cancel(loc.id)
     assert after.state == "cancelled"
-    assert "không dừng được" in after.hint
+    assert not after.hint
+    assert after.items[0].child_id == fake.stopped[-1]
+    assert all(item.state == "cancelled" for item in after.items)
+
+
+@pytest.mark.parametrize("where", ["item", "queue", "starting"])
+def test_local_child_stopped(monkeypatch, studio_home, no_supervisor, where):
+    from app.studio import jobs
+
+    fake = FakeAdapters(monkeypatch, ticks=10)
+    monkeypatch.setattr(jobs, "sources", lambda: {"vietnamese": SimpleNamespace(cancel=fake.stop)})
+    batch = batches.create(_local(IDEAS[:2], auto=True))
+    if where == "starting":
+        monkeypatch.setattr(batches, "CHECKPOINT", lambda step:
+                            batches.cancel_item(batch.id, 1) if step == "child_started" else None)
+    batches._advance(batch.id)
+    if where == "queue":
+        jobs.sources()["vietnamese"].cancel(next(iter(fake.runs)))
+        assert batches.get(batch.id).items[0].state == "cancelled"
+        batches._advance(batch.id)
+    elif where == "item":
+        batches.cancel_item(batch.id, 1)
+    assert fake.stopped == list(fake.runs)
+    assert [item.state for item in batches.get(batch.id).items] == ["cancelled", "queued"]
 
 
 def test_sitcom_batch_runs_and_reports_done(monkeypatch, studio_home, no_supervisor):
@@ -449,7 +478,7 @@ def test_home_several_local_videos_start_a_batch_that_writes_ideas(monkeypatch, 
 # --- voice, script per video (read-only), paid writer flag -----------------------------------
 
 def test_auto_voice_is_resolved_once_and_kept_for_every_video(monkeypatch, studio_home, no_supervisor):
-    fake = FakeAdapters(monkeypatch, ticks=1)
+    FakeAdapters(monkeypatch, ticks=1)
     created = batches.create(batches.BatchIn(engine="local", topic="Vàng", voice="", ideas=IDEAS[:2],
                                              options=batches.BatchOptions(count=2, seconds=30)))
     assert batches._record(created.id)["voice"] == "Ly"
@@ -480,3 +509,135 @@ def test_script_reader_uses_the_project_page_reader(monkeypatch, studio_home):
     monkeypatch.setattr(batches, "_adapter_script", batches.__dict__["_adapter_script"])
     assert batches._adapter_script("local", "20261230-000000-abcdef") == "Dòng một"
     assert seen == ["20261230-000000-abcdef"]
+
+
+def test_batch_engines_stop_at_ten_videos_but_creative_goes_to_fifty():
+    import pytest
+    from app.studio import batches
+    from app.studio.errors import StudioError
+
+    with pytest.raises(StudioError) as info:
+        batches.create(batches.BatchIn(engine="local", topic="Vàng", options={"count": 11}))
+    assert info.value.code == "too_many"
+    assert batches.BatchOptions(count=50).count == 50
+    with pytest.raises(Exception):
+        batches.BatchOptions(count=51)
+
+
+def test_parallel_posts_each_make_one_batch_and_none_fails(monkeypatch, studio_home, no_supervisor):
+    """Several POSTs at once (own idempotency key each) all succeed, and the idempotency file keeps every key."""
+    from concurrent.futures import ThreadPoolExecutor
+
+    FakeAdapters(monkeypatch, ticks=1)
+
+    def post(n: int):
+        return batches.create(batches.BatchIn(
+            engine="local", topic=f"Vàng {n}", voice="", ideas=IDEAS[:2],
+            options=batches.BatchOptions(count=2, seconds=30), idempotency_key=f"par-{n}"))
+
+    with ThreadPoolExecutor(max_workers=8) as pool:
+        results = list(pool.map(post, range(12)))
+    assert len({r.id for r in results}) == 12
+    assert len(batches._idem_load()) == 12
+
+
+def test_parallel_http_posts_all_succeed(client, monkeypatch, no_supervisor):
+    """The same burst over HTTP: every POST answers 200, no 500, and each key gets its own batch."""
+    from concurrent.futures import ThreadPoolExecutor
+
+    FakeAdapters(monkeypatch, ticks=1)
+
+    def post(n: int):
+        return client.post("/api/v1/studio/batches", json={
+            "engine": "local", "topic": f"Vàng {n}", "voice": "", "ideas": IDEAS[:2],
+            "options": {"count": 2, "seconds": 30}, "idempotency_key": f"http-{n}"})
+
+    with ThreadPoolExecutor(max_workers=8) as pool:
+        responses = list(pool.map(post, range(10)))
+    assert [r.status_code for r in responses] == [200] * 10, [r.text[:200] for r in responses if r.status_code != 200]
+    assert len({r.json()["id"] for r in responses}) == 10
+
+
+def test_parallel_creative_posts_share_request_safely(client, monkeypatch, no_supervisor):
+    """Exercise the real request.json writer and reader, with no worker or paid writer."""
+    from concurrent.futures import ThreadPoolExecutor
+    from pathlib import Path
+    from threading import Barrier, Event, Lock
+
+    monkeypatch.setattr(batches.writers, "readiness", lambda: SimpleNamespace(ready=True, paid=[], writers=[]))
+    monkeypatch.setattr(batches.jobs, "latest_for", lambda *args: None)
+    monkeypatch.setattr(batches.jobs, "status", lambda *args: None)
+    # Widen the window between truncating a shared request file and finishing the write.
+    write = Path.write_text
+    first, partial, read = Event(), Event(), Event()
+    guard = Lock()
+
+    def slow_write(path, *args, **kwargs):
+        if path.name == "request.json":
+            with guard:
+                if not first.is_set():
+                    first.set()
+                    return write(path, *args, **kwargs)
+            write(path, "{", encoding="utf8")
+            partial.set()
+            read.wait(timeout=2)
+        return write(path, *args, **kwargs)
+
+    def start(*args):
+        partial.wait(timeout=0.2)
+
+    monkeypatch.setattr(batches.jobs, "start_run", start)
+    monkeypatch.setattr(Path, "write_text", slow_write)
+    barrier = Barrier(8)
+
+    def post(n):
+        barrier.wait(timeout=5)
+        response = client.post("/api/v1/studio/batches", json={
+            "topic": "Cùng chủ đề", "engine": "creative", "options": {"count": 50},
+            "idempotency_key": "same" if n % 2 else "",
+        })
+        read.set()
+        return response
+
+    with ThreadPoolExecutor(max_workers=8) as pool:
+        responses = list(pool.map(post, range(8)))
+    assert [r.status_code for r in responses] == [200] * 8
+    assert len({r.json()["id"] for r in responses}) == 5
+    assert all(r.json()["total"] == 50 for r in responses)
+    assert len(no_supervisor) == 5
+
+
+def test_create_lock_timeout_is_retryable(client, monkeypatch, no_supervisor):
+    FakeAdapters(monkeypatch)
+    monkeypatch.setattr(batches, "LOCK_TIMEOUT", 0)
+    payload = {"topic": "Vàng", "engine": "local", "ideas": IDEAS, "idempotency_key": "retry"}
+    with batches.FileLock(str(batches._root() / "create.lock")):
+        assert client.post("/api/v1/studio/batches", json=payload).status_code == 409
+        assert not batches.list_batches()
+    first = client.post("/api/v1/studio/batches", json=payload)
+    assert first.status_code == 200
+    assert client.post("/api/v1/studio/batches", json=payload).json()["id"] == first.json()["id"]
+
+
+def test_batch_list_orders_by_creation_time(studio_home, monkeypatch, no_supervisor):
+    FakeAdapters(monkeypatch)
+    ids = sorted(batches.create(_local(IDEAS)).id for _ in range(3))
+    for day, batch_id in enumerate(reversed(ids), start=1):
+        batches._update(batch_id, created_at=f"2026-01-0{day}T12:00:00")
+    assert [row.id for row in batches.list_batches()] == ids
+
+
+def test_failed_local_stop_keeps_running_item(studio_home, monkeypatch, no_supervisor):
+    from app.studio import jobs
+
+    def failed_stop(child):
+        raise RuntimeError("busy")
+
+    FakeAdapters(monkeypatch, ticks=10)
+    monkeypatch.setattr(jobs, "sources", lambda: {"vietnamese": SimpleNamespace(cancel=failed_stop)})
+    batch = batches.create(_local(IDEAS[:2], auto=True))
+    batches._advance(batch.id)
+    with pytest.raises(StudioError) as error:
+        batches.cancel(batch.id)
+    assert error.value.code == "stop_failed"
+    assert [row.state for row in batches.get(batch.id).items] == ["running", "queued"]

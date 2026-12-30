@@ -38,6 +38,7 @@ class StyleOut(BaseModel):
     seconds: dict[str, int]
     ratios: list[str]
     max_count: int
+    home_max_count: int  # the most the home page sends in one start (PlanIn limit)
     accepts_script: bool
     may_charge: bool
 
@@ -46,7 +47,7 @@ class PlanIn(BaseModel):
     topic: str = Field(min_length=1, max_length=300)
     script: str = Field("", max_length=20000)
     style: str = "auto"
-    count: int = Field(1, ge=1, le=10)
+    count: int = Field(1, ge=1, le=options_service.HOME_MAX_COUNT)
     seconds: int = Field(30, ge=1, le=600)
     ratio: str = "9:16"
     voice: str = Field("auto", max_length=120)

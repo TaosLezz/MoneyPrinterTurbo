@@ -7970,7 +7970,7 @@ export interface components {
     ProviderEntryOut: {
       /**
        * Badge
-       * @description Material only, from registry data: free | price_unknown ('' for other sections)
+       * @description Material only, from registry data: free | local | paid | price_unknown ('' for other sections)
        * @default
        */
       badge: string;

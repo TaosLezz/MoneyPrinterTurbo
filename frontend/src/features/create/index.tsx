@@ -4,7 +4,7 @@ import { batchEngineOf, batchPrefillHref } from "@/features/batch/prefill";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowRight, Clapperboard, Library } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { MediaCard } from "@/components/ui/media";
@@ -55,7 +55,6 @@ export function CreatePage() {
     initial: DEFAULT_INPUT,
     validate: isCreateInput,
   });
-  const input = draft.value;
   const [consent, setConsent] = useState(false);
   const [startError, setStartError] = useState<string | null>(null);
   const [pasteOffer, setPasteOffer] = useState<string | null>(null);
@@ -64,6 +63,11 @@ export function CreatePage() {
   const [busy, setBusy] = useState(false);
   const textRef = useRef<HTMLTextAreaElement>(null);
   const options = useCreateOptions();
+  const styles = options.data ?? [];
+  const current = styles.find((s) => s.style === draft.value.style);
+  const maxCount = current?.home_max_count ?? 1;
+  const count = Math.min(maxCount, Math.max(1, Math.trunc(draft.value.count)));
+  const input = useMemo(() => ({ ...draft.value, count }), [draft.value, count]);
   const plan = usePlan(input, options.isSuccess);
   const quick = useQuick();
   const running = useActiveJobs();
@@ -74,8 +78,6 @@ export function CreatePage() {
     if (window.matchMedia("(min-width: 768px)").matches) textRef.current?.focus();
   }, []);
 
-  const styles = options.data ?? [];
-  const current = styles.find((s) => s.style === input.style);
   const labels = Object.fromEntries(styles.map((s) => [s.style, s.label]));
   const blocking = plan.data?.problems.length ?? 0;
   const needsConsent = Boolean(plan.data?.consent);
@@ -163,7 +165,7 @@ export function CreatePage() {
           <div className="flex flex-wrap items-center gap-2 border-t border-border/70 bg-surface px-3 py-2.5 max-sm:sticky max-sm:bottom-0 max-sm:z-10">
             <div className="flex min-w-0 flex-1 flex-wrap items-center gap-1.5">
               <StyleChip value={input.style} styles={styles} label={styleLabel(input.style, labels, t)} onChange={(style) => patch({ style })} />
-              <NumberChips input={input} onChange={patch} maxCount={current?.max_count ?? 1} maxSeconds={current?.seconds.max ?? 90} />
+              <NumberChips input={input} onChange={patch} maxCount={maxCount} maxSeconds={current?.seconds.max ?? 90} />
               <VoiceChip value={input.voice} onChange={(voice) => patch({ voice })} />
             </div>
             <Button
@@ -302,7 +304,7 @@ function RecentSection() {
     <section aria-labelledby="recent" className="space-y-3">
       <div className="flex items-center justify-between">
         <h3 id="recent" className="text-sm font-medium">{t("recent")}</h3>
-        <Link href="/projects" className="text-sm text-accent underline-offset-4 hover:underline">{t("seeAll")}</Link>
+        <Link href="/projects" className="inline-flex min-h-10 items-center text-sm text-accent underline-offset-4 hover:underline">{t("seeAll")}</Link>
       </div>
       <ul className={RECENT_GRID}>
         {jobs.slice(0, 4).map((job, n) => {

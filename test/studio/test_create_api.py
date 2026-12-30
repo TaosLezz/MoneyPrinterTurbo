@@ -40,6 +40,19 @@ def _post(client, path, payload):
     return client.post(f"/api/v1/studio/create/{path}", json=payload)
 
 
+def test_home_counts_are_accepted_by_plan_for_every_style(client, ready, monkeypatch):
+    monkeypatch.setattr(quick_service, "pick_vn_voice", lambda *a, **kw: VoicePick(id="Ly", name="Ly"))
+    monkeypatch.setattr(quick_service, "pick_stock_voice", lambda *a: VoicePick(id="Ly", name="Ly"))
+    for option in client.get("/api/v1/studio/create/options").json():
+        style = option["style"]
+        count = option["home_max_count"]
+        assert count == (1 if style in ("auto", "review") else 10)
+        assert count <= option["max_count"]
+        response = _post(client, "plan", {"topic": "Vàng", "style": style, "count": count})
+        assert response.status_code == 200
+        assert response.json()["count"] == count
+
+
 def test_options_lists_every_style_with_state(client, monkeypatch):
     monkeypatch.setattr(options_service, "readiness", lambda: {
         "local": Readiness(False, True, "Chưa cài giọng đọc tiếng Việt VieNeu.", "/settings/tts"),

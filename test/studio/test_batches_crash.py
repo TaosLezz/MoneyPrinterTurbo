@@ -83,3 +83,120 @@ def test_no_supervisor_after_a_crash_shows_interrupted_and_resume_finishes(monke
     assert resumed.phase == "building" and no_supervisor[-1] == created.id
     assert batches.supervise(created.id) == 0
     assert batches.get(created.id).state == "done"
+
+
+@pytest.mark.parametrize("bad", ["..\\outside", "A"*32, "0"*31, "0"*33, "g"*32, "a"*32+"\n"])
+def test_invalid_id_never_touches_storage(monkeypatch, bad):
+    monkeypatch.setattr(batches, "_root", lambda: pytest.fail("accessed storage before validating id"))
+    for call in (batches.get, batches.cancel, batches.ensure_supervisor, batches.supervise,
+                 lambda key: batches.build(key, batches.BuildIn()),
+                 lambda key: batches.add_item(key, batches.ItemIn(idea="Vàng")),
+                 lambda key: batches.edit_item(key, 1, batches.ItemEdit(idea="Vàng")),
+                 lambda key: batches.remove_item(key, 1), lambda key: batches.cancel_item(key, 1),
+                 lambda key: batches.retry(key, 1)):
+        with pytest.raises(batches.StudioError) as exc:
+            call(bad)
+        assert exc.value.code == "not_found"
+
+
+def test_crash_after_start_replays_reserved_id(monkeypatch, studio_home, no_supervisor):
+    engine = FakeEngine(monkeypatch)
+    body = batches.BatchIn(topic="Vàng", idempotency_key="once", consent=True)
+    def crash(batch_id):
+        raise Killed(batch_id)
+    monkeypatch.setattr(batches, "ensure_supervisor", crash)
+    with pytest.raises(Killed) as error:
+        batches.create(body)
+    monkeypatch.setattr(batches, "ensure_supervisor", no_supervisor.append)
+    assert batches.create(body).id == str(error.value)
+    assert len(engine.created) == 1
+
+
+def test_failed_reservation_starts_nothing(monkeypatch, studio_home, no_supervisor):
+    from pathlib import Path
+
+    engine = FakeEngine(monkeypatch)
+    body = batches.BatchIn(topic="Vàng", idempotency_key="write")
+    replace = Path.replace
+    def fail(path, target):
+        if target == batches._idem_path():
+            raise OSError("full")
+        return replace(path, target)
+    with monkeypatch.context() as patch:
+        patch.setattr(Path, "replace", fail)
+        with pytest.raises((OSError, batches.StudioError)):
+            batches.create(body)
+    assert not engine.created
+    assert batches.create(body).id == batches.create(body).id
+    assert len(engine.created) == 1
+
+
+@pytest.mark.parametrize("whole", [True, False])
+def test_stop_before_begin_preserves_consent(monkeypatch, studio_home, no_supervisor, whole):
+    engine = FakeEngine(monkeypatch, paid=True)
+    batch = new_batch(count=1, auto=True, consent=True)
+    batches._advance(batch.id)
+    begin = batches._begin
+    def stop(key, n):
+        batches.cancel(key) if whole else batches.cancel_item(key, n)
+        return begin(key, n)
+    monkeypatch.setattr(batches, "_begin", stop)
+    batches._advance(batch.id)
+    assert batches.get(batch.id).items[0].state == "cancelled"
+    assert batches._record(batch.id)["consent_items"] == 1
+    assert not engine.consents
+
+
+def test_dead_ideas_supervisor_resumes_existing_request(monkeypatch, studio_home, no_supervisor):
+    engine = FakeEngine(monkeypatch)
+    batch = new_batch(count=1)
+    batches._update(batch.id, supervisor="gone", supervisor_at=0)
+    monkeypatch.setattr(batches.background, "is_alive", lambda folder: False)
+    assert batches.get(batch.id).state == "interrupted"
+    batches.build(batch.id, batches.BuildIn())
+    assert no_supervisor == [batch.id, batch.id]
+    batches.supervise(batch.id)
+    assert batches.get(batch.id).state == "ready"
+    assert len(engine.created) == 1
+
+
+def test_recover_finished_unattached_retry(monkeypatch, studio_home, no_supervisor):
+    engine = FakeEngine(monkeypatch, fail_topics=["Ý tưởng 1"])
+    batch = new_batch(count=1, auto=True)
+    batches.supervise(batch.id)
+    engine.fail_topics.clear()
+    batches.retry(batch.id, 1)
+    _kill_at(monkeypatch, "child_started", 1)
+    with pytest.raises(Killed):
+        batches.supervise(batch.id)
+    batches.supervise(batch.id)
+    assert batches.get(batch.id).done == 1
+    assert len(engine.created) == 3
+
+
+def test_missing_film_is_not_done_in_list_or_detail(monkeypatch, studio_home, no_supervisor):
+    engine = FakeEngine(monkeypatch)
+    batch = new_batch(count=1, auto=True)
+    batches.supervise(batch.id)
+    assert batches.list_batches()[0].done == 1
+    engine.children.pop(engine.created[-1])
+    row = batches.list_batches()[0]
+    assert row.done == 0 and row.state == "failed"
+    assert batches.get(batch.id).items[0].state == "failed"
+    batches.retry(batch.id, 1)
+    batches.supervise(batch.id)
+    assert batches.get(batch.id).done == 1
+
+
+def test_crash_before_parent_write_keeps_reservation(monkeypatch, studio_home, no_supervisor):
+    engine = FakeEngine(monkeypatch)
+    body = batches.BatchIn(topic="Vàng", idempotency_key="reserve")
+    with monkeypatch.context() as patch:
+        def crash(key, record):
+            raise Killed(key)
+        patch.setattr(batches, "_save", crash)
+        with pytest.raises(Killed) as error:
+            batches.create(body)
+    assert not engine.created
+    assert batches.create(body).id == str(error.value)
+    assert len(engine.created) == 1

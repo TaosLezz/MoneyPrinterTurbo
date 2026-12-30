@@ -50,7 +50,7 @@ class FakeEngine:
                 raise AssertionError("two heavy children at once")
         self.max_active = max(self.max_active, self._active() + 1)
         self.created.append(name)
-        self.children[name] = {"body": body, "reads": 0, "stopped": False, "topic": topic,
+        self.children[name] = {"job_id": str(len(self.created)), "body": body, "reads": 0, "stopped": False, "topic": topic,
                                "build": bool(body.build), "fail": topic in self.fail_topics}
         return SimpleNamespace(id=name)
 
@@ -76,7 +76,7 @@ class FakeEngine:
                 videos = [SimpleNamespace(video={"path": f"{name}/1.mp4"}, voice="Giọng nữ",
                                           score=7.5, error="")]
         state = "running" if active else ("cancelled" if child["stopped"] else "done")
-        return SimpleNamespace(id=name, state=state, stage="Dựng phim", percent=None,
+        return SimpleNamespace(id=name, job_id=child["job_id"], state=state, stage="Dựng phim", percent=None,
                                style=body.style or "auto", writers=[{"role": "writer", "provider": "fake",
                                                                     "model": "m"}],
                                ideas=ideas, videos=videos, errors=errors)

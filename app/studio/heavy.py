@@ -37,7 +37,8 @@ import sys
 import threading
 import time
 import uuid
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager
 from pathlib import Path
 from typing import Any
 
@@ -140,12 +141,38 @@ def acquire_turn(on_wait: Callable[[str], None] | None = None, poll: float = POL
             if on_wait:
                 on_wait(HEAVY_WAIT_REASON)
             continue
-        if foreign_busy() is None:
-            return slot
+        try:
+            if foreign_busy() is None:
+                return slot
+        except BaseException:
+            slot.release()
+            raise
         slot.release()
         if on_wait:
             on_wait(HEAVY_WAIT_REASON)
         time.sleep(poll)
+
+
+@contextmanager
+def turn(on_wait: Callable[[str], None] | None = None, poll: float = POLL_SECONDS) -> Iterator[None]:
+    """Hold the slot inside the ``with`` block, for heavy work that runs in a thread of this process.
+
+    Such a thread is not a daemon: once the main thread has ended, a wait would keep the closing
+    application alive until the other video is done. So the wait gives up then.
+    """
+
+    def waiting(reason: str) -> None:
+        if not threading.main_thread().is_alive():
+            raise RuntimeError("the application is closing")
+        if on_wait:
+            on_wait(reason)
+
+    ensure_library_yield()
+    slot = acquire_turn(on_wait=waiting, poll=poll)
+    try:
+        yield
+    finally:
+        slot.release()
 
 
 def try_turn() -> FileLock | None:

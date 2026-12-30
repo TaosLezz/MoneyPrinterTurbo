@@ -400,7 +400,7 @@ def wait_until(check, timeout: float, proc: subprocess.Popen | None = None) -> b
     return check()
 
 
-def child_env(api_port: int, token: str, instance: str) -> dict[str, str]:
+def child_env(api_port: int, token: str, instance: str, browser: bool = False) -> dict[str, str]:
     env = dict(os.environ)
     env.update(
         {
@@ -409,6 +409,8 @@ def child_env(api_port: int, token: str, instance: str) -> dict[str, str]:
             "MPT_STUDIO_TOKEN": token,
             "MPT_STUDIO_INSTANCE": instance,
             "MPT_API_URL": f"http://{HOST}:{api_port}",
+            # Someone sits at this computer (the browser opens here): finished folders may open too.
+            "MPT_OPEN_FOLDERS": "1" if browser else "0",
             "PYTHONUTF8": "1",
             "NEXT_TELEMETRY_DISABLED": "1",
         }
@@ -553,7 +555,7 @@ def start(args: argparse.Namespace) -> int:
 
     token = secrets.token_urlsafe(32)
     instance = uuid.uuid4().hex
-    env = child_env(api_port, token, instance)
+    env = child_env(api_port, token, instance, browser=not args.no_browser)
     children: dict[str, subprocess.Popen] = {}
     try:
         _say("Khởi động API…")

@@ -4,6 +4,8 @@ import json
 import threading
 import time
 from collections import deque
+from collections.abc import Callable
+from contextlib import AbstractContextManager, nullcontext
 from dataclasses import asdict
 
 from loguru import logger
@@ -11,7 +13,7 @@ from loguru import logger
 from app.config import config
 from app.controllers.manager.memory_manager import InMemoryTaskManager
 from app.models import const
-from app.models.schema import VideoParams
+from app.models.schema import TaskVideoRequest, VideoParams
 from app.providers.tts.registry import TTS_CONFIG_SECTIONS
 from app.services import state as sm
 from app.services import task as tm
@@ -45,6 +47,20 @@ _active_submissions: dict[str, str] = {}
 # Streamlit 无法由后台线程直接推送组件更新，只能通过 Fragment 轮询。0.5 秒
 # 足以让 WebUI 日志接近终端实时输出，又不会像高频刷新那样持续占用浏览器资源。
 TASK_LOG_REFRESH_INTERVAL_SECONDS = 0.5
+# Optional context around each run, entered with the task id in the worker thread before the
+# config lock is taken, so settings stay editable while a run waits in it. The Studio server sets it
+# (one heavy video at a time); None, as in the Streamlit page, runs the task at once.
+run_guard: Callable[[str], AbstractContextManager] | None = None
+
+
+def _studio_request(params: VideoParams) -> bool:
+    # The launcher shares its environment with Streamlit. Only the Studio route
+    # submits this request type, even when both UIs run on the same machine.
+    if not isinstance(params, TaskVideoRequest):
+        return False
+    from app.studio.classic.models import ClassicVideoRequest
+
+    return isinstance(params, ClassicVideoRequest)
 
 
 def is_generation_active(task_id: str) -> bool:
@@ -210,7 +226,8 @@ def _run_generation(
 
         # 完整任务仍使用原来的配置锁，防止另一个 WebUI 会话在生成中途修改
         # Provider、密钥等进程级配置，造成同一条视频前后使用不同设置。
-        with config.runtime_config_lock():
+        guard = run_guard(task_id) if run_guard is not None and _studio_request(params) else nullcontext()
+        with guard, config.runtime_config_lock():
             if (
                 material_charge_signature is not None
                 and material_charge_signature != material_billing.charge_signature(params.video_source)
@@ -520,6 +537,13 @@ def _enqueue_generation(
     beatapi_charge_signature=None,
     studiorouter_charge_signature=None,
 ):
+    metadata = {}
+    if _studio_request(task_params):
+        from app.studio.engines.classic import install_run_guard, submission_metadata
+
+        if run_guard is None:
+            install_run_guard()
+        metadata = submission_metadata(task_params)
     submitted_at = time.time()
     sm.state.update_task(
         task_id,
@@ -527,6 +551,7 @@ def _enqueue_generation(
         progress=0,
         video_subject=task_params.video_subject or task_params.video_script or task_id,
         generation_submitted_at=submitted_at,
+        **metadata,
         generation_finished_at=None,
         generation_skipped_stages=[
             stage for stage, skipped in (

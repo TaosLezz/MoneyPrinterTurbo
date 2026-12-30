@@ -133,6 +133,10 @@ def test_child_env_has_required_flags(monkeypatch):
     assert env["MPT_VN_LOCAL"] == "1"
     assert env["MPT_API_URL"] == "http://127.0.0.1:8518"
     assert env["MPT_VN_PYTHON"] == sys.executable
+    # Folders open by themselves only when the browser opens on this computer too.
+    monkeypatch.setenv("MPT_OPEN_FOLDERS", "1")
+    assert launcher.child_env(8518, "t", "i")["MPT_OPEN_FOLDERS"] == "0"
+    assert launcher.child_env(8518, "t", "i", browser=True)["MPT_OPEN_FOLDERS"] == "1"
 
 
 def test_api_is_loopback_only():

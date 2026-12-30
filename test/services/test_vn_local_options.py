@@ -61,6 +61,7 @@ def test_review_manual_queue(tmp_path, monkeypatch):
 
     monkeypatch.setattr(ui, "JOBS", tmp_path)
     spawn = Mock()
+    spawn.return_value.pid = 4321  # the request file names the worker
     monkeypatch.setattr(ui.subprocess, "Popen", spawn)
     options = validate(dict(music=0, dissolve=False, captions=False), 10)
     q = ui.Queue()

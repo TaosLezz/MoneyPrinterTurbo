@@ -193,7 +193,8 @@ def test_studio_save_changes_only_the_named_line_byte_for_byte(tmp_path, monkeyp
         assert actual.count(header + "\n") == 1, f"section {header} written twice"
 
 
-def test_save_preserves_hand_edited_limits_in_place(fake):
+def test_save_preserves_hand_edited_limits_in_place(fake, monkeypatch):
+    monkeypatch.setenv("MPT_STUDIO", "1")  # as the launcher sets it
     custom = (
         "# Poll less often on this machine\n"
         "loomloom_poll_interval_seconds = 37  # seconds\n"

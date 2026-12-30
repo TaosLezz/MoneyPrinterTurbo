@@ -22,6 +22,7 @@ BASE = (
 
 @pytest.fixture
 def cfg_file(tmp_path, monkeypatch):
+    monkeypatch.setenv("MPT_STUDIO", "1")  # as the launcher sets it: a save changes only its own lines
     path = tmp_path / "config.toml"
     path.write_bytes(BASE.encode("utf-8"))
     monkeypatch.setattr(cfg, "config_file", str(path))

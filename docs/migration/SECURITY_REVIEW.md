@@ -17,7 +17,8 @@ No security test is marked as an expected failure any more.
 | F-9, I-8 ZIP held in the browser's memory | Medium | FIXED: one-time link, used by the library | `test_security_archive.py`, `library.spec.ts` |
 | J-2 Job folders readable by other users | Low | FIXED on macOS and Linux (folder mode 0700). No effect on Windows | `app/studio/background.py` |
 | 11, 19, C-1, C-2 Content-Security-Policy | Medium | FIXED, no `unsafe-eval` in production. Scripts still need `unsafe-inline`, no nonce | round 2, part 5; browser suite on the production build |
-| 21, 22, 24 Local reads without a size cap, taskkill without a timeout | Low | ACCEPTED. Local callers only | code read |
+| 21, 24 Local reads without a size cap | Low | ACCEPTED. Local callers only | code read |
+| 22 taskkill without a timeout | Low | FIXED, 30 s | `background.py`, `engines/creative_jobs.py` |
 | 12 API bound to another address by hand and no `api_key` | Low | UNVERIFIED. The launcher binds to 127.0.0.1 only | launcher code |
 
 The last check of the whole change against `main` found no key, token, personal path, model, media file or `.env` in the

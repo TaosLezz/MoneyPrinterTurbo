@@ -6,14 +6,14 @@ from app.models.schema import TaskVideoRequest, VideoParams
 from app.providers.material.registry import MATERIAL_PROVIDERS
 from app.providers.tts.registry import TTS_PROVIDER_REGISTRY
 from app.studio.classic import admission
-from app.utils import utils
+from app import paths
 
 BGM_MODES = ["", "random", "custom", "preset", "sonilo", "elevenlabs", "useapi"]
 
 
 @pytest.fixture
 def home(tmp_path, monkeypatch):
-    monkeypatch.setattr(utils, "storage_dir", lambda: str(tmp_path))
+    monkeypatch.setattr(paths, "storage_root", lambda: tmp_path)
     return tmp_path
 
 

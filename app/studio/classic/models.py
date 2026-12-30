@@ -57,6 +57,8 @@ class ClassicVideoRequest(TaskVideoRequest):
     # The public request replaces a blank voice by a Chinese default. Here it stays blank, so ``admission.check``
     # asks for a voice instead of reading a Vietnamese script with that one.
     voice_name: str | None = ""
+    # Blank: the run gets a font that can draw the script (``fonts.pick``). The engine's default has no Vietnamese.
+    font_name: str | None = ""
     # The old page's "Voiceover Mode": automatic (TTS voice), own file (upload), or no voiceover.
     voice_mode: Literal["tts", "upload", "none"] = "tts"
     # VoxCPM (self-hosted voice): reference audio and optional prompt audio as upload ids, the high-fidelity

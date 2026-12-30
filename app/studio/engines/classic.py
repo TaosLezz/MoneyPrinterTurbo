@@ -498,12 +498,9 @@ class ClassicSource(Source):
             progress = steps.reported_progress(task) / 100
         outputs = []
         if state in ("done", "failed"):  # a failed batch keeps the videos it finished
-            # The finished videos lead; "combined" is the picture track before voice and subtitles.
+            # "combined" is the picture track before voice and subtitles: a result only when nothing else is there.
             for key in ("videos", "combined_videos"):
-                for path in task.get(key) or []:
-                    ref = _ref_for(path)
-                    if ref is not None:
-                        outputs.append(ref)
+                outputs = outputs or [ref for ref in map(_ref_for, task.get(key) or []) if ref is not None]
             if not outputs and task.get("audio_file"):
                 ref = _ref_for(task["audio_file"])
                 outputs.extend([ref] if ref else [])
@@ -598,6 +595,14 @@ class ClassicSource(Source):
             extras.findings = [ProjectFinding(level="warning", text=text) for text in _warning_texts(task)] or None
         extras.engine_files = folder_files(folder)
         return extras
+
+    def extra_files(self, local: str) -> list[MediaRef]:
+        folder = self.folder(local)
+        if folder is None:
+            return []
+        found = [p for pattern in ("audio.*", "custom-audio*", "subtitle*.srt", "combined-*.mp4")
+                 for p in sorted(folder.glob(pattern)) if p.is_file()]
+        return [ref for ref in (_ref_for(str(path)) for path in found) if ref is not None]
 
     def delete(self, local: str) -> None:
         from app.services import state as sm

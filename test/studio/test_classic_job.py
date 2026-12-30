@@ -112,7 +112,8 @@ def test_done_task_has_a_fixed_elapsed_time_and_the_finished_video_first(tmp_pat
                videos=[str(folder / "final-1.mp4")], combined_videos=[str(folder / "combined-1.mp4")])
     assert job.state == "done" and job.elapsed == 60.0 and job.progress == 1.0
     assert set(_states(job).values()) == {"done"}
-    assert [item.name for item in job.outputs] == ["final-1.mp4", "combined-1.mp4"]
+    # The picture track (no voice, no subtitles) is not a second version; the project page lists it as a file.
+    assert [item.name for item in job.outputs] == ["final-1.mp4"]
 
 
 # --- log -------------------------------------------------------------------------------------

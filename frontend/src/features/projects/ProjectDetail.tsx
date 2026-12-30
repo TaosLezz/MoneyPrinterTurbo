@@ -62,6 +62,15 @@ function Versions({ videos, current, onSelect }: { videos: MediaRef[]; current: 
   );
 }
 
+/** What a file of the run is, when its name follows the engine's own pattern. */
+function fileLabel(name: string) {
+  if (/^combined-\d+\./.test(name)) return "filePicture" as const;
+  if (/^final-\d+\./.test(name)) return "fileFinal" as const;
+  if (/\.(srt|vtt)$/i.test(name)) return "subtitles" as const;
+  if (/^(audio|custom-audio)/.test(name)) return "fileVoice" as const;
+  return null;
+}
+
 function PropertyList({ job, file }: { job: Job; file: MediaRef | null }) {
   const t = useT(messages);
   const locale = usePreferences((state) => state.locale);
@@ -84,7 +93,7 @@ function PropertyList({ job, file }: { job: Job; file: MediaRef | null }) {
       {rows.map(([label, value]) => (
         <div key={label} className="contents">
           <dt className="text-muted-foreground">{label}</dt>
-          <dd className="min-w-0 truncate">{value}</dd>
+          <dd className="min-w-0 wrap-anywhere">{value}</dd>
         </div>
       ))}
       {Object.entries(job.facts).map(([key, value]) => (
@@ -306,7 +315,6 @@ function ProjectScreen({ id }: { id: string }) {
                     className="w-full"
                   />
                   {stripScenes.length > 0 ? <SceneStrip scenes={stripScenes} currentTime={playhead} onSeek={(sec) => playerRef.current?.seek(sec)} /> : null}
-                  {subtitles.length === 0 ? <p className="text-xs text-muted-foreground">{t("subtitlesNone")}</p> : null}
                 </div>
               )
             ) : (
@@ -376,9 +384,9 @@ function ProjectScreen({ id }: { id: string }) {
               {[...files, ...others.filter((file) => !files.some((f) => f.url === file.url))].map((file) => (
                 <li key={file.url} className="flex items-center justify-between gap-3 py-2">
                   <div className="min-w-0">
-                    <p className="truncate text-sm">{file.name}</p>
+                    <p className="truncate text-sm">{fileLabel(file.name) ? t(fileLabel(file.name)!) : file.name}</p>
                     <p className="font-mono text-xs text-muted-foreground tabular-nums">
-                      {[formatFileSize(file.size), file.duration ? formatDuration(file.duration) : null, aspectLabel(file.width, file.height), file.mime || null].filter(Boolean).join(" · ")}
+                      {[fileLabel(file.name) ? file.name : null, formatFileSize(file.size), file.duration ? formatDuration(file.duration) : null, aspectLabel(file.width, file.height)].filter(Boolean).join(" · ")}
                     </p>
                   </div>
                   <a href={file.download} download className={buttonVariants({ variant: "ghost", size: "sm" })}>

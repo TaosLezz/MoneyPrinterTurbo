@@ -5031,7 +5031,7 @@ export interface components {
       custom_system_prompt: string;
       /**
        * Font Name
-       * @default STHeitiMedium.ttc
+       * @default
        */
       font_name: string | null;
       /**
@@ -7960,7 +7960,7 @@ export interface components {
       engine_files?: components["schemas"]["ProjectFile"][] | null;
       /**
        * Files
-       * @description Videos and stills the Studio may show
+       * @description The results first, then the voice, the subtitles and the picture track, when kept
        * @default []
        */
       files: components["schemas"]["MediaRef"][];

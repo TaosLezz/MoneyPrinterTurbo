@@ -9,6 +9,7 @@ import time
 
 import pytest
 
+from app.studio import media
 from app.studio import projects as svc
 from app.studio.project_details import parse_srt
 
@@ -153,9 +154,11 @@ def test_classic_detail_reads_script_voice_source_and_subtitles(client, sidecar,
                                     "2\n00:00:02,500 --> 00:00:05,000\nĐoạn hai.\n")
     _write(folder / "final-1.mp4", b"\x00" * 10)
     _write(folder / "combined-1.mp4", b"\x00" * 20)
+    _write(folder / "audio.mp3", b"\x00" * 5)
     task = {"task_id": task_id, "state": 1, "title": "Biển", "combined_videos": [str(folder / "combined-1.mp4")],
             "videos": [str(folder / "final-1.mp4")]}
     monkeypatch.setattr(classic, "_task_dir", lambda: task_root)
+    monkeypatch.setitem(media.ROOTS, "classic-tasks", lambda: task_root)
     from app.services import state as sm
 
     monkeypatch.setattr(sm.state, "get_task", lambda tid: task if tid == task_id else None)
@@ -168,6 +171,9 @@ def test_classic_detail_reads_script_voice_source_and_subtitles(client, sidecar,
     finals = {v["name"]: v["final"] for v in body["versions"]}
     # "combined" is the picture track before voice and subtitles
     assert finals == {"final-1.mp4": True, "combined-1.mp4": False}
+    assert [f["name"] for f in body["project"]["outputs"]] == ["final-1.mp4"]
+    assert [f["name"] for f in body["files"]] == ["final-1.mp4", "audio.mp3", "subtitle.srt", "combined-1.mp4"]
+    assert client.get(body["files"][2]["url"]).text.startswith("1\n00:00:00,000")
 
 
 def test_srt_parser_ignores_broken_cues():

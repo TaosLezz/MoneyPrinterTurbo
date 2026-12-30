@@ -58,7 +58,7 @@ export const DEFAULT_PARAMS: Params = {
   video_music_prompt: "",
   subtitle_enabled: true,
   subtitle_position: "bottom",
-  font_name: "STHeitiMedium.ttc",
+  font_name: "", // blank: the server picks a font that can draw the script
   font_size: 60,
   text_fore_color: "#FFFFFF",
   stroke_color: "#000000",
@@ -130,6 +130,7 @@ export const STEP_OF_FIELD: Record<string, StepId> = {
   voice_name: "voice",
   custom_audio_file: "voice",
   bgm_file: "music",
+  font_name: "subtitle",
 };
 
 export function stepOfProblem(problem: ProblemOut): StepId {

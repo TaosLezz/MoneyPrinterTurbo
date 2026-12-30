@@ -267,6 +267,11 @@ def test_real_clip_and_music_pass_the_engine_checks(client, env, monkeypatch, tm
     assert (env["storage"] / "bgm" / params.bgm_file).is_file()
 
 
+def test_run_without_a_chosen_font_gets_one_with_vietnamese_letters(client, env):
+    assert _generate(client, _body(video_script="Vẫn dự trữ vàng")).status_code == 200
+    assert env["queue"].calls[0]["params"].font_name == "BeVietnamPro-Bold.ttf"
+
+
 def test_broken_clip_names_the_file(client, env, monkeypatch):
     monkeypatch.setattr(material_upload_service, "save_material_upload", REAL_SAVE_MATERIAL)
     clip = make_upload(env, "material", "hỏng.mp4", b"not a video")

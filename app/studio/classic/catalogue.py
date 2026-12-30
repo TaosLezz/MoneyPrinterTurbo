@@ -12,6 +12,7 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, Field
 
+from app.studio.classic import fonts
 from app.studio.classic.models import FieldOut, FieldType, OptionOut, PaidMode  # noqa: F401
 from app.config import config
 from app.models.schema import TaskVideoRequest, VideoParams
@@ -407,7 +408,7 @@ def _builtin_songs() -> list[OptionOut]:
             for path in paths]
 
 
-def build_groups(t) -> list[GroupOut]:
+def build_groups(t, lang: str = "vi") -> list[GroupOut]:
     """Form sections. Defaults are the model defaults, with the saved UI values the old page reads."""
     paragraph_default = _ui_number("paragraph_number", 1, 1, 10, int)
     subtitle_default = _ui_bool("subtitle_enabled", True)
@@ -734,6 +735,7 @@ def build_groups(t) -> list[GroupOut]:
                 t("Font", "Phông chữ"),
                 "",
                 "font",
+                default=fonts.default_for(lang) or None,
                 visible_when={"subtitle_enabled": ["True"]},
             ),
             _field(
@@ -824,7 +826,7 @@ def build_groups(t) -> list[GroupOut]:
 
 def build_catalogue(lang: str = "vi") -> CatalogueOut:
     t = translator(lang)
-    groups = build_groups(t)
+    groups = build_groups(t, lang)
     return CatalogueOut(
         lang=lang,
         groups=groups,

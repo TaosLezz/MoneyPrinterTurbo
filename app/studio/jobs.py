@@ -22,7 +22,7 @@ from typing import Any
 
 from pydantic import BaseModel, Field
 
-from app.studio.contracts import Job, JobStage
+from app.studio.contracts import Job, JobStage, MediaRef
 from app.studio.project_details import ProjectExtras
 
 ID_RE = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]{0,159}")
@@ -86,6 +86,10 @@ class Source:
     def details(self, local: str) -> ProjectExtras | None:
         """What the engine wrote for this project. None when this engine says nothing about it."""
         return None
+
+    def extra_files(self, local: str) -> list[MediaRef]:
+        """Files of the run that are worth a download but are not its result: voice, subtitles, picture track."""
+        return []
 
     def cancel(self, local: str) -> Job:
         raise PermissionError("this kind of job cannot be cancelled")

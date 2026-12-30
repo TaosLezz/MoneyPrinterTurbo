@@ -18,7 +18,7 @@ from app.models.schema import TaskVideoRequest
 from app.providers.material.registry import MATERIAL_PROVIDERS
 from app.config import config
 from app.providers.tts.registry import qualified_provider_id
-from app.studio.classic import charges, consent_record
+from app.studio.classic import charges, consent_record, fonts
 from app.studio.classic.catalogue import _material_ready, _tts_ready, translator
 from app.studio.settings.links import settings_link
 
@@ -356,6 +356,15 @@ def check(params: TaskVideoRequest, lang: str = "vi", quote_id: str | None = Non
         if params.font_name and font_ids and params.font_name not in font_ids:
             problems.append(ProblemOut(field="font_name", message=t(
                 "Choose a font from the list.", "Chọn phông chữ có trong danh sách.")))
+        elif params.font_name:
+            text = str(params.video_script or params.video_subject or "")
+            missing = fonts.missing_letters(params.font_name, text)
+            if missing:
+                better = next((font.label for font in _fonts(lang) if font.value == fonts.pick(text)), "")
+                letters = " ".join(missing[:6])
+                problems.append(ProblemOut(field="font_name", message=t(
+                    f"This font cannot draw: {letters}. " + (f"Choose {better}." if better else "Choose another font."),
+                    f"Phông này không có chữ: {letters}. " + (f"Chọn {better}." if better else "Chọn phông khác."))))
 
     # Every paid part of the run: one consent each, with its own signature over the charge inputs.
     snapshot = charge_settings()

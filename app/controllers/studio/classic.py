@@ -8,10 +8,11 @@ from fastapi import Path, Query
 from pydantic import BaseModel, Field
 
 from app.controllers.studio import new_router
+from app.models.schema import VideoParams
 from app.services import webui_task
 from app.studio import errors
 from app.studio import media as studio_media
-from app.studio.classic import admission, charges, generation, narration
+from app.studio.classic import admission, charges, fonts, generation, narration
 from app.studio.classic import restore as classic_restore
 from app.studio.classic.catalogue import CatalogueOut, build_catalogue
 from app.providers.tts.registry import qualified_provider_id
@@ -148,6 +149,9 @@ def generate(body: GenerateIn) -> GenerateOut:
     try:
         with run:
             params = admission.apply_voice_mode(body.params)
+            if not params.font_name:
+                text = str(params.video_script or params.video_subject or "")
+                params.font_name = fonts.pick(text, str(params.video_language or "")) or VideoParams.model_fields["font_name"].default
             # confirm_* fields are excluded from JSON, so the tick travels as the consent itself: a valid
             # signature for that consent is the tick. The queue reads the field exactly as the old page set it.
             for consent in result.consents:

@@ -38,7 +38,7 @@ def queue(monkeypatch):
 
 def _params(**extra):
     # The local source needs no key, so the request is ready without configuration.
-    return TaskVideoRequest(video_subject="Đại dương", video_source="local", **extra)
+    return TaskVideoRequest(video_subject="Đại dương", font_name="", video_source="local", **extra)
 
 
 def _body(params, signature=None, consents=()):

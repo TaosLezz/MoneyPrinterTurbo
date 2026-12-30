@@ -2594,7 +2594,7 @@
         "type": "null"
        }
       ],
-      "default": "STHeitiMedium.ttc",
+      "default": "",
       "title": "Font Name"
      },
      "font_size": {
@@ -8942,7 +8942,7 @@
      },
      "files": {
       "default": [],
-      "description": "Videos and stills the Studio may show",
+      "description": "The results first, then the voice, the subtitles and the picture track, when kept",
       "items": {
        "$ref": "#/components/schemas/MediaRef"
       },

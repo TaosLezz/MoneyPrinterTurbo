@@ -35,6 +35,8 @@ export function StepSubtitle({ common }: { common: StepCommon }) {
   const { form, set, idPrefix } = common;
   const fonts = (common.catalogue?.fonts ?? []).map((f) => ({ value: f.value, label: f.label }));
   const on = form.subtitle_enabled !== false;
+  // Blank means the server picks a font that can draw the script. The page shows the default it would take.
+  const font = String(form.font_name || fieldOf(common.catalogue, "font_name")?.default || "");
   const position = String(form.subtitle_position ?? "bottom");
   const box = typeof form.text_background_color === "string" && form.text_background_color !== "";
   const [undo, setUndo] = useState<Partial<Params> | null>(null);
@@ -63,7 +65,7 @@ export function StepSubtitle({ common }: { common: StepCommon }) {
               {position === "custom" ? <FieldFrom common={common} param="custom_position" /> : null}
             </div>
             <div className="grid gap-5 sm:grid-cols-2">
-              <FieldFrom common={common} param="font_name" fonts={fonts} />
+              <FieldFrom common={{ ...common, form: { ...form, font_name: font } }} param="font_name" fonts={fonts} />
               <FieldFrom common={common} param="font_size" />
               <FieldFrom common={common} param="text_fore_color" />
               <FieldFrom common={common} param="stroke_color" />
@@ -100,8 +102,8 @@ export function StepSubtitle({ common }: { common: StepCommon }) {
             look={{
               aspect: String(form.video_aspect ?? "9:16"),
               position,
-              fontName: String(form.font_name ?? ""),
-              fontUrl: (common.catalogue?.fonts ?? []).find((f) => f.value === form.font_name)?.url ?? "",
+              fontName: font,
+              fontUrl: (common.catalogue?.fonts ?? []).find((f) => f.value === font)?.url ?? "",
               size: Number(form.font_size ?? 60),
               color: String(form.text_fore_color ?? "#FFFFFF"),
               stroke: String(form.stroke_color ?? "#000000"),

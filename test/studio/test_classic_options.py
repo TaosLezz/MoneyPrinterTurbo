@@ -67,7 +67,7 @@ def test_defaults_equal_the_request_model_defaults():
             continue
         expected = defaults[field.param].get_default(call_default_factory=True)
         expected = getattr(expected, "value", expected)
-        if field.param in ("paragraph_number", "subtitle_enabled", "match_materials_to_script"):
+        if field.param in ("paragraph_number", "subtitle_enabled", "match_materials_to_script", "font_name"):
             continue  # defaults come from saved UI values, checked elsewhere
         assert field.default == expected, f"{field.param}: {field.default!r} != {expected!r}"
 

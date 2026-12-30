@@ -49,7 +49,8 @@ class ProjectPage(BaseModel):
 
 class ProjectDetail(BaseModel):
     project: Job
-    files: list[MediaRef] = Field([], description="Videos and stills the Studio may show")
+    files: list[MediaRef] = Field(
+        [], description="The results first, then the voice, the subtitles and the picture track, when kept")
     can_reveal: bool = False
     scenes: list[ProjectScene] | None = Field(
         None, description="Shots or cues with start and end, when the engine wrote them")
@@ -156,6 +157,14 @@ def _engine_details(source: svc.Source, local: str) -> ProjectExtras:
         return ProjectExtras()
 
 
+def _extra_files(source: svc.Source, local: str) -> list[MediaRef]:
+    try:
+        return source.extra_files(local)
+    except Exception:
+        logger.exception(f"project files left out: {source.engine}")
+        return []
+
+
 def detail(project_id: str) -> ProjectDetail:
     source, local = _video_source(project_id)
     job = source.get(local)
@@ -165,7 +174,7 @@ def detail(project_id: str) -> ProjectDetail:
     extras = _engine_details(source, local)
     return ProjectDetail(
         project=job,
-        files=list(job.outputs),
+        files=list({ref.url: ref for ref in [*job.outputs, *_extra_files(source, local)]}.values()),
         can_reveal=source.folder(local) is not None,
         **extras.model_dump(),
     )

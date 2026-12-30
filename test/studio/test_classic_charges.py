@@ -47,7 +47,7 @@ def aigei_key(monkeypatch):
 def _aigei_params(**extra):
     """The person ticks the Aigei charge box (the old page's confirm field); the consent signature comes next."""
     extra.setdefault("confirm_aigei_charge", True)
-    return TaskVideoRequest(video_subject="Đại dương", video_source="aigei", **extra)
+    return TaskVideoRequest(video_subject="Đại dương", font_name="", video_source="aigei", **extra)
 
 
 def test_every_registry_provider_has_a_decision():
@@ -116,7 +116,7 @@ def test_double_click_and_retry_after_lost_answer_buy_once(client, queue, aigei_
 
 
 def test_script_and_plain_paid_parts_are_notices_not_consents(client, queue, aigei_key):
-    params = TaskVideoRequest(video_subject="Đại dương", video_source="local")
+    params = TaskVideoRequest(video_subject="Đại dương", font_name="", video_source="local")
     check = client.post("/api/v1/studio/classic/check", json=params.model_dump(mode="json")).json()
     assert check["consents"] == []
     assert all(n["provider"] for n in check["notices"]) or check["notices"] == []
@@ -151,7 +151,7 @@ def _material_params(provider, **extra):
     from app.studio.classic import admission as adm
 
     extra.setdefault("video_clip_duration", min(adm._clip_options(provider)))
-    return TaskVideoRequest(video_subject="Đại dương", video_source=provider, **extra)
+    return TaskVideoRequest(video_subject="Đại dương", font_name="", video_source=provider, **extra)
 
 
 @pytest.mark.parametrize("provider", PAID_MATERIAL)
@@ -220,7 +220,7 @@ def useapi_key(monkeypatch):
 
 def _voice_params(voice, **extra):
     extra.setdefault("video_subject", "Đại dương")
-    return TaskVideoRequest(video_source="local", voice_name=voice, **extra)
+    return TaskVideoRequest(video_source="local", font_name="", voice_name=voice, **extra)
 
 
 def _send(client, params, consents=()):
@@ -255,7 +255,7 @@ def test_useapi_voice_consent_contract(voice, client, queue, useapi_key):
 
 
 def _music_params(**extra):
-    return TaskVideoRequest(video_subject="Đại dương", video_source="local", voice_name="vi-VN-HoaiMyNeural-Female",
+    return TaskVideoRequest(video_subject="Đại dương", font_name="", video_source="local", voice_name="vi-VN-HoaiMyNeural-Female",
                             bgm_type="useapi", bgm_volume=0.2, video_music_prompt="piano êm", **extra)
 
 
@@ -284,7 +284,7 @@ def test_notice_music_is_not_blocking(bgm, extra, client, queue, monkeypatch):
 
     monkeypatch.setattr(_adm, "_tts_ready", lambda spec, t: (True, ""))
     monkeypatch.setitem(config.app, "sonilo_api_key", "fake-sonilo-key")
-    params = TaskVideoRequest(video_subject="Đại dương", video_source="local", voice_name="vi-VN-HoaiMyNeural-Female",
+    params = TaskVideoRequest(video_subject="Đại dương", font_name="", video_source="local", voice_name="vi-VN-HoaiMyNeural-Female",
                               bgm_type=bgm, bgm_volume=0.2, **extra)
     check = client.post("/api/v1/studio/classic/check", json=params.model_dump(mode="json")).json()
     assert check["consents"] == []
@@ -366,7 +366,7 @@ def clipcloud_quote(monkeypatch):
 
 
 def _clip_params(**extra):
-    return TaskVideoRequest(video_subject="Đại dương", video_source="clipcloud_image",
+    return TaskVideoRequest(video_subject="Đại dương", font_name="", video_source="clipcloud_image",
                             voice_name="vi-VN-HoaiMyNeural-Female", **extra)
 
 

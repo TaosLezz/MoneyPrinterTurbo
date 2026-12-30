@@ -42,8 +42,13 @@ test("a generated file uploads as a material and shows its name count", async ({
   await page.getByRole("option", { name: /Tệp cục bộ/ }).click();
 
   const input = page.locator('input[type="file"][accept^="video"]');
+  const accepted = page.waitForResponse((r) => r.url().includes("/classic/check") && (r.request().postDataJSON().video_materials ?? []).length === 1);
   await input.setInputFiles({ name: "mau.png", mimeType: "image/png", buffer: TINY_PNG });
   await expect(page.getByText("Đã chọn 1 tệp.")).toBeVisible({ timeout: 20_000 });
+  // The real server takes the uploaded file: the check answers and names no problem with it.
+  const check = await accepted;
+  expect(check.status()).toBe(200);
+  expect((await check.json()).problems.map((p: { field: string }) => p.field)).not.toContain("video_materials");
 });
 
 test("the step rail moves between steps and the summary stays", async ({ page }) => {
@@ -109,7 +114,7 @@ test("start goes to the queue entry of the faked answer", async ({ page }) => {
   const start = page.getByRole("button", { name: "Tạo video", exact: true }).first();
   await expect(start).toBeEnabled({ timeout: 10_000 });
   await start.click();
-  await expect(page).toHaveURL(/\/queue\?job=fake-task-05o/, { timeout: 10_000 });
+  await expect(page).toHaveURL(/\/queue\?job=classic%3Afake-task-05o/, { timeout: 10_000 });
 });
 
 test("a paid voice shows its consent and notice; the tick is cleared by a changed input", async ({ page }) => {

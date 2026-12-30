@@ -99,6 +99,8 @@ export function buildParams(form: Params): Record<string, unknown> {
     if (key === "writerKind" || value === null || (value === "" && key !== "bgm_type")) continue;
     body[key] = value;
   }
+  // The form keeps upload ids; the request takes materials.
+  if (Array.isArray(form.video_materials)) body.video_materials = form.video_materials.map((url) => ({ provider: "upload", url }));
   // The request requires the topic key even when it is empty: the check then reports it as a missing field.
   body.video_subject = String(form.video_subject ?? "");
   return body;

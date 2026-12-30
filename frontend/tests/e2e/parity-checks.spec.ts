@@ -68,7 +68,7 @@ test("C-014 applying a LoomLoom candidate replaces both script and keywords", as
   await openSources(page);
   await page.getByRole("textbox", { name: "Chủ đề video" }).fill(topic);
   await page.getByRole("radio", { name: "LoomLoom" }).click();
-  await page.getByRole("button", { name: "Xem giá" }).click();
+  await page.getByRole("button", { name: "Xem giá kịch bản" }).click();
   const start = page.getByRole("button", { name: "Viết kịch bản", exact: true });
   await expect(start).toBeDisabled();
   await page.getByRole("checkbox", { name: /Tôi đồng ý.*LoomLoom/ }).click();

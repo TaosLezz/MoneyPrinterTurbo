@@ -19,6 +19,11 @@ import {
 const problem = (field: string, message = "x"): ProblemOut => ({ field, message, link: "" });
 
 describe("buildParams", () => {
+  it("sends uploaded clips as materials, in their order", () => {
+    const body = buildParams({ ...DEFAULT_PARAMS, video_source: "local", video_materials: ["b", "a"] });
+    expect(body.video_materials).toEqual([{ provider: "upload", url: "b" }, { provider: "upload", url: "a" }]);
+  });
+
   it("leaves out empty strings and unset uploads so the server defaults apply", () => {
     const body = buildParams({ ...DEFAULT_PARAMS, video_script: "", custom_audio_file: null, video_subject: "Cà phê" });
     expect(body).not.toHaveProperty("video_script");

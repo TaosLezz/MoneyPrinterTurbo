@@ -31,9 +31,11 @@ test("history: intro, search, empty filter and result filter", async ({ page }) 
 
 for (const path of ["/history", "/queue"]) {
   test(`${path} distinguishes Studio Việt video length from render time`, async ({ page }) => {
+    // The queue keeps only runs that ended lately, so the times are recent.
+    const ended = Math.floor(Date.now() / 1000) - 60;
     const job = {
       id: "vietnamese:20260101-120000", engine: "vietnamese", title: "Mùa gió", state: "done",
-      created_at: 1767268800, finished_at: 1767268875, elapsed: 75, facts: {}, stages: [],
+      created_at: ended - 75, finished_at: ended, elapsed: 75, facts: {}, stages: [],
       outputs: [{ kind: "video", name: "film.mp4", duration: 12, url: "/film.mp4", download: "/film.mp4" }],
     };
     await page.route("**/studio/jobs/events*", (route) => route.fulfill({ status: 204 }));

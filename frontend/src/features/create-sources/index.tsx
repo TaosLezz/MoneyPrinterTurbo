@@ -380,7 +380,7 @@ function SourcesPage() {
       onSuccess: (out) => {
         setQuote(null);
         draft.discard();
-        router.push(`/queue?job=${encodeURIComponent(out.task_id)}`);
+        router.push(`/queue?job=${encodeURIComponent(`classic:${out.task_id}`)}`);
       },
       onError: (error) => setProblem(asApiError(error)),
     });

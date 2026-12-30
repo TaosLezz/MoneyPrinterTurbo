@@ -2,6 +2,7 @@
 
 import json
 import os
+import subprocess
 import uuid
 from pathlib import Path
 
@@ -13,6 +14,9 @@ from app.services import useapi_audio_billing, webui_task
 from app.studio import uploads
 from app.studio.classic import admission
 from app.utils import utils
+
+REAL_SAVE_MATERIAL = material_upload_service.save_material_upload  # the fixture below replaces both
+REAL_SAVE_BGM = bgm_service.save_bgm_upload
 
 
 class Queue:
@@ -241,6 +245,43 @@ def test_rejected_upload_is_a_vietnamese_error_and_leaves_nothing(client, env, m
     assert response.status_code == 422
     assert "Tệp không hợp lệ" in response.text and "bad" not in response.text
     assert _files(env) == before
+
+
+def _tiny(tmp_path, name, *source):
+    """A real media file made by FFmpeg, so the engine's own checks can run on it."""
+    target = tmp_path / name
+    subprocess.run([utils.get_ffmpeg_binary(), "-v", "error", "-y", "-f", "lavfi", "-i", *source, str(target)], check=True)
+    return target.read_bytes()
+
+
+def test_real_clip_and_music_pass_the_engine_checks(client, env, monkeypatch, tmp_path):
+    monkeypatch.setattr(material_upload_service, "save_material_upload", REAL_SAVE_MATERIAL)
+    monkeypatch.setattr(bgm_service, "save_bgm_upload", REAL_SAVE_BGM)
+    clip = make_upload(env, "material", "vàng 1.mp4",
+                       _tiny(tmp_path, "clip.mp4", "color=gold:s=64x112:d=0.4:r=10", "-pix_fmt", "yuv420p"))
+    music = make_upload(env, "bgm", "nhạc.mp3", _tiny(tmp_path, "music.mp3", "sine=440:d=0.4"))
+    response = _generate(client, _body(video_materials=[{"provider": "upload", "url": clip}], bgm_file=music))
+    assert response.status_code == 200, response.text
+    params = env["queue"].calls[0]["params"]
+    assert params.video_materials[0].provider == "local" and os.path.getsize(params.video_materials[0].url) > 0
+    assert (env["storage"] / "bgm" / params.bgm_file).is_file()
+
+
+def test_broken_clip_names_the_file(client, env, monkeypatch):
+    monkeypatch.setattr(material_upload_service, "save_material_upload", REAL_SAVE_MATERIAL)
+    clip = make_upload(env, "material", "hỏng.mp4", b"not a video")
+    response = _generate(client, _body(video_materials=[{"provider": "upload", "url": clip}]))
+    assert response.status_code == 422 and "hỏng.mp4" in response.text
+
+
+def test_a_check_that_could_not_run_does_not_blame_the_file(client, env, monkeypatch):
+    def broken(name, source):
+        raise material_upload_service.MaterialServiceError("ffmpeg missing")
+
+    monkeypatch.setattr(material_upload_service, "save_material_upload", broken)
+    clip = make_upload(env, "material", "clip.mp4", b"clip")
+    response = _generate(client, _body(video_materials=[{"provider": "upload", "url": clip}]))
+    assert response.status_code == 500 and "FFmpeg" in response.text and "Chọn file khác" not in response.text
 
 
 # --- duplicates -----------------------------------------------------------------------------------------------

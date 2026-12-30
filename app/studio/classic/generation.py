@@ -13,7 +13,7 @@ import os
 import time
 import uuid
 from pathlib import Path
-from typing import BinaryIO
+from types import SimpleNamespace
 
 from loguru import logger
 
@@ -32,21 +32,16 @@ USEAPI_VOICE = "useapi_voice"
 USEAPI_MUSIC = "useapi_music"
 
 
-class _Named:
-    """A binary file object with the display name the validators read."""
-
-    def __init__(self, name: str, handle: BinaryIO):
-        self.name = name
-        self._handle = handle
-
-    def read(self, size: int = -1) -> bytes:
-        return self._handle.read(size)
-
-
-def _rejected(exc: Exception) -> errors.StudioError:
+def _rejected(exc: Exception, name: str) -> errors.StudioError:
     logger.warning(f"classic upload rejected: {type(exc).__name__}")
+    if isinstance(exc, (bgm_service.BgmServiceError, material_upload_service.MaterialServiceError, OSError)):
+        # The file may be fine: FFmpeg did not run, the check took too long or the disk refused the copy.
+        return errors.StudioError(
+            500, "upload_not_checked", f"Máy chủ chưa kiểm tra được tệp “{name}”.",
+            "Kiểm tra FFmpeg và ổ đĩa còn trống, rồi thử lại.",
+        )
     return errors.StudioError(
-        422, "upload_rejected", "Tệp không hợp lệ hoặc không đọc được.", "Chọn file khác rồi thử lại.",
+        422, "upload_rejected", f"Tệp không hợp lệ hoặc không đọc được: “{name}”.", "Chọn file khác rồi thử lại.",
     )
 
 
@@ -206,7 +201,7 @@ def stage_uploads(run: StagedRun, task_id: str, params: TaskVideoRequest) -> dic
             with open(path, "rb") as handle:
                 saved = bgm_service.save_bgm_upload(record["name"], handle)
         except (bgm_service.BgmUploadError, bgm_service.BgmServiceError, OSError) as exc:
-            raise _rejected(exc) from exc
+            raise _rejected(exc, record["name"]) from exc
         run.track("bgm", os.path.join(bgm_service.uploaded_bgm_dir(create=False), saved))
         params.bgm_file = saved  # a file name in the BGM library, never a server path
         with open(path, "rb") as handle:
@@ -226,13 +221,13 @@ def stage_uploads(run: StagedRun, task_id: str, params: TaskVideoRequest) -> dic
                 audio_bytes = handle.read()
             task_dir = utils.task_dir(task_id)
             target = build_uploaded_file_path(
-                _Named(record["name"], None), task_dir, VOICEOVER_EXTENSIONS, "custom-audio",
+                SimpleNamespace(name=record["name"]), task_dir, VOICEOVER_EXTENSIONS, "custom-audio",
             )
             # The target is registered before the write, so a crash mid-write still removes it.
             run.track("task", target)
             stage_task_audio(target, audio_bytes)
         except (bgm_service.BgmUploadError, bgm_service.BgmServiceError, OSError, ValueError) as exc:
-            raise _rejected(exc) from exc
+            raise _rejected(exc, record["name"]) from exc
         params.custom_audio_file = target
         digests["custom_audio_file"] = f"{extension}:{hashlib.sha256(audio_bytes).hexdigest()}"
 
@@ -243,10 +238,10 @@ def stage_uploads(run: StagedRun, task_id: str, params: TaskVideoRequest) -> dic
             record, path = _upload_file(upload_id, "material")
             try:
                 with open(path, "rb") as handle:
-                    stored = material_upload_service.save_material_upload(record["name"], _Named(record["name"], handle))
+                    stored = material_upload_service.save_material_upload(record["name"], handle)
             except (material_upload_service.MaterialUploadError, material_upload_service.MaterialServiceError,
                     OSError) as exc:
-                raise _rejected(exc) from exc
+                raise _rejected(exc, record["name"]) from exc
             local_path = os.path.join(utils.storage_dir("local_videos", create=True), stored)
             run.track("material", local_path)
             material = MaterialInfo()

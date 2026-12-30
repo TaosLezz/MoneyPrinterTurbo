@@ -77,3 +77,10 @@ describe("VoicePicker", () => {
     expect(onChange).not.toHaveBeenCalledWith("ed", expect.anything());
   });
 });
+
+it("shows the sample rights and F5 licence beside the selected profile", () => {
+  const profile = { ...voices[0]!, id: "f5:sample", kind: "profile" as const };
+  renderPicker({ value: profile.id, scope: { choices: [profile] } });
+  expect(screen.getByRole("status")).toHaveTextContent("Chỉ dùng giọng mẫu khi được phép");
+  expect(screen.getByRole("status")).toHaveTextContent("CC BY-NC-SA 4.0 · Chỉ dùng phi thương mại");
+});

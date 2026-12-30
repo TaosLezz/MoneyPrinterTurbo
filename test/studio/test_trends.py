@@ -316,3 +316,39 @@ def test_readiness_says_why_the_gpu_steps_are_off(client, monkeypatch):
     assert out == {"ok": False, "reason": "Không thấy GPU NVIDIA.", "action": "Chạy trên máy có GPU."}
     monkeypatch.setattr(service, "gpu_check", lambda: Check(key="gpu", label="GPU", ok=True, reason="có GPU"))
     assert client.get("/api/v1/studio/trends/readiness").json() == {"ok": True, "reason": "", "action": ""}
+
+
+def test_reveal_uses_only_the_local_result_folder(env, monkeypatch):
+    calls = []
+    monkeypatch.setattr(service.subprocess, "Popen", lambda args, **kwargs: calls.append(args))
+    monkeypatch.setattr(service, "local_desktop", lambda: False)
+    with pytest.raises(StudioError):
+        service.reveal(KEY)
+    monkeypatch.setattr(service, "local_desktop", lambda: True)
+    with pytest.raises(StudioError):
+        service.reveal("../outside")
+    with pytest.raises(StudioError):
+        service.reveal(KEY)
+    folder = env / KEY
+    folder.mkdir()
+    (folder / "result.json").write_text("{}", "utf8")
+    service.reveal(KEY)
+    assert [args[-1] for args in calls] == [str(folder.resolve())]
+
+
+def test_reveal_route_blocks_remote_clients(client, monkeypatch):
+    monkeypatch.setattr(service, "reveal", lambda key: pytest.fail("remote folder request"))
+    response = client.post(f"/api/v1/studio/trends/videos/{KEY}/reveal")
+    assert response.status_code == 403
+
+
+def test_reveal_rejects_redirected_folder(env, monkeypatch):
+    monkeypatch.setattr(service, "local_desktop", lambda: True)
+    monkeypatch.setattr(service.subprocess, "Popen", lambda *a, **kw: pytest.fail("redirected folder"))
+    folder = env / KEY
+    folder.mkdir()
+    (folder / "result.json").write_text("{}", "utf8")
+    resolve = type(folder).resolve
+    monkeypatch.setattr(type(folder), "resolve", lambda path: env.parent if path == folder else resolve(path))
+    with pytest.raises(StudioError):
+        service.reveal(KEY)

@@ -2,10 +2,11 @@
 
 from __future__ import annotations
 
-from fastapi import Query
+from fastapi import Query, Request, Response
 from pydantic import BaseModel, Field
 
 from app.controllers.studio import new_router
+from app.studio.errors import StudioError
 from app.studio.trends import service
 from app.studio.trends.service import (
     GENRES, Approved, JobRef, Offsets, TrendSettingsOut, VideoDetail, VideoPage,
@@ -69,6 +70,14 @@ def videos(q: str = Query("", max_length=120)) -> VideoPage:
 @router.get("/videos/{key}", response_model=VideoDetail, summary="One video: states, takes, transcripts, job")
 def video(key: str) -> VideoDetail:
     return service.detail(key)
+
+
+@router.post("/videos/{key}/reveal", status_code=204, summary="Show the folder shared by the takes")
+def reveal(key: str, request: Request) -> Response:
+    if not request.client or request.client.host not in {"127.0.0.1", "::1", "localhost"}:
+        raise StudioError(403, "loopback_only", "Chỉ mở được thư mục trên máy chạy Studio.")
+    service.reveal(key)
+    return Response(status_code=204)
 
 
 @router.post("/videos/{key}/separate", response_model=JobRef, summary="Separate the voice of the first 40 seconds")

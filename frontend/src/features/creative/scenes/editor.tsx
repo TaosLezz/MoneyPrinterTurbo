@@ -12,6 +12,7 @@ import { logicMessages } from "../messages.logic";
 import { cn } from "@/lib/utils/cn";
 import { changedShots, groupProblems, NARRATION_MAX, SCENE_DURATION_MAX, validateShot, type ShotDraft } from "../logic";
 import { scenesKeys, useBoard, useSaveBoard, type BoardDetail, type EditResult } from "./api";
+import { Research } from "./research";
 import { BuildPanel } from "./build";
 import { scenesMessages } from "./messages";
 
@@ -227,19 +228,7 @@ function EditorBody({
                 ))
               )}
             </section>
-            {detail.facts.length > 0 ? (
-              <section aria-labelledby="board-facts" className="flex flex-col gap-2">
-                <h3 id="board-facts" className="text-sm font-medium">{t("facts")}</h3>
-                <ul className="flex flex-col gap-2">
-                  {detail.facts.map((fact, index) => (
-                    <li key={index} className="flex flex-col gap-0.5 text-sm">
-                      <span>{String(fact.claim ?? "")}</span>
-                      {fact.verified === false ? <span className="text-xs text-warning">{t("factUnverified")}</span> : null}
-                    </li>
-                  ))}
-                </ul>
-              </section>
-            ) : null}
+            <Research facts={detail.facts} credits={detail.credits} />
           </section>
         </div>
       </div>

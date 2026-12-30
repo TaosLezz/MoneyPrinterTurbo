@@ -260,3 +260,21 @@ def test_start_says_queue_missing_instead_of_crashing(client, jobs, monkeypatch)
     monkeypatch.setattr(local, "_shared_queue", missing)
     resp = client.post("/api/v1/studio/local/start", json=_draft(idempotency_key="key-noqueue-1"))
     assert resp.status_code == 424 and resp.json()["data"]["code"] == "local_queue_missing"
+
+
+def test_options_only_offer_an_existing_sample(client, queue, tmp_path, monkeypatch):
+    from app.studio import media
+
+    monkeypatch.setattr(media, "root_path", lambda key: tmp_path)
+    url = "/api/v1/studio/local/options"
+    assert client.get(url).json()["sample_url"] is None
+    (tmp_path / "JuniorAI-01.mp4").write_bytes(b"sample")
+    assert client.get(url).json()["sample_url"] == "/api/v1/studio/media/vn-outputs/JuniorAI-01.mp4"
+
+
+def test_ordered_clips_reach_queue_in_playback_order(client, queue):
+    clips = ["b" * 64, "a" * 64]
+    body = _draft(seconds=10, clip_mode="ordered", clips=clips)
+    response = client.post("/api/v1/studio/local/start", json=body)
+    assert response.is_success
+    assert queue.calls[0]["options"]["clips"] == clips

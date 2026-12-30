@@ -14,7 +14,6 @@ export type VoiceOut = components["schemas"]["VoiceOut"];
 export const localKeys = {
   options: ["create-local", "options"] as const,
   suggestions: ["create-local", "suggestions"] as const,
-  voices: ["create-local", "voices"] as const,
   report: (runId: string) => ["create-local", "report", runId] as const,
 };
 
@@ -31,18 +30,6 @@ export function useLocalSuggestions() {
     queryKey: localKeys.suggestions,
     queryFn: ({ signal }) => unwrap(api.GET("/api/v1/studio/local/suggestions", { signal })),
     staleTime: 5 * 60_000,
-  });
-}
-
-/** Voices the engine can use. Only ready ones are offered; "Tự động" is always there (see state.ts). */
-export function useLocalVoices() {
-  return useQuery({
-    queryKey: localKeys.voices,
-    queryFn: async ({ signal }) => {
-      const page = await unwrap(api.GET("/api/v1/studio/voices", { params: { query: { size: 200 } }, signal }));
-      return page.items as VoiceOut[];
-    },
-    staleTime: 60_000,
   });
 }
 

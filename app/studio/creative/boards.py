@@ -15,6 +15,7 @@ from pydantic import BaseModel, Field
 
 from app.creative import pipeline
 from app.creative.contracts import Storyboard, load
+from app.creative.planner.research import is_unverified
 from app.studio import media as media_service
 from app.studio.contracts import MediaRef
 from app.studio.errors import not_found
@@ -68,6 +69,7 @@ class BoardItem(BaseModel):
 class BoardDetail(BoardItem):
     revision: str = Field(description="Version of the file; pass it back in an edit")
     shots_detail: list[dict] = Field([], description="Per shot: id, seconds, visual, narration, kit")
+    credits: list[str] = []
     facts: list[dict] = Field([], description="Facts with sources; unverified ones are flagged")
 
 
@@ -183,10 +185,12 @@ def get_board(token: str) -> BoardDetail:
             "id": f.id,
             "claim": f.claim,
             "kind": f.kind,
-            "verified": bool(f.sources or f.check),
+            "verified": not is_unverified(f) and bool(f.sources or f.check),
+            "check": f.check,
             "sources": [s.model_dump() for s in f.sources],
         }
         for f in board.facts
     ]
     revision = revision_of(path.read_text("utf-8"))
-    return BoardDetail(**base.model_dump(), revision=revision, shots_detail=shots, facts=facts)
+    return BoardDetail(**base.model_dump(), revision=revision, shots_detail=shots, facts=facts,
+                       credits=board.credits)

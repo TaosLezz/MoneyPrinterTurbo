@@ -1,5 +1,7 @@
 "use client";
 
+import { ProfileNotice } from "../voices/profile-notice";
+import { ClipOrder } from "./clip-order";
 import { Disclosure, Field, Input, Label, RadioCards, SegmentedControl, Select, Slider, Switch, Textarea, Skeleton } from "@/components/ui";
 import { useState } from "react";
 import { useT } from "@/i18n";
@@ -125,6 +127,7 @@ export function LocalFormFields(props: FormProps) {
           </Field>
         </div>
         <p className="text-xs text-muted-foreground">{t("format")}</p>
+        <ProfileNotice voice={voices?.find(v => v.id === value.voice)} />
       </section>
 
       <section aria-labelledby="sec-style" className="flex flex-col gap-4">
@@ -207,17 +210,18 @@ export function LocalFormFields(props: FormProps) {
           <Slider id="music" label={t("music")} value={value.music} min={0} max={40} step={1}
             format={(v) => `${v}%`} disabled={disabled} onValueChange={(music) => patch({ music })} />
           <div className="flex flex-col gap-2">
-            <Label>B-roll</Label>
+            <Label>{t("clipSource")}</Label>
             <RadioCards
-              label="B-roll"
-              value="auto"
-              onValueChange={() => undefined}
+              label={t("clipSource")}
+              value={value.clips ? "ordered" : "auto"}
+              onValueChange={mode => patch({ clips: mode === "ordered" ? [] : undefined })}
               columns={2}
               options={[
-                { value: "auto", title: t("clipsAuto"), description: t("clipsAutoDesc") },
-                { value: "ordered", title: t("clipsOrdered"), description: t("clipsOrderedDesc"), disabled: true, disabledReason: t("clipsOrderedReason") },
+                { value: "auto", title: t("clipsAuto"), description: t("clipsAutoDesc"), disabled },
+                { value: "ordered", title: t("clipsOrdered"), description: t("clipsOrderedDesc"), disabled },
               ]}
             />
+            {value.clips && <ClipOrder ids={value.clips} scenes={scenes} disabled={disabled} change={clips => patch({ clips })} />}
           </div>
         </div>
       </Disclosure>
@@ -276,10 +280,10 @@ function writerCards(writers: WriterOption[], t: (key: "writerOllama" | "writerO
 }
 
 function voiceOptions(voices: VoiceOut[] | undefined, t: (key: "voiceAuto" | "voiceNone") => string) {
-  const ready = (voices ?? []).filter((voice) => voice.state === "ready");
+  const ready = (voices ?? []).filter((voice) => voice.state === "ready" || (voice.kind === "profile" && voice.state === "unknown"));
   return [
     { value: AUTO_VOICE, label: t("voiceAuto") },
-    ...ready.map((voice) => ({ value: voice.id, label: voice.name })),
+    ...ready.map((voice) => ({ value: voice.id, label: voice.kind === "profile" ? voice.name + " · " + voice.engine : voice.name })),
     ...(ready.length === 0 ? [{ value: "__none", label: t("voiceNone"), disabled: true }] : []),
   ];
 }

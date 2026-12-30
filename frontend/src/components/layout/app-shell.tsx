@@ -1,8 +1,9 @@
 "use client";
 
 import { usePathname } from "next/navigation";
-import type { ReactNode } from "react";
+import { Suspense, type ReactNode } from "react";
 
+import { Tour } from "../tour";
 import { CommandPalette } from "./command-palette";
 import { BackendBanner } from "./backend-banner";
 import { ShortcutsHelp } from "./shortcuts-help";
@@ -38,6 +39,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       </div>
       <CommandPalette />
       <ShortcutsHelp />
+      <Suspense><Tour /></Suspense>
       {/* The desktop window removes its loading screen when this element exists (desktop/ui/startup.js). */}
       <span id="mpt-desktop-ready" hidden />
     </div>

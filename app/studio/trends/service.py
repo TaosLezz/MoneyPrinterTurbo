@@ -6,6 +6,7 @@ import datetime as dt
 import json
 import os
 import re
+import subprocess
 import sys
 import threading
 from pathlib import Path
@@ -18,6 +19,7 @@ from app.studio import background, media
 from app.studio.contracts import MediaRef
 from app.studio.cartoons.readiness import gpu_check
 from app.studio.errors import StudioError, not_found
+from app.studio.local_desktop import local_desktop
 from vn import trends as engine
 
 ENGINE = "voice-trend"
@@ -105,6 +107,7 @@ class JobRef(BaseModel):
 
 
 class VideoDetail(BaseModel):
+    can_reveal: bool = False
     video: VideoRow
     original: MediaRef | None = None
     isolated: MediaRef | None = None
@@ -133,7 +136,10 @@ def check_key(key: str) -> str:
 
 
 def _folder(key: str) -> Path:
-    return engine.BASE / check_key(key)
+    folder = engine.BASE / check_key(key)
+    if folder.is_symlink() or folder.resolve().parent != engine.BASE.resolve():
+        raise not_found("video này")
+    return folder
 
 
 def paths(kind: str, key: str) -> tuple[Path, Path]:
@@ -374,6 +380,22 @@ def _media(key: str, name: str) -> MediaRef | None:
     return media.ref(MEDIA_ROOT, f"{key}/{name}") if (_folder(key) / name).is_file() else None
 
 
+def reveal(key: str) -> None:
+    from app.studio.projects import reveal_argv
+
+    if not local_desktop():
+        raise StudioError(403, "desktop_only", "Chỉ mở được thư mục trên máy chạy Studio.")
+    _require_listed(key)
+    folder = _folder(key)
+    if not (folder / "result.json").is_file():
+        raise not_found("báo cáo này")
+    try:
+        subprocess.Popen(reveal_argv(folder.resolve()), stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                         stderr=subprocess.DEVNULL, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+    except OSError:
+        raise StudioError(503, "folder_unavailable", "Không mở được thư mục.") from None
+
+
 def detail(key: str) -> VideoDetail:
     _require_listed(key)
     entry = next((e for e in _index().get("videos", []) if isinstance(e, dict) and e.get("id") == key), {"id": key})
@@ -388,6 +410,7 @@ def detail(key: str) -> VideoDetail:
              for t in result.get("takes", [])]
     active = _active("separate", key) or _active("evaluate", key) or _active("enroll", key)
     return VideoDetail(
+        can_reveal=local_desktop() and bool(takes),
         video=video,
         original=_media(key, "original.wav"),
         isolated=_media(key, "isolated.wav"),

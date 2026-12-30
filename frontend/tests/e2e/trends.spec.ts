@@ -27,6 +27,10 @@ test("trends: list, next step with the GPU reason, rights gate, takes, and no pr
   await expect(page.getByRole("heading", { name: "Ba lượt thử" })).toBeVisible();
   await expect(page.getByText("Lượt tốt nhất").first()).toBeVisible();
   await expect(page.getByText(/F5 ViVoice chỉ dùng phi thương mại/)).toBeVisible();
+  await page.getByText("Đối chiếu lời đọc", { exact: true }).click();
+  await expect(page.getByText(/Lượt 2 · Xin chào.*Cần nghe lại/)).toBeVisible();
+  await page.getByText("Đọc báo cáo · Lượt 2", { exact: true }).click();
+  await expect(page.getByText(/Whisper nghe được.*Xin chào/).filter({ visible: true })).toHaveCount(1);
   const enroll = page.getByRole("button", { name: "Lưu giọng cho thể loại" });
   await expect(enroll).toBeDisabled();
 

@@ -107,3 +107,9 @@ export function useUseVoice(key: string) {
     mutationFn: () => unwrap(api.POST("/api/v1/studio/trends/videos/{key}/use", { params: { path: { key } } })),
   });
 }
+
+export function useRevealTakes(key: string) {
+  return useMutation({
+    mutationFn: () => unwrap(api.POST("/api/v1/studio/trends/videos/{key}/reveal", { params: { path: { key } } })),
+  });
+}

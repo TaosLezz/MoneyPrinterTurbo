@@ -12,7 +12,8 @@ import { api, unwrap } from "@/lib/api/client";
 import { asApiError, type ApiError } from "@/lib/api/errors";
 import { useLocalDraft } from "@/hooks/use-local-draft";
 import { useT } from "@/i18n";
-import { useLocalOptions, useLocalSuggestions, useLocalVoices, useStartLocal, type RunStart } from "./api";
+import { useAllVoices } from "../voices/api";
+import { useLocalOptions, useLocalSuggestions, useStartLocal, type RunStart } from "./api";
 import { LocalFormFields, consentFor } from "./form";
 import { LatestVideo } from "./latest";
 import { LocalReport } from "./local-report";
@@ -56,7 +57,7 @@ function LocalPage() {
   const patch = useCallback((next: Partial<LocalForm>) => draft.set((current) => ({ ...current, ...next })), [draft]);
 
   const options = useLocalOptions();
-  const voices = useLocalVoices();
+  const voices = useAllVoices().data?.items.filter(voice => voice.source === "local");
   const suggestions = useLocalSuggestions();
 
   // Consent and the key are per run: never in the draft, never in storage.
@@ -98,7 +99,7 @@ function LocalPage() {
   const voiceLabel =
     form.voice === AUTO_VOICE
       ? t("voiceAuto")
-      : (voices.data ?? []).find((voice) => voice.id === form.voice)?.name ?? form.voice;
+      : (voices ?? []).find((voice) => voice.id === form.voice)?.name ?? form.voice;
   const ready = readiness({ form, options: options.data as LocalOptions | undefined, consentGiven: consent, voiceLabel }, t);
   const consentText = form.mode === "ai" ? consentFor(form.writer, (options.data as LocalOptions | undefined)?.writers) : null;
 
@@ -176,13 +177,13 @@ function LocalPage() {
           {start.isPending ? t("creating") : t("create")}
         </Button>
       }
-      note={<><span className="block">{t("draftKept")}</span><LatestVideo /></>}
+      note={<><span className="block">{t("draftKept")}</span><LatestVideo sampleUrl={options.data?.sample_url} /></>}
     >
       <LocalFormFields
         value={form}
         patch={patch}
         options={options.data as LocalOptions | undefined}
-        voices={voices.data}
+        voices={voices}
         suggestions={suggestions.data}
         consent={consent}
         onConsent={setConsent}

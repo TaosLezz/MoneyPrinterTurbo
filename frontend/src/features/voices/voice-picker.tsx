@@ -5,6 +5,7 @@ import { Button, Popover, PopoverContent, PopoverTrigger, Sheet, SheetContent, S
 import { useT } from "@/i18n";
 import { useAllVoices, useProviders, type VoiceOut } from "./api";
 import { messages } from "./messages";
+import { ProfileNotice } from "./profile-notice";
 import { VoiceList } from "./voice-list";
 import { voiceMatches } from "./facets";
 import { ConsentPrompt } from "./consent";
@@ -154,6 +155,7 @@ export function VoicePicker({ id, label, value, onChange, onClear, scope, disabl
           <div id={labelId} className="sr-only">{t("pickerTitle")}</div>
           {body}
         </SheetContent>
+        <ProfileNotice voice={chosen} />
       </Sheet>
     );
   }
@@ -165,6 +167,7 @@ export function VoicePicker({ id, label, value, onChange, onClear, scope, disabl
         <h3 id={labelId} className="text-sm font-semibold">{t("pickerTitle")}</h3>
         {body}
       </PopoverContent>
+      <ProfileNotice voice={chosen} />
     </Popover>
   );
 }

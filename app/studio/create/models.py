@@ -44,6 +44,7 @@ class SecondsRange(BaseModel):
 
 
 class LocalOptions(BaseModel):
+    sample_url: str | None = None
     engine: Readiness
     writers: list[WriterOption]
     hermes: Readiness

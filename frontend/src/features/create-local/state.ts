@@ -26,6 +26,7 @@ export type LocalForm = {
   music: number;
   captions: boolean;
   dissolve: boolean;
+  clips?: string[];
 };
 
 export const DRAFT_VERSION = 1;
@@ -71,6 +72,9 @@ export function isLocalForm(value: unknown): value is LocalForm {
     typeof v.fresh === "boolean" &&
     typeof v.music === "number" &&
     typeof v.captions === "boolean" &&
+    (v.clips === undefined || (Array.isArray(v.clips) && v.clips.length <= 12 &&
+      v.clips.every(id => typeof id === "string" && /^[a-f0-9]{64}$/.test(id)) &&
+      new Set(v.clips).size === v.clips.length)) &&
     typeof v.dissolve === "boolean"
   );
 }
@@ -157,6 +161,9 @@ export function readiness(input: {
   }
 
   const scenes = Math.floor(form.seconds / SECONDS_PER_LINE);
+  if (form.clips && form.clips.length !== scenes) {
+    missing.push({ id: "clips", text: t("clipCount", { scenes, count: form.clips.length }) });
+  }
   made.push(scriptMode ? t("madeScript", { seconds: form.seconds, count: check.count, scenes }) : t("madeAi", { seconds: form.seconds, scenes }));
   made.push(t("madeVoice", { voice: voiceLabel }));
   made.push(t("madeStyle", { style: form.style === "review" ? t("styleReview") : t("styleStandard") }));
@@ -177,8 +184,8 @@ export function buildStartBody(form: LocalForm, apiKey: string, consentGiven: bo
     hermes: form.hermes,
     fresh: form.fresh,
     script: scriptMode ? form.script : null,
-    clip_mode: "auto",
-    clips: [],
+    clip_mode: form.clips ? "ordered" : "auto",
+    clips: form.clips ?? [],
     music: form.music,
     captions: form.captions,
     dissolve: form.dissolve,

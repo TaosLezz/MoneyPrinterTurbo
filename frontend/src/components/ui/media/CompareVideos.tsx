@@ -97,6 +97,7 @@ export function CompareVideos({ items, className, label, driftTolerance = 0.15 }
                     refs.current[i] = el;
                   }}
                   src={item.media.url}
+                  poster={item.media.poster ?? undefined}
                   preload="metadata"
                   playsInline
                   muted={!isHeard}

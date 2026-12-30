@@ -12,7 +12,7 @@ import {
   nextStep, offsetOutOfRange, reachesSaveRule, segmentsOverlap, formatDateVi, formatViews, LIMITS, type NextStep,
 } from "./logic";
 import {
-  FINAL_JOB_STATES, useStartEnroll, useStartEvaluate, useStartSeparate, useTrendDetail, useTrendJob, useUseVoice,
+  useRevealTakes, FINAL_JOB_STATES, useStartEnroll, useStartEvaluate, useStartSeparate, useTrendDetail, useTrendJob, useUseVoice,
   type ReadyOut, type TakeOut,
 } from "./api";
 
@@ -42,6 +42,7 @@ export function VideoDetail({ videoId, ready }: { videoId: string; ready: ReadyO
   const evaluate = useStartEvaluate(videoId);
   const enroll = useStartEnroll(videoId);
   const use = useUseVoice(videoId);
+  const reveal = useRevealTakes(videoId);
 
   const finished = job.data && FINAL_JOB_STATES.includes(job.data.state);
   useEffect(() => {
@@ -254,21 +255,43 @@ export function VideoDetail({ videoId, ready }: { videoId: string; ready: ReadyO
       {takes.length > 0 ? (
         <section aria-labelledby="trend-takes" className="flex flex-col gap-4 border-t border-border pt-6">
           <h3 id="trend-takes" className="text-sm font-medium text-foreground">{t("takesTitle")}</h3>
+          <details className="text-sm">
+            <summary className="cursor-pointer font-medium">{t("compareText")}</summary>
+            <p className="my-2">{t("textLabel")} · {detail.data.text}</p>
+            {detail.data.original_asr && <p>{t("original")} · {detail.data.original_asr}</p>}
+            {takes.map((take, index) => (
+              <p key={index} className="mt-2">
+                {t("takeLabel", { n: index + 1 })} · {take.errors > 0
+                  ? <mark className="bg-transparent text-warning">{take.heard} ({t("weakLine")})</mark>
+                  : take.heard}
+              </p>
+            ))}
+          </details>
+          {detail.data.can_reveal && (
+            <Button variant="secondary" className="w-fit" loading={reveal.isPending}
+              onClick={() => { setActionError(""); reveal.mutate(undefined, { onError: onFail }); }}>
+              {t("folder")}
+            </Button>
+          )}
           <ol className="flex flex-col gap-4">
             {takes.map((take, index) => (
               <li key={`${index}-${take.similarity}`} className="flex flex-col gap-2">
                 <div className="flex items-center gap-2 text-sm">
-                  <span className="font-medium text-foreground">{index === 0 ? t("bestTake") : t("takeLabel", { n: index + 1 })}</span>
+                  <span className="font-medium text-foreground">{t("takeLabel", { n: index + 1 })}</span>
                   {index === 0 ? <Badge>{t("bestTake")}</Badge> : null}
                 </div>
                 {take.media ? <AudioPlayer media={take.media} variant="row" /> : null}
-                <p className="text-xs text-muted-foreground">
-                  {t("metricsLine", { rate: take.metrics.rate ?? "-", db: take.metrics.db ?? "-", pauses: take.metrics.pauses ?? "-", errors: take.errors })}
-                </p>
-                <p className="text-xs text-secondary-foreground">
-                  {t("similarityLabel")}: {take.similarity.toFixed(4)} · {reachesSaveRule(take.similarity) ? t("reachesRule") : t("belowRule")}
-                </p>
-                <p className="text-sm text-secondary-foreground">{t("heard")}: {take.heard}</p>
+                {take.errors > 0 && <p className="text-sm text-warning">{t("weakLine")}</p>}
+                <details className="space-y-2">
+                  <summary className="cursor-pointer text-sm">{t("report")} · {t("takeLabel", { n: index + 1 })}</summary>
+                  <p className="text-xs text-muted-foreground">
+                    {t("metricsLine", { rate: take.metrics.rate ?? "-", db: take.metrics.db ?? "-", pauses: take.metrics.pauses ?? "-", errors: take.errors })}
+                  </p>
+                  <p className="text-xs text-secondary-foreground">
+                    {t("similarityLabel")}: {take.similarity.toFixed(4)} · {reachesSaveRule(take.similarity) ? t("reachesRule") : t("belowRule")}
+                  </p>
+                  <p className="text-sm text-secondary-foreground">{t("heard")}: {take.heard}</p>
+                </details>
               </li>
             ))}
           </ol>

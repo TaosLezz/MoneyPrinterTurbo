@@ -161,7 +161,14 @@ def _writer_options() -> list[WriterOption]:
 def options() -> LocalOptions:
     writers = _writer_options()
     ollama_ok = next(w for w in writers if w.id == "ollama").ready
+    from app.studio import media
+
+    try:
+        sample_url = media.ref("vn-outputs", "JuniorAI-01.mp4").url
+    except (StudioError, OSError):
+        sample_url = None
     return LocalOptions(
+        sample_url=sample_url,
         engine=_voices_ready(),
         writers=writers,
         hermes=Readiness(

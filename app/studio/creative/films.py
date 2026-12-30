@@ -305,6 +305,14 @@ def get_film(name: str) -> FilmDetail:
                     evidence=f.evidence, fix=f.fix)
             for f in report.findings
         ]
+    from app.studio.project_details import read_json
+
+    output = read_json(folder / "output.json")
+    credits = output.get("credits") if isinstance(output, dict) else None
+    if isinstance(credits, list):
+        detail.credits = [line for line in credits if isinstance(line, str) and line.strip()]
+    if not detail.credits and board is not None:
+        detail.credits = board.credits
     detail.subtitles = any(folder.glob("*.vtt"))
     if board is not None:
         detail.sound = SoundFacts(voice=_voice_name(board.voice), music=board.music or "")

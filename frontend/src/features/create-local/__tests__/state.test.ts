@@ -94,3 +94,14 @@ describe("buildStartBody", () => {
     expect(body.script).toBeNull();
   });
 });
+
+it("keeps clip order and blocks incomplete selections after length changes", () => {
+  const clips = ["b".repeat(64), "a".repeat(64)];
+  const form = { ...DEFAULT_FORM, topic: "Biển", seconds: 10, clips };
+  const input = { form, options: READY_OPTIONS, voiceLabel: "Ly", consentGiven: false };
+  expect(readiness(input).canStart).toBe(true);
+  expect(buildStartBody(form, "", false, "run")).toMatchObject({ clip_mode: "ordered", clips });
+  expect(readiness({ ...input, form: { ...form, seconds: 15 } }).canStart).toBe(false);
+  expect(isLocalForm({ ...form, clips: ["../file"] })).toBe(false);
+  expect(isLocalForm({ ...form, clips: [clips[0], clips[0]] })).toBe(false);
+});

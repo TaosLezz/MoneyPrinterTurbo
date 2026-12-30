@@ -46,3 +46,36 @@ test("no horizontal scroll on the Studio Việt screen", async ({ page }) => {
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth);
   expect(overflow).toBe(false);
 });
+
+test("ordered selection lists available clips and preserves playback order", async ({ page }) => {
+  const items = ["Biển", "Núi", "Sông"].map((title, i) => ({
+    title, id: String(i).repeat(64), duration: 5, online: i !== 2, kind: "clip",
+  }));
+  await page.route("**/studio/library/items?*", route => route.fulfill({ json: { items, next_cursor: null, total: 3 } }));
+  await page.goto("/create/local");
+  await page.getByText("Tùy chỉnh thêm", { exact: true }).click();
+  await page.getByRole("radio", { name: /Chọn cảnh theo thứ tự/ }).click();
+  const select = page.getByRole("combobox", { name: "Thêm cảnh" });
+  await select.selectOption({ label: "Núi · 5 giây · 111111" });
+  await select.selectOption({ label: "Biển · 5 giây · 000000" });
+  await expect(select.getByRole("option", { name: /Sông/ })).toHaveCount(0);
+  await expect(page.getByText(/Cảnh 1 · Núi/)).toBeVisible();
+  await page.getByRole("button", { name: "Bỏ cảnh 1" }).click();
+  await expect(page.getByText(/Cảnh 1 · Biển/)).toBeVisible();
+});
+
+test("help replays the four control steps by keyboard", async ({ page }) => {
+  await page.goto("/create/local");
+  await page.keyboard.press("?");
+  await page.getByRole("link", { name: "Hướng dẫn tạo video" }).click();
+  await page.getByRole("button", { name: "Xem hướng dẫn từng bước" }).press("Enter");
+  for (const name of [/dịch vụ viết kịch bản/, /kho hình ảnh/, /dịch vụ đọc lời/]) {
+    const step = page.getByRole("complementary", { name });
+    await expect(step.getByRole("button", { name: "Đến mục này" })).toBeVisible();
+    await step.getByRole("button", { name: "Tiếp theo" }).press("Enter");
+  }
+  const end = page.getByRole("complementary", { name: /Nhập chủ đề/ });
+  await end.getByRole("button", { name: "Xong" }).press("Escape");
+  await expect(end).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Tạo video", exact: true }).first()).toBeVisible();
+});

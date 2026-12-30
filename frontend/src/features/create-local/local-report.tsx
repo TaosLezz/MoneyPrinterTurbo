@@ -8,6 +8,7 @@ import { Badge, Button, ErrorState, InlineAlert, Panel, PanelHeader, Progress, S
 import { useT } from "@/i18n";
 import { useCancelJob, useJob, useRetryJob } from "@/lib/api/jobs";
 import { useLocalReport, type RunReport } from "./api";
+import { FinishedVideo } from "./finished-video";
 import { messages } from "./messages";
 import { formatTimecode } from "@/components/ui/timecode";
 
@@ -37,13 +38,7 @@ export function LocalReport({ runId, onRestarted }: { runId: string; onRestarted
       <StateCard report={report} actions={onRestarted ? <RunActions runId={runId} state={report.state} onRestarted={onRestarted} /> : null} />
       {report.state === "done" && report.video ? (
         <Panel className="overflow-hidden p-0">
-          <video
-            controls
-            preload="metadata"
-            src={report.video.url}
-            className="mx-auto block max-h-[70vh] w-auto max-w-full bg-black"
-            aria-label={report.topic || t("title")}
-          />
+          <FinishedVideo video={report.video} runId={runId} label={report.topic || t("title")} />
           <div className="flex items-center justify-between gap-3 border-t border-border p-3">
             <span className="truncate text-sm text-secondary-foreground">{report.video.name}</span>
             <a href={report.video.download} download={report.video.name}>

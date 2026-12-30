@@ -93,3 +93,18 @@ def test_unverified_fact_sets_warning(made):
     assert detail.facts_warning is True
     assert detail.facts[0].unverified is True
     assert detail.facts[1].unverified is False
+
+
+def test_research_and_credits(client, made):
+    path = made / "directed.json"
+    data = json.loads(path.read_text("utf8"))
+    data["facts"][0]["check"] = "UNVERIFIED: no source"
+    data["credits"] = ["Board credit"]
+    path.write_text(json.dumps(data), "utf8")
+    token = client.get("/api/v1/studio/creative/storyboards").json()[0]["id"]
+    board = client.get(f"/api/v1/studio/creative/storyboards/{token}").json()
+    assert board["facts"][0]["verified"] is False
+    assert board["facts"][0]["check"] == "UNVERIFIED: no source"
+    assert board["credits"] == films_service.get_film("t1").credits == ["Board credit"]
+    (made / "output.json").write_text('{"credits":["Final credit"]}', "utf8")
+    assert films_service.get_film("t1").credits == ["Final credit"]

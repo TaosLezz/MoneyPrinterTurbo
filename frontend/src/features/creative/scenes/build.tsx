@@ -15,6 +15,7 @@ import {
   projectIdOfFilm,
 } from "../logic";
 import { useBuildStatus, useFilm, useStartBuild, useStopBuild, type BoardDetail } from "./api";
+import { Research } from "./research";
 import { scenesMessages } from "./messages";
 
 /** Stage names the engine writes into its log, as message keys. Unknown ones show as "stageUnknown". */
@@ -101,6 +102,7 @@ function BuildResult({ film }: { film: string }) {
     <div className="flex flex-col gap-3">
       <span className="text-sm font-medium">{t("result")}</span>
       {url ? <video src={url} controls preload="metadata" className="aspect-video w-full max-w-md rounded-lg bg-background" poster={detail.data?.video?.poster ?? undefined} /> : null}
+      {detail.data && <Research facts={detail.data.facts} credits={detail.data.credits} />}
       <Link
         href={`/projects/${encodeURIComponent(projectIdOfFilm(film))}`}
         className="w-fit text-sm text-accent underline-offset-4 hover:underline"

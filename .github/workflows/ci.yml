@@ -10,7 +10,7 @@ jobs:
   tests:
     name: Python ${{ matrix.python-version }} tests
     runs-on: ubuntu-latest
-    # The whole suite with coverage takes 23 minutes on Python 3.11 and more than 30 on 3.13.
+    # The whole suite with coverage takes 20 to more than 30 minutes, depending on the runner.
     timeout-minutes: 75
 
     strategy:

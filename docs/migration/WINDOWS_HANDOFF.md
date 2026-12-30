@@ -4,7 +4,7 @@ Tài liệu này dành cho Codex trên máy Windows có GPU và cho chủ dự �
 
 ## Trạng thái
 
-Nhánh `main`. Mã đã kiểm tra: `c2caab2`, các commit sau đó chỉ đổi tài liệu. Xem [kết quả trên Mac](TEST_REPORT.md) và mục 9.
+Nhánh `main`. Mã đã kiểm tra: `c2caab2`. Các commit sau đó đổi tài liệu, test, CI và phông phụ đề dự phòng trong `vn/studio.py` (Windows dựng lại bộ nhớ đệm cảnh quay một lần). Xem [kết quả trên Mac](TEST_REPORT.md) và mục 9.
 
 ## 1. Tóm tắt
 

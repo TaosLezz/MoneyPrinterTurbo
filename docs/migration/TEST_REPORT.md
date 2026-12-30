@@ -15,7 +15,12 @@ It checks the files again after shutdown. The real runs below were separate.
 | Check | Result | How to run |
 |---|---|---|
 | Playwright | 425 passed, 0 failed, 13 skipped. `config.toml` came back byte for byte | `python scripts/studio_e2e.py` |
-| Python | 8411 passed, 2 failed (both older than this work, see below), 93 skipped | `python -X utf8 -m pytest -q` on groups of `test/**/test_*.py` files, excluding browser tests and the three SciPy modules below |
+| Python | 8411 passed, 2 failed (both older than this work, see below), 98 skipped, whole suite in one process | `python -X utf8 -m pytest -q test` |
+| Python without FFmpeg | 8248 passed, 0 failed, 263 skipped | The same command with FFmpeg off the `PATH`, as in the first test step on GitHub |
+| Speech modules | 100 passed with SciPy installed for the run (`test_vietnamese_footage.py`, `test_vietnamese_local.py`, `test_vietnamese_profiles.py`, `test_sitcom.py`) | The first three are skipped where SciPy is missing. It is one of the speech packages, not of `pyproject.toml` |
+| GitHub, Linux, browser suite | 424 passed, 1 passed only at the second try (`library.spec.ts`, Escape closes the details), 13 skipped | Job `Studio end-to-end` |
+| GitHub, Linux, Python 3.13 | 8244 passed, 0 failed, 209 skipped | First test step of the job `Python 3.13 tests` |
+| GitHub, Windows | PASS, smoke tests only, including `test_launcher.py` | Job `Windows smoke tests` |
 | Vitest | 398 passed, 0 failed | `pnpm test` |
 | TypeScript strict | PASS | `pnpm typecheck` |
 | ESLint | PASS | `pnpm lint` |
@@ -96,8 +101,8 @@ r2's code review led to seven fixes. Earlier Claude reviews are recorded in [Pro
 
 ## Baseline before migration
 
-- FAIL. Two cases in `test_video_project.py` already failed. They cover scene display aspect ratio and external DASH segments escaping the source snapshot.
-- UNVERIFIED. Collection required SciPy for `test_vietnamese_footage.py`, `test_vietnamese_local.py` and `test_vietnamese_profiles.py`.
+- FAIL. Two cases in `test_video_project.py` already failed. They cover scene display aspect ratio and external DASH segments escaping the source snapshot. This Mac has FFmpeg 9.1: one picture edge lands one pixel off, and FFmpeg refuses the external segments with another message than the test expects. The render is still refused.
+- Without SciPy `test_vietnamese_footage.py`, `test_vietnamese_local.py` and `test_vietnamese_profiles.py` could not be collected, which stopped the whole run, on GitHub too. They are now skipped there. With SciPy they showed two outdated tests and a caption font that was only looked for in `C:/Windows/Fonts`, all three fixed.
 
 ## UNVERIFIED on this Mac
 

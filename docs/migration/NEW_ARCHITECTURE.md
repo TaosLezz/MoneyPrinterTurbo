@@ -51,7 +51,7 @@ The data folder is `app.paths.runtime_root() / "storage" / "studio"`, so `MPT_HO
 | `MPT_STUDIO_TOKEN` | API and web | Random per start (`secrets.token_urlsafe(32)`). Never printed, never in argv, never in the state file |
 | `MPT_STUDIO_INSTANCE` | API | Random id per start. The health route should echo it as `instance_id` so the launcher can recognise its own Studio |
 | `MPT_API_URL` | web | `http://127.0.0.1:<api-port>`, the proxy target |
-| `MPT_VN_PYTHON` | API | Python for speech helpers; defaults to the launcher's interpreter, as today |
+| `MPT_VN_PYTHON` | API | Python for speech helpers. `vn/launch.py` passes the interpreter that started it, `studio.bat` and `studio.sh` the one of `.venv` |
 | `HOSTNAME=127.0.0.1`, `PORT` | web | Next.js standalone bind address and port |
 
 No `NEXT_PUBLIC_*` variable carries a secret. CORS is not opened: the browser talks to the same origin (the Next.js proxy), so `CORS_ALLOWED_ORIGINS` stays empty.
@@ -74,7 +74,7 @@ Backend (Python):
 | `app/controllers/studio/*` | `/api/v1/studio/*` routers (`system`, `settings`, `media`) and the token check on the proxy |
 | `app/studio/*` | Streamlit-free services: `settings/`, `media.py`, `contracts.py`, `errors.py`, `openapi.py` |
 | `app/studio/launcher.py` | Launcher (this document) |
-| `vn/launch.py` | Starter. `DEFAULT_UI` picks legacy or next; `--legacy` and `--next` override it. When next is only the default and the launcher answers "not ready" (exit code 3), it says what is missing and opens the old UI |
+| `vn/launch.py` | Starter. Opens the Next.js Studio (`DEFAULT_UI = "next"`); `--legacy` or `MPT_STUDIO_UI=legacy` opens the old UI. When nobody asked for next by name and the launcher answers "not ready" (exit code 3), it says what is missing and opens the old UI |
 | `vn/*`, `app/creative/*`, `app/services/*` | Engines, unchanged |
 
 Frontend (`frontend/`):

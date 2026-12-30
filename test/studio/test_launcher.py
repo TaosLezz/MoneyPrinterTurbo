@@ -331,14 +331,16 @@ def test_start_builds_a_stale_frontend_once(monkeypatch, studio_home):
     assert built == [{"allow_fallback": False}]
 
 
-def _run_vn_launch(monkeypatch, argv, code, home):
+def _run_vn_launch(monkeypatch, argv, code, home, calls=None):
     """Runs vn/launch.py with a fake hand-over; returns (exit code, whether the old UI was opened)."""
     path = Path(launcher.ROOT) / "vn" / "launch.py"
-    source = path.read_text("utf-8").replace('DEFAULT_UI = "legacy"', 'DEFAULT_UI = "next"')
+    source = path.read_text("utf-8")
+    assert 'DEFAULT_UI = "next"' in source
     copy = home / "repo" / "vn" / "launch.py"
     copy.parent.mkdir(parents=True)
     copy.write_text(source, "utf-8")
-    monkeypatch.setattr(subprocess, "call", lambda *a, **k: code)
+    calls = [] if calls is None else calls
+    monkeypatch.setattr(subprocess, "call", lambda *a, **k: calls.append(k) or code)
 
     class Healthy:
         def __enter__(self): return self
@@ -366,6 +368,17 @@ def _run_vn_launch(monkeypatch, argv, code, home):
 ])
 def test_old_ui_opens_only_when_the_new_one_is_not_ready(monkeypatch, tmp_path, argv, code, expected):
     assert _run_vn_launch(monkeypatch, argv, code, tmp_path) == expected
+
+
+@pytest.mark.parametrize("configured", [None, "/speech/python"])
+def test_the_new_ui_gets_the_speech_python_that_started_it(monkeypatch, tmp_path, configured):
+    if configured:
+        monkeypatch.setenv("MPT_VN_PYTHON", configured)
+    else:
+        monkeypatch.delenv("MPT_VN_PYTHON", raising=False)
+    calls: list[dict] = []
+    _run_vn_launch(monkeypatch, [], 0, tmp_path, calls)
+    assert calls[0]["env"]["MPT_VN_PYTHON"] == (configured or sys.executable)
 
 
 @pytest.mark.parametrize("folder", ["src", "../src", ".next/src", r".next\src", " .next"])

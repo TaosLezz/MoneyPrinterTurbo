@@ -1,9 +1,9 @@
 """Start the localhost-only Vietnamese WebUI or reuse a running instance.
 
-The UI is chosen by ``DEFAULT_UI`` (one constant, flipped by the Orchestrator):
+The Next.js Studio (``python -m app.studio.launcher``) opens by default. The way back:
 
-* ``--next`` or ``MPT_STUDIO_UI=next``: the Next.js Studio (``python -m app.studio.launcher``)
-* ``--legacy``: always the Streamlit UI on 8517, as before
+* ``--legacy`` or ``MPT_STUDIO_UI=legacy``: the Streamlit UI on 8517, as before
+* ``DEFAULT_UI = "legacy"`` below makes that the default again; ``--next`` then opens the new one
 
 When the Next.js Studio is only the default (nobody asked for it) and this machine is not ready
 for it (no Node.js, packages not installed), the launcher says what is missing and opens the old UI.
@@ -12,8 +12,7 @@ for it (no Node.js, packages not installed), the launcher says what is missing a
 from pathlib import Path
 import os, sys, subprocess, time, urllib.request, webbrowser
 
-# Stays "legacy" until the Next.js Studio is verified on Windows.
-DEFAULT_UI = "legacy"
+DEFAULT_UI = "next"
 UI_CHOICES = ("legacy", "next")
 NOT_READY = 3  # app.studio.launcher.NOT_READY; not imported, this file also runs on the speech Python
 
@@ -39,7 +38,9 @@ def run_next(argv):
     ui_python = root / ".venv" / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
     python = str(ui_python) if ui_python.is_file() else sys.executable
     forwarded = [arg for arg in argv if arg not in ("--next", "--legacy")]
-    return subprocess.call([python, "-X", "utf8", "-m", "app.studio.launcher", "start", *forwarded], cwd=root)
+    # The Python that runs this file has the speech packages; the server itself runs on .venv.
+    env = {**os.environ, "MPT_VN_PYTHON": os.environ.get("MPT_VN_PYTHON") or sys.executable}
+    return subprocess.call([python, "-X", "utf8", "-m", "app.studio.launcher", "start", *forwarded], cwd=root, env=env)
 
 
 def healthy():

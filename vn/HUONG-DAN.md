@@ -17,6 +17,8 @@ cd ..
 
 Sau đó chạy `.\studio.bat` (macOS và Linux: `./studio.sh`) rồi mở http://127.0.0.1:8517/. Lần đầu máy dựng giao diện, mất một đến hai phút. Đóng cửa sổ hoặc bấm Ctrl+C để dừng.
 
+Lệnh quen `python -X utf8 -m vn.launch` giờ cũng mở giao diện này và dùng chính Python vừa gọi lệnh cho phần giọng nói. Nếu mở bằng `studio.bat` mà các gói giọng nằm ở Python khác `.venv`, đặt biến môi trường `MPT_VN_PYTHON` trỏ tới Python đó. Máy chưa có Node.js thì lệnh báo còn thiếu gì rồi mở giao diện cũ.
+
 | Muốn làm | Vào trang |
 |---|---|
 | Gõ một chủ đề rồi có video | **Tạo video** |
@@ -30,9 +32,9 @@ Sau đó chạy `.\studio.bat` (macOS và Linux: `./studio.sh`) rồi mở http:
 
 `.\studio.bat status` báo máy còn thiếu gì. `.\studio.bat legacy` mở giao diện cũ mô tả bên dưới; dữ liệu dùng chung nên đổi qua lại không mất gì.
 
-## Studio hợp nhất
+## Studio hợp nhất (giao diện cũ)
 
-Chạy `python -X utf8 -m vn.launch` bằng Python đã cấu hình cho giọng Việt. Khi có môi trường `.venv` đầy đủ của MoneyPrinterTurbo tại gốc repo, máy chủ dùng môi trường này cho giao diện. Tiến trình giọng và Whisper dùng Python khởi chạy, có thể chỉ định bằng biến môi trường `MPT_VN_PYTHON`. Nếu thiếu .venv, trình khởi động giữ giao diện tiếng Việt cũ. Sau khi thay đổi mã cần khởi động lại máy chủ khi hoàn tất các lượt xuất.
+Chạy `python -X utf8 -m vn.launch --legacy` bằng Python đã cấu hình cho giọng Việt. Khi có môi trường `.venv` đầy đủ của MoneyPrinterTurbo tại gốc repo, máy chủ dùng môi trường này cho giao diện. Tiến trình giọng và Whisper dùng Python khởi chạy, có thể chỉ định bằng biến môi trường `MPT_VN_PYTHON`. Nếu thiếu .venv, trình khởi động giữ giao diện tiếng Việt cũ. Sau khi thay đổi mã cần khởi động lại máy chủ khi hoàn tất các lượt xuất.
 
 - **Tổng quan** hiển thị GPU, dung lượng và video gần nhất. **Thư viện** dùng chung tệp và chỉ mục với các bản trước.
 - **Tạo video nhanh** dùng quy trình tiếng Việt. **Tạo video nâng cao** mở đầy đủ giao diện gốc, gồm tư liệu, giọng, nhạc, phụ đề và kết xuất. Các nhà cung cấp trực tuyến cần cấu hình riêng và có thể tính phí.
@@ -50,7 +52,7 @@ Chọn **Tạo video nâng cao → Studio Việt · B-roll local → Review phim
 
 ## Tạo MP4 trên WebUI
 
-1. Chạy `python -X utf8 -m vn.launch` và mở [Studio tiếng Việt](http://127.0.0.1:8517/).
+1. Chạy `python -X utf8 -m vn.launch --legacy` và mở [Studio tiếng Việt](http://127.0.0.1:8517/).
 2. Chọn nguồn viết kịch bản, nhập chủ đề và chọn giọng. Ngoài các giọng cũ, bản V3 Turbo có Quỳnh Anh, Ngọc Linh và Trúc Ly. Chọn từ 10 đến 60 giây theo bước 5 giây. Mặc định là Ly và 20 giây.
 3. Bấm **Tạo video MP4** một lần. Trang hiển thị tiến độ và kiểm tra từng câu. Máy có thể mất vài phút để nạp mô hình và dựng video mới. Có thể tải lại trang trong lúc chờ.
 4. Xem trong khung bên phải và bấm **Tải MP4**. File gốc có tên Video-ngày-giờ-mã.mp4 trong outputs. Mỗi lượt tạo tên riêng. Nếu có cảnh cần nghe lại, trang sẽ báo số cảnh.

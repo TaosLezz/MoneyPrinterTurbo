@@ -89,11 +89,11 @@ function PropertyList({ job, file }: { job: Job; file: MediaRef | null }) {
   if (file?.width && file.height) rows.push([t("resolution"), <span key="x" className="font-mono tabular-nums">{file.width} × {file.height}</span>]);
   if (file?.size) rows.push([t("fileSize"), <span key="z" className="font-mono tabular-nums">{formatFileSize(file.size)}</span>]);
   return (
-    <dl className="grid grid-cols-[auto_1fr] items-baseline gap-x-4 gap-y-2 text-sm">
+    <dl className="grid grid-cols-[7rem_minmax(0,1fr)] items-baseline gap-x-4 gap-y-2 text-sm">
       {rows.map(([label, value]) => (
         <div key={label} className="contents">
           <dt className="text-muted-foreground">{label}</dt>
-          <dd className="min-w-0 wrap-anywhere">{value}</dd>
+          <dd className="min-w-0 break-words">{value}</dd>
         </div>
       ))}
       {Object.entries(job.facts).map(([key, value]) => (
@@ -268,7 +268,7 @@ function ProjectScreen({ id }: { id: string }) {
           </div>
         </header>
 
-        <div className={`max-lg:contents lg:grid lg:grid-cols-[11rem_minmax(0,1fr)_14rem] lg:gap-6 ${panel?.place === "wide" ? "" : "lg:min-h-0 lg:flex-1"}`}>
+        <div className={`max-lg:contents lg:grid lg:grid-cols-[12rem_minmax(0,1fr)_17rem] lg:gap-6 ${panel?.place === "wide" ? "" : "lg:min-h-0 lg:flex-1"}`}>
           <aside className="order-5 flex min-h-0 flex-col gap-6 lg:order-none lg:overflow-y-auto" aria-label={t("versions")}>
             <Versions videos={videos} current={index} onSelect={setVersion} />
             {scenes && scenes.length > 0 ? <Scenes scenes={scenes} current={currentScene} onSeek={(sec) => playerRef.current?.seek(sec)} /> : null}
@@ -281,7 +281,7 @@ function ProjectScreen({ id }: { id: string }) {
             ) : null}
           </aside>
 
-          <section className="order-3 flex min-h-0 min-w-0 flex-col gap-4 lg:order-none" aria-label={t("player")}>
+          <section className="order-3 flex min-h-0 min-w-0 flex-col gap-4 lg:order-none lg:overflow-y-auto" aria-label={t("player")}>
             {isActiveJob(job) ? (
               <div className="flex flex-col gap-4">
                 <JobProgressBlock job={job} />
@@ -320,6 +320,39 @@ function ProjectScreen({ id }: { id: string }) {
             ) : (
               <EmptyState title={t("noOutput")} />
             )}
+            <section aria-labelledby="files-title" className="flex flex-col gap-2 pt-2">
+              <h2 id="files-title" className="text-sm font-medium">{t("files")}</h2>
+              {files.length === 0 && others.length === 0 ? (
+                <p className="text-sm text-muted-foreground">{t("noFiles")}</p>
+              ) : (
+                <ul className="divide-y divide-border">
+                  {[...files, ...others.filter((file) => !files.some((f) => f.url === file.url))].map((file) => (
+                    <li key={file.url} className="flex items-center justify-between gap-3 py-2">
+                      <div className="min-w-0">
+                        <p className="truncate text-sm">{fileLabel(file.name) ? t(fileLabel(file.name)!) : file.name}</p>
+                        <p className="font-mono text-xs text-muted-foreground tabular-nums">
+                          {[fileLabel(file.name) ? file.name : null, formatFileSize(file.size), file.duration ? formatDuration(file.duration) : null, aspectLabel(file.width, file.height)].filter(Boolean).join(" · ")}
+                        </p>
+                      </div>
+                      <a href={file.download} download className={buttonVariants({ variant: "ghost", size: "sm" })}>
+                        <Download className="size-4" aria-hidden />
+                        {t("download")}
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              <p className="flex flex-wrap gap-x-4 text-xs">
+                <Link href={`/queue?job=${encodeURIComponent(job.id)}`} className="text-muted-foreground underline-offset-4 hover:underline">{t("queueLink")}</Link>
+                <Link href={`/history?job=${encodeURIComponent(job.id)}`} className="text-muted-foreground underline-offset-4 hover:underline">{t("historyLink")}</Link>
+              </p>
+              {job.has_log ? (
+                <details open={job.state === "failed"} className="flex flex-col gap-2">
+                  <summary className="cursor-pointer text-sm text-muted-foreground hover:text-foreground">{t("techLog")}</summary>
+                  <JobLogPanel job={job} />
+                </details>
+              ) : null}
+            </section>
           </section>
 
           <aside className="order-6 flex min-h-0 flex-col gap-6 lg:order-none lg:overflow-y-auto" aria-label={t("properties")}>
@@ -374,40 +407,6 @@ function ProjectScreen({ id }: { id: string }) {
             </div>
           ) : null}
         </div>
-
-        <section aria-labelledby="files-title" className="order-8 flex flex-col gap-2 lg:order-none">
-          <h2 id="files-title" className="text-sm font-medium">{t("files")}</h2>
-          {files.length === 0 && others.length === 0 ? (
-            <p className="text-sm text-muted-foreground">{t("noFiles")}</p>
-          ) : (
-            <ul className="max-w-xl divide-y divide-border">
-              {[...files, ...others.filter((file) => !files.some((f) => f.url === file.url))].map((file) => (
-                <li key={file.url} className="flex items-center justify-between gap-3 py-2">
-                  <div className="min-w-0">
-                    <p className="truncate text-sm">{fileLabel(file.name) ? t(fileLabel(file.name)!) : file.name}</p>
-                    <p className="font-mono text-xs text-muted-foreground tabular-nums">
-                      {[fileLabel(file.name) ? file.name : null, formatFileSize(file.size), file.duration ? formatDuration(file.duration) : null, aspectLabel(file.width, file.height)].filter(Boolean).join(" · ")}
-                    </p>
-                  </div>
-                  <a href={file.download} download className={buttonVariants({ variant: "ghost", size: "sm" })}>
-                    <Download className="size-4" aria-hidden />
-                    {t("download")}
-                  </a>
-                </li>
-              ))}
-            </ul>
-          )}
-          <p className="flex flex-wrap gap-x-4 text-xs">
-            <Link href={`/queue?job=${encodeURIComponent(job.id)}`} className="text-muted-foreground underline-offset-4 hover:underline">{t("queueLink")}</Link>
-            <Link href={`/history?job=${encodeURIComponent(job.id)}`} className="text-muted-foreground underline-offset-4 hover:underline">{t("historyLink")}</Link>
-          </p>
-          {job.has_log ? (
-            <details open={job.state === "failed"} className="flex flex-col gap-2">
-              <summary className="cursor-pointer text-sm text-muted-foreground hover:text-foreground">{t("techLog")}</summary>
-              <JobLogPanel job={job} />
-            </details>
-          ) : null}
-        </section>
       </div>
 
       <Dialog open={confirmDelete} onOpenChange={setConfirmDelete}>

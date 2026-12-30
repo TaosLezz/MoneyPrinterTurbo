@@ -46,7 +46,13 @@ function Detail({ batch }: { batch: BatchDetail }) {
   const invalid = batch.items.find((item) =>
     item.state === "queued" && (batch.engine === "local" || batch.engine === "sitcom") && checkIdea(batch.engine, item.idea).invalid
   );
-  const fix = invalid && t("fixIdea", { n: invalid.n });
+  // Opens that video's idea field: the row mounts again with its editor open and focused.
+  const [fixing, setFixing] = useState<{ n: number; turn: number } | null>(null);
+  const fix = invalid ? (
+    <Button variant="primary" onClick={() => setFixing((last) => ({ n: invalid.n, turn: (last?.turn ?? 0) + 1 }))}>
+      {t("fixIdea", { n: invalid.n })}
+    </Button>
+  ) : null;
   const actionError = [build, cancel].sort((a, b) => b.submittedAt - a.submittedAt)[0].error;
   const stateLabel = t(STATE_KEY[batch.state] ?? "stateReady");
   const films = batch.items.filter(finished);
@@ -76,16 +82,18 @@ function Detail({ batch }: { batch: BatchDetail }) {
                   {t("consentShort")}
                 </label>
               ) : null}
-              <Button variant="primary" loading={build.isPending} disabled={Boolean(invalid) || build.isPending || queued === 0 || (paid && !consent)}
-                onClick={() => build.mutate({ id: batch.id, body: { consent, budget_usd: 0, prices: {} } })}>
-                {fix ?? t("buildCount", { n: queued })}
-              </Button>
+              {fix ?? (
+                <Button variant="primary" loading={build.isPending} disabled={build.isPending || queued === 0 || (paid && !consent)}
+                  onClick={() => build.mutate({ id: batch.id, body: { consent, budget_usd: 0, prices: {} } })}>
+                  {t("buildCount", { n: queued })}
+                </Button>
+              )}
             </>
           ) : null}
-          {batch.state === "interrupted" ? (
-            <Button variant="primary" loading={build.isPending} disabled={Boolean(invalid) || build.isPending}
+          {batch.state === "interrupted" ? fix ?? (
+            <Button variant="primary" loading={build.isPending} disabled={build.isPending}
               onClick={() => build.mutate({ id: batch.id, body: { consent: false, budget_usd: 0, prices: {} } })}>
-              {fix ?? t("resume")}
+              {t("resume")}
             </Button>
           ) : null}
           {batch.state === "running" || batch.state === "writing" || batch.state === "ready" || batch.state === "interrupted" ? (
@@ -106,7 +114,10 @@ function Detail({ batch }: { batch: BatchDetail }) {
         <section aria-label={t("rundown")} className="flex min-w-0 flex-col gap-5">
           {rows.length > 0 && (
             <ol className="divide-y divide-border border-b border-border">
-              {rows.map((item) => <Row key={item.n} batch={batch} item={item} />)}
+              {rows.map((item) => {
+                const open = fixing?.n === item.n;
+                return <Row key={open ? `${item.n}:${fixing.turn}` : item.n} batch={batch} item={item} open={open} />;
+              })}
             </ol>
           )}
           {films.length > 0 && <FilmGrid batch={batch} films={films} />}
@@ -122,13 +133,13 @@ function Detail({ batch }: { batch: BatchDetail }) {
 /** The queue source of a video whose engine makes one job per video. */
 const JOB_SOURCE: Record<string, string> = { local: "vietnamese", classic: "classic", sitcom: "sitcom" };
 
-function Row({ batch, item }: { batch: BatchDetail; item: BatchItem }) {
+function Row({ batch, item, open }: { batch: BatchDetail; item: BatchItem; open: boolean }) {
   const t = useT(messages);
   const edit = useEditItem();
   const remove = useRemoveItem();
   const cancelItem = useCancelItem();
   const retry = useRetryItem();
-  const [draft, setDraft] = useState<string | null>(null);
+  const [draft, setDraft] = useState<string | null>(open ? item.idea : null);
   const checked = checkIdea(batch.engine, draft ?? item.idea);
   const live = RUNNING.includes(item.state);
   const stage = batch.engine === "series" ? "" : item.stage;

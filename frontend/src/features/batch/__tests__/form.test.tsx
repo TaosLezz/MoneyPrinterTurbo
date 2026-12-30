@@ -92,7 +92,9 @@ it.each([
   fireEvent.change(row, { target: { value: "ế".repeat(limit + 1) } });
   expect(screen.getByText(`${limit + 1}/${limit}`)).toBeDefined();
   expect(screen.getByText(`Rút gọn còn tối đa ${limit} ký tự.`)).toBeDefined();
-  expect(screen.getByRole<HTMLButtonElement>("button", { name: "Sửa ý tưởng video 1" }).disabled).toBe(true);
+  expect(screen.queryByRole("button", { name: "Tạo lô" })).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "Sửa ý tưởng video 1" }));
+  expect(document.activeElement).toBe(row);
   fireEvent.change(row, { target: { value: "ế".repeat(limit) } });
   fireEvent.click(screen.getByRole("button", { name: "Tạo lô" }));
   expect(submit).toHaveBeenLastCalledWith(expect.objectContaining({

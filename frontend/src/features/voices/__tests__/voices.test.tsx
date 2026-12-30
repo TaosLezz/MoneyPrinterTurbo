@@ -81,6 +81,7 @@ describe("facets and search", () => {
     expect(voiceMatches(items[2]!, "tieng viet")).toBe(false);
     expect(voiceMatches(items[0]!, "tieng viet")).toBe(true);
     expect(voiceMatches(voice({ style: ["Tin tức"] }), "tin tuc")).toBe(true);
+    expect(voiceMatches(items[0]!, "vi-VN")).toBe(true);
   });
 });
 

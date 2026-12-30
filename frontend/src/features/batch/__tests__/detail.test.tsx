@@ -96,8 +96,9 @@ it("blocks building, saving and adding overlong sitcom ideas", () => {
   Object.assign(batch, { engine: "sitcom", state: "ready", phase: "ready", items: [{ n: 1, state: "queued", idea }] });
   try {
     render(<BatchView id={batch.id} />);
-    expect(screen.getByRole<HTMLButtonElement>("button", { name: "Sửa ý tưởng video 1" }).disabled).toBe(true);
-    fireEvent.click(screen.getByRole("button", { name: "Ý tưởng" }));
+    expect(screen.queryByRole("button", { name: /^Dựng/ })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Sửa ý tưởng video 1" }));
+    expect(document.activeElement).toBe(screen.getByRole("textbox", { name: "Ý tưởng" }));
     expect(screen.getByText("81/80")).toBeDefined();
     const save = screen.getByRole<HTMLButtonElement>("button", { name: "Lưu" });
     expect(save.disabled).toBe(true);

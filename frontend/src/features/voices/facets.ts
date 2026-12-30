@@ -43,9 +43,9 @@ export function orderForList(items: VoiceOut[]) {
   return { ready, other };
 }
 
-/** Search over the human name, language name, style and provider. Ignores Vietnamese diacritics. */
+/** Search over the human name, language name and code, style and provider. Ignores Vietnamese diacritics. */
 export function voiceMatches(v: VoiceOut, query: string) {
-  const hay = [displayName(v), v.name, languageName(v.language ?? null), shortLine(v), languageName(v.language ?? null, "en"), v.provider].filter(Boolean).join(" ");
+  const hay = [displayName(v), v.name, languageName(v.language ?? null), shortLine(v), languageName(v.language ?? null, "en"), v.language, v.provider].filter(Boolean).join(" ");
   return matchesQueryText(hay, query);
 }
 

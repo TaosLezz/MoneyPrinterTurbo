@@ -232,9 +232,14 @@ export function BatchForm({ onCreated, earlier, prefill }: { onCreated: (id: str
   const startLabel = isBatch
     ? t(auto ? "createBatchAuto" : "createBatch")
     : t(auto ? "submitAuto" : "submitReview");
-  const action = (
+  const action = trimmed && engineReady && countValid && !ideasOk ? (
+    // The one thing left to do: the button goes to that line instead of standing there disabled.
+    <Button variant="primary" onClick={() => document.getElementById(`batch-idea-${invalidRow + 1}`)?.focus()}>
+      {t("fixIdea", { n: invalidRow + 1 })}
+    </Button>
+  ) : (
     <Button type="submit" form={FORM_ID} variant="primary" disabled={!canSubmit} loading={create.isPending}>
-      {create.isPending ? t("writing") : !ideasOk ? t("fixIdea", { n: invalidRow + 1 }) : startLabel}
+      {create.isPending ? t("writing") : startLabel}
     </Button>
   );
   // The tick stands above the button before the first call: the options say whether the writer may bill.
@@ -406,6 +411,7 @@ export function BatchForm({ onCreated, earlier, prefill }: { onCreated: (id: str
                 <li key={index} className="grid grid-cols-[2rem_minmax(0,1fr)] gap-x-2 gap-y-2 sm:grid-cols-[2rem_minmax(0,1fr)_auto]">
                   <span className="pt-2.5 font-mono text-xs tabular-nums text-muted-foreground">{String(index + 1).padStart(2, "0")}</span>
                   <IdeaInput
+                    id={`batch-idea-${index + 1}`}
                     engine={engine}
                     aria-label={t("ideaRow", { n: index + 1 })}
                     duplicate={sameAs.get(index)}

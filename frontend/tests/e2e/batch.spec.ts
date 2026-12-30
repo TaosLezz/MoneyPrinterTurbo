@@ -134,7 +134,9 @@ test.describe("Nhiều video từ một chủ đề", () => {
     await shot(page, "r2-local-ideas-dark");
     await rows.nth(1).fill("Lạm phát ăn vào tiền mặt");
     await expect(page.getByText("Trùng với video 1", { exact: false }).first()).toBeVisible();
-    await expect(page.getByRole("button", { name: "Tạo lô", exact: true })).toBeDisabled();
+    await expect(page.getByRole("button", { name: "Tạo lô", exact: true })).toHaveCount(0);
+    await page.getByRole("button", { name: "Sửa ý tưởng video 2", exact: true }).click();
+    await expect(rows.nth(1)).toBeFocused();
     await rows.nth(1).fill("Đồng USD yếu hơn");
     await expect(page.getByText("Trùng với video 1", { exact: false })).toHaveCount(0);
     await page.getByRole("button", { name: "Thêm video" }).click();
@@ -233,6 +235,7 @@ test.describe("Nhiều video từ một chủ đề", () => {
     await page.getByRole("radio", { name: /Studio Việt/ }).check();
     const tick = page.getByRole("checkbox", { name: /AI trả phí/ });
     await expect(tick).toBeVisible();
+    await page.getByRole("radio", { name: "1", exact: true }).check();
     await expect(page.getByRole("button", { name: "Viết ý tưởng bằng AI", exact: true })).toBeDisabled();
     await expect(page.getByRole("button", { name: "Tạo lô", exact: true })).toBeDisabled();
     await tick.check();

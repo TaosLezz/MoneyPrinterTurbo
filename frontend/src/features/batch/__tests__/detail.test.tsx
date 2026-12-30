@@ -89,3 +89,23 @@ it("mounts the synchronized pair only after opening comparison", async () => {
   expect(play).toHaveBeenCalledTimes(2);
   expect(pause).toHaveBeenCalledTimes(2);
 });
+
+it("blocks building, saving and adding overlong sitcom ideas", () => {
+  const idea = "a".repeat(81);
+  const original = { ...batch };
+  Object.assign(batch, { engine: "sitcom", state: "ready", phase: "ready", items: [{ n: 1, state: "queued", idea }] });
+  try {
+    render(<BatchView id={batch.id} />);
+    expect(screen.getByRole<HTMLButtonElement>("button", { name: "Sửa ý tưởng video 1" }).disabled).toBe(true);
+    fireEvent.click(screen.getByRole("button", { name: "Ý tưởng" }));
+    expect(screen.getByText("81/80")).toBeDefined();
+    const save = screen.getByRole<HTMLButtonElement>("button", { name: "Lưu" });
+    expect(save.disabled).toBe(true);
+    fireEvent.change(screen.getByRole("textbox", { name: "Ý tưởng" }), { target: { value: idea.slice(1) } });
+    expect(save.disabled).toBe(false);
+    fireEvent.change(screen.getByRole("textbox", { name: "Thêm video" }), { target: { value: idea } });
+    expect(screen.getByRole<HTMLButtonElement>("button", { name: "Thêm" }).disabled).toBe(true);
+  } finally {
+    Object.assign(batch, original);
+  }
+});

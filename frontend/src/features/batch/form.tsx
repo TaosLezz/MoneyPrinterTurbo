@@ -12,13 +12,14 @@ import { useWriters } from "@/features/creative/api";
 import { displayName } from "@/features/voices/names";
 import { VoicePicker } from "@/features/voices/voice-picker";
 import { messages, STATE_KEY } from "./messages";
+import { checkIdea, IdeaInput } from "./idea";
 import type { BatchPrefill } from "./prefill";
 import {
   type BatchSummary, type StyleOption, useBatches, useCreateBatch, usePlanVoice, useStyleOptions, useWriteAngles,
 } from "./api";
 
 const LENGTHS = [15, 30, 45, 60, 90] as const;
-const RATIOS = ["9:16", "16:9", "1:1"] as const;
+const RATIOS = ["9:16", "16:9", "1:1"];
 const COUNTS = ["1", "3", "5", "8"] as const;
 const VOICE_ENGINES: EngineId[] = ["local", "classic"];
 const FORM_ID = "batch-form";
@@ -55,8 +56,8 @@ export function BatchForm({ onCreated, earlier, prefill }: { onCreated: (id: str
   const [engineTouched, setEngineTouched] = useState(false);
   const [topic, setTopic] = useState(initialTopic);
   const [count, setCount] = useState<string>(String(initialCount));
-  const [seconds, setSeconds] = useState<string>(String(prefill?.seconds ?? 30));
-  const [ratio, setRatio] = useState<string>(prefill?.ratio ?? "9:16");
+  const [requestedSeconds, setSeconds] = useState<string>(String(prefill?.seconds ?? 30));
+  const [requestedRatio, setRatio] = useState<string>(prefill?.ratio ?? "9:16");
   const [style, setStyle] = useState(prefill?.style ?? "");
   const [voice, setVoice] = useState<{ id: string; name: string } | null>(null);
   const [auto, setAuto] = useState(false);
@@ -79,6 +80,12 @@ export function BatchForm({ onCreated, earlier, prefill }: { onCreated: (id: str
   const engine: EngineId = !engineTouched && option(chosen)?.state !== "ready" && readyFirst ? readyFirst : chosen;
   const isBatch = engine !== "creative";
   const current = option(engine);
+  const ratios = current?.ratios ?? (engine === "local" ? ["9:16"] : engine === "sitcom" ? ["16:9"] : RATIOS);
+  const ratio = ratios.includes(requestedRatio) ? requestedRatio : ratios[0];
+  const writerOnly = engine === "classic" || engine === "sitcom";
+  const maxSeconds = current?.seconds?.max ?? (engine === "local" ? 60 : 90);
+  const seconds = String(Math.max(15, Math.min(maxSeconds, Math.round(Number(requestedSeconds) / 5) * 5)));
+  const lengths = Array.from(new Set([...LENGTHS, Number(seconds)])).filter((s) => s <= maxSeconds).sort((a, b) => a - b);
   const engineReady = current?.state === "ready";
   // The engine's own limit: the creative engine makes up to 50 films, the batch engines 10.
   const maxCount = current?.max_count ?? (engine === "creative" ? 50 : 10);
@@ -121,16 +128,14 @@ export function BatchForm({ onCreated, earlier, prefill }: { onCreated: (id: str
     const key = normalise(row);
     if (!key) return;
     const seen = firstSeen.get(key);
-    if (seen === undefined) firstSeen.set(key, index);
+    if (seen === undefined) firstSeen.set(key, index + 1);
     else sameAs.set(index, seen);
   });
-  const emptyRows = rows.some((row) => !row.trim());
-  const ideasOk = !isBatch || (rows.length > 0 && !emptyRows && sameAs.size === 0);
+  const invalidRow = isBatch ? rows.findIndex((row, i) => checkIdea(engine, row).invalid || sameAs.has(i)) : -1;
+  const ideasOk = invalidRow === -1;
 
   const missing: MissingItem[] = [];
   if (current && !engineReady) missing.push({ id: "engine", text: current.reason || t("engineHint"), href: current.settings ?? undefined });
-  if (isBatch && emptyRows) missing.push({ id: "ideas", text: t("noIdeas") });
-  if (isBatch && sameAs.size > 0) missing.push({ id: "same", text: t("ideaSame", { n: (sameAs.values().next().value ?? 0) + 1 }) });
   if (engine === "local" && voice === null && voiceProblem) missing.push({ id: "voice", text: voiceProblem, href: "/settings/tts" });
   if (paidWriter && !consent) missing.push({ id: "consent", text: t(isBatch ? "consentWriter" : "consent") });
 
@@ -148,7 +153,7 @@ export function BatchForm({ onCreated, earlier, prefill }: { onCreated: (id: str
       consent,
       ...cost,
       voice: VOICE_ENGINES.includes(engine) ? voice?.id ?? "" : "",
-      ideas: isBatch ? rows.map((row) => row.trim()) : [],
+      ideas: isBatch ? rows.map((row) => checkIdea(engine, row).text) : [],
       write_ideas: false,
     };
     const fingerprint = JSON.stringify(body);
@@ -204,15 +209,32 @@ export function BatchForm({ onCreated, earlier, prefill }: { onCreated: (id: str
 
   const made: ReactNode[] = [
     `${t("engineLabel")}: ${t(ENGINES.find((e) => e.id === engine)?.label ?? "engineCreative")}`,
-    t("madeLine", { n: isBatch ? rows.length : countNumber, s: seconds, ratio }),
+    writerOnly ? t("madeFrame", { n: rows.length, ratio }) : t("madeLine", { n: isBatch ? rows.length : countNumber, s: seconds, ratio }),
   ];
   if (VOICE_ENGINES.includes(engine)) {
     made.push(`${t("voiceLabel")}: ${voice?.name ?? (voiceName ? `${t("voiceAuto")} · ${voiceName}` : t("voiceAuto"))}`);
   }
 
+  const lengthLabel = t(writerOnly ? "writerLength" : "length");
+  const lengthControl = (
+    <div className="flex flex-col gap-2 self-start">
+      <span className="text-sm font-medium">{lengthLabel}</span>
+      <SegmentedControl
+        label={lengthLabel}
+        value={seconds}
+        onValueChange={setSeconds}
+        options={lengths.map((s) => ({ value: String(s), label: String(s) }))}
+        name="batch-seconds"
+      />
+    </div>
+  );
+
+  const startLabel = isBatch
+    ? t(auto ? "createBatchAuto" : "createBatch")
+    : t(auto ? "submitAuto" : "submitReview");
   const action = (
     <Button type="submit" form={FORM_ID} variant="primary" disabled={!canSubmit} loading={create.isPending}>
-      {create.isPending ? t("writing") : isBatch ? (auto ? t("createBatchAuto") : t("createBatch")) : auto ? t("submitAuto") : t("submitReview")}
+      {create.isPending ? t("writing") : !ideasOk ? t("fixIdea", { n: invalidRow + 1 }) : startLabel}
     </Button>
   );
   // The tick stands above the button before the first call: the options say whether the writer may bill.
@@ -324,28 +346,19 @@ export function BatchForm({ onCreated, earlier, prefill }: { onCreated: (id: str
             </div>
             <span className="text-xs text-muted-foreground">{t("countMax", { n: maxCount })}</span>
           </div>
+          {!writerOnly && lengthControl}
           <div className="flex flex-col gap-2 self-start">
-            <span className="text-sm font-medium">{t("length")}</span>
-            <SegmentedControl
-              label={t("length")}
-              value={seconds}
-              onValueChange={setSeconds}
-              options={LENGTHS.map((s) => ({ value: String(s), label: String(s) }))}
-              name="batch-seconds"
-            />
-          </div>
-          {engine !== "local" ? (
-            <div className="flex flex-col gap-2 self-start">
-              <span className="text-sm font-medium">{t("ratio")}</span>
+            <span className="text-sm font-medium">{t("ratio")}</span>
+            {ratios.length === 1 ? <span className="font-mono text-sm">{ratio}</span> : (
               <SegmentedControl
                 label={t("ratio")}
                 value={ratio}
                 onValueChange={setRatio}
-                options={RATIOS.map((r) => ({ value: r, label: r }))}
+                options={ratios.map((r) => ({ value: r, label: r }))}
                 name="batch-ratio"
               />
-            </div>
-          ) : null}
+            )}
+          </div>
           {engine === "creative" ? (
             <Field id="batch-style" label={t("style")} hint={t("stylePlaceholder")}>
               {(p) => (
@@ -386,23 +399,19 @@ export function BatchForm({ onCreated, earlier, prefill }: { onCreated: (id: str
                 {writeAngles.isPending ? t("writingIdeas") : t("writeIdeas")}
               </Button>
             </div>
+            {writerOnly && lengthControl}
             {note ? <InlineAlert tone={note.tone}>{note.text}</InlineAlert> : null}
             <ol className="flex flex-col gap-3">
               {rows.map((row, index) => (
                 <li key={index} className="grid grid-cols-[2rem_minmax(0,1fr)] gap-x-2 gap-y-2 sm:grid-cols-[2rem_minmax(0,1fr)_auto]">
                   <span className="pt-2.5 font-mono text-xs tabular-nums text-muted-foreground">{String(index + 1).padStart(2, "0")}</span>
-                  <div className="min-w-0">
-                    <Input
-                      aria-label={t("ideaRow", { n: index + 1 })}
-                      invalid={sameAs.has(index) || !row.trim()}
-                      value={row}
-                      maxLength={300}
-                      onChange={(e) => setRows((prev) => prev.map((r, i) => (i === index ? e.target.value : r)))}
-                    />
-                    {sameAs.has(index) ? (
-                      <p className="mt-1 text-xs text-warning">{t("ideaSame", { n: (sameAs.get(index) ?? 0) + 1 })}</p>
-                    ) : null}
-                  </div>
+                  <IdeaInput
+                    engine={engine}
+                    aria-label={t("ideaRow", { n: index + 1 })}
+                    duplicate={sameAs.get(index)}
+                    value={row}
+                    onChange={(e) => setRows((prev) => prev.map((r, i) => (i === index ? e.target.value : r)))}
+                  />
                   <div className="col-start-2 flex items-center gap-1 sm:col-start-auto">
                     <Button variant="ghost" size="sm" icon={<RefreshCw aria-hidden />} disabled={!trimmed || writeAngles.isPending || !engineReady}
                       onClick={() => writeIdeas(index)}>

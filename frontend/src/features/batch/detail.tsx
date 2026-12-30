@@ -4,8 +4,9 @@ import { Plus, RotateCcw, X } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 
-import { Button, Progress, EmptyState, ErrorState, Input, InlineAlert, Skeleton } from "@/components/ui";
+import { Button, Progress, EmptyState, ErrorState, InlineAlert, Skeleton } from "@/components/ui";
 import { useWriters } from "@/features/creative/api";
+import { checkIdea, IdeaInput } from "./idea";
 import { FilmGrid, finished, Preview, Script } from "./films";
 import { ApiError } from "@/lib/api/errors";
 import { useT } from "@/i18n";
@@ -42,6 +43,10 @@ function Detail({ batch }: { batch: BatchDetail }) {
   const consent = paid && signature === approval;
   if (approval && !consent) approve(null);
   const queued = batch.items.filter((i) => i.state === "queued").length;
+  const invalid = batch.items.find((item) =>
+    item.state === "queued" && (batch.engine === "local" || batch.engine === "sitcom") && checkIdea(batch.engine, item.idea).invalid
+  );
+  const fix = invalid && t("fixIdea", { n: invalid.n });
   const actionError = [build, cancel].sort((a, b) => b.submittedAt - a.submittedAt)[0].error;
   const stateLabel = t(STATE_KEY[batch.state] ?? "stateReady");
   const films = batch.items.filter(finished);
@@ -71,16 +76,16 @@ function Detail({ batch }: { batch: BatchDetail }) {
                   {t("consentShort")}
                 </label>
               ) : null}
-              <Button variant="primary" loading={build.isPending} disabled={build.isPending || queued === 0 || (paid && !consent)}
+              <Button variant="primary" loading={build.isPending} disabled={Boolean(invalid) || build.isPending || queued === 0 || (paid && !consent)}
                 onClick={() => build.mutate({ id: batch.id, body: { consent, budget_usd: 0, prices: {} } })}>
-                {t("buildCount", { n: queued })}
+                {fix ?? t("buildCount", { n: queued })}
               </Button>
             </>
           ) : null}
           {batch.state === "interrupted" ? (
-            <Button variant="primary" loading={build.isPending} disabled={build.isPending}
+            <Button variant="primary" loading={build.isPending} disabled={Boolean(invalid) || build.isPending}
               onClick={() => build.mutate({ id: batch.id, body: { consent: false, budget_usd: 0, prices: {} } })}>
-              {t("resume")}
+              {fix ?? t("resume")}
             </Button>
           ) : null}
           {batch.state === "running" || batch.state === "writing" || batch.state === "ready" || batch.state === "interrupted" ? (
@@ -124,6 +129,7 @@ function Row({ batch, item }: { batch: BatchDetail; item: BatchItem }) {
   const cancelItem = useCancelItem();
   const retry = useRetryItem();
   const [draft, setDraft] = useState<string | null>(null);
+  const checked = checkIdea(batch.engine, draft ?? item.idea);
   const live = RUNNING.includes(item.state);
   const stage = batch.engine === "series" ? "" : item.stage;
   const editable = item.state === "queued" && (batch.phase === "ready" || batch.phase === "building");
@@ -162,7 +168,7 @@ function Row({ batch, item }: { batch: BatchDetail; item: BatchItem }) {
         {rowError && <p className="mt-1 text-sm text-danger" role="alert">{mutationErrorText(rowError)}</p>}
       </div>
       <div className="col-start-2 flex flex-wrap items-center gap-2 sm:col-start-3">
-        {item.idea && (
+        {(item.idea || editable) && (
           <Button variant="ghost" size="sm" aria-expanded={draft !== null} aria-controls={`idea-${item.n}`}
             onClick={() => setDraft(draft === null ? item.idea : null)}>{t("editIdea")}</Button>
         )}
@@ -188,12 +194,11 @@ function Row({ batch, item }: { batch: BatchDetail; item: BatchItem }) {
         {editable && draft !== null && (
           <form className="flex flex-wrap gap-2" onSubmit={(event) => {
             event.preventDefault();
-            const idea = draft.trim();
-            if (idea) edit.mutate({ id: batch.id, body: { n: item.n, idea } }, { onSuccess: () => setDraft(null) });
+            if (!checked.invalid) edit.mutate({ id: batch.id, body: { n: item.n, idea: checked.text } }, { onSuccess: () => setDraft(null) });
           }}>
-            <Input className="min-w-0 basis-full sm:flex-1" aria-label={t("editIdea")} value={draft}
-              onChange={(event) => setDraft(event.target.value)} maxLength={300} autoFocus />
-            <Button type="submit" loading={edit.isPending} disabled={!draft.trim()}>{t("save")}</Button>
+            <IdeaInput engine={batch.engine} aria-label={t("editIdea")} value={draft}
+              onChange={(event) => setDraft(event.target.value)} autoFocus />
+            <Button type="submit" loading={edit.isPending} disabled={checked.invalid}>{t("save")}</Button>
             <Button variant="ghost" onClick={() => setDraft(null)}>{t("dismiss")}</Button>
           </form>
         )}
@@ -211,20 +216,20 @@ function AddRow({ batch, writer }: { batch: BatchDetail; writer: string }) {
   const paid = Boolean(writer);
   const consent = paid && approval === writer;
   if (approval && !consent) approve("");
+  const checked = checkIdea(batch.engine, idea);
   const error = add.error;
   return (
     <form aria-label={t("addItem")} className="flex max-w-3xl flex-col gap-3" onSubmit={(e) => {
       e.preventDefault();
-      const text = idea.trim();
-      if (!text || (paid && !consent)) return;
-      add.mutate({ id: batch.id, body: { idea: text, consent } }, { onSuccess: () => { setIdea(""); approve(""); } });
+      if (checked.invalid || (paid && !consent)) return;
+      add.mutate({ id: batch.id, body: { idea: checked.text, consent } }, { onSuccess: () => { setIdea(""); approve(""); } });
     }}>
       <div className="flex flex-wrap items-end gap-2">
         <div className="min-w-0 flex-1">
           <label htmlFor="batch-add-idea" className="mb-1 block text-sm text-muted-foreground">{t("addItem")}</label>
-          <Input id="batch-add-idea" value={idea} onChange={(e) => { setIdea(e.target.value); approve(""); }} placeholder={t("addPlaceholder")} maxLength={300} />
+          <IdeaInput optional engine={batch.engine} id="batch-add-idea" value={idea} onChange={(e) => { setIdea(e.target.value); approve(""); }} placeholder={t("addPlaceholder")} />
         </div>
-        <Button type="submit" icon={<Plus aria-hidden />} variant="secondary" disabled={!idea.trim() || (paid && !consent)} loading={add.isPending}>{t("addButton")}</Button>
+        <Button type="submit" icon={<Plus aria-hidden />} variant="secondary" disabled={checked.invalid || (paid && !consent)} loading={add.isPending}>{t("addButton")}</Button>
       </div>
       {paid && <label className="flex items-center gap-2 text-sm text-muted-foreground">
         <input type="checkbox" checked={consent} onChange={(e) => approve(e.target.checked ? writer : "")} />

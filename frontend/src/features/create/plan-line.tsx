@@ -43,9 +43,9 @@ export function PlanLine({
       {plan.script_used ? (
         <p className="text-xs text-muted-foreground">{t("scriptUsed")}</p>
       ) : null}
-      {plan.adjustments.map((line) => (
-        <p key={line} className="text-xs text-muted-foreground">{line}</p>
-      ))}
+      {plan.adjustments.length > 0 ? (
+        <p className="text-xs text-muted-foreground">{[...new Set(plan.adjustments)].join(" ")}</p>
+      ) : null}
       {plan.warnings.map((line) => (
         <p key={line} className="text-xs text-warning">{line}</p>
       ))}

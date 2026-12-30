@@ -84,12 +84,12 @@ export function CreatePage() {
   const blocking = plan.data?.problems.length ?? 0;
   const needsConsent = Boolean(plan.data?.consent);
   const pending = quick.isPending || busy;
-  const ready = canStart(input, blocking, pending) && (!needsConsent || consent);
+  const ready = plan.data && canStart(input, blocking, pending) && (!needsConsent || consent);
 
   const patch = (next: Partial<CreateInput>) => draft.set((value) => ({ ...value, ...next }));
 
   async function start() {
-    if (!ready || inFlight.current) return;
+    if (!plan.data || !ready || inFlight.current) return;
     inFlight.current = true;
     setBusy(true);
     setStartError(null);
@@ -113,12 +113,9 @@ export function CreatePage() {
       // Several videos and no writer for the ideas: the batch page opens with the form filled in and one row per video.
       if (error instanceof ApiError && error.code === "ideas_needed") {
         draft.set((value) => ({ ...value, pending: undefined }));
+        const { count, seconds, ratio, style } = plan.data;
         router.push(batchPrefillHref({
-          topic: input.topic.trim(),
-          count: input.count,
-          seconds: input.seconds,
-          ratio: input.ratio,
-          engine: batchEngineOf(plan.data?.style ?? input.style),
+          topic: input.topic.trim(), count, seconds, ratio, engine: batchEngineOf(style),
         }));
         return;
       }
@@ -199,7 +196,7 @@ export function CreatePage() {
           </p>
         ) : null}
         <SectionBoundary title={t("planTitle")}>
-          <div aria-live="polite" className="min-h-6">
+          <div className="min-h-6">
             <PlanLine
               plan={plan.data}
               pending={plan.isFetching}

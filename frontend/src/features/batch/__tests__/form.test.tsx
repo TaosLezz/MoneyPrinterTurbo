@@ -4,6 +4,7 @@ import { afterEach, expect, it, vi } from "vitest";
 import { BatchForm, EarlierBatches } from "../form";
 
 let paid = false;
+const submit = vi.fn();
 const local = { style: "local", state: "ready", max_count: 10, may_charge: true };
 const creative = { ...local, style: "creative", max_count: 50 };
 const writer = { model: "one", price_signature: "first" };
@@ -12,8 +13,13 @@ vi.mock("@/features/creative/api", () => ({
 }));
 
 vi.mock("../api", () => ({
-  useStyleOptions: () => ({ data: [{ ...local, may_charge: paid }, ...(paid ? [creative] : [])] }),
-  useCreateBatch: () => ({}),
+  useStyleOptions: () => ({ data: [
+    { ...local, ratios: ["9:16"], seconds: { max: 60 }, may_charge: paid },
+    { ...local, style: "sitcom", ratios: ["16:9"], may_charge: false },
+    { ...local, style: "stock", ratios: ["9:16", "16:9"], may_charge: false },
+    ...(paid ? [creative] : []),
+  ] }),
+  useCreateBatch: () => ({ mutate: submit }),
   usePlanVoice: () => ({}),
   useWriteAngles: () => ({}),
   useBatches: () => ({
@@ -69,4 +75,42 @@ it.each(["engine", "count", "length", "writer", "price"])("clears paid consent o
   if (change === "price") writer.price_signature = "second";
   rerender(<BatchForm onCreated={vi.fn()} />);
   expect(tick().getAttribute("aria-checked")).toBe("false");
+});
+
+it.each([
+  ["local", 200, "9:16", 60],
+  ["sitcom", 80, "16:9", 90],
+] as const)("uses the fixed frame and validates %s ideas before start", (engine, limit, ratio, seconds) => {
+  vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} });
+  render(<BatchForm onCreated={vi.fn()} prefill={{ engine, topic: "Vàng", count: 1, ratio: "1:1", seconds: 90 }} />);
+  expect(screen.queryByRole("radio", { name: ratio })).toBeNull();
+  expect(screen.getByText(ratio)).toBeDefined();
+  expect(screen.getByText(engine === "local" ? "1 video · 60 giây · 9:16" : "1 video · 16:9")).toBeDefined();
+  if (engine === "sitcom") expect(screen.getByText(/Độ dài gợi ý/)).toBeDefined();
+  else expect(screen.queryByRole("radio", { name: "90" })).toBeNull();
+  const row = screen.getByRole("textbox", { name: "Video 1" });
+  fireEvent.change(row, { target: { value: "ế".repeat(limit + 1) } });
+  expect(screen.getByText(`${limit + 1}/${limit}`)).toBeDefined();
+  expect(screen.getByText(`Rút gọn còn tối đa ${limit} ký tự.`)).toBeDefined();
+  expect(screen.getByRole<HTMLButtonElement>("button", { name: "Sửa ý tưởng video 1" }).disabled).toBe(true);
+  fireEvent.change(row, { target: { value: "ế".repeat(limit) } });
+  fireEvent.click(screen.getByRole("button", { name: "Tạo lô" }));
+  expect(submit).toHaveBeenLastCalledWith(expect.objectContaining({
+    options: expect.objectContaining({ aspect_ratio: ratio, seconds }),
+  }), expect.anything());
+});
+
+it("keeps the classic frame selectable and length only as a writing suggestion", () => {
+  vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} });
+  render(<BatchForm onCreated={vi.fn()} prefill={{ engine: "classic", count: 3 }} />);
+  fireEvent.click(screen.getByRole("radio", { name: "16:9" }));
+  expect(screen.getByText("3 video · 16:9")).toBeDefined();
+  expect(screen.getByText(/Độ dài gợi ý/)).toBeDefined();
+});
+
+it("rounds a Studio Việt prefill to five seconds and selects the displayed value", () => {
+  vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} });
+  render(<BatchForm onCreated={vi.fn()} prefill={{ engine: "local", count: 1, seconds: 22 }} />);
+  expect(screen.getByRole("radio", { name: "20", checked: true })).toBeDefined();
+  expect(screen.getByText("1 video · 20 giây · 9:16")).toBeDefined();
 });

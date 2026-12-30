@@ -1,6 +1,6 @@
 "use client";
 
-import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { api, unwrap } from "@/lib/api/client";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
@@ -22,12 +22,11 @@ export function useCreateOptions() {
 /** Live plan for the current input. Debounced so typing does not send a request per key. */
 export function usePlan(input: CreateInput, enabled = true) {
   const debounced = useDebouncedValue(input, 400);
-  const body: PlanIn = requestBody(debounced);
+  const body: PlanIn = requestBody(input);
   return useQuery({
     queryKey: ["create", "plan", body],
     queryFn: ({ signal }) => unwrap(api.POST("/api/v1/studio/create/plan", { body, signal })),
-    enabled: enabled && body.topic.length > 0,
-    placeholderData: keepPreviousData,
+    enabled: enabled && body.topic.length > 0 && debounced === input,
     retry: false,
   });
 }

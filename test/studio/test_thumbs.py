@@ -62,6 +62,7 @@ def test_non_visual_kind_gives_no_poster(tmp_path):
 
 
 @needs_ffmpeg
+@pytest.mark.skipif(thumbs._ffprobe() is None, reason="ffprobe not installed")
 def test_video_poster_and_probe(tmp_path):
     source = _clip(tmp_path / "clip.mp4")
     still = thumbs.poster(source, "video", 320)

@@ -6,7 +6,7 @@ import subprocess
 
 import pytest
 
-from app.studio import uploads
+from app.studio import thumbs, uploads
 from app.studio.errors import StudioError
 from app.studio.voices import profiles
 from app.utils import utils
@@ -21,6 +21,7 @@ def isolated(tmp_path, monkeypatch):
     return tmp_path
 
 
+@pytest.mark.skipif(thumbs._ffprobe() is None, reason="ffprobe not installed")
 def test_real_profile_short_tail(client, isolated, monkeypatch):
     from vn import profiles as engine
 

@@ -40,6 +40,7 @@ def store(tmp_path, monkeypatch, jobs_home):
     monkeypatch.setattr(classic, "_task_dir", lambda: tmp_path / "tasks")
     monkeypatch.setattr(webui_task.tm, "task_lock_directory", lambda: str(tmp_path / "tasks" / ".locks"))
     monkeypatch.setattr(webui_task, "_task_logs", {})
+    monkeypatch.setattr(webui_task, "_active_submissions", {})  # tests with a fake task manager leave theirs behind
     monkeypatch.setattr(webui_task, "run_guard", None)
     monkeypatch.setattr(heavy, "ensure_library_yield", lambda: None)
     monkeypatch.setattr(heavy, "_classic_locks_held", lambda: False)

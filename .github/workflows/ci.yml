@@ -10,7 +10,8 @@ jobs:
   tests:
     name: Python ${{ matrix.python-version }} tests
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    # The whole suite with coverage takes 23 minutes on Python 3.11 and more than 30 on 3.13.
+    timeout-minutes: 75
 
     strategy:
       fail-fast: false
@@ -86,6 +87,10 @@ jobs:
           test/services/test_remote_speech_complete_decode.py
           test/services/test_short_clip_transitions.py
           test/services/test_utils_ffmpeg_check.py
+          test/services/test_creative_core.py
+          test/services/test_creative_quality.py
+          test/studio/test_real_borders.py
+          test/studio/test_thumbs.py
 
       - name: Run offline tests with the locked TwelveLabs SDK
         run: |

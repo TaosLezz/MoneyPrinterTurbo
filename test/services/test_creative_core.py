@@ -2,6 +2,7 @@
 
 import json
 import os
+import shutil
 import struct
 import subprocess
 import sys
@@ -17,6 +18,8 @@ from app.creative.contracts import (
     CONTRACT_VERSION, RUBRIC, CreativeRequest, Fact, QualityReport, Storyboard, load, schemas,
 )
 
+needs_ffmpeg = pytest.mark.skipif(
+    not (shutil.which("ffmpeg") and shutil.which("ffprobe")), reason="needs ffmpeg and ffprobe")
 EXAMPLES = Path(kits.__file__).parents[1] / "examples"
 BOARDS = sorted(EXAMPLES.rglob("*.json"))
 
@@ -252,6 +255,7 @@ def flat(ident, shade, duration=0.5, **extra):
                 params={"shade": shade}, **extra)
 
 
+@needs_ffmpeg
 def test_clips_are_exact_and_reused(studio, monkeypatch):
     b = board(flat("a", 40), flat("b", 120))
     first = render.clip(b, b.shots[0], scale=50)
@@ -260,6 +264,7 @@ def test_clips_are_exact_and_reused(studio, monkeypatch):
     assert render.clip(b, b.shots[0], scale=50) == first
 
 
+@needs_ffmpeg
 def test_sounds_noted_by_the_scene_outlive_the_frames(studio, monkeypatch):
     b, real = board(flat("a", 40), flat("b", 120)), render.frames
 
@@ -282,6 +287,7 @@ def grey(path, width=360, height=640):
     return (luma.mean(1) - 16) * 255 / 219
 
 
+@needs_ffmpeg
 def test_shots_join_on_the_right_frame_and_dissolve(studio):
     pytest.importorskip("skia")
     b = board(flat("a", 40), flat("b", 120), flat("c", 200, transition="dissolve"))

@@ -113,9 +113,8 @@ test("the series section lists series and the start button waits for a topic", a
 
 test("the models tab takes a .glb file into the form without uploading it", async ({ page }) => {
   await page.goto("/create/creative?tab=models");
-  await page.getByLabel("File .glb").setInputFiles("../shots/05-Q/fixture-fox.glb").catch(async () => {
-    // the file path is relative to the frontend folder of this worktree
-    await page.getByLabel("File .glb").setInputFiles("../../ui/shots/05-Q/fixture-fox.glb");
+  await page.getByLabel("File .glb").setInputFiles({
+    name: "fixture-fox.glb", mimeType: "model/gltf-binary", buffer: Buffer.from("glTF"),
   });
   // the name field takes the file's stem ("fixture-fox"): that is how the form shows the file was taken
   await expect(page.locator("#model-name")).toHaveValue("fixture-fox");

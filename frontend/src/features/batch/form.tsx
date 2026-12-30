@@ -415,6 +415,8 @@ export function BatchForm({ onCreated, earlier, prefill }: { onCreated: (id: str
                     engine={engine}
                     aria-label={t("ideaRow", { n: index + 1 })}
                     duplicate={sameAs.get(index)}
+                    // Empty lines are filled from the topic, so they are only a mistake once there is one.
+                    optional={!trimmed}
                     value={row}
                     onChange={(e) => setRows((prev) => prev.map((r, i) => (i === index ? e.target.value : r)))}
                   />

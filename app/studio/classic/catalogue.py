@@ -125,9 +125,20 @@ def _translations(lang: str) -> dict[str, str]:
     return {}
 
 
+# The old page writes these Like This. The Studio uses sentence case; the old locale file stays as it is.
+_VI_TEXTS = {
+    "Random": "Nối ngẫu nhiên (nên dùng)",
+    "None": "Không chuyển cảnh",
+    "Font": "Phông chữ phụ đề",
+    "Position": "Vị trí phụ đề",
+    "Bottom": "Dưới (nên dùng)",
+    "Model Name": "Tên mô hình",
+}
+
+
 def translator(lang: str):
     """Return ``t(key, fallback)``: the locale string, else English, else the fallback text."""
-    primary = _translations(lang)
+    primary = _translations(lang) | (_VI_TEXTS if lang == "vi" else {})
     english = _translations("en")
 
     def t(key: str, fallback: str) -> str:

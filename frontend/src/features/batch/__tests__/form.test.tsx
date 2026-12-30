@@ -51,6 +51,15 @@ it("initializes five editable ideas when Studio Việt is automatically selected
   expect(screen.getByRole<HTMLInputElement>("spinbutton").value).toBe("5");
 });
 
+it("marks no empty idea as a mistake before there is a topic", () => {
+  vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} });
+  render(<BatchForm onCreated={vi.fn()} />);
+  expect(screen.queryByText("Nhập ý tưởng.")).toBeNull();
+  fireEvent.change(screen.getByRole("textbox", { name: /Chủ đề/ }), { target: { value: "Vàng" } });
+  fireEvent.change(screen.getByRole("textbox", { name: "Video 2" }), { target: { value: "" } });
+  expect(screen.getAllByText("Nhập ý tưởng.")).toHaveLength(1);
+});
+
 it("shows only the first five dated batches and links to history", () => {
   render(<EarlierBatches />);
   const rows = within(screen.getByRole("list", { name: "Các lô trước" })).getAllByRole("listitem");

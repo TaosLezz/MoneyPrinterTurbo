@@ -293,7 +293,7 @@ function ProjectScreen({ id }: { id: string }) {
                 <JobProgressBlock job={job} />
               </div>
             ) : null}
-            {job.engine === "vietnamese" && job.stages.length > 0 ? <StageList stages={job.stages} label={t("stages")} /> : null}
+            {job.engine === "vietnamese" && job.state !== "done" && job.stages.length > 0 ? <StageList stages={job.stages} label={t("stages")} /> : null}
             {current ? (
               comparing && videos.length >= 2 ? (
                 <div className="flex flex-col gap-2">

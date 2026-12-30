@@ -63,7 +63,7 @@ export function BulkBar({ selection, loadedCount, onSelectAll, onClear, onOpen }
         <Button size="sm" variant="ghost" onClick={onSelectAll}>{t("selectAll")}</Button>
       ) : null}
       <form
-        className="flex min-w-0 flex-1 items-center gap-2 sm:max-w-sm"
+        className="flex min-w-64 flex-1 items-center gap-2 sm:max-w-sm"
         onSubmit={(event) => {
           event.preventDefault();
           applyTags();

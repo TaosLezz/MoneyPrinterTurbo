@@ -264,9 +264,16 @@ def page(snap: Snapshot, f: Filters, sort: str, limit: int, cursor: str | None):
     return chunk, len(rows), next_cursor
 
 
+COMMON_RATIOS = ((9, 16), (16, 9), (1, 1), (3, 4), (4, 3), (4, 5), (5, 4), (2, 3), (3, 2), (21, 9))
+
+
 def ratio_label(width: int, height: int) -> str | None:
+    """ "9:16", also when the size was rounded to even pixels (320x568). Same rule as the frontend."""
     if not width or not height:
         return None
+    for w, h in COMMON_RATIOS:
+        if abs(width * h / (height * w) - 1) < 0.01:
+            return f"{w}:{h}"
     g = gcd(width, height)
     return f"{width // g}:{height // g}"
 

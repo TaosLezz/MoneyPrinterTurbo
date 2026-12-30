@@ -162,6 +162,7 @@ export function MediaCard({
         {meta || note || state?.label ? (
           <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
             {meta ? <span className="font-mono text-xs tabular-nums text-muted-foreground">{meta}</span> : null}
+            {meta && note ? <span aria-hidden className="text-xs text-muted-foreground">·</span> : null}
             {note ? <span className="text-xs text-muted-foreground">{note}</span> : null}
             {state?.label ? <Badge tone={state.tone ?? "neutral"}>{state.label}</Badge> : null}
           </div>

@@ -31,9 +31,13 @@ export function percentOf(value: number, total: number | null | undefined): numb
   return clamp((value / total) * 100, 0, 100);
 }
 
-/** "9:16" for width/height. Returns null when either side is missing. */
+const COMMON_RATIOS = [[9, 16], [16, 9], [1, 1], [3, 4], [4, 3], [4, 5], [5, 4], [2, 3], [3, 2], [21, 9]];
+
+/** "9:16" for width/height, also when the size was rounded to even pixels (320×568). Null when a side is missing. */
 export function aspectLabel(width?: number | null, height?: number | null): string | null {
   if (!width || !height) return null;
+  const common = COMMON_RATIOS.find(([w, h]) => Math.abs((width * h) / (height * w) - 1) < 0.01);
+  if (common) return common.join(":");
   const gcd = (a: number, b: number): number => (b === 0 ? a : gcd(b, a % b));
   const d = gcd(width, height);
   return `${width / d}:${height / d}`;

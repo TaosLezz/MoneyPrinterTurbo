@@ -67,7 +67,7 @@ function ScriptsScreen() {
     <PageWorkspace>
       <Page width="full" className="lg:min-h-0 lg:overflow-hidden">
         {problem ? <InlineAlert tone="danger">{problem}</InlineAlert> : null}
-        <div className="grid min-h-0 flex-1 gap-6 lg:grid-cols-[260px_minmax(0,1fr)]">
+        <div className="grid min-h-0 flex-1 content-start gap-6 lg:grid-cols-[260px_minmax(0,1fr)] lg:content-stretch">
           <aside className={`${selected ? "hidden" : "flex"} min-h-0 flex-col gap-3 lg:flex lg:overflow-y-auto`} aria-label={t("tabScripts")}>
             <Button variant={selected ? "secondary" : "primary"} size="sm" className={`self-start lg:w-full ${selected ? "" : nothingYet ? "hidden" : "lg:hidden"}`} icon={<Plus aria-hidden className="size-4" />} loading={create.isPending} onClick={() => void newScript()}>
               {t("newScript")}

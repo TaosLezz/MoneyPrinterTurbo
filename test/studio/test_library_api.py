@@ -709,3 +709,13 @@ def test_reveal_checks_peer_desktop_and_current_copy(cat, api, monkeypatch):
     assert not local.get(url).json()["can_reveal"]
     assert local.post(url + "/reveal").status_code == 404
     assert len(calls) == 1
+
+
+@pytest.mark.parametrize(
+    ("size", "label"),
+    [((1080, 1920), "9:16"), ((320, 568), "9:16"), ((1000, 700), "10:7"), ((0, 5), None)],
+)
+def test_ratio_label_ignores_rounding_to_even_pixels(size, label):
+    from app.studio.library.query import ratio_label
+
+    assert ratio_label(*size) == label

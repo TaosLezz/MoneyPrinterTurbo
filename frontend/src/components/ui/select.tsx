@@ -56,7 +56,7 @@ export function Select({ id, value, defaultValue, onValueChange, options = [], g
         aria-describedby={aria["aria-describedby"]}
         aria-label={aria["aria-label"]}
         className={cn(
-          "flex w-full min-w-0 items-center justify-between gap-2 rounded-md border border-input-border bg-surface px-3 text-left text-foreground outline-none transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-ring/40 disabled:cursor-not-allowed disabled:opacity-50 aria-[invalid=true]:border-danger",
+          "flex w-full min-w-0 items-center justify-between gap-2 rounded-md border border-input-border bg-surface px-3 text-left text-foreground outline-none transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-ring/40 disabled:cursor-not-allowed disabled:opacity-50 aria-[invalid=true]:border-danger [&>span]:min-w-0 [&>span]:truncate",
           sizeClass,
           className,
         )}

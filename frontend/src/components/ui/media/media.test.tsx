@@ -91,6 +91,8 @@ describe("time maths", () => {
   it("computes aspect labels and percentages", () => {
     expect(aspectLabel(1080, 1920)).toBe("9:16");
     expect(aspectLabel(1920, 1080)).toBe("16:9");
+    expect(aspectLabel(320, 568)).toBe("9:16");
+    expect(aspectLabel(1000, 700)).toBe("10:7");
     expect(aspectLabel(null, 1080)).toBeNull();
     expect(percentOf(5, 10)).toBe(50);
     expect(percentOf(5, 0)).toBe(0);

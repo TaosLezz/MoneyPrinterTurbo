@@ -3,16 +3,13 @@
 import { useQuery } from "@tanstack/react-query";
 
 import { studioFetch } from "@/lib/api/http";
-import { getJob } from "@/lib/api/jobs";
+import { getJob, jobKey, jobsQueryKey } from "@/lib/api/jobs";
 import { useConnection } from "@/stores/connection";
 import type { Job } from "@/types/job";
 import { isActiveJob } from "@/types/job";
 
-/**
- * The queue's list. The key starts with "jobs", so the shared stream keeps it live
- * (`writeJobEvent` updates every `["jobs", …]` list). It must not be used for single jobs.
- */
-export const QUEUE_KEY = ["jobs", "queue"] as const;
+// Receive shared job events without sharing the first-page query's result.
+export const QUEUE_KEY = [...jobsQueryKey(), "all-pages"] as const;
 const PAGE = 200;
 const MAX_PAGES = 25;
 
@@ -53,7 +50,7 @@ export function useQueueJob(id: string | null, jobs: Job[] | undefined) {
   const fromList = id && jobs ? jobs.find((job) => job.id === id) : undefined;
   const streamConnected = useConnection((state) => state.streamConnected);
   const fallback = useQuery({
-    queryKey: ["queue", "item", id],
+    queryKey: jobKey(id ?? "none"),
     queryFn: ({ signal }) => getJob(id as string, signal),
     enabled: Boolean(id) && !fromList && jobs !== undefined,
     refetchInterval: (query) => (query.state.data && isActiveJob(query.state.data) && !streamConnected ? 3000 : false),

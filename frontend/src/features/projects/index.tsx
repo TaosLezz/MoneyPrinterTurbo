@@ -4,7 +4,7 @@ import Link from "next/link";
 import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { FolderKanban } from "lucide-react";
+import { FolderKanban, Search } from "lucide-react";
 
 import { Page } from "@/components/layout/page";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -16,7 +16,7 @@ import { EmptyState, ErrorState, InlineAlert } from "@/components/ui/states";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useT } from "@/i18n";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
-import { engineLabel } from "@/features/queue/logic";
+import { engineLabel, isVideoEngine } from "@/features/queue/logic";
 import { useQueueJobs } from "@/features/queue/api";
 import { formatFileSize } from "@/lib/format";
 import type { Job } from "@/types/job";
@@ -100,9 +100,9 @@ function ProjectsScreen() {
 
   // Finished and changed jobs change the project list: refresh it when the job list changes.
   const queue = useQueueJobs();
-  // Engines come from the server's jobs: only those that made a video show here.
+  // Engines come from the server's jobs: include unfinished projects without outputs.
   const videoEngines = useMemo(() => {
-    const names = new Set((queue.data ?? []).filter((job) => job.outputs.some((file) => file.kind === "video")).map((job) => job.engine));
+    const names = new Set((queue.data ?? []).filter((job) => isVideoEngine(job.engine)).map((job) => job.engine));
     return [...names].sort();
   }, [queue.data]);
   const signature = useMemo(() => (queue.data ?? []).map((job) => `${job.id}:${job.state}`).join("|"), [queue.data]);
@@ -137,7 +137,10 @@ function ProjectsScreen() {
         <div className="flex items-center gap-2 lg:order-first">
           <label className="flex min-w-0 flex-1 sm:w-72 sm:flex-none lg:w-44">
             <span className="sr-only">{t("search")}</span>
-            <Input type="search" value={search} onChange={(event) => setSearch(event.target.value)} placeholder={t("searchPlaceholder")} />
+            <span className="relative flex w-full items-center">
+              <Search className="pointer-events-none absolute left-3 size-4 text-muted-foreground" aria-hidden />
+              <Input type="search" value={search} onChange={(event) => setSearch(event.target.value)} placeholder={t("searchPlaceholder")} className="pl-9" />
+            </span>
           </label>
           <Button variant="outline" size="sm" className="lg:hidden" aria-expanded={filtersOpen} aria-controls="project-filters" onClick={() => setFiltersOpen((v) => !v)}>
             {t("filter")}
@@ -238,8 +241,9 @@ function ProjectsScreen() {
 }
 
 export function ProjectsPage() {
+  const t = useT(messages);
   return (
-    <Page width="full">
+    <Page width="full" intro={t("intro")}>
       <Suspense fallback={<Skeleton className="h-10 w-full" />}>
         <ProjectsScreen />
       </Suspense>

@@ -23,7 +23,6 @@ export function VideoList({ videos, selected, onSelect }: { videos: VideoRow[]; 
             <button
               type="button"
               aria-current={isSelected ? "true" : undefined}
-              aria-label={`${t("selectLabel")}: ${video.title}`}
               onClick={() => onSelect(video.id)}
               className={`relative flex w-full min-w-0 flex-col gap-1 px-4 py-3 text-left transition-colors hover:bg-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${isSelected ? "bg-elevated" : ""}`}
             >

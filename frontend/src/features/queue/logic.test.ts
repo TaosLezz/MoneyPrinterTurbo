@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
 
+import { QueryClient } from "@tanstack/react-query";
+import { writeJobEvent } from "@/lib/api/jobs";
+import { QUEUE_KEY } from "./api";
 import type { Job } from "@/types/job";
 import {
   endedAt,
@@ -7,9 +10,9 @@ import {
   filterLogText,
   restoreHref,
   engineLabel,
+  engineSubtitle,
   jobActions,
   measuredPercent,
-  parseLastVisit,
   splitQueue,
   waitingPlace,
 } from "./logic";
@@ -42,6 +45,19 @@ function job(overrides: Partial<Job> & { id: string }): Job {
 const NOW = 1_800_000_000;
 
 describe("engineLabel", () => {
+  it.each(["classic", "creative", "creative-request", "vietnamese", "anime", "anime-plan",
+    "local-series", "sitcom", "product-ad", "sample-analysis", "loomloom-video",
+    "voice-preview", "voice-clone", "trends"])("names %s in both languages", (engine) => {
+    expect(engineLabel(engine)).not.toBe("Việc khác");
+    expect(engineLabel(engine, "en")).not.toBe("Other job");
+  });
+
+  it("omits a repeated type under the title", () => {
+    const engine = "creative-request";
+    expect(engineLabel(engine)).toBe("Phim hoạt hình AI");
+    expect(engineSubtitle({ engine, title: "Phim hoạt hình AI" }, "vi")).toBeUndefined();
+    expect(engineSubtitle({ engine, title: "Mèo con" }, "vi")).toBe("Phim hoạt hình AI");
+  });
   it("uses plain names and hides unknown ids", () => {
     expect(engineLabel("anime")).toBe("Hoạt hình");
     expect(engineLabel("some-internal-id")).toBe("Việc khác");
@@ -60,19 +76,31 @@ describe("splitQueue", () => {
   ];
 
   it("shows running newest start first and waiting in start order", () => {
-    const sections = splitQueue(jobs, null, NOW);
+    const sections = splitQueue(jobs, NOW);
     expect(sections.running.map((j) => j.id)).toEqual(["r2", "r1"]);
     expect(sections.waiting.map((j) => j.id)).toEqual(["q2", "q1"]);
   });
 
-  it("limits ended jobs to the last 24 hours when there was no visit", () => {
-    const sections = splitQueue(jobs, null, NOW);
+  it("keeps recent jobs newest first across visits", () => {
+    const sections = splitQueue(jobs, NOW);
     expect(sections.ended.map((j) => j.id)).toEqual(["fresh-failed", "cancelled", "old"]);
   });
 
-  it("limits ended jobs to those since the last visit", () => {
-    const sections = splitQueue(jobs, NOW - 100, NOW);
-    expect(sections.ended.map((j) => j.id)).toEqual(["fresh-failed"]);
+  it("includes exactly 24 hours ago and distinguishes older history from no work", () => {
+    const cutoff = NOW - 24 * 3600;
+    const older = job({ id: "older", finished_at: cutoff - 1 });
+    const boundary = job({ id: "boundary", state: "interrupted", finished_at: cutoff });
+    expect(splitQueue([older, boundary], NOW).ended).toEqual([boundary]);
+    expect(splitQueue([older], NOW)).toMatchObject({ ended: [], hasOlder: true, hasMoreRecent: false });
+    expect(splitQueue([], NOW).hasOlder).toBe(false);
+  });
+
+  it("sorts before taking 20 and only offers more when another recent job exists", () => {
+    const recent = Array.from({ length: 21 }, (_, i) => job({ id: String(i), finished_at: NOW - 20 + i }));
+    expect(splitQueue(recent.slice(0, 20), NOW).hasMoreRecent).toBe(false);
+    const sections = splitQueue(recent, NOW);
+    expect(sections.ended).toEqual(recent.slice(1).reverse());
+    expect(sections.hasMoreRecent).toBe(true);
   });
 
   it("uses creation time when a finished job has no end time", () => {
@@ -116,15 +144,6 @@ describe("jobActions", () => {
   });
 });
 
-describe("parseLastVisit", () => {
-  it("reads only positive numbers", () => {
-    expect(parseLastVisit(null)).toBeNull();
-    expect(parseLastVisit("abc")).toBeNull();
-    expect(parseLastVisit("0")).toBeNull();
-    expect(parseLastVisit("1798484747")).toBe(1798484747);
-  });
-});
-
 describe("restoreHref", () => {
   it("links a classic run to the Create screen with its task id", () => {
     expect(restoreHref({ id: "classic:abc12345", engine: "classic" })).toBe("/create/sources?restore=abc12345");
@@ -153,4 +172,18 @@ describe("elapsedWords", () => {
     expect(elapsedWords(7200)).toBe("2 giờ");
     expect(elapsedWords(null)).toBeNull();
   });
+});
+
+it("keeps the paginated queue in sync after retry, stop and deletion", () => {
+  const cache = new QueryClient();
+  const old = job({ id: "vietnamese:old", state: "failed" });
+  const next = job({ id: "vietnamese:new", state: "running" });
+  cache.setQueryData(QUEUE_KEY, [old]);
+  writeJobEvent(cache, { type: "job", data: next });
+  expect(cache.getQueryData(QUEUE_KEY)).toEqual([next, old]);
+  const stopped = { ...next, state: "cancelled" as const };
+  writeJobEvent(cache, { type: "job", data: stopped });
+  writeJobEvent(cache, { type: "removed", data: { id: old.id } });
+  expect(cache.getQueryData(QUEUE_KEY)).toEqual([stopped]);
+  cache.clear();
 });

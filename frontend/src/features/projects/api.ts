@@ -4,7 +4,7 @@ import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tansta
 
 import { api, unwrap } from "@/lib/api/client";
 import { studioFetch } from "@/lib/api/http";
-import type { Job, MediaRef } from "@/types/job";
+import { isActiveJob, type Job, type MediaRef } from "@/types/job";
 import { stateFilterParam, type ProjectSort, type ProjectStateFilter } from "./logic";
 
 export const PROJECTS_PATH = "/api/v1/studio/projects";
@@ -53,6 +53,11 @@ export function useProject(id: string | null) {
     queryKey: ["projects", "detail", id],
     queryFn: ({ signal }) => studioFetch<ProjectDetail>(projectDetailPath(id as string), { signal }),
     enabled: Boolean(id),
+    refetchInterval: ({ state: { data } }) => {
+      const job = data?.project;
+      const publishing = job?.publishing?.state;
+      return job && (isActiveJob(job) || publishing === "processing" || publishing === "pending") ? 3000 : false;
+    },
     staleTime: 0,
     retry: 1,
   });

@@ -8,6 +8,11 @@ const ENGINE_LABELS: Record<string, keyof typeof messages.vi> = {
   classic: "engineClassic",
   vietnamese: "engineVietnamese",
   creative: "engineCreative",
+  "creative-request": "engineCreativeRequest",
+  "anime-plan": "engineAnimePlan",
+  "product-ad": "engineProduct",
+  "loomloom-video": "engineLoom",
+  sitcom: "engineSitcom",
   "local-series": "engineSeries",
   anime: "engineAnime",
   "sample-analysis": "engineAnalysis",
@@ -18,6 +23,11 @@ const ENGINE_LABELS: Record<string, keyof typeof messages.vi> = {
 
 export function engineLabel(engine: string, locale: Locale = "vi"): string {
   return translate(messages, locale)(ENGINE_LABELS[engine] ?? "engineOther");
+}
+
+export function engineSubtitle(job: Pick<Job, "engine" | "title">, locale: Locale) {
+  const label = engineLabel(job.engine, locale);
+  return job.title.trim() === label ? undefined : label;
 }
 
 export const FINISHED_STATES = ["done", "failed", "cancelled", "interrupted"] as const;
@@ -31,35 +41,46 @@ export function endedAt(job: Pick<Job, "finished_at" | "created_at">): number {
   return job.finished_at ?? job.created_at ?? 0;
 }
 
+const RECENT_LIMIT = 20;
+
 export type QueueSections = {
   running: Job[];
   waiting: Job[];
   ended: Job[];
+  hasMoreRecent: boolean;
+  hasOlder: boolean;
 };
 
 /**
  * Splits the list the way the queue shows it.
  * - running: state running, newest start first.
  * - waiting: queued, in the order they will start (oldest first).
- * - ended: finished since `lastVisit` (seconds). Without a visit, the last 24 hours.
+ * - ended: newest first within the last 24 hours.
  */
-export function splitQueue(jobs: Job[], lastVisit: number | null, now: number): QueueSections {
-  const since = lastVisit ?? now - 24 * 3600;
+export function splitQueue(jobs: Job[], now: number): QueueSections {
+  const since = now - 24 * 3600;
   const running = jobs
     .filter((job) => job.state === "running")
     .sort((a, b) => (b.started_at ?? b.created_at ?? 0) - (a.started_at ?? a.created_at ?? 0));
   const waiting = jobs
     .filter((job) => job.state === "queued")
     .sort((a, b) => (a.created_at ?? 0) - (b.created_at ?? 0));
-  const ended = jobs
-    .filter((job) => isFinishedJob(job) && endedAt(job) >= since)
+  const finished = jobs.filter(isFinishedJob);
+  const ended = finished
+    .filter((job) => endedAt(job) >= since && endedAt(job) <= now)
     .sort((a, b) => endedAt(b) - endedAt(a));
-  return { running, waiting, ended };
+  return {
+    running,
+    waiting,
+    ended: ended.slice(0, RECENT_LIMIT),
+    hasMoreRecent: ended.length > RECENT_LIMIT,
+    hasOlder: finished.some((job) => endedAt(job) < since),
+  };
 }
 
 /** The 1-based place of a waiting job, or null when it is not waiting. */
 export function waitingPlace(jobs: Job[], job: Job): number | null {
-  const index = splitQueue(jobs, null, 0).waiting.findIndex((item) => item.id === job.id);
+  const index = splitQueue(jobs, 0).waiting.findIndex((item) => item.id === job.id);
   return index === -1 ? null : index + 1;
 }
 
@@ -81,18 +102,11 @@ export function jobActions(job: Job): { cancel: boolean; retry: boolean; remove:
   };
 }
 
-/** The last seen moment is stored in seconds. Read it back defensively. */
-export function parseLastVisit(raw: string | null): number | null {
-  if (raw === null) return null;
-  const value = Number(raw);
-  return Number.isFinite(value) && value > 0 ? value : null;
-}
-
 /** Engines that the Studio knows by name, in the order the menus show them. */
 export const KNOWN_ENGINES = Object.keys(ENGINE_LABELS);
 
 /** Engines whose runs are videos (projects). Mirrors `makes_video` in app/studio; the backend decides. */
-export const VIDEO_ENGINES: readonly string[] = ["creative", "classic", "vietnamese", "local-series", "anime", "sitcom", "product-ad"];
+export const VIDEO_ENGINES: readonly string[] = ["creative", "classic", "vietnamese", "local-series", "anime", "sitcom", "product-ad", "loomloom-video"];
 
 export function isVideoEngine(engine: string): boolean {
   return VIDEO_ENGINES.includes(engine);
@@ -129,19 +143,4 @@ export function elapsedWords(seconds: number | null | undefined, locale: Locale 
   const hours = Math.floor(minutes / 60);
   const rest = minutes % 60;
   return rest ? t("hoursMinutes", { hours, minutes: rest }) : t("hours", { count: hours });
-}
-
-/** Batch children sit right under their batch (parent_id) in the same list; other jobs keep their order. */
-export function groupChildrenUnderParents<T extends Pick<Job, "id" | "parent_id">>(jobs: T[]): T[] {
-  const ids = new Set(jobs.map((job) => job.id));
-  const children = new Map<string, T[]>();
-  const roots: T[] = [];
-  for (const job of jobs) {
-    if (job.parent_id && ids.has(job.parent_id)) {
-      children.set(job.parent_id, [...(children.get(job.parent_id) ?? []), job]);
-    } else {
-      roots.push(job);
-    }
-  }
-  return roots.flatMap((root) => [root, ...(children.get(root.id) ?? [])]);
 }

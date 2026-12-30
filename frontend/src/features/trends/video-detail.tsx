@@ -96,7 +96,7 @@ export function VideoDetail({ videoId, ready }: { videoId: string; ready: ReadyO
           href={`https://www.youtube.com/watch?v=${video.id}`}
           target="_blank"
           rel="noopener noreferrer"
-          className="inline-flex w-fit items-center text-sm text-accent underline-offset-4 hover:underline pointer-coarse:min-h-10"
+          className="inline-flex w-fit items-center text-sm text-accent underline-offset-4 hover:underline min-h-10"
         >
           {t("watchOnYouTube")}
         </a>
@@ -178,8 +178,8 @@ export function VideoDetail({ videoId, ready }: { videoId: string; ready: ReadyO
                         value={draft.value[field]}
                         min={LIMITS[field][0]}
                         max={LIMITS[field][1]}
-                        step={0.5}
-                        precision={1}
+                        step={0.01}
+                        precision={2}
                         unit="s"
                         onValueChange={(v) => draft.set((d) => ({ ...d, [field]: v ?? 0 }))}
                       />

@@ -108,7 +108,7 @@ export function BulkBar({ selection, loadedCount, onSelectAll, onClear }: BulkBa
 function factsOf(item: ItemDetail): React.ReactNode {
   return (
     <dl className="flex flex-wrap gap-x-3 gap-y-1 font-mono text-xs tabular-nums text-muted-foreground">
-      <dd>{item.duration != null ? formatDuration(item.duration) : "--:--"}</dd>
+      {item.kind !== "image" && item.duration != null ? <dd>{formatDuration(item.duration)}</dd> : null}
       {item.ratio ? <dd>{item.ratio}</dd> : null}
       {item.media?.size != null ? <dd>{formatFileSize(item.media.size)}</dd> : null}
       <dd className="font-sans">{item.voice || item.kind_label}</dd>
@@ -134,7 +134,7 @@ export function CompareBody({ ids }: { ids: string[] }) {
     <div className="grid gap-4 md:grid-cols-2">
       {items.map((item) => (
         <figure key={item.id} className="flex min-w-0 flex-col gap-2 rounded-md border border-border p-3">
-          <figcaption className="truncate text-sm font-medium text-foreground">{item.title}</figcaption>
+          <figcaption title={item.title} className="truncate text-sm font-medium text-foreground">{item.title}</figcaption>
           {item.media?.kind === "audio" ? <AudioPlayer media={item.media} variant="full" /> : null}
           {item.media?.kind === "image" ? (
             // eslint-disable-next-line @next/next/no-img-element

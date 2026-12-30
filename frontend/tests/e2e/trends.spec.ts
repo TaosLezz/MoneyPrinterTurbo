@@ -43,3 +43,20 @@ test("trends: the weekly switch is a real setting and comes back the same way", 
   await weekly.click();
   await expect(weekly).toHaveAttribute("aria-checked", before ?? "true");
 });
+
+test("trends: sample offsets keep hundredths, clamp to limits and reject overlap", async ({ page }) => {
+  await page.goto("/trends");
+  await page.getByRole("button", { name: /Tóm tắt phim tình cảm/ }).click();
+  const start = page.getByRole("spinbutton", { name: "Mẫu từ giây" });
+  const length = page.getByRole("spinbutton", { name: "Độ dài mẫu" });
+  await start.fill("38");
+  await start.blur();
+  await expect(start).toHaveAttribute("aria-valuenow", "37");
+  await length.fill("2");
+  await length.blur();
+  await expect(length).toHaveAttribute("aria-valuenow", "3");
+  await start.fill("6.01");
+  await start.blur();
+  await expect(start).toHaveValue("6.01");
+  await expect(page.getByText("Hai đoạn không được chồng nhau.")).toBeVisible();
+});

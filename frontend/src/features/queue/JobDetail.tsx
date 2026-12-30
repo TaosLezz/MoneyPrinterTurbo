@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { Copy, Download, ExternalLink, RotateCcw, Trash2, XCircle } from "lucide-react";
 
@@ -20,7 +21,7 @@ import { cn } from "@/lib/utils/cn";
 import type { Job, MediaRef } from "@/types/job";
 import { isActiveJob } from "@/types/job";
 import { useJobLog } from "./api";
-import { engineLabel, filterLogText, jobActions, measuredPercent, restoreHref } from "./logic";
+import { engineSubtitle, isVideoEngine, filterLogText, jobActions, measuredPercent, restoreHref } from "./logic";
 import { messages } from "./messages";
 import { usePreferences } from "@/stores/preferences";
 
@@ -52,14 +53,14 @@ export function JobProgressBlock({ job, className }: { job: Job; className?: str
   );
 }
 
-function PublishingBlock({ job }: { job: Job }) {
+export function PublishingBlock({ job }: { job: Job }) {
   const t = useT(messages);
   const publishing = job.publishing;
   const ids = job.remote_ids ?? [];
   if (!publishing && ids.length === 0) return null;
   const stateKey = publishing ? (`publish${publishing.state[0].toUpperCase()}${publishing.state.slice(1)}` as const) : null;
   return (
-    <section aria-labelledby="job-publish-title" className="flex flex-col gap-3">
+    <section aria-labelledby={publishing ? "job-publish-title" : "job-remote-title"} className="flex flex-col gap-3">
       {publishing ? (
         <div className="flex flex-col gap-2">
           <h3 id="job-publish-title" className="text-sm font-medium">{t("publishTitle")}</h3>
@@ -69,11 +70,12 @@ function PublishingBlock({ job }: { job: Job }) {
           {publishing.results.length > 0 ? (
             <ul className="flex flex-col divide-y divide-border text-sm">
               {publishing.results.map((result, i) => (
-                <li key={`${result.video_index ?? i}`} className="flex items-center justify-between gap-3 py-1.5">
+                <li key={`${result.video_index ?? i}`} className="flex flex-wrap items-center justify-between gap-3 py-1.5">
                   <span>{t("publishVideo", { n: result.video_index ?? i + 1 })}</span>
                   <span className="text-muted-foreground">
                     {result.status === "success" ? t("publishVideoSuccess") : result.status === "processing" ? t("publishVideoProcessing") : t("publishVideoFailed")}
                   </span>
+                  {result.request_id ? <span className="basis-full text-xs text-muted-foreground">{t("requestId", { id: result.request_id })}</span> : null}
                 </li>
               ))}
             </ul>
@@ -82,7 +84,7 @@ function PublishingBlock({ job }: { job: Job }) {
       ) : null}
       {ids.length > 0 ? (
         <div className="flex flex-col gap-2">
-          <h3 className="text-sm font-medium">{t("remoteIdsTitle")}</h3>
+          <h3 id="job-remote-title" className="text-sm font-medium">{t("remoteIdsTitle")}</h3>
           <ul className="flex flex-col gap-1 text-sm">
             {ids.map((id) => (
               <RemoteIdRow key={`${id.label}-${id.value}`} label={id.label} value={id.value} />
@@ -110,7 +112,7 @@ function RemoteIdRow({ label, value }: { label: string; value: string }) {
     <li className="flex min-w-0 items-center justify-between gap-2">
       <span className="shrink-0 text-muted-foreground">{label}</span>
       <span className="flex min-w-0 items-center gap-1">
-        <code className="min-w-0 truncate font-mono text-xs" title={value}>{value}</code>
+        <span className="min-w-0 truncate text-xs" title={value}>{value}</span>
         <Button size="sm" variant="ghost" onClick={copy} aria-label={`${copied ? t("copiedId") : t("copyId")}: ${label}`}>
           <Copy className="size-4" aria-hidden />
         </Button>
@@ -140,10 +142,10 @@ export function JobLogPanel({ job }: { job: Job }) {
   }
 
   return (
-    <section aria-labelledby="job-log-title" className="flex min-h-0 flex-col gap-2">
-      <div className="flex items-center justify-between gap-2">
+    <section aria-labelledby="job-log-title" className="flex min-h-0 min-w-0 flex-col gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <h3 id="job-log-title" className="text-sm font-medium">{t("log")}</h3>
-        <div className="flex items-center gap-1">
+        <div className="flex max-w-full flex-wrap items-center gap-1">
           {active ? (
             <Button size="sm" variant="ghost" aria-pressed={follow} onClick={() => setFollow((v) => !v)}>
               {follow ? t("logFollow") : t("logPaused")}
@@ -169,7 +171,7 @@ export function JobLogPanel({ job }: { job: Job }) {
             tabIndex={0}
             aria-label={t("log")}
             aria-live={active && follow ? "off" : undefined}
-            className="max-h-72 overflow-auto rounded-md border border-border bg-background p-3 font-mono text-xs leading-5 whitespace-pre-wrap text-muted-foreground"
+            className="max-h-72 max-w-full overflow-auto rounded-md border border-border bg-background p-3 font-sans text-xs leading-5 break-all whitespace-pre-wrap text-muted-foreground"
           >
             {text}
           </pre>
@@ -200,6 +202,9 @@ export function JobDetail({ job, missing, onClose }: { job: Job | undefined; mis
   const locale = usePreferences((state) => state.locale);
   const cancel = useCancelJob();
   const retry = useRetryJob();
+  const router = useRouter();
+  const projectId = job && (job.project_id ?? (isVideoEngine(job.engine) ? job.id : null));
+  const restore = job && restoreHref(job);
   const remove = useDeleteJob();
   const [confirm, setConfirm] = useState<"cancel" | "delete" | null>(null);
   const actions = job ? jobActions(job) : { cancel: false, retry: false, remove: false };
@@ -213,7 +218,7 @@ export function JobDetail({ job, missing, onClose }: { job: Job | undefined; mis
 
   return (
     <Sheet open onOpenChange={(open) => !open && onClose()}>
-      <SheetContent title={job?.title ?? t("detailTitle")} description={job ? engineLabel(job.engine, locale) : undefined} closeLabel={t("close")} className="sm:w-[min(94vw,36rem)]">
+      <SheetContent title={job?.title ?? t("detailTitle")} description={job ? engineSubtitle(job, locale) : undefined} closeLabel={t("close")} className="w-full min-w-0 max-w-full overflow-hidden wrap-anywhere sm:w-[min(94vw,36rem)] [&_h2]:max-h-[25dvh] [&_h2]:overflow-y-auto data-[state=open]:animate-none sm:data-[state=open]:animate-none">
         {!job ? (
           missing ? (
             <EmptyState title={t("notFound")} description={t("notFoundHint")} action={<Link href="/queue" className={buttonVariants({ variant: "outline", size: "sm" })}>{t("backToQueue")}</Link>} />
@@ -245,7 +250,7 @@ export function JobDetail({ job, missing, onClose }: { job: Job | undefined; mis
             {Object.keys(job.facts).length > 0 ? (
               <section aria-labelledby="job-facts-title">
                 <h3 id="job-facts-title" className="mb-2 text-sm font-medium">{t("facts")}</h3>
-                <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
+                <dl className="grid grid-cols-[minmax(0,auto)_minmax(0,1fr)] gap-x-4 gap-y-1 text-sm">
                   {Object.entries(job.facts).map(([key, value]) => (
                     <div key={key} className="contents">
                       <dt className="text-muted-foreground">{key}</dt>
@@ -264,19 +269,19 @@ export function JobDetail({ job, missing, onClose }: { job: Job | undefined; mis
                 </Button>
               ) : null}
               {actions.retry ? (
-                <Button size="sm" onClick={() => run(() => retry.mutateAsync(job.id), t("retryDone"))} loading={retry.isPending}>
+                <Button size="sm" onClick={() => run(() => retry.mutateAsync(job.id).then((next) => router.replace(`/queue?job=${encodeURIComponent(next.id)}`, { scroll: false })), t("retryDone"))} loading={retry.isPending}>
                   <RotateCcw className="size-4" aria-hidden />
                   {t("retryAction")}
                 </Button>
               ) : null}
-              {restoreHref(job) ? (
-                <Link href={restoreHref(job) as string} className={buttonVariants({ variant: "outline", size: "sm" })}>
+              {restore ? (
+                <Link href={restore} className={buttonVariants({ variant: "outline", size: "sm" })}>
                   <RotateCcw className="size-4" aria-hidden />
                   {t("restoreAction")}
                 </Link>
               ) : null}
-              {job.project_id ? (
-                <Link href={`/projects/${encodeURIComponent(job.project_id)}`} className={buttonVariants({ variant: "outline", size: "sm" })}>
+              {projectId ? (
+                <Link href={`/projects/${encodeURIComponent(projectId)}`} className={buttonVariants({ variant: "outline", size: "sm" })}>
                   <ExternalLink className="size-4" aria-hidden />
                   {t("project")}
                 </Link>
@@ -288,7 +293,7 @@ export function JobDetail({ job, missing, onClose }: { job: Job | undefined; mis
                 </Button>
               ) : null}
             </div>
-            {!job.project_id && !isActiveJob(job) ? <p className="text-xs text-muted-foreground">{t("noProject")}</p> : null}
+            {!projectId && !isActiveJob(job) ? <p className="text-xs text-muted-foreground">{t("noProject")}</p> : null}
 
             <section aria-labelledby="job-files-title">
               <h3 id="job-files-title" className="mb-1 text-sm font-medium">{t("files")}</h3>

@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Button, EmptyState, ErrorState, Skeleton, Spinner, Switch, InlineAlert } from "@/components/ui";
 import { Page } from "@/components/layout/page";
+import { formatDateTime } from "@/lib/format";
 import { useT } from "@/i18n";
 import { messages } from "./messages";
 import { JobLine } from "./job-line";
@@ -76,7 +77,7 @@ export function TrendsPage() {
             {videos.data ? (
               <span className="text-xs text-muted-foreground">
                 {t("listCount", { count: videos.data.total })}
-                {videos.data.updated_at ? ` · ${t("listUpdated", { time: videos.data.updated_at.replace("T", " ").slice(0, 16) })}` : ""}
+                {videos.data.updated_at ? ` · ${t("listUpdated", { time: formatDateTime(new Date(videos.data.updated_at)) })}` : ""}
               </span>
             ) : null}
           </div>

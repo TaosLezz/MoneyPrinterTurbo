@@ -73,7 +73,7 @@ function AudioThumb({ item, className }: { item: LibraryItem; className?: string
 export function ItemMeta({ item }: { item: LibraryItem }) {
   return (
     <p className="flex min-w-0 items-center gap-2 font-mono text-xs tabular-nums text-muted-foreground">
-      <span>{item.duration != null ? formatDuration(item.duration) : "--:--"}</span>
+      {item.kind !== "image" && item.duration != null ? <span>{formatDuration(item.duration)}</span> : null}
       {item.ratio ? <span>{item.ratio}</span> : null}
     </p>
   );
@@ -194,6 +194,17 @@ export function LibraryList({ items, view, hasNext, loadingMore, onLoadMore, sel
     if (row !== undefined) virtualizer.scrollToIndex(row, { align: "auto" });
   };
 
+  const previousOpen = React.useRef(openId);
+  React.useEffect(() => {
+    const closed = previousOpen.current && !openId;
+    previousOpen.current = openId;
+    if (!closed) return;
+    const row = rowOfIndex[focusIndex];
+    if (row !== undefined) virtualizer.scrollToIndex(row, { align: "auto" });
+    // The listbox owns keyboard focus. aria-activedescendant identifies the tile.
+    scroller.current?.querySelector<HTMLElement>('[role="listbox"]')?.focus({ preventScroll: true });
+  }, [openId, focusIndex, rowOfIndex, virtualizer]);
+
   const pick = (id: string, mods: Modifiers) => {
     const next = clickSelect(selection, ids, id, mods);
     onSelection(next);
@@ -231,6 +242,7 @@ export function LibraryList({ items, view, hasNext, loadingMore, onLoadMore, sel
         event.preventDefault();
         return;
       case "Escape":
+        if (openId) return; // the first Escape closes the open details, the next one clears the selection
         onSelection({ ids: [], anchor: null, focus: null });
         return;
       case "a":
@@ -457,7 +469,7 @@ const LibraryCard = React.memo(function LibraryCard({ item, view, selected, focu
             {media}
           </div>
           <div className="flex min-w-0 flex-col gap-1 px-1 pb-1">
-            <p className="line-clamp-2 break-words text-sm font-medium leading-5 text-foreground">{item.title}</p>
+            <p title={item.title} className="truncate text-sm font-medium leading-5 text-foreground">{item.title}</p>
             <div className="flex min-w-0 items-center justify-between gap-2">
               <ItemMeta item={item} />
               <StateBadge item={item} />
@@ -471,7 +483,7 @@ const LibraryCard = React.memo(function LibraryCard({ item, view, selected, focu
             {media}
           </div>
           <div className="flex min-w-0 flex-1 flex-col gap-1">
-            <p className="truncate text-sm font-medium text-foreground">{item.title}</p>
+            <p title={item.title} className="truncate text-sm font-medium text-foreground">{item.title}</p>
             <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
               <span>{item.kind_label}</span>
               <ItemMeta item={item} />

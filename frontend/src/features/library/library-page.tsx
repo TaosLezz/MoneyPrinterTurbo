@@ -57,14 +57,6 @@ const STATE_LABEL_KEYS = {
   missing: "stateMissing",
 } as const;
 
-/** After the details close: the open tile is scrolled into view and the list gets focus again. */
-function focusListAfterClose(id: string | null) {
-  window.requestAnimationFrame(() => {
-    if (id) document.getElementById(`lib-item-${id}`)?.scrollIntoView({ block: "nearest" });
-    document.querySelector<HTMLElement>('[role="listbox"]')?.focus();
-  });
-}
-
 export function LibraryPage() {
   return (
     <React.Suspense fallback={<LibraryFallback />}>
@@ -124,7 +116,16 @@ function LibraryScreen() {
 
   const [sourcesOpen, setSourcesOpen] = React.useState(false);
   const [filtersOpen, setFiltersOpen] = React.useState(false);
-  const [detailsSheet, setDetailsSheet] = React.useState(false);
+  // Below xl the details open in a sheet; from xl they sit in their own column. Derived from the URL,
+  // so a shared link to an item opens its details on every width.
+  const [wide, setWide] = React.useState(false);
+  React.useEffect(() => {
+    const mq = window.matchMedia("(min-width: 1280px)");
+    const sync = () => setWide(mq.matches);
+    sync();
+    mq.addEventListener("change", sync);
+    return () => mq.removeEventListener("change", sync);
+  }, []);
 
   const items = useLibraryItems(url.filters, url.sort);
   const facets = useLibraryFacets(url.filters);
@@ -163,19 +164,18 @@ function LibraryScreen() {
   // Back returns focus to the list, on the tile that was open.
   const closeDetails = React.useCallback(() => {
     openItem(null);
-    setDetailsSheet(false);
-    focusListAfterClose(selectedRow);
+    if (selectedRow) setPicked((prev) => ({ ...prev, focus: selectedRow }));
   }, [openItem, selectedRow]);
   // Escape on desktop closes the details column (the sheet closes on Escape by itself).
   React.useEffect(() => {
-    if (!selectedRow) return;
+    if (!selectedRow || !wide) return;
     const onKey = (event: KeyboardEvent) => {
-      if (event.key !== "Escape" || document.querySelector('[role="dialog"]')) return;
+      if (event.defaultPrevented || event.key !== "Escape" || document.querySelector('[role="dialog"]')) return;
       closeDetails();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [selectedRow, closeDetails]);
+  }, [selectedRow, closeDetails, wide]);
   const detailsNode = (
     <DetailsPane id={selectedRow} onClose={closeDetails} onNavigate={(id) => openItem(id)} />
   );
@@ -187,7 +187,7 @@ function LibraryScreen() {
           <header className="flex flex-col gap-3">
             {/* Phone: two rows. Row 1 search and sources; row 2 type, filters, sort. From sm: one row. */}
             <div className="flex flex-wrap items-center gap-2">
-              <div className="relative min-w-0 flex-1">
+              <div className="relative min-w-0 flex-1 lg:min-w-64">
                 <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
                 <Input
                   ref={searchRef}
@@ -204,7 +204,7 @@ function LibraryScreen() {
               <Button variant="secondary" size="md" className="hidden shrink-0 sm:inline-flex" icon={<FolderPlus className="size-4" aria-hidden />} onClick={() => setSourcesOpen(true)}>
                 {t("sources")}
               </Button>
-              <div className="flex min-w-0 flex-1 flex-wrap items-center gap-1.5 max-lg:basis-full sm:gap-2 lg:flex-none lg:flex-nowrap">
+              <div className="flex min-w-0 flex-1 flex-wrap items-center gap-1.5 max-lg:basis-full sm:gap-2 lg:flex-none">
                 <label htmlFor="lib-kind-bar" className="sr-only">{t("kind")}</label>
                 <Select
                   id="lib-kind-bar"
@@ -221,7 +221,7 @@ function LibraryScreen() {
                 <Select
                   id="lib-sort"
                   size="md"
-                  className="w-[9.5rem] min-w-0 md:w-40 lg:w-48"
+                  className="w-36 min-w-0 md:w-40 lg:w-48"
                   value={url.sort}
                   onValueChange={(value) => setSort(value as LibrarySort)}
                   options={SORTS.map((s) => ({ value: s, label: t(SORT_KEYS[s]) }))}
@@ -242,7 +242,7 @@ function LibraryScreen() {
             </div>
 
             <div className="flex min-h-7 flex-wrap items-center gap-2">
-              <p className="mr-1 font-mono text-xs tabular-nums text-muted-foreground" aria-live="polite">
+              <p className="mr-1 text-xs text-muted-foreground" aria-live="polite">
                 {items.isPending ? t("loading") : t("total", { count: total })}
               </p>
               {chips.map((chip) => (
@@ -299,8 +299,6 @@ function LibraryScreen() {
                 onSelection={setSelection}
                 onOpen={(id) => {
                   openItem(id);
-                  // Below xl the details open in a sheet; from xl they sit in their own column.
-                  setDetailsSheet(!window.matchMedia("(min-width: 1280px)").matches);
                 }}
                 openId={selectedRow}
                 groupByTopic={url.sort === "topic_asc"}
@@ -310,14 +308,14 @@ function LibraryScreen() {
         </section>
 
         {/* Details: column from xl, sheet below */}
-        {selectedRow ? (
+        {wide && selectedRow ? (
           <aside aria-label={t("detailTitle")} className="hidden min-h-0 w-[22rem] shrink-0 overflow-y-auto border-l border-border xl:block">
             {detailsNode}
           </aside>
         ) : null}
       </div>
 
-      <Sheet open={detailsSheet && !!selectedRow} onOpenChange={(open) => { setDetailsSheet(open); if (!open) openItem(null); }}>
+      <Sheet open={!wide && !!selectedRow} onOpenChange={(open) => { if (!open) closeDetails(); }}>
         <SheetContent title={t("detailTitle")} className="xl:hidden">
           {detailsNode}
         </SheetContent>

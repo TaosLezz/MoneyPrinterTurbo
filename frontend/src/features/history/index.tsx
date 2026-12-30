@@ -23,7 +23,7 @@ import { useShortcut } from "@/hooks/use-shortcut";
 import type { Job } from "@/types/job";
 import { useQueueJob, useQueueJobs } from "@/features/queue/api";
 import { JobDetail, JobStateBadge } from "@/features/queue/JobDetail";
-import { engineLabel } from "@/features/queue/logic";
+import { engineLabel, engineSubtitle } from "@/features/queue/logic";
 import { messages } from "./messages";
 import { filterHistory, groupByDay, historyJobs, pageOf, sortHistory, splitByKind, type HistoryResult } from "./logic";
 import { usePreferences } from "@/stores/preferences";
@@ -60,9 +60,10 @@ function HistoryRow({ job, selected, onOpen, onRerun }: { job: Job; selected: bo
           {job.title}
         </button>
         <p className="mt-0.5 text-xs text-muted-foreground">
-          {engineLabel(job.engine, locale)}
-          {job.finished_at || job.created_at ? ` · ${new Intl.DateTimeFormat("vi-VN", { hour: "2-digit", minute: "2-digit" }).format(time)}` : ""}
-          {job.elapsed !== null && job.elapsed !== undefined ? ` · ${t("duration", { time: formatDuration(job.elapsed) })}` : ""}
+          {[engineSubtitle(job, locale),
+            (job.finished_at || job.created_at) && new Intl.DateTimeFormat(locale, { hour: "2-digit", minute: "2-digit" }).format(time),
+            job.elapsed != null && t("duration", { time: formatDuration(job.elapsed) }),
+          ].filter(Boolean).join(" · ")}
         </p>
         {job.problem && job.state === "failed" ? (
           <p className="mt-1 truncate text-xs text-danger">{t("failureNote", { message: job.problem.message })}</p>
@@ -116,6 +117,15 @@ function HistoryScreen() {
   const groups = useMemo(() => groupByDay(kinds.videos).sort((x, y) => Number(x.key === "unknown") - Number(y.key === "unknown")), [kinds.videos]);
   const otherGroups = useMemo(() => groupByDay(kinds.other), [kinds.other]);
 
+  function rerun(id: string) {
+    retry.mutate(id, {
+      onSuccess: (next) => {
+        toast.success(t("rerunDone"));
+        router.push(`/queue?job=${encodeURIComponent(next.id)}`);
+      },
+      onError: () => toast.error(t("actionFailed"), { description: `${t("actionCause")} ${t("actionHint")}` }),
+    });
+  }
   function open(id: string) {
     router.replace(`${pathname}?job=${encodeURIComponent(id)}`, { scroll: false });
   }
@@ -177,9 +187,8 @@ function HistoryScreen() {
             />
           </label>
           <div className="flex items-center gap-2">
-            <span className="sr-only" id="history-engine-label">{t("engine")}</span>
             <Select
-              aria-labelledby="history-engine-label"
+              aria-label={t("engine")}
               value={engine || "all"}
               onValueChange={(value) => {
                 setEngine(value === "all" ? "" : value);
@@ -226,12 +235,7 @@ function HistoryScreen() {
                       job={job}
                       selected={job.id === selectedId}
                       onOpen={() => open(job.id)}
-                      onRerun={() =>
-                        retry.mutate(job.id, {
-                          onSuccess: () => toast.success(t("rerunDone")),
-                          onError: () => toast.error(t("actionFailed"), { description: `${t("actionCause")} ${t("actionHint")}` }),
-                        })
-                      }
+                      onRerun={() => rerun(job.id)}
                     />
                   ))}
                 </ul>
@@ -246,7 +250,7 @@ function HistoryScreen() {
                     <h3 className="border-b border-border pb-2 text-sm font-medium text-muted-foreground">{dayTitle(group.key, t)}</h3>
                     <ul className="divide-y divide-border">
                       {group.jobs.map((job) => (
-                        <HistoryRow key={job.id} job={job} selected={job.id === selectedId} onOpen={() => open(job.id)} onRerun={() => retry.mutate(job.id, { onSuccess: () => toast.success(t("rerunDone")), onError: () => toast.error(t("actionFailed"), { description: `${t("actionCause")} ${t("actionHint")}` }) })} />
+                        <HistoryRow key={job.id} job={job} selected={job.id === selectedId} onOpen={() => open(job.id)} onRerun={() => rerun(job.id)} />
                       ))}
                     </ul>
                   </section>
@@ -271,7 +275,6 @@ function HistoryScreen() {
       )}
 
       {selectedId ? <JobDetail job={selectedJob.job} missing={selectedJob.isMissing} onClose={close} /> : null}
-      <p className="text-xs text-muted-foreground">{t("tip")}</p>
     </div>
   );
 }

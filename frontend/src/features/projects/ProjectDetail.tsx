@@ -18,8 +18,9 @@ import { ApiError } from "@/lib/api/errors";
 import { useCancelJob, useRetryJob } from "@/lib/api/jobs";
 import { formatDateTime, formatDuration, formatFileSize } from "@/lib/format";
 import { useT } from "@/i18n";
-import { engineLabel, jobActions, restoreHref } from "@/features/queue/logic";
-import { JobLogPanel, JobStateBadge, JobProgressBlock } from "@/features/queue/JobDetail";
+import { engineSubtitle, jobActions, restoreHref } from "@/features/queue/logic";
+import { StageList } from "@/components/ui/media/StageList";
+import { PublishingBlock, JobLogPanel, JobStateBadge, JobProgressBlock } from "@/features/queue/JobDetail";
 import { useDeleteProject, useProject, useRenameProject, useRevealProject, type ProjectDetail as ProjectDetailData } from "./api";
 import { enginePanelFor } from "./engine-panels";
 import { sceneLabel } from "./scene-label";
@@ -63,9 +64,8 @@ function Versions({ videos, current, onSelect }: { videos: MediaRef[]; current: 
 function PropertyList({ job, file }: { job: Job; file: MediaRef | null }) {
   const t = useT(messages);
   const locale = usePreferences((state) => state.locale);
-  const rows: [string, ReactNode][] = [
-    [t("engineLabel"), engineLabel(job.engine, locale)],
-  ];
+  const engine = engineSubtitle(job, locale);
+  const rows: [string, ReactNode][] = engine ? [[t("engineLabel"), engine]] : [];
   if (job.state !== "done") rows.push([t("stateLabel"), <JobStateBadge key="state" job={job} showDone />]);
   if (job.created_at) rows.push([t("createdAt"), formatDateTime(job.created_at * 1000)]);
   if (job.finished_at) rows.push([t("finishedAt"), formatDateTime(job.finished_at * 1000)]);
@@ -231,13 +231,13 @@ function ProjectScreen({ id }: { id: string }) {
               </Link>
             ) : null}
             {actions.retry ? (
-              <Button size="sm" loading={retry.isPending} onClick={() => run(() => retry.mutateAsync(job.id), t("retryDone"))}>
+              <Button size="sm" loading={retry.isPending} onClick={() => run(() => retry.mutateAsync(job.id).then((next) => router.replace(`/projects/${encodeURIComponent(next.id)}`)), t("retryDone"))}>
                 <RotateCcw className="size-4" aria-hidden />
                 {t("retryAction")}
               </Button>
             ) : null}
             {actions.cancel ? (
-              <Button variant="outline" size="sm" onClick={() => run(() => cancel.mutateAsync(job.id))}>
+              <Button variant="outline" size="sm" onClick={() => run(() => cancel.mutateAsync(job.id).then(() => detail.refetch()))}>
                 <XCircle className="size-4" aria-hidden />
                 {t("cancelAction")}
               </Button>
@@ -269,6 +269,7 @@ function ProjectScreen({ id }: { id: string }) {
                 <JobProgressBlock job={job} />
               </div>
             ) : null}
+            {job.engine === "vietnamese" && job.stages.length > 0 ? <StageList stages={job.stages} label={t("stages")} /> : null}
             {current ? (
               comparing && videos.length >= 2 ? (
                 <div className="flex flex-col gap-2">
@@ -309,6 +310,7 @@ function ProjectScreen({ id }: { id: string }) {
               <h2 id="props-title" className="text-sm font-medium">{t("properties")}</h2>
               <PropertyList job={job} file={current} />
             </section>
+            <PublishingBlock job={job} />
             {job.problem ? (
               <ErrorState title={t("cause")} cause={job.problem.message} hint={job.problem.hint ? `${t("advice")}: ${job.problem.hint}` : undefined} />
             ) : null}

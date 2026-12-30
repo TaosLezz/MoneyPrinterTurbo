@@ -14,8 +14,6 @@ export interface DetailsPaneProps {
   id: string | null;
   onClose: () => void;
   onNavigate: (id: string) => void;
-  /** Narrow screens show the pane in a sheet, where the close button is needed. */
-  showClose?: boolean;
 }
 
 function parseTags(text: string): string[] {
@@ -26,7 +24,26 @@ function parseTags(text: string): string[] {
     .slice(0, 30);
 }
 
-export function DetailsPane({ id, onClose, onNavigate, showClose = true }: DetailsPaneProps) {
+export function DetailsPane({ id, onClose, onNavigate }: DetailsPaneProps) {
+  const t = useT(messages);
+  return (
+    <>
+      {id ? (
+        <div className="flex px-5 pt-3 xl:justify-end">
+          <Button size="sm" variant="ghost" className="min-h-10 xl:hidden" onClick={onClose} icon={<ArrowLeft className="size-4" aria-hidden />}>
+            {t("detailBack")}
+          </Button>
+          <Button size="icon" variant="ghost" className="hidden xl:inline-flex" aria-label={t("close")} onClick={onClose}>
+            <X className="size-4" aria-hidden />
+          </Button>
+        </div>
+      ) : null}
+      <DetailsContent id={id} onNavigate={onNavigate} />
+    </>
+  );
+}
+
+function DetailsContent({ id, onNavigate }: Omit<DetailsPaneProps, "onClose">) {
   const t = useT(messages);
   const query = useLibraryItem(id);
 
@@ -63,10 +80,10 @@ export function DetailsPane({ id, onClose, onNavigate, showClose = true }: Detai
     );
   }
 
-  return <DetailsBody key={id} item={query.data} onClose={onClose} onNavigate={onNavigate} showClose={showClose} />;
+  return <DetailsBody key={id} item={query.data} onNavigate={onNavigate} />;
 }
 
-function DetailsBody({ item, onClose, onNavigate, showClose }: { item: ItemDetail; onClose: () => void; onNavigate: (id: string) => void; showClose: boolean }) {
+function DetailsBody({ item, onNavigate }: { item: ItemDetail; onNavigate: (id: string) => void }) {
   const t = useT(messages);
   const patch = usePatchTags(item.id);
   const retry = useRetryItem(item.id);
@@ -83,16 +100,9 @@ function DetailsBody({ item, onClose, onNavigate, showClose }: { item: ItemDetai
 
   return (
     <div className="flex min-h-0 flex-col gap-5 p-5">
-      <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0">
-          <p className="text-xs text-muted-foreground">{item.kind_label}</p>
-          <h2 className="break-words text-base font-medium leading-6 text-foreground">{item.title}</h2>
-        </div>
-        {showClose ? (
-          <Button size="sm" variant="ghost" className="shrink-0" onClick={onClose} icon={<ArrowLeft className="size-4" aria-hidden />}>
-            {t("detailBack")}
-          </Button>
-        ) : null}
+      <div className="min-w-0">
+        <p className="text-xs text-muted-foreground">{item.kind_label}</p>
+        <h2 title={item.title} className="truncate text-base font-medium leading-6 text-foreground">{item.title}</h2>
       </div>
 
       {media ? (
@@ -113,7 +123,7 @@ function DetailsBody({ item, onClose, onNavigate, showClose }: { item: ItemDetai
       <section aria-labelledby="lib-facts" className="flex flex-col gap-2">
         <h3 id="lib-facts" className="text-xs font-medium uppercase tracking-wide text-muted-foreground">{t("facts")}</h3>
         <dl className="grid grid-cols-2 gap-x-4 gap-y-3 text-sm">
-          <Fact label={t("factDuration")} value={item.duration != null ? formatDuration(item.duration) : "--:--"} mono />
+          {item.kind !== "image" && item.duration != null ? <Fact label={t("factDuration")} value={formatDuration(item.duration)} mono /> : null}
           <Fact label={t("factRatio")} value={item.ratio ?? "--"} mono />
           <Fact label={t("factSize")} value={media?.size != null ? formatFileSize(media.size) : "--"} mono />
           <Fact label={t("factRuns")} value={String(item.runs)} mono />

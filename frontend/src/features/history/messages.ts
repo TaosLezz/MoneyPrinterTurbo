@@ -4,7 +4,7 @@ export const messages = defineMessages({
   vi: {
     intro: "Mọi việc đã chạy xong, kể cả việc lỗi và việc đã hủy, từ tất cả các công cụ. Video bạn giữ lại nằm ở Dự án.",
     search: "Tìm trong lịch sử",
-    searchPlaceholder: "Tên việc, công cụ hoặc lỗi",
+    searchPlaceholder: "Tìm theo tên",
     engine: "Công cụ",
     allEngines: "Tất cả công cụ",
     result: "Kết quả",

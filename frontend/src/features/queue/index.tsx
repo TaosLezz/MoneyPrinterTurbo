@@ -21,11 +21,9 @@ import { useShortcut } from "@/hooks/use-shortcut";
 import type { Job } from "@/types/job";
 import { useQueueJob, useQueueJobs } from "./api";
 import { JobDetail, JobStateBadge } from "./JobDetail";
-import { elapsedWords, engineLabel, groupChildrenUnderParents, jobActions, measuredPercent, parseLastVisit, splitQueue, waitingPlace } from "./logic";
+import { elapsedWords, engineSubtitle, jobActions, measuredPercent, splitQueue, waitingPlace } from "./logic";
 import { messages } from "./messages";
 import { usePreferences } from "@/stores/preferences";
-
-const LAST_VISIT_KEY = "queue:lastVisit";
 
 function RunningRow({ job, now, onOpen, onCancel, selected }: { job: Job; now: number; onOpen: () => void; onCancel: () => void; selected: boolean }) {
   const t = useT(messages);
@@ -52,8 +50,7 @@ function RunningRow({ job, now, onOpen, onCancel, selected }: { job: Job; now: n
             {job.title}
           </button>
           <p className="mt-0.5 text-sm text-muted-foreground">
-            {stage}
-            {elapsed ? ` · ${elapsed}` : ""}
+            {[engineSubtitle(job, locale), stage, elapsed].filter(Boolean).join(" · ")}
           </p>
           <div className="mt-3 max-w-xl">
             <Progress value={percent} stage={undefined} label={percent === null ? t("percentUnknown") : `${percent}%`} />
@@ -78,11 +75,10 @@ function WaitingRow({ job, place, onOpen, onCancel, selected }: { job: Job; plac
       <div className="flex items-center gap-4 py-3">
         <span className="w-16 shrink-0 font-mono text-sm tabular-nums text-muted-foreground">{place ? `#${place}` : "--"}</span>
         <div className="min-w-0 flex-1">
-          <button type="button" onClick={onOpen} className="truncate text-left text-sm font-medium hover:underline focus-visible:underline">{job.title}</button>
+          <button type="button" onClick={onOpen} className="max-w-full truncate text-left text-sm font-medium hover:underline focus-visible:underline">{job.title}</button>
           <p className="text-xs text-muted-foreground">
-            {engineLabel(job.engine, locale)}
-            {place ? ` · ${t("waitingPlace", { place })}` : ""}
-            {job.created_at ? ` · ${formatDateTime(job.created_at * 1000)}` : ""}
+            {[engineSubtitle(job, locale), place && t("waitingPlace", { place }),
+              job.created_at && formatDateTime(job.created_at * 1000)].filter(Boolean).join(" · ")}
           </p>
         </div>
         {jobActions(job).cancel ? (
@@ -106,9 +102,8 @@ function EndedRow({ job, batch, onOpen, onRetry, selected }: { job: Job; batch: 
             {job.problem && job.state === "failed" ? null : <JobStateBadge job={job} />}
           </div>
           <p className="text-xs text-muted-foreground">
-            {batch ? `${batch} · ` : ""}
-            {engineLabel(job.engine, locale)}
-            {job.finished_at ? ` · ${formatDateTime(job.finished_at * 1000)}` : ""}
+            {[batch, engineSubtitle(job, locale), job.finished_at && formatDateTime(job.finished_at * 1000)]
+              .filter(Boolean).join(" · ")}
           </p>
           {job.problem && job.state === "failed" ? (
             <p className="mt-1 text-xs text-danger">{job.problem.message}</p>
@@ -149,7 +144,6 @@ function QueueScreen() {
   const params = useSearchParams();
   const selectedId = params.get("job");
   const jobs = useQueueJobs();
-  const [lastVisit] = useState<number | null>(() => (typeof window === "undefined" ? null : parseLastVisit(window.localStorage.getItem(LAST_VISIT_KEY))));
   const [now, setNow] = useState(() => Date.now() / 1000);
   // One clock for every elapsed time on the page; ticks once a second.
   useEffect(() => {
@@ -157,20 +151,9 @@ function QueueScreen() {
     return () => window.clearInterval(tick);
   }, []);
 
-  // Remember when the person last looked, so that "ended since last visit" is right next time.
-  useEffect(() => {
-    const write = () => window.localStorage.setItem(LAST_VISIT_KEY, String(Date.now() / 1000));
-    window.addEventListener("pagehide", write);
-    return () => {
-      write();
-      window.removeEventListener("pagehide", write);
-    };
-  }, []);
-
-  const sections = useMemo(() => splitQueue(jobs.data ?? [], lastVisit, now), [jobs.data, lastVisit, now]);
-  const endedGrouped = useMemo(() => groupChildrenUnderParents(sections.ended), [sections.ended]);
+  const sections = useMemo(() => splitQueue(jobs.data ?? [], now), [jobs.data, now]);
   const batchTitle = (job: Job) => (job.parent_id ? (jobs.data ?? []).find((item) => item.id === job.parent_id)?.title ?? null : null);
-  const visible = useMemo(() => [...sections.running, ...sections.waiting, ...endedGrouped], [sections, endedGrouped]);
+  const visible = useMemo(() => [...sections.running, ...sections.waiting, ...sections.ended], [sections]);
   const selectedJob = useQueueJob(selectedId, jobs.data);
 
   const cancel = useCancelJob();
@@ -218,7 +201,14 @@ function QueueScreen() {
           icon={<Clock className="size-5" aria-hidden />}
           title={t("emptyTitle")}
           description={t("emptyDescription")}
-          action={<Link href="/" className={buttonVariants({ size: "sm" })}>{t("emptyAction")}</Link>}
+          action={
+            <div className="flex flex-wrap justify-center gap-2">
+              <Link href="/" className={buttonVariants({ size: "sm" })}>{t("emptyAction")}</Link>
+              {sections.hasOlder ? (
+                <Link href="/history" className={buttonVariants({ variant: "ghost", size: "sm" })}>{t("openHistory")}</Link>
+              ) : null}
+            </div>
+          }
         />
       ) : null}
 
@@ -243,9 +233,9 @@ function QueueScreen() {
       ) : null}
 
       {sections.ended.length > 0 ? (
-        <Section title={lastVisit ? t("endedSince") : t("endedRecent")} count={sections.ended.length}>
+        <Section title={t("endedRecent")} count={sections.ended.length}>
           <ul className="divide-y divide-border">
-            {endedGrouped.map((job) => (
+            {sections.ended.map((job) => (
               <EndedRow
                 key={job.id}
                 job={job}
@@ -254,13 +244,21 @@ function QueueScreen() {
                 onOpen={() => open(job.id)}
                 onRetry={() =>
                   retry.mutate(job.id, {
-                    onSuccess: () => toast.success(t("retryDone")),
+                    onSuccess: (next) => {
+                      toast.success(t("retryDone"));
+                      open(next.id);
+                    },
                     onError: () => toast.error(t("actionFailed"), { description: `${t("actionCause")} ${t("actionHint")}` }),
                   })
                 }
               />
             ))}
           </ul>
+          {sections.hasMoreRecent ? (
+            <Link href="/history" className="inline-flex min-h-10 items-center self-start text-sm text-muted-foreground hover:underline">
+              {t("allHistory")}
+            </Link>
+          ) : null}
         </Section>
       ) : null}
 

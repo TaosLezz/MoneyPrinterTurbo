@@ -83,7 +83,7 @@ export function ProjectCard({
           <DropdownMenuContent>
             <DropdownMenuItem onSelect={onReveal}>{t("reveal")}</DropdownMenuItem>
             {file ? <DropdownMenuItem onSelect={download}>{t("download")}</DropdownMenuItem> : null}
-            <DropdownMenuItem destructive onSelect={onDelete}>{t("delete")}</DropdownMenuItem>
+            {job.can_delete ? <DropdownMenuItem destructive onSelect={onDelete}>{t("delete")}</DropdownMenuItem> : null}
           </DropdownMenuContent>
         </DropdownMenu>
       </div>

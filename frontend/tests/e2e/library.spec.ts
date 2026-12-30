@@ -42,13 +42,19 @@ test.describe("Thư viện", () => {
     const second = grid.getByRole("option").nth(1);
     await first.click();
     await expect(page).toHaveURL(/item=/);
-    await expect(page.getByRole("heading", { name: "Chi tiết" }).first()).toBeVisible().catch(() => undefined);
-    // Below xl the first click opens details in a modal sheet; close it before multi-selecting.
-    // The sheet renders after the click: wait for it (a short wait), then close it.
-    if (await page.getByRole("dialog").first().isVisible({ timeout: 1500 }).catch(() => false)) {
-      await page.keyboard.press("Escape");
-      await expect(page.getByRole("dialog")).toHaveCount(0);
-    }
+    const desktop = (page.viewportSize()?.width ?? 0) >= 1280;
+    const details = page.getByRole(desktop ? "complementary" : "dialog", { name: "Chi tiết" });
+    await expect(details).toBeVisible();
+    await details.getByRole("button", { name: desktop ? "Đóng" : "Quay lại", exact: true }).click();
+    await expect(details).toBeHidden();
+    await expect(grid).toBeFocused();
+    await expect(grid).toHaveAttribute("aria-activedescendant", (await first.getAttribute("id"))!);
+    await grid.press("Enter");
+    await expect(details).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(details).toBeHidden();
+    await expect(grid).toBeFocused();
+    await expect(grid).toHaveAttribute("aria-activedescendant", (await first.getAttribute("id"))!);
     await second.click({ modifiers: ["ControlOrMeta"] });
     await expect(page.getByRole("region", { name: "Đã chọn 2" })).toBeVisible();
     await page.getByRole("listbox", { name: "Thư viện" }).press("Escape");
@@ -96,4 +102,17 @@ test.describe("Thư viện", () => {
       expect(overflow).toBeLessThanOrEqual(1);
     });
   }
+});
+
+test("library: images have a single-line filename and no duration", async ({ page }) => {
+  const title = "anh-".repeat(45) + ".png";
+  await page.route("**/studio/library/items?**", (route) => route.fulfill({ json: {
+    items: [{ id: "picture", kind: "image", title, duration: null, state: "done" }],
+    total: 1, next_cursor: null,
+  } }));
+  await page.goto("/library?kind=image");
+  const tile = page.getByRole("option", { name: /anh-anh-/ });
+  await expect(tile).toBeVisible();
+  await expect(tile).not.toContainText("--:--");
+  await expect(tile.getByTitle(title)).toHaveCSS("white-space", "nowrap");
 });

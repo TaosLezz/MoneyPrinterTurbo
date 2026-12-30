@@ -656,3 +656,40 @@ def test_oversized_generated_idea_pauses_auto_build_for_edit(monkeypatch, studio
     batches.edit_item(created.id, 1, batches.ItemEdit(idea="Mưa đầu mùa"))
     assert batches.build(created.id, batches.BuildIn()).phase == "building"
     assert len(calls) == 1
+
+
+def test_retry_while_the_supervisor_process_is_closing_starts_a_new_one(monkeypatch, studio_home):
+    """The process lock outlives the last look at the batch by a moment: a retry then must not wait for nobody."""
+    fake = FakeAdapters(monkeypatch, ticks=0, fail_ideas=[IDEAS[0]])
+    started = []
+    monkeypatch.setattr(batches.background, "start",
+                        lambda *a, **kw: started.append(1) or SimpleNamespace(name=f"run-{len(started)}"))
+    monkeypatch.setattr(batches.background, "is_alive", lambda folder: True)  # still closing
+    created = batches.create(_local(IDEAS[:1]))
+    batches.build(created.id, batches.BuildIn())
+    batches.ensure_supervisor(created.id)
+    assert len(started) == 1  # alive and still looking: no second one
+    batches.supervise(created.id)
+    fake.fail_ideas.clear()
+    assert batches.retry(created.id, 1).state == "running"
+    assert len(started) == 2
+    batches.supervise(created.id)
+    assert batches.get(created.id).state == "done"
+
+
+def test_a_video_retried_during_the_last_look_is_not_left_behind(monkeypatch, studio_home, no_supervisor):
+    fake = FakeAdapters(monkeypatch, ticks=0, fail_ideas=[IDEAS[0]])
+    created = batches.create(_local(IDEAS[:1]))
+    batches.build(created.id, batches.BuildIn())
+    close, seen = batches._close, []
+
+    def retried_first(batch_id):
+        if not seen:
+            seen.append(1)
+            fake.fail_ideas.clear()
+            batches.retry(batch_id, 1)
+        return close(batch_id)
+
+    monkeypatch.setattr(batches, "_close", retried_first)
+    batches.supervise(created.id)
+    assert batches.get(created.id).state == "done"

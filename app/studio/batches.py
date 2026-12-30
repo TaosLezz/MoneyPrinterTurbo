@@ -616,7 +616,7 @@ SUPERVISOR_START_GRACE = 15.0  # a supervisor that was just started takes a mome
 
 def _supervisor_alive(record: dict) -> bool:
     job = str(record.get("supervisor") or "")
-    if not job:
+    if not job or record.get("supervisor_closed"):
         return False
     if time.time() - float(record.get("supervisor_at") or 0) < SUPERVISOR_START_GRACE:
         return True
@@ -935,8 +935,10 @@ def ensure_supervisor(batch_id: str) -> None:
     """Start the detached supervisor unless one is alive. Safe to call twice."""
     record = _record(batch_id)
     job = str(record.get("supervisor") or "")
-    if job and background.is_alive(background.engine_dir(ENGINE) / job):
+    # A supervisor that signed off never looks again, even while its process is still closing.
+    if job and not record.get("supervisor_closed") and background.is_alive(background.engine_dir(ENGINE) / job):
         return
+    _update(batch_id, supervisor_closed=False)
     folder = background.start(
         ENGINE, f"Lô phim · {record['topic'][:50]}",
         [sys.executable, "-X", "utf8", "-m", "app.studio.batches", "--supervise", batch_id],
@@ -946,13 +948,28 @@ def ensure_supervisor(batch_id: str) -> None:
     _update(batch_id, supervisor=folder.name, supervisor_at=time.time())
 
 
-def _has_work(batch_id: str) -> bool:
-    record = _record(batch_id)
+def _has_work(record: dict) -> bool:
     if record.get("cancelled") or record.get("engine") not in ("creative", *ADAPTER_ENGINES):
         return False
     if record.get("phase") == "ideas":
         return True
     return record.get("phase") == "building" and any(i["state"] in OPEN_ITEM for i in record["items"])
+
+
+def _sign_off(batch_id: str) -> bool:
+    """End the supervisor, decided under the record lock: work added before is seen here, work added
+    after finds ``supervisor_closed`` and starts a new supervisor. Returns False when there is work."""
+    def apply(rec: dict) -> None:
+        rec["supervisor_closed"] = not _has_work(rec)
+    return bool(_update(batch_id, apply)["supervisor_closed"])
+
+
+def _close(batch_id: str) -> bool:
+    """Mark the batch as done, unless a video was added or retried since the caller looked."""
+    def apply(rec: dict) -> None:
+        if rec.get("phase") == "building" and not any(i["state"] in OPEN_ITEM for i in rec["items"]):
+            rec["phase"] = "done"
+    return _update(batch_id, apply).get("phase") != "building"
 
 
 def _advance(batch_id: str) -> bool:
@@ -972,8 +989,7 @@ def _advance(batch_id: str) -> bool:
     if item is None:
         queued = next((i for i in record["items"] if i["state"] == "queued"), None)
         if queued is None:
-            _update(batch_id, phase="done")
-            return False
+            return not _close(batch_id)
         item = _begin(batch_id, queued["n"])
         if item is None:
             return True
@@ -1003,8 +1019,7 @@ def _advance_adapter(batch_id: str, record: dict) -> bool:
     if n is None:
         queued = next((i for i in record["items"] if i["state"] == "queued"), None)
         if queued is None:
-            _update(batch_id, phase="done")
-            return False
+            return not _close(batch_id)
         n = _begin_adapter(batch_id, queued["n"])["n"]
     item = _item(_record(batch_id), n)
     def transition(**changes: Any) -> dict:
@@ -1211,7 +1226,7 @@ def supervise(batch_id: str) -> int:
                 time.sleep(interval)
         finally:
             lock.release()
-        if not _has_work(batch_id):  # an item added while we were releasing is not left behind
+        if _sign_off(batch_id):  # an item added while we were releasing is not left behind
             return 0
 
 

@@ -3,6 +3,8 @@
 import { Popover } from "radix-ui";
 import { ChevronDown } from "lucide-react";
 
+import { useAllVoices } from "@/features/voices/api";
+import { displayName } from "@/features/voices/names";
 import { VoicePicker } from "@/features/voices/voice-picker";
 import { cn } from "@/lib/utils/cn";
 import type { StyleOut } from "./api";
@@ -107,7 +109,9 @@ export function NumberChips({ input, onChange, maxCount, maxSeconds }: { input: 
 /** A chip like the others; it opens the shared voice picker (the real list from the API). */
 export function VoiceChip({ value, onChange }: { value: string; onChange: (voice: string) => void }) {
   const t = useT(messages);
-  const shown = value === "auto" ? t("chipAuto") : value;
+  const voices = useAllVoices(value !== "auto");
+  const voice = voices.data?.items.find((item) => item.id === value);
+  const shown = value === "auto" ? t("chipAuto") : voice ? displayName(voice) : voices.isPending ? "…" : value;
   return (
     <Chip label={t("chipVoice")} value={t("chipVoiceValue", { name: shown })}>
       <VoicePicker

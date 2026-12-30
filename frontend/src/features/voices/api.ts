@@ -14,8 +14,9 @@ export type ProfileRow = components["schemas"]["ProfileOut"];
 const PAGE = 200;
 
 /** Every voice, all pages, so the facet counts are true. Capped at 40 pages as a guard. */
-export function useAllVoices() {
+export function useAllVoices(enabled = true) {
   return useQuery({
+    enabled,
     queryKey: ["voices", "all"],
     queryFn: async ({ signal }) => {
       const items: VoiceOut[] = [];

@@ -140,6 +140,7 @@ _RETRYING = "Tạm mất liên lạc với dịch vụ, đang hỏi lại"
 
 # failed_stage → (what happened, what to do)
 _FAILURES = {
+    "stopped": ("Đã dừng.", ""),
     "preflight": ("Video chưa bắt đầu vì cài đặt chưa dùng được.", "Kiểm tra dịch vụ và khóa API trong Cài đặt, rồi tạo lại."),
     "script": ("Không viết được kịch bản.", "Kiểm tra mô hình ngôn ngữ trong Cài đặt, hoặc tự dán kịch bản."),
     "terms": ("Không tạo được từ khóa để tìm hình.", "Kiểm tra mô hình ngôn ngữ trong Cài đặt, hoặc tự nhập từ khóa."),
@@ -471,6 +472,7 @@ class ClassicSource(Source):
     makes_video = True
     engine = "classic"
     label = "Video tự động"
+    can_cancel = True
     can_delete = True
 
     def __init__(self) -> None:
@@ -478,7 +480,7 @@ class ClassicSource(Source):
 
     def _job(self, task: dict) -> Job:
         from app.services import task as tm
-        from app.services import webui_task
+        from app.services import generation_progress, webui_task
 
         state_code = int(task.get("state") or 0)
         task_id = str(task.get("task_id", ""))
@@ -493,18 +495,20 @@ class ClassicSource(Source):
         elif task.get("unfinished"):  # only its folder is left, without a finished video
             state = "interrupted"
         elif state_code == TASK_STATE_FAILED:
-            state = "failed"
+            state = "cancelled" if task.get("failed_stage") == "stopped" else "failed"
         elif state_code == TASK_STATE_PROCESSING and owner and not _owner_alive(owner, task_id):
             state = "interrupted"
         elif busy or state_code == TASK_STATE_PROCESSING:
             state = "queued" if waiting else "running"
         else:
             state = "queued"
+        active = state in ("queued", "running")
+        stopping = active and generation_progress.stop_requested(task_id)
         progress = None
         if state in ("running", "done") and task.get("progress") is not None:
             progress = steps.reported_progress(task) / 100
         outputs = []
-        if state in ("done", "failed"):  # a failed batch keeps the videos it finished
+        if state in ("done", "failed", "cancelled"):  # a failed batch keeps the videos it finished
             # "combined" is the picture track before voice and subtitles: a result only when nothing else is there.
             for key in ("videos", "combined_videos"):
                 outputs = outputs or [ref for ref in map(_ref_for, task.get(key) or []) if ref is not None]
@@ -523,14 +527,14 @@ class ClassicSource(Source):
             problem = Problem(code="interrupted", message="Ứng dụng đã dừng trước khi tạo xong video.",
                               hint=_PAID_TWICE if remote_ids else "Kiểm tra cài đặt trước khi tạo lại.")
         started = steps._timestamp(task.get("generation_started_at"))
-        finished = steps._timestamp(task.get("generation_finished_at")) if state in ("done", "failed") else None
+        finished = steps._timestamp(task.get("generation_finished_at")) if state in ("done", "failed", "cancelled") else None
         end = time.time() if state == "running" else finished
         return Job(
             id=make_id(self.engine, task_id),
             engine=self.engine,
             title=str(task.get("title") or task.get("video_subject") or task_id[:8]).strip()[:200],
             state=state,  # type: ignore[arg-type]
-            stage=_stage_text(activity) if state in ("queued", "running") else "",
+            stage="Đang dừng" if stopping else _stage_text(activity) if active else "",
             stages=_stage_rows(task, TASK_STATE_FAILED if state == "interrupted" else state_code),
             progress=progress,
             created_at=steps._timestamp(task.get("generation_submitted_at")) or _created(task_id),
@@ -540,6 +544,7 @@ class ClassicSource(Source):
             problem=problem,
             facts=_facts(task, activity, state),
             outputs=outputs,
+            can_cancel=active and not stopping,
             can_delete=not busy,
             has_log=bool(webui_task.get_task_logs(task_id)),
             publishing=_publishing(task),
@@ -627,6 +632,22 @@ class ClassicSource(Source):
         found = [p for pattern in ("audio.*", "custom-audio*", "subtitle*.srt", "combined-*.mp4")
                  for p in sorted(folder.glob(pattern)) if p.is_file()]
         return [ref for ref in (_ref_for(str(path)) for path in found) if ref is not None]
+
+    def cancel(self, local: str) -> Job:
+        from app.services import generation_progress
+
+        job = self.get(local)
+        if job is None:
+            raise KeyError(local)
+        if not job.can_cancel:
+            raise PermissionError(local)
+        generation_progress.request_stop(local)
+        job = self.get(local)
+        if job is None or job.state not in ("queued", "running"):
+            generation_progress.clear_request(local)
+        if job is None:
+            raise KeyError(local)
+        return job
 
     def delete(self, local: str) -> None:
         from app.services import state as sm

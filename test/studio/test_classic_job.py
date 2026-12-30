@@ -472,3 +472,75 @@ def test_legacy_voice_provider_and_unknown_provider_values():
                             "llm_provider": "unknown"}, {}, "done")
     assert facts == {"Dịch vụ đọc": "Azure Speech"}
     assert classic._facts({"voice_name": "unknown:private"}, {"provider": "unknown"}, "done") == {}
+
+
+@pytest.mark.parametrize("when", ["queued", "stage", "paid", "next_submission", "normal"])
+def test_cooperative_stop(client, store, tmp_path, monkeypatch, when):
+    from app.controllers.v1 import video
+    from app.services import generation_progress as progress
+    from app.utils import utils
+
+    monkeypatch.setattr(utils, "storage_dir", lambda: str(tmp_path))
+    client.app.include_router(video.router)
+    client.app.dependency_overrides[video.base.verify_token] = lambda: None
+    calls = []
+    url = f"/api/v1/studio/jobs/classic:{TASK}"
+    folder = tmp_path / "tasks" / TASK
+
+    def stop():
+        assert client.get(url).json()["can_cancel"]
+        response = client.post(url + "/cancel")
+        assert response.status_code == 200
+        assert response.json()["stage"] == "Đang dừng"
+        assert not response.json()["can_cancel"]
+
+    def run(*args, **kwargs):
+        calls.append("start")
+        progress.stage("script")
+        if when == "stage":
+            stop()
+        progress.stage("materials")
+        progress.submitting("fake")
+        calls.append("submit")
+        progress.remote("fake", "paid-id", "running")
+        if when in ("paid", "next_submission"):
+            stop()
+        progress.remote("fake", "paid-id", "completed")
+        progress.downloading()
+        folder.mkdir(parents=True, exist_ok=True)
+        (folder / "paid.mp4").write_bytes(b"saved")
+        progress.verifying()
+        calls.append("saved")
+        if when == "next_submission":
+            progress.submitting("fake")
+            pytest.fail("second submission")
+        progress.stage("rendering")
+        return "complete"
+
+    monkeypatch.setattr(webui_task.tm, "_run_pipeline", run)
+    _job(state=PROCESSING, generation_activity={"phase": "queued"})
+    if when == "queued":
+        stop()
+    result = webui_task.tm.start(TASK, VideoParams(video_subject="Biển"))
+    assert not progress.stop_requested(TASK)
+    if when == "normal":
+        assert result == "complete" and calls == ["start", "submit", "saved"]
+        return
+    assert result["generation_activity"]["stopped"]
+    assert calls == {"queued": [], "stage": ["start"]}.get(when, ["start", "submit", "saved"])
+    if "saved" in calls:
+        assert (folder / "paid.mp4").read_bytes() == b"saved"
+    legacy = client.get(f"/api/v1/tasks/{TASK}").json()["data"]
+    assert legacy["state"] == FAILED and legacy["failed_stage"] == "stopped"
+    assert "stopped" not in legacy
+    for disk in (False, True):
+        if disk:
+            store.delete_task(TASK)
+        jobs = client.get("/api/v1/studio/jobs", params={"engine": "classic"}).json()["jobs"]
+        job = next(item for item in jobs if item["id"] == f"classic:{TASK}")
+        assert job["state"] == "cancelled" and not job["problem"]
+        assert job["can_delete"] and not job["can_cancel"]
+    with progress.task_scope(OTHER):
+        progress.stage("script")
+    classic.ClassicSource().delete(TASK)
+    assert not folder.exists()

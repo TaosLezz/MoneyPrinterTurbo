@@ -27,7 +27,8 @@ def _read(folder: Path, _modified_ns: int) -> dict | None:
     names = [entry.name for entry in os.scandir(folder) if entry.is_file(follow_symlinks=False)]
     finals = sorted((int(match[1]), name) for name in names if (match := _FINAL.fullmatch(name)))
     saved = read_json(folder / "script.json") if "script.json" in names else None
-    if not finals and not isinstance(saved, dict):
+    stopped = ".stopped" in names
+    if not stopped and not finals and not isinstance(saved, dict):
         return None  # nothing a person made: an empty or foreign folder
     saved = saved if isinstance(saved, dict) else {}
     params = saved.get("params") if isinstance(saved.get("params"), dict) else {}
@@ -36,12 +37,13 @@ def _read(folder: Path, _modified_ns: int) -> dict | None:
     return {
         "task_id": folder.name,
         "title": as_text(params.get("video_subject")) or (as_text(saved.get("script")) or folder.name)[:60],
-        "state": TASK_STATE_COMPLETE if videos else TASK_STATE_FAILED,
-        "progress": 100 if videos else None,
+        "failed_stage": "stopped" if stopped else None,
+        "state": TASK_STATE_COMPLETE if videos and not stopped else TASK_STATE_FAILED,
+        "progress": 100 if videos and not stopped else None,
         "videos": videos,
         "combined_videos": [str(folder / name) for name in sorted(names) if name.startswith("combined-")],
         "generation_finished_at": at,
-        "unfinished": not videos,
+        "unfinished": not videos and not stopped,
         "folder_key": (str(folder), _modified_ns),  # changes with the content of the folder
     }
 

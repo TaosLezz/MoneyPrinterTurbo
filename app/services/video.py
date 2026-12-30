@@ -13,6 +13,7 @@ import threading
 import time
 import unicodedata
 from contextlib import ExitStack, contextmanager, redirect_stdout
+from contextvars import copy_context
 from functools import lru_cache
 from typing import Callable, List
 from loguru import logger
@@ -42,7 +43,7 @@ from app.models.schema import (
     VideoTransitionMode,
 )
 from app.services import bgm as bgm_service
-from app.services import voice
+from app.services import generation_progress, voice
 from app.services.utils import subtitle_shaping, video_effects
 from app.utils import file_security, logging_utils, utils
 from app.utils.subtitle_reader import moviepy_subtitles
@@ -1076,6 +1077,7 @@ def combine_videos(
     later_items: dict[str, list[SubClippedVideoClip]] = {}
     video_duration = 0
     for video_path in video_paths:
+        generation_progress.check_stop()
         clip = None
         try:
             clip = _open_video_clip_quietly(video_path)
@@ -1147,6 +1149,11 @@ def combine_videos(
     # Add downloaded clips over and over until the duration of the audio (max_duration) has been reached
     def process_one_clip(indexed_item):
         """把一个源片段裁剪、变速、转场后写出，失败时返回 None。"""
+        try:
+            generation_progress.check_stop()
+        except generation_progress.TaskStopped:
+            # Drain the batch so the owner can remove every completed temporary clip.
+            return None
         index, subclipped_item = indexed_item
         source_clip = None
         clip = None
@@ -1272,7 +1279,10 @@ def combine_videos(
 
     # 片段始终在线程池里处理。逐片段日志是这一阶段唯一的进度信息，绑定到
     # 发起合成的线程后，WebUI 的任务日志才能收集到它们。
-    process_clip_in_task_scope = logging_utils.bind_log_scope(process_one_clip)
+    context = copy_context()
+    process_clip_in_task_scope = logging_utils.bind_log_scope(
+        lambda item: context.copy().run(process_one_clip, item)
+    )
     clip_processing_workers = 1
     if len(subclipped_items) >= 2:
         clip_processing_workers = min(_get_clip_processing_concurrency(), len(subclipped_items))
@@ -1323,6 +1333,11 @@ def combine_videos(
                 _report_clip_progress(
                     progress_callback, video_duration, required_video_duration
                 )
+            try:
+                generation_progress.check_stop()
+            except generation_progress.TaskStopped:
+                delete_files([clip.file_path for clip in processed_clips])
+                raise
             next_candidate_index = candidate_index
     
     # loop processed clips until the video duration covers the audio duration and the small safety margin.
@@ -1354,6 +1369,7 @@ def combine_videos(
     clip_files = [clip.file_path for clip in processed_clips]
     logger.info(f"concatenating {len(clip_files)} clips with ffmpeg")
     try:
+        generation_progress.check_stop()
         concat_video_clips_with_ffmpeg(
             clip_files=clip_files,
             output_file=combined_video_path,

@@ -1103,6 +1103,7 @@ class TestVideoService(unittest.TestCase):
         audio_duration,
         clip_speed,
         max_clip_duration=3,
+        on_write=None,
     ):
         """使用轻量假视频记录 combine_videos 实际读取的源时间范围。"""
 
@@ -1141,6 +1142,8 @@ class TestVideoService(unittest.TestCase):
 
         def _capture_written_clip(clip, *_args, **_kwargs):
             written_durations.append(clip.duration)
+            if on_write:
+                on_write()
 
         with tempfile.TemporaryDirectory() as temp_dir:
             combined_video_path = os.path.join(temp_dir, "combined.mp4")
@@ -1176,6 +1179,27 @@ class TestVideoService(unittest.TestCase):
                 )
 
         return source_ranges, written_durations
+
+    def test_stop_between_local_clips(self):
+        from app.services import generation_progress as progress
+
+        writes = []
+
+        def stop_after_first():
+            writes.append(1)
+            progress.request_stop("clips")
+
+        with (
+            tempfile.TemporaryDirectory() as root,
+            patch.object(utils, "storage_dir", return_value=root),
+            patch.object(vd, "_get_clip_processing_concurrency", return_value=1),
+            progress.task_scope("clips"),
+            self.assertRaises(progress.TaskStopped),
+        ):
+            self._capture_source_ranges_for_clip_speed(
+                source_duration=15, audio_duration=10, clip_speed=1, on_write=stop_after_first,
+            )
+        self.assertEqual(writes, [1])
 
     def test_combine_videos_slow_speed_keeps_source_timeline_continuous(self):
         """0.5 倍慢放应连续读取 1.5 秒源片段，不能跳过中间画面。"""

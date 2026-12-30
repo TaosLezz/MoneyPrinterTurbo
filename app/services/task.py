@@ -417,7 +417,10 @@ def _mark_task_failed(
 
     message = str(error or "unknown task error").strip()
     progress = int((existing_task or {}).get("progress", 0) or 0)
-    logger.error(f"task failed, task_id: {task_id}, stage: {stage}, error: {message}")
+    if stage == "stopped":
+        logger.info(f"task stopped, task_id: {task_id}")
+    else:
+        logger.error(f"task failed, task_id: {task_id}, stage: {stage}, error: {message}")
     failure = {
         "task_id": task_id,
         "state": const.TASK_STATE_FAILED,
@@ -440,6 +443,11 @@ def _mark_task_failed(
     failure_details.update({
         key: value for key, value in dict(details or {}).items() if key not in failure
     })
+    if stage == "stopped":
+        # Keep the legacy task response fields unchanged.
+        failure_details["generation_activity"] = {
+            **(failure_details.get("generation_activity") or {}), "stopped": True,
+        }
     failure.update(failure_details)
     fields = {key: value for key, value in failure.items() if key != "task_id"}
     for attempt in range(_TASK_FAILURE_STATE_WRITE_ATTEMPTS):
@@ -498,6 +506,7 @@ def generate_script(task_id, params):
     logger.info("\n\n## generating video script")
     video_script = params.video_script.strip()
     if not video_script:
+        generation_progress.check_stop()
         video_script = llm.generate_script(
             video_subject=params.video_subject,
             language=params.video_language,
@@ -522,6 +531,7 @@ def generate_terms(task_id, params, video_script):
         # 开启素材按文案顺序匹配后，关键词本身也必须按脚本叙事顺序生成；
         # 否则后续即使顺序下载和顺序拼接，也只能复用一组全局主题词，
         # 无法改善“后面内容的画面提前出现”的问题。
+        generation_progress.check_stop()
         video_terms = llm.generate_terms(
             video_subject=params.video_subject,
             video_script=utils.remove_pause_tags(video_script),
@@ -749,6 +759,7 @@ def generate_audio(
         if voxcpm_prompt_audio is not None:
             tts_kwargs["voxcpm_prompt_audio"] = voxcpm_prompt_audio
             tts_kwargs["voxcpm_prompt_text"] = voxcpm_prompt_text
+        generation_progress.check_stop()
         sub_maker = voice.tts(**tts_kwargs)
         if sub_maker is None:
             _mark_task_failed(
@@ -973,6 +984,7 @@ def get_video_materials(
         # 顺序匹配模式只在用户显式开启时生效。这里强制素材下载按关键词顺序
         # 轮询，避免某个早期关键词下载太多素材，把后续脚本主题挤出最终时间线。
         try:
+            generation_progress.check_stop()
             downloaded_videos = material.download_videos(
                 task_id=task_id,
                 search_terms=video_terms,
@@ -1289,6 +1301,7 @@ def generate_final_videos(
 
     _progress = 50
     for i in range(params.video_count):
+        generation_progress.check_stop()
         index = i + 1
         if partial_results is not None:
             partial_results["failed_video_index"] = index
@@ -1363,6 +1376,7 @@ def generate_final_videos(
                 (f"{params.bgm_type}-bgm-{index}{video_music_provider['suffix']}"),
             )
             try:
+                generation_progress.check_stop()
                 service.generate_bgm(
                     video_path=combined_video_path,
                     output_path=generated_bgm_path,
@@ -1381,6 +1395,7 @@ def generate_final_videos(
                 warnings.append({"code": warning_code, "video_index": index})
 
         logger.info(f"\n\n## generating video: {index} => {final_video_path}")
+        generation_progress.check_stop()
         bgm_mix_succeeded = _render_backend.generate_video(
             video_path=combined_video_path,
             audio_path=audio_file,
@@ -1412,6 +1427,7 @@ def generate_final_videos(
             combined_videos=list(combined_video_paths), warnings=list(warnings) or None,
         )
 
+    generation_progress.check_stop()
     return final_video_paths, combined_video_paths, warnings
 
 
@@ -2387,6 +2403,7 @@ def start(
     """
     with generation_progress.task_scope(task_id):
         try:
+            generation_progress.check_stop()
             return _run_pipeline(
                 task_id,
                 params,
@@ -2405,6 +2422,11 @@ def start(
                    if hiapi_video_settings is not None else {}),
                 **({"hotapi_video_settings": hotapi_video_settings}
                    if hotapi_video_settings is not None else {}),
+            )
+        except generation_progress.TaskStopped:
+            generation_progress.finish_stop(task_id)
+            return _mark_task_failed(
+                task_id, "stopped", "Đã dừng.",
             )
         except Exception as exc:
             logger.exception(

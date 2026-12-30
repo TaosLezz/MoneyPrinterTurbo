@@ -5,6 +5,7 @@ import threading
 import time
 from contextlib import contextmanager
 from contextvars import ContextVar
+from pathlib import Path
 
 from loguru import logger
 
@@ -17,6 +18,47 @@ _QUEUED = {"queued", "pending", "waiting", "created"}
 _RUNNING = {"running", "processing", "in_progress", "executing", "active"}
 _FAILED = {"failed", "error", "cancelled", "canceled", "expired"}
 _IDENTIFIER = re.compile(r"^[\w.:-]{1,200}$")
+
+
+class TaskStopped(BaseException):
+    """Cross provider Exception handlers without triggering retries or fallback."""
+
+
+def _marker(task_id):
+    from app.utils import utils
+
+    return Path(utils.storage_dir()) / "tasks" / task_id / ".stop-request"
+
+
+def request_stop(task_id):
+    marker = _marker(task_id)
+    marker.parent.mkdir(parents=True, exist_ok=True)
+    marker.touch(exist_ok=True)
+
+
+def stop_requested(task_id):
+    return _marker(task_id).is_file()
+
+
+def check_stop():
+    reporter = _current.get()
+    if reporter and stop_requested(reporter.task_id):
+        raise TaskStopped()
+
+
+def finish_stop(task_id):
+    marker = _marker(task_id)
+    try:
+        marker.with_name(".stopped").touch()
+    except OSError:
+        logger.warning("Could not save stop status for {}", task_id)
+
+
+def clear_request(task_id):
+    try:
+        _marker(task_id).unlink(missing_ok=True)
+    except OSError:
+        logger.warning("Could not clear stop request for {}", task_id)
 
 
 class _Reporter:
@@ -62,9 +104,12 @@ def task_scope(task_id):
         yield
     finally:
         _current.reset(token)
+        if stop_requested(task_id):
+            clear_request(task_id)
 
 
 def stage(phase):
+    check_stop()
     reporter = _current.get()
     if reporter:
         reporter.publish(phase, reset=True, pipeline_phase=phase)
@@ -73,6 +118,12 @@ def stage(phase):
 def submitting(provider):
     reporter = _current.get()
     if reporter:
+        # UseAPI also reports busy retries and an upscale before the original
+        # clip has been downloaded. Keep that whole operation together.
+        if provider != "useapi" or reporter.activity.get("phase") not in {
+            "submitting", "generated", "checking", "generating", "remote_queued",
+        }:
+            check_stop()
         reporter.publish("submitting", reset=True, provider=provider)
 
 

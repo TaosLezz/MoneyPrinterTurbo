@@ -194,8 +194,12 @@ def _provider_names() -> dict[str, str]:
 
 
 def _provider_name(provider: object) -> str:
+    from app.models.llm_provider import get_llm_provider
+    from app.providers.tts.registry import TTS_PROVIDER_LABELS
+
     text = str(provider or "")
-    return _provider_names().get(text, text.replace("_", " "))
+    writer = get_llm_provider(text)
+    return _provider_names().get(text) or TTS_PROVIDER_LABELS.get(text) or (writer.default_label if writer else "")
 
 
 def _stage_rows(task: dict, state_code: int) -> list[JobStage]:
@@ -258,16 +262,71 @@ def _warning_texts(task: dict) -> list[str]:
     return texts
 
 
+@lru_cache(maxsize=512)
+def _saved_parameters(path: Path, modified_ns: int) -> dict:
+    # The queue polls the full list. Cache only display fields, never the script or other settings.
+    saved = read_json(path)
+    if not isinstance(saved, dict) or not isinstance(saved.get("params"), dict):
+        return {}
+    params = saved["params"]
+    return {key: params[key] for key in (
+        "video_source", "video_aspect", "video_count", "video_clip_duration", "video_clip_speed",
+        "voice_mode", "voice_name", "voice_rate", "subtitle_enabled", "llm_provider",
+    ) if key in params} | {"custom_audio_file": bool(params.get("custom_audio_file"))}
+
+
 def _facts(task: dict, activity: dict, state: str) -> dict[str, str]:
+    from app.models.llm_provider import get_llm_provider
+    from app.providers.tts.registry import DEFAULT_TTS_PROVIDER_ID, TTS_PROVIDER_LABELS, qualified_provider_id
+    from app.providers.tts.voices import is_azure_v2_voice
+
+    local = str(task.get("task_id") or "")
+    if "video_clip_duration" not in task and local and Path(local).name == local and local != "..":
+        path = _task_dir() / local / "script.json"
+        try:
+            task = {**_saved_parameters(path, path.stat().st_mtime_ns), **task}
+        except OSError:
+            pass
     facts = {}
-    if task.get("video_source"):
-        facts["Nguồn hình ảnh"] = _provider_name(task["video_source"])
-    if task.get("video_aspect"):
-        facts["Khung hình"] = str(task["video_aspect"])
-    if task.get("video_count"):
-        facts["Số video"] = str(task["video_count"])
-    if activity.get("provider"):
-        facts["Dịch vụ"] = _provider_name(activity["provider"])
+    if task.get("video_subject") and task.get("title") and task["title"] != task["video_subject"]:
+        facts["Chủ đề"] = redact(str(task["video_subject"]))[:200]
+    writer = get_llm_provider(str(task.get("llm_provider") or ""))
+    if writer:
+        facts["Dịch vụ viết đã chọn"] = writer.default_label
+    source = _provider_names().get(str(task.get("video_source")))
+    if source:
+        facts["Nguồn hình ảnh"] = source
+    aspect = task.get("video_aspect")
+    if aspect in ("9:16", "16:9", "1:1"):
+        facts["Khung hình"] = aspect
+    for field, label, unit in (
+        ("video_count", "Số video", ""),
+        ("video_clip_duration", "Mỗi đoạn", " s"),
+        ("video_clip_speed", "Tốc độ video", "×"),
+    ):
+        value = task.get(field)
+        if type(value) in (int, float) and value > 0:
+            facts[label] = f"{value:g}{unit}"
+    voice = as_text(task.get("voice_name"))
+    if task.get("voice_mode") == "none":
+        facts["Lời đọc"] = "Không dùng"
+    elif task.get("voice_mode") == "upload" or task.get("custom_audio_file"):
+        facts["Lời đọc"] = "Tệp tải lên"
+    elif voice in ("no-voice", "none"):
+        facts["Lời đọc"] = "Không dùng"
+    elif voice:
+        provider = qualified_provider_id(voice)
+        if ":" not in voice:
+            provider = "azure-tts-v2" if is_azure_v2_voice(voice) else DEFAULT_TTS_PROVIDER_ID
+        if provider in TTS_PROVIDER_LABELS:
+            facts["Dịch vụ đọc"] = TTS_PROVIDER_LABELS[provider]
+        rate = task.get("voice_rate")
+        if type(rate) in (int, float) and rate > 0:
+            facts["Tốc độ đọc"] = f"{rate:g}×"
+    if isinstance(task.get("subtitle_enabled"), bool):
+        facts["Phụ đề"] = "Bật" if task["subtitle_enabled"] else "Tắt"
+    if active := _provider_name(activity.get("provider")):
+        facts["Dịch vụ"] = active
     if state == "running":
         age = steps.last_successful_check_age(activity, time.time())
         if age is not None:
@@ -318,6 +377,14 @@ _owner_lock = threading.Lock()
 _owner: FileLock | None = None
 
 
+def _writer_at_submission() -> str:
+    from app.config import config
+    from app.models.llm_provider import DEFAULT_LLM_PROVIDER_ID, get_llm_provider
+
+    provider = get_llm_provider(str(config.app.get("llm_provider", DEFAULT_LLM_PROVIDER_ID)))
+    return provider.provider_id if provider else ""
+
+
 def submission_metadata(params) -> dict:
     from app.studio.background import jobs_root
 
@@ -334,6 +401,13 @@ def submission_metadata(params) -> dict:
             "video_source": params.video_source,
             "video_aspect": params.video_aspect.value,
             "video_count": params.video_count,
+            "video_clip_duration": params.video_clip_duration,
+            "video_clip_speed": params.video_clip_speed,
+            "voice_mode": getattr(params, "voice_mode", "tts"),
+            "voice_name": params.voice_name,
+            "voice_rate": params.voice_rate,
+            "subtitle_enabled": params.subtitle_enabled,
+            "llm_provider": _writer_at_submission(),
         }
 
 
@@ -362,15 +436,9 @@ def _under_test() -> bool:
 
 
 def _local_desktop() -> bool:
-    """Someone sits at this computer: the desktop app, or the launcher that opened the browser here.
-    A launch token alone is also issued for headless servers."""
-    if "1" not in (os.environ.get("MPT_DESKTOP"), os.environ.get("MPT_OPEN_FOLDERS")) or os.environ.get("SSH_CONNECTION"):
-        return False
-    if _under_test():
-        return False
-    if sys.platform in ("darwin", "win32"):
-        return True
-    return bool(os.environ.get("DISPLAY") or os.environ.get("WAYLAND_DISPLAY"))
+    from app.studio.local_desktop import local_desktop
+
+    return not _under_test() and local_desktop()
 
 
 def open_finished_folder(task_id: str) -> bool:

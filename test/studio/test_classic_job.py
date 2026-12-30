@@ -122,7 +122,8 @@ def test_log_is_redacted_cut_and_absent_after_a_restart(client):
     _job(state=PROCESSING, progress=5, generation_activity={"phase": "script"})
     url = f"/api/v1/studio/jobs/classic:{TASK}"
     assert client.get(url).json()["has_log"] is False
-    assert client.get(url + "/log").status_code == 404
+    assert client.get(url + "/log").json() == {"text": "", "truncated": False}
+    assert client.get("/api/v1/studio/jobs/classic:nobody/log").status_code == 404
     for line in ("first", f"key {secret} in /Users/someone/private/clip.mp4", "last"):
         webui_task._append_task_log(TASK, line)
     assert client.get(url).json()["has_log"] is True
@@ -433,3 +434,40 @@ def test_folder_error_preserves_completed_job(guarded, opened, monkeypatch):
     assert _wait(lambda: not webui_task.has_active_generations())
     assert sm.state.get_task(TASK)["folder_open_requested"]
     assert classic.ClassicSource().get(TASK).state == "done" and _slot_free()
+
+
+def test_saved_parameters_reach_queue_and_project_without_private_fields(monkeypatch):
+    import json
+
+    folder = classic._task_dir() / TASK
+    folder.mkdir(parents=True)
+    params = {"video_source": "pexels", "video_clip_duration": 7, "voice_rate": 1.25,
+              "voice_name": "kokoro:test", "llm_provider": "openai", "subtitle_enabled": False,
+              "private_setting": "never-display"}
+    (folder / "script.json").write_text(json.dumps({"params": params}), encoding="utf-8")
+    monkeypatch.setitem(config.app, "llm_provider", "moonshot")
+    job = _job(state=DONE, video_aspect="9:16")
+    assert job.facts == classic.ClassicSource().list()[0].facts
+    assert job.facts["Mỗi đoạn"] == "7 s"
+    assert job.facts["Tốc độ đọc"] == "1.25×"
+    assert "Kokoro" in job.facts["Dịch vụ đọc"]
+    assert "OpenAI" in job.facts["Dịch vụ viết đã chọn"]
+    assert job.facts["Phụ đề"] == "Tắt"
+    assert "never-display" not in str(job.facts)
+
+
+def test_submission_keeps_selected_services_before_script_exists(monkeypatch):
+    monkeypatch.setitem(config.app, "llm_provider", "openai")
+    metadata = classic.submission_metadata(ClassicVideoRequest(video_subject="Biển", voice_mode="none"))
+    monkeypatch.setitem(config.app, "llm_provider", "moonshot")
+    job = _job(state=PROCESSING, **metadata)
+    assert "OpenAI" in job.facts["Dịch vụ viết đã chọn"]
+    assert job.facts["Lời đọc"] == "Không dùng"
+    assert "Tốc độ đọc" not in job.facts
+
+
+def test_legacy_voice_provider_and_unknown_provider_values():
+    facts = classic._facts({"voice_name": "vi-VN-HoaiMyNeural-V2", "video_source": "unknown",
+                            "llm_provider": "unknown"}, {}, "done")
+    assert facts == {"Dịch vụ đọc": "Azure Speech"}
+    assert classic._facts({"voice_name": "unknown:private"}, {"provider": "unknown"}, "done") == {}

@@ -79,7 +79,9 @@ def job_log(job_id: str, lines: int = Query(200, ge=1, le=1000)) -> svc.LogTail:
     source, local = _lookup(job_id)
     found = source.log(local, lines)
     if found is None:
-        raise not_found("nhật ký của công việc này")
+        if source.get(local) is None:
+            raise not_found("công việc này")
+        found = "", False  # it waits for its turn, or its log was only in memory
     text, truncated = found
     return svc.LogTail(text=text, truncated=truncated)
 

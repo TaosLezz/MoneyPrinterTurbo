@@ -42,6 +42,7 @@ _QUIET = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 _gate = threading.BoundedSemaphore(MAX_CONCURRENT)
 _warm_lock = threading.Lock()
 _warming: set[str] = set()
+_unreadable: set[str] = set()  # not asked again until the file changes
 
 
 def cache_dir() -> Path:
@@ -229,13 +230,14 @@ def warm(path: Path) -> None:
     """Probe in the background so the next list call has the facts. Never blocks."""
     marker = str(path)
     with _warm_lock:
-        if marker in _warming:
+        if marker in _warming or _key(path) in _unreadable:
             return
         _warming.add(marker)
 
     def run() -> None:
         try:
-            probe(path)
+            if probe(path) is None:
+                _unreadable.add(_key(path))
         except Exception:
             logger.debug("studio probe warm-up failed")
         finally:

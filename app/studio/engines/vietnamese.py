@@ -14,6 +14,7 @@ from pathlib import Path
 from vn import runs
 
 from app.studio import background as runner
+from app.studio import thumbs
 from app.studio.contracts import Job, Problem
 from app.studio.engines.background import BackgroundSource
 from app.studio.jobs import Source, make_id, register, stage_rows
@@ -155,6 +156,9 @@ class VietnameseSource(Source):
         hit = _ENDED.get(str(log))
         if hit is None or hit[0] != mark:
             hit = _ENDED[str(log)] = (mark, self._read(log, output))
+        for video in hit[1].outputs:
+            if video.duration is None:
+                thumbs.enrich(video, output)  # known facts only; a new film is measured in the background
         return hit[1].model_copy(deep=True)
 
     def _read(self, log: Path, output: Path) -> Job:
@@ -172,6 +176,10 @@ class VietnameseSource(Source):
                 outputs.append(media_ref("vn-outputs", output.name))
             except Exception:
                 pass
+        elapsed = max(0.0, ended - created) if request and ended else None
+        seconds = result.get("seconds")
+        if elapsed is None and type(seconds) in (int, float) and 0 <= seconds < float("inf"):
+            elapsed = seconds
         stopped = state in ("failed", "interrupted", "cancelled")
         again = stopped and bool(request) and not runs.paid_writer(request)
         problem = None
@@ -191,7 +199,7 @@ class VietnameseSource(Source):
             created_at=created,
             started_at=created if request else None,
             finished_at=finished,
-            elapsed=max(0.0, ended - created) if request and ended else None,
+            elapsed=elapsed,
             problem=problem,
             outputs=outputs,
             can_cancel=state == "running" and bool(request.get("pid")),

@@ -2,6 +2,9 @@ import { defineMessages } from "@/i18n";
 
 export const messages = defineMessages({
   vi: {
+    runId: "Mã lượt",
+    videoLength: "Thời lượng video",
+    renderTime: "Thời gian dựng",
     intro: "Việc đang chạy, việc đang chờ và việc vừa kết thúc. Trang này tự cập nhật.",
     running: "Đang chạy",
     waiting: "Đang chờ",
@@ -109,6 +112,9 @@ export const messages = defineMessages({
     loading: "Đang tải hàng đợi",
   },
   en: {
+    runId: "Run ID",
+    videoLength: "Video duration",
+    renderTime: "Render time",
     intro: "Work running now, waiting, and recently ended.",
     running: "Running",
     waiting: "Waiting",

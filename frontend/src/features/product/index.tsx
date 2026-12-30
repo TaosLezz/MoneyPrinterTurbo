@@ -26,6 +26,7 @@ import {
   type MediaRef,
 } from "@/components/ui/media";
 import { useLocalDraft } from "@/hooks/use-local-draft";
+import type { Job } from "@/types/job";
 import { useCancelJob } from "@/lib/api/jobs";
 import {
   copyValue,
@@ -52,6 +53,7 @@ import {
   useProductResult,
   useStartAd,
   type ProductResult,
+  type ProductStart,
 } from "./api";
 
 type PhotoState = { id: string; media: MediaRef; at: number; name: string };
@@ -192,8 +194,6 @@ export function ProductPage() {
   const shownId = resultId ?? finishedId;
 
   const shown: ProductResult | undefined = result.data;
-  const frames = framesDone(current?.progress ?? null, FRAME_TOTAL);
-
   const styleTitle = choices.find((c) => c.value === choice)?.title ?? "";
   const madeLines = [t("madeFrames"), t("madeStyle", { style: styleTitle }), t("madePhoto")];
   const missingItems: MissingItem[] = [];
@@ -252,12 +252,7 @@ export function ProductPage() {
             </h2>
             {running && current ? (
               <Panel className="flex flex-col gap-3 p-4">
-                <JobProgress job={current} />
-                <p className="text-muted-foreground text-sm tabular-nums" aria-live="polite">
-                  {frames !== null
-                    ? t("frameProgress", { done: frames, total: FRAME_TOTAL })
-                    : t("framePreparing")}
-                </p>
+                <AdProgress job={current} request={start.variables} />
                 <div>
                   <Button
                     size="sm"
@@ -530,5 +525,27 @@ function CopyInput({
         {t("copyHide")}
       </label>
     </div>
+  );
+}
+
+export function AdProgress({ job, request }: { job: Job; request?: Pick<ProductStart, "choice" | "reuse_of"> }) {
+  const t = useT(messages);
+  const stage = job.stage && job.stages.find((step) => step.state === "running")?.key;
+  const recognizing =
+    job.state === "running" &&
+    stage === "plan" &&
+    !request?.reuse_of &&
+    (request?.choice === "auto" || request?.choice === "director");
+  const frames = framesDone(job.progress, FRAME_TOTAL);
+  return (
+    <>
+      <JobProgress job={recognizing ? { ...job, stage: "" } : job} />
+      {recognizing && <p className="text-sm" role="status">{t("recognizing")}</p>}
+      {job.state === "running" && (frames !== null || stage === "render") && (
+        <p className="text-muted-foreground text-sm tabular-nums" aria-live="polite">
+          {frames !== null ? t("frameProgress", { done: frames, total: FRAME_TOTAL }) : t("framePreparing")}
+        </p>
+      )}
+    </>
   );
 }

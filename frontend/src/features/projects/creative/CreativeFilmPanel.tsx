@@ -4,7 +4,8 @@ import Link from "next/link";
 import { useState } from "react";
 import { Clapperboard, Square } from "lucide-react";
 
-import { Button, ErrorState, Skeleton } from "@/components/ui";
+import { Research } from "@/features/creative/scenes/research";
+import { Button, Disclosure, ErrorState, Skeleton } from "@/components/ui";
 import { asApiError } from "@/lib/api/errors";
 import { useT } from "@/i18n";
 import { useBuildStatus, useFilm, useStartBuild, useStopBuild, type FilmDetail } from "@/features/creative/scenes/api";
@@ -49,6 +50,7 @@ export function CreativeFilmPanel({ job, seek }: EnginePanelProps & { seek?: (se
       <Storyboard detail={detail} ratio={ratio} seek={seek} />
       <Cast detail={detail} />
       <Music detail={detail} />
+      <FilmResearch facts={detail.facts} credits={detail.credits} />
       <Quality detail={detail} seek={seek} />
       <Rebuild name={name} detail={detail} />
     </section>
@@ -147,18 +149,6 @@ function Music({ detail }: { detail: FilmDetail }) {
     <div className="flex flex-col gap-3">
       <h3 className="text-sm font-medium">{t("music")}</h3>
       <p className="text-sm">{mood ? `${t("musicMood")}: ${mood}` : t("noMusic")}</p>
-      <div className="flex flex-col gap-1.5">
-        <span className="text-xs font-medium text-muted-foreground">{t("credits")}</span>
-        {detail.credits.length === 0 ? (
-          <p className="text-sm text-muted-foreground">{t("noCredits")}</p>
-        ) : (
-          <ul className="flex flex-col gap-1 text-sm">
-            {detail.credits.map((line) => (
-              <li key={line}>{line}</li>
-            ))}
-          </ul>
-        )}
-      </div>
     </div>
   );
 }
@@ -330,5 +320,15 @@ function Rebuild({ name, detail }: { name: string; detail: FilmDetail }) {
         {problem ? <p className="text-sm text-danger">{problem}</p> : null}
       </div>
     </div>
+  );
+}
+
+export function FilmResearch({ facts, credits }: Pick<FilmDetail, "facts" | "credits">) {
+  const t = useT(messages);
+  if (!facts.length && !credits.length) return null;
+  return (
+    <Disclosure title={t(facts.length ? "research" : "credits")}>
+      <Research facts={facts} credits={credits} />
+    </Disclosure>
   );
 }

@@ -1,5 +1,6 @@
 "use client";
 
+import { RunTimes } from "@/features/queue/RunTimes";
 import Link from "next/link";
 import { Suspense, useMemo, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
@@ -62,9 +63,10 @@ function HistoryRow({ job, selected, onOpen, onRerun }: { job: Job; selected: bo
         <p className="mt-0.5 text-xs text-muted-foreground">
           {[engineSubtitle(job, locale),
             (job.finished_at || job.created_at) && new Intl.DateTimeFormat(locale, { hour: "2-digit", minute: "2-digit" }).format(time),
-            job.elapsed != null && t("duration", { time: formatDuration(job.elapsed) }),
+            job.engine !== "vietnamese" && job.elapsed != null && t("duration", { time: formatDuration(job.elapsed) }),
           ].filter(Boolean).join(" · ")}
         </p>
+        <RunTimes job={job} />
         {job.problem && job.state === "failed" ? (
           <p className="mt-1 truncate text-xs text-danger">{t("failureNote", { message: job.problem.message })}</p>
         ) : null}

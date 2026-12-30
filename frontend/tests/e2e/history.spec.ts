@@ -28,3 +28,25 @@ test("history: intro, search, empty filter and result filter", async ({ page }) 
   await expect(page.getByRole("radio", { name: "Lỗi" })).toBeChecked();
   await page.getByRole("radio", { name: "Tất cả" }).click();
 });
+
+for (const path of ["/history", "/queue"]) {
+  test(`${path} distinguishes Studio Việt video length from render time`, async ({ page }) => {
+    const job = {
+      id: "vietnamese:20260101-120000", engine: "vietnamese", title: "Mùa gió", state: "done",
+      created_at: 1767268800, finished_at: 1767268875, elapsed: 75, facts: {}, stages: [],
+      outputs: [{ kind: "video", name: "film.mp4", duration: 12, url: "/film.mp4", download: "/film.mp4" }],
+    };
+    await page.route("**/studio/jobs/events*", (route) => route.fulfill({ status: 204 }));
+    await page.route("**/studio/jobs?**", (route) =>
+      route.fulfill({ json: { jobs: [job], next_cursor: null, total: 1 } }));
+    await page.goto(path);
+    const row = page.getByRole("listitem").filter({ hasText: job.title });
+    const open = row.getByRole("button", { name: job.title, exact: true });
+    for (const scope of [row, page.getByRole("dialog")]) {
+      await expect(scope.getByText("Mã lượt 20260101-120000")).toBeVisible();
+      await expect(scope.getByText("Thời lượng video 00:12")).toBeVisible();
+      await expect(scope.getByText("Thời gian dựng 01:15")).toBeVisible();
+      if (scope === row) await open.click();
+    }
+  });
+}

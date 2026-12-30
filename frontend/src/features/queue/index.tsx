@@ -1,5 +1,6 @@
 "use client";
 
+import { RunTimes } from "@/features/queue/RunTimes";
 import Link from "next/link";
 import { Suspense, useEffect, useMemo, useState } from "react";
 import { useRouter, useSearchParams, usePathname } from "next/navigation";
@@ -52,6 +53,7 @@ function RunningRow({ job, now, onOpen, onCancel, selected }: { job: Job; now: n
           <p className="mt-0.5 text-sm text-muted-foreground">
             {[engineSubtitle(job, locale), stage, elapsed].filter(Boolean).join(" · ")}
           </p>
+          <RunTimes job={job} />
           <div className="mt-3 max-w-xl">
             <Progress value={percent} stage={undefined} label={percent === null ? t("percentUnknown") : `${percent}%`} />
           </div>
@@ -80,6 +82,7 @@ function WaitingRow({ job, place, onOpen, onCancel, selected }: { job: Job; plac
             {[engineSubtitle(job, locale), place && t("waitingPlace", { place }),
               job.created_at && formatDateTime(job.created_at * 1000)].filter(Boolean).join(" · ")}
           </p>
+          <RunTimes job={job} />
         </div>
         {jobActions(job).cancel ? (
           <Button size="sm" variant="ghost" onClick={onCancel}>{t("cancel")}</Button>
@@ -105,6 +108,7 @@ function EndedRow({ job, batch, onOpen, onRetry, selected }: { job: Job; batch: 
             {[batch, engineSubtitle(job, locale), job.finished_at && formatDateTime(job.finished_at * 1000)]
               .filter(Boolean).join(" · ")}
           </p>
+          <RunTimes job={job} />
           {job.problem && job.state === "failed" ? (
             <p className="mt-1 text-xs text-danger">{job.problem.message}</p>
           ) : null}

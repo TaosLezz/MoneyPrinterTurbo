@@ -96,6 +96,39 @@ def test_runs_without_a_request_file_keep_the_old_rule(jobs):
     assert job.state == "interrupted" and not job.can_retry
 
 
+@pytest.mark.parametrize("metadata", [None, {"duration": 12.75}])
+def test_finished_video_metadata_is_read_once(jobs, tmp_path, monkeypatch, metadata):
+    from app.studio.contracts import MediaRef
+
+    source = engine.VietnameseSource()
+    (jobs / f"{IDENT}.log").touch()
+    runs.write_result(jobs, IDENT, {"ok": True, "seconds": 37})
+    output = tmp_path / "outputs" / f"Video-{IDENT}.mp4"
+    output.parent.mkdir()
+    output.touch()
+    calls = []
+    monkeypatch.setattr(engine, "media_ref", lambda root, name: MediaRef(
+        url="/video", download="/download", kind="video", name=name, mime="video/mp4"))
+    known = {}
+
+    def probe(path):
+        calls.append(path)
+        known.update(metadata or {})
+        return metadata
+
+    monkeypatch.setattr(engine.thumbs, "probe", probe)
+    monkeypatch.setattr(engine.thumbs, "cached_probe", lambda path: dict(known) or None)
+    first = source.get(IDENT)  # never waits for ffprobe
+    assert first.elapsed == 37 and first.outputs[0].duration is None
+    for _ in range(100):
+        if calls and str(output) not in engine.thumbs._warming:
+            break
+        time.sleep(0.02)
+    for _ in range(2):
+        assert source.get(IDENT).outputs[0].duration == (12.75 if metadata else None)
+    assert calls == [output]
+
+
 def test_done_needs_the_video_and_is_never_deletable(jobs, tmp_path):
     source = _run(jobs)
     runs.write_result(jobs, IDENT, {"ok": True})

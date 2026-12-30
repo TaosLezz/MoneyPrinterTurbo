@@ -4,6 +4,7 @@ Start with the project README for setup and basic usage: [简体中文](../READM
 
 ## Use and configure
 
+- [Studio user guide, one page per feature (Tiếng Việt)](huong-dan/README.md)
 - [ChatGPT OAuth provider](chatgpt-provider.md)
 - [OpenAI Codex provider](codex-provider.md)
 - [PixelDojo local image and video materials](pixeldojo.md)

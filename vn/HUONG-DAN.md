@@ -19,6 +19,8 @@ Sau đó chạy `.\studio.bat` (macOS và Linux: `./studio.sh`) rồi mở http:
 
 Lệnh quen `python -X utf8 -m vn.launch` giờ cũng mở giao diện này và dùng chính Python vừa gọi lệnh cho phần giọng nói. Nếu mở bằng `studio.bat` mà các gói giọng nằm ở Python khác `.venv`, đặt biến môi trường `MPT_VN_PYTHON` trỏ tới Python đó. Máy chưa có Node.js thì lệnh báo còn thiếu gì rồi mở giao diện cũ.
 
+Hướng dẫn từng trang có ảnh: [Hướng dẫn dùng MoneyPrinter Studio](../docs/huong-dan/README.md).
+
 | Muốn làm | Vào trang |
 |---|---|
 | Gõ một chủ đề rồi có video | **Tạo video** |

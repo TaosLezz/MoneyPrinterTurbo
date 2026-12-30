@@ -1612,7 +1612,8 @@ export interface paths {
     /** 2 to 4 items side by side */
     get: operations["compare_api_v1_studio_library_compare_get"];
     put?: never;
-    post?: never;
+    /** Compare selected library items */
+    post: operations["compare_selected_api_v1_studio_library_compare_post"];
     delete?: never;
     options?: never;
     head?: never;
@@ -1688,6 +1689,23 @@ export interface paths {
     patch: operations["patch_item_api_v1_studio_library_items__asset_id__patch"];
     trace?: never;
   };
+  "/api/v1/studio/library/items/{asset_id}/report": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Read Report */
+    get: operations["read_report_api_v1_studio_library_items__asset_id__report_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/studio/library/items/{asset_id}/retry": {
     parameters: {
       query?: never;
@@ -1699,6 +1717,40 @@ export interface paths {
     put?: never;
     /** Analyse the item again */
     post: operations["retry_item_api_v1_studio_library_items__asset_id__retry_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/studio/library/items/{asset_id}/reveal": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Reveal */
+    post: operations["reveal_api_v1_studio_library_items__asset_id__reveal_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/studio/library/overview": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Overview */
+    get: operations["overview_api_v1_studio_library_overview_get"];
+    put?: never;
+    post?: never;
     delete?: never;
     options?: never;
     head?: never;
@@ -2736,6 +2788,23 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/studio/settings/desktop-storage/{action}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Desktop Folder Action */
+    post: operations["desktop_folder_action_api_v1_studio_settings_desktop_storage__action__post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/studio/settings/logins/{provider}": {
     parameters: {
       query?: never;
@@ -3227,6 +3296,23 @@ export interface paths {
     put?: never;
     /** Make three takes and score them */
     post: operations["evaluate_api_v1_studio_trends_videos__key__evaluate_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/studio/trends/videos/{key}/reveal": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Show the folder shared by the takes */
+    post: operations["reveal_api_v1_studio_trends_videos__key__reveal_post"];
     delete?: never;
     options?: never;
     head?: never;
@@ -4314,6 +4400,11 @@ export interface components {
        */
       created_at: string;
       /**
+       * Credits
+       * @default []
+       */
+      credits: string[];
+      /**
        * Facts
        * @description Facts with sources; unverified ones are flagged
        * @default []
@@ -5078,7 +5169,7 @@ export interface components {
       voice_mode: "tts" | "upload" | "none";
       /**
        * Voice Name
-       * @default zh-CN-XiaoxiaoNeural-Female
+       * @default
        */
       voice_name: string | null;
       /**
@@ -5391,6 +5482,11 @@ export interface components {
       available: boolean;
       /** Busy */
       busy: boolean;
+      /**
+       * Can Open
+       * @default false
+       */
+      can_open: boolean;
       /** Can Pick */
       can_pick: boolean;
       /** Configured */
@@ -5907,6 +6003,11 @@ export interface components {
       /** Start */
       start: number;
     };
+    /** FolderActionOut */
+    FolderActionOut: {
+      /** Path */
+      path: string;
+    };
     /** FontOut */
     FontOut: {
       /** Label */
@@ -6140,6 +6241,11 @@ export interface components {
        * @default
        */
       body: string;
+      /**
+       * Can Reveal
+       * @default false
+       */
+      can_reveal: boolean;
       /** Copies */
       copies: number;
       /** Created At */
@@ -6449,6 +6555,11 @@ export interface components {
       /** Summary */
       summary: string;
     };
+    /** LibraryCompareIn */
+    LibraryCompareIn: {
+      /** Ids */
+      ids: string[];
+    };
     /** LibraryItem */
     LibraryItem: {
       /** Copies */
@@ -6504,6 +6615,24 @@ export interface components {
       voice: string;
       /** Width */
       width: number | null;
+    };
+    /** LibraryOverview */
+    LibraryOverview: {
+      /** Exports */
+      exports: number;
+      /** Kinds */
+      kinds: components["schemas"]["FacetOption"][];
+      /** Newest */
+      newest: components["schemas"]["LibraryItem"][];
+      /** Other */
+      other: number;
+      /** Waiting */
+      waiting: number;
+    };
+    /** LibraryReport */
+    LibraryReport: {
+      /** Text */
+      text: string;
     };
     /** LibraryStatus */
     LibraryStatus: {
@@ -6580,6 +6709,8 @@ export interface components {
       music: {
         [key: string]: number;
       };
+      /** Sample Url */
+      sample_url?: string | null;
       seconds: components["schemas"]["SecondsRange"];
       /** Styles */
       styles: components["schemas"]["app__studio__create__models__StyleOption"][];
@@ -8002,11 +8133,28 @@ export interface components {
        */
       lane: string;
       /**
+       * Material Group
+       * @default
+       */
+      material_group: string;
+      /**
        * Needs Key
        * @description Material only: the registry lists an API key for it
        * @default false
        */
       needs_key: boolean;
+      /**
+       * References
+       * @default {}
+       */
+      references: {
+        [key: string]: string;
+      };
+      /**
+       * Regions
+       * @default []
+       */
+      regions: components["schemas"]["ServiceRegion"][];
       /**
        * Section
        * @description Section that lists it: llm | tts | material
@@ -8456,6 +8604,11 @@ export interface components {
       flagged: string;
       /** Has Scene Record */
       has_scene_record: boolean;
+      /**
+       * Has Voice Report
+       * @default false
+       */
+      has_voice_report: boolean;
       /** Items */
       items: components["schemas"]["RunItem"][];
       /** Output Id */
@@ -9022,6 +9175,17 @@ export interface components {
       /** Topic */
       topic: string;
     };
+    /** ServiceRegion */
+    ServiceRegion: {
+      /** Base Url */
+      base_url: string;
+      /** Docs Url */
+      docs_url: string;
+      /** Id */
+      id: string;
+      /** Key Url */
+      key_url: string;
+    };
     /** SettingsIn */
     SettingsIn: {
       /** Weekly */
@@ -9361,6 +9525,8 @@ export interface components {
       vn_folders: {
         [key: string]: unknown;
       }[];
+      /** Web Port */
+      web_port?: number | null;
     };
     /** StyleOut */
     StyleOut: {
@@ -10185,6 +10351,11 @@ export interface components {
     /** VideoDetail */
     VideoDetail: {
       approved?: components["schemas"]["Approved"] | null;
+      /**
+       * Can Reveal
+       * @default false
+       */
+      can_reveal: boolean;
       /** Genres */
       genres: string[];
       isolated?: components["schemas"]["MediaRef"] | null;
@@ -11434,6 +11605,7 @@ export type FilmCharacter = components["schemas"]["FilmCharacter"];
 export type FilmDetail = components["schemas"]["FilmDetail"];
 export type FilmItem = components["schemas"]["FilmItem"];
 export type Finding = components["schemas"]["Finding"];
+export type FolderActionOut = components["schemas"]["FolderActionOut"];
 export type FontOut = components["schemas"]["FontOut"];
 export type GenerateProblem = components["schemas"]["GenerateProblem"];
 export type GenerateRun = components["schemas"]["GenerateRun"];
@@ -11460,7 +11632,10 @@ export type JoinSummary = components["schemas"]["JoinSummary"];
 export type KeywordsIn = components["schemas"]["KeywordsIn"];
 export type KeywordsOut = components["schemas"]["KeywordsOut"];
 export type KitItem = components["schemas"]["KitItem"];
+export type LibraryCompareIn = components["schemas"]["LibraryCompareIn"];
 export type LibraryItem = components["schemas"]["LibraryItem"];
+export type LibraryOverview = components["schemas"]["LibraryOverview"];
+export type LibraryReport = components["schemas"]["LibraryReport"];
 export type LibraryStatus = components["schemas"]["LibraryStatus"];
 export type Limits = components["schemas"]["Limits"];
 export type LineProblem = components["schemas"]["LineProblem"];
@@ -11586,6 +11761,7 @@ export type SeparateIn = components["schemas"]["SeparateIn"];
 export type SeriesDetail = components["schemas"]["SeriesDetail"];
 export type SeriesStart = components["schemas"]["SeriesStart"];
 export type SeriesSummary = components["schemas"]["SeriesSummary"];
+export type ServiceRegion = components["schemas"]["ServiceRegion"];
 export type SettingsIn = components["schemas"]["SettingsIn"];
 export type SettingsOut = components["schemas"]["SettingsOut"];
 export type Shot = components["schemas"]["Shot"];
@@ -14845,6 +15021,39 @@ export interface operations {
       };
     };
   };
+  compare_selected_api_v1_studio_library_compare_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["LibraryCompareIn"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["app__studio__library__models__CompareOut"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
   download_api_v1_studio_library_download_post: {
     parameters: {
       query?: never;
@@ -15043,6 +15252,37 @@ export interface operations {
       };
     };
   };
+  read_report_api_v1_studio_library_items__asset_id__report_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        asset_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["LibraryReport"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
   retry_item_api_v1_studio_library_items__asset_id__retry_post: {
     parameters: {
       query?: never;
@@ -15070,6 +15310,55 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  reveal_api_v1_studio_library_items__asset_id__reveal_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        asset_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  overview_api_v1_studio_library_overview_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["LibraryOverview"];
         };
       };
     };
@@ -17204,6 +17493,37 @@ export interface operations {
       };
     };
   };
+  desktop_folder_action_api_v1_studio_settings_desktop_storage__action__post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        action: "open" | "pick";
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["FolderActionOut"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
   settings_login_status: {
     parameters: {
       query?: never;
@@ -18032,6 +18352,35 @@ export interface operations {
         content: {
           "application/json": components["schemas"]["JobRef"];
         };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  reveal_api_v1_studio_trends_videos__key__reveal_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        key: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
       };
       /** @description Validation Error */
       422: {

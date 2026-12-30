@@ -1350,6 +1350,14 @@
       "title": "Created At",
       "type": "string"
      },
+     "credits": {
+      "default": [],
+      "items": {
+       "type": "string"
+      },
+      "title": "Credits",
+      "type": "array"
+     },
      "facts": {
       "default": [],
       "description": "Facts with sources; unverified ones are flagged",
@@ -2870,7 +2878,7 @@
         "type": "null"
        }
       ],
-      "default": "zh-CN-XiaoxiaoNeural-Female",
+      "default": "",
       "title": "Voice Name"
      },
      "voice_rate": {
@@ -3541,6 +3549,11 @@
      },
      "busy": {
       "title": "Busy",
+      "type": "boolean"
+     },
+     "can_open": {
+      "default": false,
+      "title": "Can Open",
       "type": "boolean"
      },
      "can_pick": {
@@ -4668,6 +4681,19 @@
     "title": "Finding",
     "type": "object"
    },
+   "FolderActionOut": {
+    "properties": {
+     "path": {
+      "title": "Path",
+      "type": "string"
+     }
+    },
+    "required": [
+     "path"
+    ],
+    "title": "FolderActionOut",
+    "type": "object"
+   },
    "FontOut": {
     "properties": {
      "label": {
@@ -5141,6 +5167,11 @@
       "description": "Script or narration text, when the item has one",
       "title": "Body",
       "type": "string"
+     },
+     "can_reveal": {
+      "default": false,
+      "title": "Can Reveal",
+      "type": "boolean"
      },
      "copies": {
       "title": "Copies",
@@ -5896,6 +5927,24 @@
     "title": "KitItem",
     "type": "object"
    },
+   "LibraryCompareIn": {
+    "properties": {
+     "ids": {
+      "items": {
+       "type": "string"
+      },
+      "maxItems": 4,
+      "minItems": 2,
+      "title": "Ids",
+      "type": "array"
+     }
+    },
+    "required": [
+     "ids"
+    ],
+    "title": "LibraryCompareIn",
+    "type": "object"
+   },
    "LibraryItem": {
     "properties": {
      "copies": {
@@ -6068,6 +6117,58 @@
     "title": "LibraryItem",
     "type": "object"
    },
+   "LibraryOverview": {
+    "properties": {
+     "exports": {
+      "title": "Exports",
+      "type": "integer"
+     },
+     "kinds": {
+      "items": {
+       "$ref": "#/components/schemas/FacetOption"
+      },
+      "title": "Kinds",
+      "type": "array"
+     },
+     "newest": {
+      "items": {
+       "$ref": "#/components/schemas/LibraryItem"
+      },
+      "title": "Newest",
+      "type": "array"
+     },
+     "other": {
+      "title": "Other",
+      "type": "integer"
+     },
+     "waiting": {
+      "title": "Waiting",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "kinds",
+     "exports",
+     "waiting",
+     "other",
+     "newest"
+    ],
+    "title": "LibraryOverview",
+    "type": "object"
+   },
+   "LibraryReport": {
+    "properties": {
+     "text": {
+      "title": "Text",
+      "type": "string"
+     }
+    },
+    "required": [
+     "text"
+    ],
+    "title": "LibraryReport",
+    "type": "object"
+   },
    "LibraryStatus": {
     "properties": {
      "paused": {
@@ -6187,6 +6288,17 @@
       "description": "min, max, default of the background music percentage",
       "title": "Music",
       "type": "object"
+     },
+     "sample_url": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Sample Url"
      },
      "seconds": {
       "$ref": "#/components/schemas/SecondsRange"
@@ -9260,11 +9372,32 @@
       "title": "Lane",
       "type": "string"
      },
+     "material_group": {
+      "default": "",
+      "title": "Material Group",
+      "type": "string"
+     },
      "needs_key": {
       "default": false,
       "description": "Material only: the registry lists an API key for it",
       "title": "Needs Key",
       "type": "boolean"
+     },
+     "references": {
+      "additionalProperties": {
+       "type": "string"
+      },
+      "default": {},
+      "title": "References",
+      "type": "object"
+     },
+     "regions": {
+      "default": [],
+      "items": {
+       "$ref": "#/components/schemas/ServiceRegion"
+      },
+      "title": "Regions",
+      "type": "array"
      },
      "section": {
       "description": "Section that lists it: llm | tts | material",
@@ -10194,6 +10327,11 @@
      },
      "has_scene_record": {
       "title": "Has Scene Record",
+      "type": "boolean"
+     },
+     "has_voice_report": {
+      "default": false,
+      "title": "Has Voice Report",
       "type": "boolean"
      },
      "items": {
@@ -11422,6 +11560,34 @@
     "title": "SeriesSummary",
     "type": "object"
    },
+   "ServiceRegion": {
+    "properties": {
+     "base_url": {
+      "title": "Base Url",
+      "type": "string"
+     },
+     "docs_url": {
+      "title": "Docs Url",
+      "type": "string"
+     },
+     "id": {
+      "title": "Id",
+      "type": "string"
+     },
+     "key_url": {
+      "title": "Key Url",
+      "type": "string"
+     }
+    },
+    "required": [
+     "id",
+     "base_url",
+     "key_url",
+     "docs_url"
+    ],
+    "title": "ServiceRegion",
+    "type": "object"
+   },
    "SettingsIn": {
     "properties": {
      "weekly": {
@@ -12150,6 +12316,17 @@
       },
       "title": "Vn Folders",
       "type": "array"
+     },
+     "web_port": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Web Port"
      }
     },
     "required": [
@@ -13859,6 +14036,11 @@
         "type": "null"
        }
       ]
+     },
+     "can_reveal": {
+      "default": false,
+      "title": "Can Reveal",
+      "type": "boolean"
      },
      "genres": {
       "items": {
@@ -20630,6 +20812,45 @@
     "tags": [
      "Studio · library"
     ]
+   },
+   "post": {
+    "operationId": "compare_selected_api_v1_studio_library_compare_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/LibraryCompareIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/app__studio__library__models__CompareOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Compare selected library items",
+    "tags": [
+     "Studio · library"
+    ]
    }
   },
   "/api/v1/studio/library/download": {
@@ -21354,6 +21575,48 @@
     ]
    }
   },
+  "/api/v1/studio/library/items/{asset_id}/report": {
+   "get": {
+    "operationId": "read_report_api_v1_studio_library_items__asset_id__report_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "asset_id",
+      "required": true,
+      "schema": {
+       "title": "Asset Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/LibraryReport"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Read Report",
+    "tags": [
+     "Studio · library"
+    ]
+   }
+  },
   "/api/v1/studio/library/items/{asset_id}/retry": {
    "post": {
     "operationId": "retry_item_api_v1_studio_library_items__asset_id__retry_post",
@@ -21391,6 +21654,62 @@
      }
     },
     "summary": "Analyse the item again",
+    "tags": [
+     "Studio · library"
+    ]
+   }
+  },
+  "/api/v1/studio/library/items/{asset_id}/reveal": {
+   "post": {
+    "operationId": "reveal_api_v1_studio_library_items__asset_id__reveal_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "asset_id",
+      "required": true,
+      "schema": {
+       "title": "Asset Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "204": {
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Reveal",
+    "tags": [
+     "Studio · library"
+    ]
+   }
+  },
+  "/api/v1/studio/library/overview": {
+   "get": {
+    "operationId": "overview_api_v1_studio_library_overview_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/LibraryOverview"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Overview",
     "tags": [
      "Studio · library"
     ]
@@ -24357,6 +24676,52 @@
     ]
    }
   },
+  "/api/v1/studio/settings/desktop-storage/{action}": {
+   "post": {
+    "operationId": "desktop_folder_action_api_v1_studio_settings_desktop_storage__action__post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "action",
+      "required": true,
+      "schema": {
+       "enum": [
+        "open",
+        "pick"
+       ],
+       "title": "Action",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/FolderActionOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Desktop Folder Action",
+    "tags": [
+     "Studio · settings"
+    ]
+   }
+  },
   "/api/v1/studio/settings/logins/{provider}": {
    "get": {
     "operationId": "settings_login_status",
@@ -25455,6 +25820,41 @@
      }
     },
     "summary": "Make three takes and score them",
+    "tags": [
+     "Studio · trends"
+    ]
+   }
+  },
+  "/api/v1/studio/trends/videos/{key}/reveal": {
+   "post": {
+    "operationId": "reveal_api_v1_studio_trends_videos__key__reveal_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "key",
+      "required": true,
+      "schema": {
+       "title": "Key",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "204": {
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Show the folder shared by the takes",
     "tags": [
      "Studio · trends"
     ]

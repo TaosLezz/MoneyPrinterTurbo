@@ -27,6 +27,7 @@ function ProviderFields({ common, provider }: { common: StepCommon; provider: st
   const entry = (common.catalogue?.tts ?? []).find((e) => e.id === provider);
   if (!entry) return null;
   const fields = (entry.fields ?? []).filter((f) => f.param !== "voice_rate");
+  if (fields.length === 0 && (entry.ready || !entry.missing)) return null; // nothing to show: no empty block
   const reference = String((common.form.voxcpm_separate_prompt ? common.form.voxcpm_prompt_upload : common.form.voxcpm_reference_upload) ?? "");
   return (
     <div className="flex flex-col gap-5 border-t border-border pt-5">
@@ -167,7 +168,7 @@ export function StepVoice({ common, onOwnFile }: { common: StepCommon; onOwnFile
           </Field>
           {time ? (
             <p className="text-sm text-muted-foreground" aria-live="polite">
-              {t("estimate")} <span className="font-mono tabular-nums">{t("estimateSeconds", { time })}</span>
+              {t("estimate")} <span className="tabular-nums">{t("estimateSeconds", { time })}</span>
             </p>
           ) : null}
         </div>

@@ -20,24 +20,24 @@ export function LibraryOverview() {
   if (!overview.data || held.length === 0) return null; // the library page itself says why it cannot be read
   const { exports, waiting } = overview.data;
   return (
-    <section aria-labelledby="home-library" className="space-y-3 text-sm">
+    <section aria-labelledby="home-library" className="space-y-1 text-sm">
       <div className="flex items-center justify-between">
         <h3 id="home-library" className="font-medium">{t("libraryTitle")}</h3>
-        <Link href="/library" className="py-2 text-accent hover:underline">{t("libraryLink")}</Link>
+        <Link href="/library" className="inline-flex min-h-10 items-center text-accent hover:underline">{t("libraryLink")}</Link>
       </div>
-      <ul className="flex flex-wrap gap-x-5 gap-y-1 text-muted-foreground">
+      <ul className="flex flex-wrap gap-x-5 text-muted-foreground">
         {held.map(({ value, label, count }) => {
           const kind = kinds.find((k) => k === value);
           return (
             <li key={value}>
-              <Link className="inline-flex min-h-8 items-center gap-1.5 hover:text-foreground hover:underline" href={`/library?kind=${encodeURIComponent(value)}`}>
+              <Link className="inline-flex min-h-10 items-center gap-1.5 hover:text-foreground hover:underline" href={`/library?kind=${encodeURIComponent(value)}`}>
                 {kind ? t(kind) : label} <span className="font-mono text-foreground">{count}</span>
               </Link>
             </li>
           );
         })}
         {([[t("exportsCount"), exports], [t("awaiting"), waiting]] as const).filter(([, count]) => count > 0).map(([label, count]) => (
-          <li key={label} className="inline-flex min-h-8 items-center gap-1.5">{label} <span className="font-mono text-foreground">{count}</span></li>
+          <li key={label} className="inline-flex min-h-10 items-center gap-1.5">{label} <span className="font-mono text-foreground">{count}</span></li>
         ))}
       </ul>
     </section>

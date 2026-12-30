@@ -3,12 +3,13 @@
 import { QueryClientProvider, type QueryClient } from "@tanstack/react-query";
 import { ThemeProvider } from "next-themes";
 import { useEffect, useState, type ReactNode } from "react";
-import { Toaster, toast } from "sonner";
+import { toast } from "sonner";
 
 import { ApiError } from "@/lib/api/errors";
 import { makeQueryClient } from "@/lib/query-client";
 import { useJobsStream } from "@/hooks/use-jobs-stream";
 import { usePreferences } from "@/stores/preferences";
+import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { loadPack } from "@/i18n/packs";
 import { localizeText } from "@/lib/messages";
@@ -53,7 +54,7 @@ export function Providers({ children }: { children: ReactNode }) {
           <PreferencesBoot />
           <JobsStreamBoot />
           {children}
-          <Toaster position="bottom-right" closeButton richColors={false} />
+          <Toaster />
         </TooltipProvider>
       </QueryClientProvider>
     </ThemeProvider>

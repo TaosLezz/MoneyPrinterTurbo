@@ -42,7 +42,8 @@ export default defineConfig({
   workers: Number(process.env.MPT_E2E_WORKERS ?? 2),
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 1 : 0,
-  reporter: [["list"]],
+  // On GitHub the failing tests are also shown on the run page, readable without the job log.
+  reporter: process.env.CI ? [["list"], ["github"]] : [["list"]],
   outputDir: "test-results",
   use: {
     baseURL,

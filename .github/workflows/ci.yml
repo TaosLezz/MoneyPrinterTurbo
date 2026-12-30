@@ -157,6 +157,7 @@ jobs:
       - name: Texts and links
         run: |
           pnpm check:i18n
+          pnpm i18n:packs --check
           pnpm check:links
 
       - name: Unit tests

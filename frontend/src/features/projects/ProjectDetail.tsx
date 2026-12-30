@@ -96,7 +96,7 @@ function PropertyList({ job, file }: { job: Job; file: MediaRef | null }) {
           <dd className="min-w-0 break-words">{value}</dd>
         </div>
       ))}
-      {Object.entries(job.facts).map(([key, value]) => (
+      {Object.entries(job.facts).filter(([key]) => !(ratio && key === classicFacts.vi.aspect)).map(([key, value]) => (
         <div key={key} className="contents">
           <dt className="text-muted-foreground">{classic ? labels.get(key) ?? key : key}</dt>
           <dd className="min-w-0 wrap-anywhere">
@@ -248,8 +248,14 @@ function ProjectScreen({ id }: { id: string }) {
                 {t("restoreAction")}
               </Link>
             ) : null}
+            {current ? (
+              <a href={current.download} download className={buttonVariants({ size: "sm" })}>
+                <Download className="size-4" aria-hidden />
+                {t("downloadVideo")}
+              </a>
+            ) : null}
             {actions.retry ? (
-              <Button size="sm" loading={retry.isPending} onClick={() => run(() => retry.mutateAsync(job.id).then((next) => router.replace(`/projects/${encodeURIComponent(next.id)}`)), t("retryDone"))}>
+              <Button size="sm" variant={current ? "outline" : "primary"} loading={retry.isPending} onClick={() => run(() => retry.mutateAsync(job.id).then((next) => router.replace(`/projects/${encodeURIComponent(next.id)}`)), t("retryDone"))}>
                 <RotateCcw className="size-4" aria-hidden />
                 {t("retryAction")}
               </Button>

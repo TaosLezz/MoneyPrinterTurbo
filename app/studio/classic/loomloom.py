@@ -393,7 +393,7 @@ def _create_run(request: dict[str, Any], *, key_name: str, remote: dict[str, Any
         env={}, secret_env={SECRET_ENV: _key()},
         stdin=json.dumps(payload, ensure_ascii=False).encode("utf-8"),
         stages=STAGES,
-        facts={"scenes": str(request.get("scenes", "")), "model": str(request.get("model", ""))},
+        facts={"Số cảnh": str(request.get("scenes", "")), "Mô hình": str(request.get("model", ""))},
         idempotency_key=key_name, parent_id=parent,
     )
     return folder

@@ -244,7 +244,8 @@ def _start(items: list[dict], title: str, key: str, needs_gpu: bool):
         ENGINE, title, _job_argv(items, needs_gpu),
         exclusive="gpu" if needs_gpu else None,
         idempotency_key=key,
-        facts={"fingerprints": json.dumps([i["fingerprint"] for i in items])},
+        facts={"fingerprints": json.dumps([i["fingerprint"] for i in items]),
+               "voices": json.dumps([[i["voice"]["id"], i["voice"]["name"]] for i in items], ensure_ascii=False)},
     )
     return _job_id(folder)
 
@@ -315,13 +316,15 @@ def preview_job(job_id: str) -> PreviewJobOut:
     folder = _folder_of(job_id)
     state = background.derive_state(folder)
     record = background.read_record(folder)
-    fingerprints = json.loads(record.get("facts", {}).get("fingerprints", "[]"))
+    facts = record.get("facts", {})
+    fingerprints = json.loads(facts.get("fingerprints", "[]"))
+    asked = json.loads(facts.get("voices", "[]")) or [["", ""]] * len(fingerprints)
     results: list[PreviewResult] = []
-    for fp in fingerprints:
+    for fp, (voice_id, voice_name) in zip(fingerprints, asked):
         meta = previews.read_result(fp)
         if meta is None:
             failed = state in ("failed", "cancelled", "interrupted", "done")
-            results.append(PreviewResult(voice_id="", name="", error=(
+            results.append(PreviewResult(voice_id=voice_id, name=voice_name, error=(
                 "Không tạo được giọng nghe thử. Kiểm tra giọng và thử lại." if failed else "")))
             continue
         results.append(PreviewResult(

@@ -11,6 +11,7 @@ import { VoiceDetails } from "./details-pane";
 import { CompareTray } from "./compare-tray";
 import { CloneFlow, type SavedProfile } from "./clone-flow";
 import { ConsentPrompt } from "./consent";
+import { useNewVideoVoice } from "./new-video-voice";
 import { useVoicePreview } from "./preview";
 import { languageFacets, providerFacets, tabCounts, tabFilter, voiceMatches, type TabKey } from "./facets";
 import { defaultSentence, languageName } from "./names";
@@ -49,7 +50,7 @@ export function VoicesPage() {
   const [languageChoice, setLanguageChoice] = React.useState<string | null>(null);
   const [provider, setProvider] = React.useState<string | null>(null);
   const [activeId, setActiveId] = React.useState<string | null>(null);
-  const [chosenId, setChosenId] = React.useState<string | null>(null);
+  const [chosenId, setChosenId] = useNewVideoVoice();
   const [compareIds, setCompareIds] = React.useState<string[]>([]);
   const [cloneOpen, setCloneOpen] = React.useState(false);
   const [filtersOpen, setFiltersOpen] = React.useState(false);

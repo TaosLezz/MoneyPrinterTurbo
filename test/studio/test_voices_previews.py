@@ -178,7 +178,8 @@ def test_mixed_compare_runs_local_on_gpu_and_cloud_in_its_own_job(env, monkeypat
     combined = client.get("/api/v1/studio/voices/compare/results",
                           params={"jobs": ",".join(out["job_ids"])}).json()
     assert combined["state"] == "done"
-    assert len(combined["results"]) == 2
+    # Not made yet: each voice still has its name, so the screen shows two cards that wait.
+    assert [(r["voice_id"], r["name"]) for r in combined["results"]] == [(LOCAL.id, LOCAL.name), (CLOUD.id, CLOUD.name)]
 
 
 def test_compare_results_state_is_the_worst_active_one():

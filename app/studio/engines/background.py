@@ -94,7 +94,9 @@ class BackgroundSource(Source):
             finished_at=finished,
             elapsed=(end - started) if started and end else None,
             problem=problem,
-            facts={str(k): str(v) for k, v in (record.get("facts") or {}).items()},
+            # Lowercase ASCII names are the app's own notes (fingerprints, keys); a person reads the others.
+            facts={str(k): str(v) for k, v in (record.get("facts") or {}).items()
+                   if not (str(k).isascii() and str(k).islower())},
             outputs=outputs,
             parent_id=record.get("parent_id"),
             project_id=record.get("project_id"),

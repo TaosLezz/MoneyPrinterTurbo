@@ -36,6 +36,7 @@ import {
   buildParams,
   CONSENT_FLAG,
   DEFAULT_PARAMS,
+  DRAFT_KEY,
   DRAFT_VERSION,
   STEPS,
   isParams,
@@ -108,7 +109,7 @@ function SourcesPage() {
   const [itemsNote, setItemsNote] = useState<{ added: number; skipped: number } | null>(null);
 
   const draft = useLocalDraft<Params>({
-    key: "create-sources.draft",
+    key: DRAFT_KEY,
     version: DRAFT_VERSION,
     initial: DEFAULT_PARAMS,
     validate: isParams,

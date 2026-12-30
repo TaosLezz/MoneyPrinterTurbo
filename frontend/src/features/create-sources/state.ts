@@ -10,6 +10,7 @@ export type FieldOut = components["schemas"]["app__studio__classic__models__Fiel
 /** Values the form edits. Keys are TaskVideoRequest fields; the catalogue decides which ones a source or step shows. */
 export type Params = Record<string, string | number | boolean | string[] | null>;
 
+export const DRAFT_KEY = "create-sources.draft";
 export const DRAFT_VERSION = 1;
 export const STEPS = ["script", "image", "voice", "music", "subtitle", "export"] as const;
 export type StepId = (typeof STEPS)[number];

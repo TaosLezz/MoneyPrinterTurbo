@@ -39,6 +39,7 @@ export function CompareTray({ voices, onRemove, onClear, sample, onSampleChange 
   const canRun = voices.length >= 2 && sample.trim().length > 0;
   const results = job.data?.results ?? [];
   const jobId = jobIds[0] ?? null;
+  const ended = ["done", "failed", "cancelled", "interrupted"].includes(job.data?.state ?? "");
   const letters = ["A", "B", "C", "D"];
 
   function start(consent: boolean) {
@@ -81,7 +82,7 @@ export function CompareTray({ voices, onRemove, onClear, sample, onSampleChange 
           <Field id="compare-sample" label={t("sameSentence")} className="min-w-0 flex-1">
             {(p) => <Textarea id={p.id} aria-describedby={p.describedBy} rows={1} autoGrow maxLength={200} value={sample} onChange={(e) => onSampleChange(e.target.value)} />}
           </Field>
-          <Button variant="primary" disabled={!canRun} loading={compare.isPending || job.isFetching && job.data?.state !== "done" && Boolean(jobId)} onClick={run}>
+          <Button variant="primary" disabled={!canRun} loading={compare.isPending || Boolean(jobId) && !ended && !job.isError} onClick={run}>
             {t("compareCount", { count: voices.length })}
           </Button>
         </div>
@@ -90,7 +91,7 @@ export function CompareTray({ voices, onRemove, onClear, sample, onSampleChange 
         {job.data?.state === "failed" || job.data?.state === "cancelled" || job.data?.state === "interrupted" ? (
           <InlineAlert tone="danger">{job.data.error || t("compareUnfinished")}</InlineAlert>
         ) : null}
-        {jobId && job.data?.state !== "done" && !["failed", "cancelled", "interrupted"].includes(job.data?.state ?? "") ? (
+        {jobId && !ended ? (
           <p className="flex items-center gap-2 text-xs text-muted-foreground"><Loader2 aria-hidden className="size-3.5 animate-spin motion-reduce:animate-none" />{t("compareRunning")}</p>
         ) : null}
         {results.length > 0 ? (
@@ -99,17 +100,17 @@ export function CompareTray({ voices, onRemove, onClear, sample, onSampleChange 
               const voice = voices.find((v) => v.id === r.voice_id);
               const hidden = blind && !revealed.has(r.voice_id);
               return (
-                <li key={r.voice_id} className="flex flex-col gap-2 rounded-lg border border-border bg-surface p-3">
+                <li key={r.voice_id || i} className="flex flex-col gap-2 rounded-lg border border-border bg-surface p-3">
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-sm font-medium">{hidden ? t("voiceLetter", { letter: letters[i] ?? i + 1 }) : r.name}</span>
                     {hidden ? <Button size="sm" variant="ghost" onClick={() => setRevealed(new Set(revealed).add(r.voice_id))}>{t("showName")}</Button> : null}
                   </div>
-                  {r.media ? <AudioPlayer media={r.media} variant="row" group="voices-compare" /> : (
-                    <p className="text-xs text-danger">{r.error || t("noAudio")}</p>
-                  )}
+                  {r.media ? <AudioPlayer media={r.media} variant="row" group="voices-compare" />
+                    : r.error || ended ? <p className="text-xs text-danger">{r.error || t("noAudio")}</p>
+                    : <p className="text-xs text-muted-foreground">{t("compareWaiting")}</p>}
                   {r.seconds !== null && r.seconds !== undefined ? <span className="font-mono text-xs text-muted-foreground">{t("madeIn", { seconds: locale === "vi" ? r.seconds.toFixed(1).replace(".", ",") : r.seconds.toFixed(1) })}</span> : null}
                   {similarityWords(r.similarity) ? <p className="text-xs leading-5 text-muted-foreground">{similarityWords(r.similarity, locale)}</p> : null}
-                  {!voice && !hidden ? <span className="text-xs text-muted-foreground">{t("goneFromList")}</span> : null}
+                  {r.voice_id && !voice && !hidden ? <span className="text-xs text-muted-foreground">{t("goneFromList")}</span> : null}
                 </li>
               );
             })}

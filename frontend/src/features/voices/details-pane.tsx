@@ -1,7 +1,10 @@
 "use client";
 import { mutationErrorText } from "@/features/mutation-error";
 import * as React from "react";
+import Link from "next/link";
 import { Button, Badge, Disclosure, InlineAlert, Select, Separator } from "@/components/ui";
+import { buttonVariants } from "@/components/ui/button";
+import { cn } from "@/lib/utils/cn";
 import { useCharacters, useSaveCharacter } from "@/features/characters/api";
 import type { ProviderRow, VoiceOut } from "./api";
 import { displayName, languageName, shortLine, voiceKind } from "./names";
@@ -51,9 +54,14 @@ export function VoiceDetails({ voice, providers, chosen, inCompare, canCompare, 
       ) : null}
 
       <div className="flex flex-col gap-3">
-        <Button variant="primary" className="w-full" disabled={!ready} onClick={onChoose}>
-          {chosen ? t("inUse") : t("useNew")}
-        </Button>
+        {chosen && ready ? (
+          <>
+            <Link href="/" className={cn(buttonVariants({ variant: "primary" }), "w-full")}>{t("openCreate")}</Link>
+            <p role="status" className="text-xs text-muted-foreground">{t("inUse")}</p>
+          </>
+        ) : (
+          <Button variant="primary" className="w-full" disabled={!ready} onClick={onChoose}>{t("useNew")}</Button>
+        )}
         <div className="flex flex-wrap items-center gap-1">
           <Button variant="secondary" size="sm" onClick={onPlay} disabled={!ready}>{t("listen")}</Button>
           <Button variant="ghost" size="sm" onClick={onToggleFavourite}>{voice.favourite ? t("unfav") : t("fav")}</Button>

@@ -38,6 +38,21 @@ def test_failed_run_reports_failed(jobs_home):
     assert _run(folder)["exit_code"] == 3
 
 
+@pytest.mark.parametrize("ended", ["done", "failed", "cancelled"])
+def test_a_run_that_ends_between_the_two_looks_is_not_interrupted(jobs_home, monkeypatch, ended):
+    folder = bg.engine_dir("demo") / "run-1"
+    bg._write_json(folder / "job.json", {"state": "running", "created_at": time.time() - 60, "started_at": time.time() - 59})
+    record = bg.read_record(folder)
+
+    def ends_now(_folder):
+        bg.update_record(folder, state=ended, finished_at=time.time())
+        return False
+
+    monkeypatch.setattr(bg, "is_alive", ends_now)
+    assert bg.derive_state(folder, record) == ended
+    assert record["finished_at"]  # callers read the times from the record they passed
+
+
 def test_retry_makes_new_run_and_refuses_secret_runs(jobs_home):
     folder = bg.start("demo", "Lại", [PY, "-c", "raise SystemExit(1)"])
     assert _wait(lambda: bg.derive_state(folder) == "failed")

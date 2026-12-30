@@ -137,11 +137,16 @@ def is_alive(folder: Path) -> bool:
 
 
 def derive_state(folder: Path, record: dict[str, Any] | None = None) -> str:
+    """Where the run stands. A ``record`` that went stale meanwhile is brought up to date in place."""
     record = read_record(folder) if record is None else record
     if record.get("finished_at"):
         return str(record.get("state", "failed"))  # ended runs never probe the lock again
     if is_alive(folder):
         return "running" if record.get("started_at") else "queued"
+    # The supervisor writes the result, then lets go of the lock: it may have finished between the two looks.
+    record.update(read_record(folder))
+    if record.get("finished_at"):
+        return str(record.get("state", "failed"))
     age = time.time() - float(record.get("created_at", 0) or 0)
     if not record.get("started_at") and age < QUEUE_GRACE_SECONDS:
         return "queued"  # supervisor is still starting

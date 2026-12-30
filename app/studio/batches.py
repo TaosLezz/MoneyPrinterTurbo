@@ -675,6 +675,8 @@ def get(batch_id: str) -> BatchDetail:
             item.error = "Không tìm thấy tệp video."
             item.hint = "Thử dựng lại video này."
     state = _batch_state(record, items)
+    if state == "interrupted" and _record(batch_id) != record:
+        return get(batch_id)  # the supervisor saved its last change and ended between the two looks
     total = len(items) or record["options"]["count"]
     warnings: list[str] = []  # the header already says what to do next
     return BatchDetail(

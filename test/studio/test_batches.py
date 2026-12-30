@@ -51,6 +51,22 @@ def test_build_runs_one_video_after_another_in_order(monkeypatch, studio_home, n
     assert len(children) == 3 and len(set(children)) == 3
 
 
+def test_a_batch_that_ends_while_it_is_read_is_done_not_interrupted(monkeypatch, studio_home, no_supervisor):
+    FakeEngine(monkeypatch, ideas=2, ticks=0)
+    created = new_batch(count=2)
+    _drive(created.id)
+    batches.build(created.id, batches.BuildIn())
+
+    def ends_now(_record):
+        monkeypatch.setattr(batches, "_supervisor_alive", lambda _record: False)
+        _drive(created.id)
+        return False
+
+    monkeypatch.setattr(batches, "_supervisor_alive", ends_now)
+    detail = batches.get(created.id)
+    assert detail.state == "done" and detail.done == 2
+
+
 def test_auto_builds_without_review(monkeypatch, studio_home, no_supervisor):
     FakeEngine(monkeypatch, ideas=2, ticks=0)
     created = new_batch(count=2, auto=True, consent=True)
